@@ -22,7 +22,7 @@ function icModalInit(code,id,x){const i=String(code||'').slice(0,4)==='inv:'||(!
   $('ccInvL').innerHTML=icPick().map(c=>{const d=shAI()[c]||{};return `<option value="${esc(c)}">${esc(d.rcv||'')}</option>`}).join('');
   $('cc_inv').value=i&&String(code).slice(0,4)==='inv:'?code.slice(4):'';
   if(i&&!x)$('cc_cur').value=icInvCur($('cc_inv').value.trim());icTgUI()}
-$('mCost').addEventListener('click',e=>{if(e.target.closest('#cc_tgC button')){$('cc_cur').value=ccBase();icTgUI()}});
+$('mCost').addEventListener('click',e=>{const b=e.target.closest('#cc_tgC button');if(!b)return;e.stopPropagation();$('cc_tg').value=b.dataset.v;$('cc_cur').value=ccBase();icTgUI()},true);
 $('cc_inv').addEventListener('input',()=>{const c=$('cc_inv').value.trim();if(icPick().includes(c)){$('cc_cur').value=icInvCur(c);ccFxUI()}});
 function icProfit(){const cu=CCS.cu,R=dRange(CCS.per),q=nk(CCS.q),AI=shAI(),cash=revPol()==='cash',by={};
   ccLines().filter(x=>x._i&&x._c===cu).forEach(x=>(by[x._i]=by[x._i]||[]).push(x));
