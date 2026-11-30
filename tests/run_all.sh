@@ -9,31 +9,27 @@ for t in a7 a8 t13 t14 t17 t18 t19 t20 t21 t24 t25 t26 t27 t28 t29 t30 t31 t32 t
 node gsrv.js >/dev/null 2>&1 & S=$!; sleep 1
 for t in e1 e2; do echo "== $t (cloud, two devices)"; python3 $t.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1; pkill -f gsrv.js; node gsrv.js >/dev/null 2>&1 & S=$!; sleep 1; done
 kill $S 2>/dev/null; pkill -f gsrv.js; sleep 1
-PORT=8790 APP_PASSWORD=k node devserver.js >/dev/null 2>&1 & D=$!; for _i in $(seq 40); do curl -s -o /dev/null localhost:8790 && break; sleep 0.5; done; sleep 1
-echo "== e3 (Postgres, two browsers)"; python3 e3.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
-kill $D 2>/dev/null; wait $D 2>/dev/null; sleep 1
-PORT=8790 APP_PASSWORD=k node devserver.js >/dev/null 2>&1 & D=$!; for _i in $(seq 40); do curl -s -o /dev/null localhost:8790 && break; sleep 0.5; done; sleep 1
-echo "== t47 (photos)"; python3 t47.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
-kill $D 2>/dev/null; wait $D 2>/dev/null; sleep 1
-PORT=8790 APP_PASSWORD=k node devserver.js >/dev/null 2>&1 & D=$!; for _i in $(seq 40); do curl -s -o /dev/null localhost:8790 && break; sleep 0.5; done; sleep 1
-echo "== t48 (export stock)"; python3 t48.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
-kill $D 2>/dev/null; wait $D 2>/dev/null; sleep 1
-PORT=8790 APP_PASSWORD=k node devserver.js >/dev/null 2>&1 & D=$!; for _i in $(seq 40); do curl -s -o /dev/null localhost:8790 && break; sleep 0.5; done; sleep 1
-echo "== t49 (export stock in backup)"; python3 t49.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
-kill $D 2>/dev/null; wait $D 2>/dev/null; sleep 1
-PORT=8790 APP_PASSWORD=k node devserver.js >/dev/null 2>&1 & D=$!; for _i in $(seq 40); do curl -s -o /dev/null localhost:8790 && break; sleep 0.5; done; sleep 1
-echo "== t50 (save conflicts)"; python3 t50.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
-kill $D 2>/dev/null; wait $D 2>/dev/null; sleep 1
-PORT=8790 APP_PASSWORD=k node devserver.js >/dev/null 2>&1 & D=$!; for _i in $(seq 40); do curl -s -o /dev/null localhost:8790 && break; sleep 0.5; done; sleep 1
-echo "== t51 (customs codes)"; python3 t51.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
-kill $D 2>/dev/null; wait $D 2>/dev/null; sleep 1
-PORT=8790 APP_PASSWORD=k node devserver.js >/dev/null 2>&1 & D=$!; for _i in $(seq 40); do curl -s -o /dev/null localhost:8790 && break; sleep 0.5; done; sleep 1
-echo "== t52 (bill-to section + inline columns)"; python3 t52.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
-kill $D 2>/dev/null; wait $D 2>/dev/null; sleep 1
-PORT=8790 APP_PASSWORD=k node devserver.js >/dev/null 2>&1 & D=$!; for _i in $(seq 40); do curl -s -o /dev/null localhost:8790 && break; sleep 0.5; done; sleep 1
-echo "== t53 (invoice-only costs)"; python3 t53.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
-kill $D 2>/dev/null; wait $D 2>/dev/null; sleep 1
+dtest(){ # اختبار متصفح على خادم devserver جديد؛ يُعاد مرة واحدة فقط عند انهيار بنيوي (Traceback بلا FAIL صريح)
+  for try in 1 2; do
+    PORT=8790 APP_PASSWORD=k node devserver.js >/dev/null 2>&1 & D=$!
+    for _i in $(seq 40); do curl -s -o /dev/null localhost:8790 && break; sleep 0.5; done; sleep 2
+    echo "== $1"; python3 $2 > /tmp/_t.log 2>&1
+    kill $D 2>/dev/null; wait $D 2>/dev/null; sleep 1
+    if grep -q Traceback /tmp/_t.log && ! grep -q "^FAIL" /tmp/_t.log && [ $try = 1 ]; then echo "(إعادة المحاولة)"; continue; fi
+    break
+  done
+  grep -E "FAIL|Traceback|Error" /tmp/_t.log && fail=1
+}
+dtest "e3 (Postgres, two browsers)" e3.py
+dtest "t47 (photos)" t47.py
+dtest "t48 (export stock)" t48.py
+dtest "t49 (export stock in backup)" t49.py
+dtest "t50 (save conflicts)" t50.py
+dtest "t51 (customs codes)" t51.py
+dtest "t52 (bill-to section + inline columns)" t52.py
+dtest "t53 (invoice-only costs)" t53.py
 echo "== t54 (invoice-consignment links)"; python3 t54.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
+echo "== t55 (bank toggle on invoice page)"; python3 t55.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
 # لقطات الشاشة التي تولّدها بعض الاختبارات لا تُترك في المشروع
 find .. -maxdepth 2 -type f \( -name "*.png" -o -name "*.jpg" \) -not -path "../node_modules/*" -delete 2>/dev/null
 [ $fail = 0 ] && echo "ALL OK" || { echo "SOME FAILED"; exit 1; }

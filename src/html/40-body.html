@@ -85,11 +85,7 @@
     <div class="mh2">العرض</div>
     <label class="mrow">اللغة <select id="lang"><option value="ar">العربية</option><option value="ae">عربي + English</option><option value="at">عربي + Türkçe</option><option value="en">English</option><option value="tr">Türkçe</option></select></label>
     <label class="mrow inv-only">اتجاه الورقة <select id="orient"><option value="p">ورقة عمودية</option><option value="l">ورقة أفقية</option></select></label>
-    <div class="inv-only"><div class="mh2">معلومات البنك</div><div class="opts">
-    <label><input type="checkbox" id="showBank"> إظهار معلومات البنك</label>
-    <span id="bankPick"></span>
-    <input id="shamUrl" dir="ltr" placeholder="الرابط الافتراضي مثبّت — اكتب رابطاً آخر لتغييره" style="display:none;min-width:260px;border:1px solid var(--line);border-radius:20px;padding:5px 12px;font:inherit;font-size:9.5pt">
-  </div></div>
+    
     <div class="mh2">الإعدادات</div>
     <button id="bAudit" data-pm="audit">فحص التطابق المحاسبي</button>
     <button id="bBackup">نسخة احتياطية وتصفير البيانات</button>
@@ -140,6 +136,7 @@
 
   <div class="notes"><label for="notes" data-t="notes">ملاحظات</label><textarea id="notes" rows="2" placeholder="اكتب ملاحظاتك هنا..."></textarea></div>
 
+<div class="tbTools bkBar" id="bkBar"><div class="opts"><label title="إظهار بيانات الحساب البنكي في أسفل الفاتورة"><input type="checkbox" id="showBank"> إظهار معلومات البنك</label><span id="bankPick"></span><input id="shamUrl" dir="ltr" placeholder="الرابط الافتراضي مثبّت — اكتب رابطاً آخر لتغييره" style="display:none;min-width:260px;border:1px solid var(--line);border-radius:20px;padding:5px 12px;font:inherit;font-size:9.5pt"></div></div>
   <div class="bank" id="bank"></div>
 
   <div class="sig"><div class="sg"><span data-t="sig">التوقيع</span><i></i></div><div class="stampbox"><span data-t="stamp">الختم</span><img id="stampImg" alt=""></div><div id="qr"></div></div>

@@ -139,8 +139,10 @@ function renderBank(){
 }
 try{$('shamUrl').value=localStorage.getItem('shamUrl')||'';}catch(e){}
 $('shamUrl').addEventListener('input',()=>{try{localStorage.setItem('shamUrl',$('shamUrl').value);}catch(e){}renderBank();});
-$('showBank').addEventListener('change',renderBank);
-$('bankPick').addEventListener('change',renderBank);
+function bkPrefSave(){try{localStorage.setItem('pst_bankpref',JSON.stringify({sb:$('showBank').checked,bk:[...document.querySelectorAll('.bk')].map(c=>c.checked)}))}catch(e){}}
+function bkPrefApply(){let p=null;try{p=JSON.parse(localStorage.getItem('pst_bankpref'))}catch(e){}if(!p)return false;$('showBank').checked=!!p.sb;document.querySelectorAll('.bk').forEach((c,i)=>{c.checked=!!(p.bk||[])[i]});return true}
+$('showBank').addEventListener('change',()=>{renderBank();bkPrefSave();markDirty()});
+$('bankPick').addEventListener('change',()=>{renderBank();bkPrefSave();markDirty()});
 const grow=()=>{const t=$('notes');t.style.height='auto';t.style.height=t.scrollHeight+'px';};
 $('notes').addEventListener('input',grow);
 window.addEventListener('beforeprint',grow);

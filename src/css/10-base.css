@@ -257,6 +257,7 @@ html[dir=ltr] .sdTg svg{transform:none}html[dir=ltr] body.sdc .sdTg svg{transfor
 .tbBtn{background:none;border:1px dashed var(--line);color:var(--teal-d);border-radius:6px;padding:3px 10px;font:inherit;font-size:9pt;cursor:pointer}
 .tbBtn:hover{background:var(--tint);border-color:var(--teal)}
 .cap .tbTools{display:none!important}
+.bkBar{justify-content:stretch;margin:4mm 0 2mm}.bkBar .opts{justify-content:flex-start;border:1px dashed var(--line);border-radius:8px;padding:4px 10px}
 .cap .bt-g .opt:has(input:placeholder-shown),.cap .bt-c:has(input:placeholder-shown){display:none}
 @media print{.bt-l{display:none!important}.tbTools{display:none!important}.bt{break-inside:avoid;background:#fff}.bt-g .opt:has(input:placeholder-shown),.bt-c:has(input:placeholder-shown){display:none}}
 .bt-l{display:flex;flex-wrap:wrap;gap:3mm;margin-top:3mm;padding-top:2.5mm;border-top:1px dashed var(--line)}

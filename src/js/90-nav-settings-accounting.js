@@ -3,7 +3,7 @@
   mvAll('#mList',$('aInvBody'),(c,i)=>(c.tagName==='DETAILS'?(c.querySelector('#vtxt')?$('gDat'):$('gConn')):$('aInvBody')));
   mvAll('#mRList',$('aRcBody'));mvAll('#mCust',$('cBody'));
   const nm=(el,to)=>{if(!el)return;el.classList.remove('inv-only');to.appendChild(el)};
-  nm($('bCols'),$('gInv'));nm($('orient').closest('label'),$('gInv'));nm($('showBank').closest('.inv-only')||$('showBank').closest('div.opts').parentElement,$('gInv'));nm(document.querySelector('label.lb[data-pm=settings]'),$('gInv'));
+  nm($('bCols'),$('gInv'));nm($('orient').closest('label'),$('gInv'));nm(document.querySelector('label.lb[data-pm=settings]'),$('gInv'));
   nm($('bUsers'),$('gUsr'));nm($('bLog'),$('gUsr'));nm($('bAudit'),$('gDat'));nm($('bBackup'),$('gDat'));
   [...document.querySelectorAll('#moreMenu .mh2')].forEach(h=>{if(h.textContent.trim()===_t('الإعدادات')||(!h.nextElementSibling))h.remove()});
   $('bBackup').textContent=(_t("نسخة احتياطية واستيراد"));
