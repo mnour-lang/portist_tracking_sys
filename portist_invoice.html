@@ -551,6 +551,13 @@ body:not(.mui-c) .mp:not(.ccm) .rzBox{border-radius:14px}
 .ccT th{background:#f6fbfa!important;color:var(--muted)!important;font-weight:600;padding:11px 12px!important;border-bottom:1px solid var(--line)}.ccT td{padding:11px 12px!important}.ccT tbody tr{transition:background .12s}.ccT tbody tr:hover{background:var(--tint)}.ccT tbody tr:last-child td{border-bottom:0}.ccT tr[data-open]{cursor:pointer}.ccT td.num,.ccT th.num{text-align:end;font-variant-numeric:tabular-nums}.ccT tfoot td{background:#f6fbfa;font-weight:700;padding:11px 12px;border-top:1.5px solid var(--line)}.ccT .pos{color:#14804a}.ccT .neg{color:#c0334b}
 #cc .ccSeg{padding:4px;box-shadow:0 1px 2px rgba(14,60,64,.05)}#cc .ccSeg button.on{background:var(--teal-d);color:#fff;box-shadow:0 2px 6px rgba(14,122,111,.3)}
 #cc .dC{border-radius:16px;padding:16px 18px}#cc .dK{border-radius:16px;padding:14px 16px}#cc .dK b{font-size:18pt}
+/* مرشحات قسم التكاليف: نفس خط التطبيق وشكل عناصر الإدخال الأخرى (كانت بمظهر المتصفح الافتراضي) */
+#cc .ccBar input,#cc .ccBar select{font:inherit;font-size:10pt;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 12px;min-height:40px;outline:none;transition:border-color .12s,box-shadow .12s}
+#cc .ccBar select{appearance:none;-webkit-appearance:none;padding-inline-end:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23587a79' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 10px center;cursor:pointer}
+#cc .ccBar input::placeholder{color:var(--muted);opacity:.85}
+#cc .ccBar input:focus,#cc .ccBar select:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(14,122,111,.12)}
+#cc .ccBar input[type=search]{flex:1 1 220px}
+#cc input,#cc select,#cc textarea{font-family:inherit}
 </style>
 </head>
 <body class="out"><a class="skipL" href="#" id="skipL">تخطي إلى المحتوى</a>
