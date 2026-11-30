@@ -9,7 +9,7 @@ pdf='/tmp/xs_t.pdf';open(pdf,'wb').write(b'%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<
 with sync_playwright() as p:
     b=p.chromium.launch();ctx=b.new_context(viewport={'width':1300,'height':900});A=ctx.new_page();errs=[];A.on('pageerror',lambda e:errs.append(str(e)))
     A.goto(BASE);A.wait_for_function('typeof SRV!=="undefined"&&SRV.on')
-    A.fill('#lgName','م');A.fill('#lgUser','admin@portist.com');A.fill('#lgPass','secret1');A.fill('#lgPass2','secret1');A.fill('#lgKey','k');A.click('#lgGo');A.wait_for_timeout(2000)
+    A.fill('#lgName','م');A.fill('#lgUser','admin@portist.com');A.fill('#lgPass','secret1');A.fill('#lgPass2','secret1');A.fill('#lgKey','k');A.click('#lgGo');A.wait_for_function('typeof ME!=="undefined"&&!!ME',timeout=20000);A.wait_for_timeout(1200)
     ok('sidebar entry visible',A.is_visible('#sd_x'))
     inv0=A.evaluate("Object.keys(INVS?INVS.get():{}).length") if A.evaluate("typeof INVS")!='undefined' else 0
     A.click('#sd_x');A.wait_for_timeout(800)

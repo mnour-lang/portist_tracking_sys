@@ -9,7 +9,7 @@ async function xhLoad(force){if(!SRV.on||!can('xs')||XH.loading||(XH.loaded&&!fo
 function xhTab(){if(!XH.loaded&&!XH.loading&&!XH.err)xhLoad();
   const q=xhDig(XH.q).trim().toLowerCase(),qd=xhId(q);
   const L=XH.items.filter(x=>!q||(qd&&x.id.indexOf(qd)===0)||[x.code,x.name,x.nameEn,x.unit,x.notes].join(' ').toLowerCase().includes(q));
-  let h=`<div class="xsFl"><input data-xf="hq" value="${esc(XH.q)}" placeholder="${_t("بحث: رمز، وصف، وحدة")}"><button class="b1" data-xa="nh">+ ${_t("رمز جمركي")}</button><button class="b2" data-xa="hi">${_t("استيراد CSV")}</button><button class="b2" data-xa="hc">${_t("تصدير CSV")}</button><button class="b3" data-xa="ht">${_t("نموذج الاستيراد")}</button></div>`;
+  let h=`<div class="xsFl"><input data-xf="hq" value="${esc(XH.q)}" placeholder="${_t("بحث: رمز، وصف، وحدة")}"><button class="b1" data-xa="nh">+ ${_t("رمز جمركي")}</button><button class="b2" data-xa="hi">${_t("استيراد CSV")}</button><button class="b2" data-xa="hc">${_t("تصدير CSV")}</button><button class="b3" data-xa="ht">${_t("نموذج الاستيراد")}</button>${XH.items.length?`<button class="b3" data-xa="da" style="color:var(--coral-t)">${_t("حذف كل الرموز")}</button>`:''}</div>`;
   if(XH.err)h+=`<div class="xsErr">${esc(XH.err)}</div>`;
   if(XH.rep){const r=XH.rep;h+=`<div class="xsNote" style="max-width:none;background:var(--tint);border-radius:10px;padding:10px 14px;margin-bottom:10px"><b>${_t("نتيجة الاستيراد")}</b>: ${_t("أُضيف")} ${r.added} · ${_t("حُدّث")} ${r.updated} · ${_t("تُجوهل")} ${r.skipped}${r.badN?` · ${_t("مرفوض")} ${r.badN}`:''} <button class="b3 sm" data-xa="hx" type="button">×</button>${(r.bad||[]).length?'<br>'+r.bad.slice(0,10).map(b=>_t("سطر")+' '+b.row+': '+esc(_t(b.why))).join('<br>')+(r.badN>10?'<br>…':''):''}</div>`}
   if(!XH.loaded&&!XH.err)return h+`<p class="hint">${_t("جارٍ التحميل")}...</p>`;
@@ -59,5 +59,9 @@ const xhRows=()=>XH.items.map(x=>[x.code,x.name,x.nameEn||'',x.unit||'',x.notes|
 function xhCsv(){xsCsv('hs-codes.csv',[['Code','Name','Name EN','Unit','Notes']].concat(xhRows()))}
 function xhTemplate(){xsCsv('hs-codes-template.csv',[['Code','Name','Name EN','Unit','Notes'],['6109.10.00','قمصان قطنية','Cotton T-shirts','pcs',''],['5208.11.00','نسيج قطني غير مبيّض','Unbleached cotton fabric','kg','']])}
 function xhPick(){const i=document.createElement('input');i.type='file';i.accept='.csv,.txt,text/csv,text/plain';i.onchange=()=>xhImportFile(i.files[0]);i.click()}
-function xhAct(a,b){if(a==='nh')xhOpen();else if(a==='eh')xhOpen(b.dataset.id);else if(a==='dh')xhDel(b.dataset.id);else if(a==='hi')xhPick();else if(a==='hc')xhCsv();else if(a==='ht')xhTemplate();else if(a==='hx'){XH.rep=null;xsDraw()}else return false;return true}
+async function xhDelAll(){const n=XH.items.length;if(!n)return;
+  if(!confirm(_t("سيُحذف")+' '+n+' '+_t("رمزاً جمركياً نهائياً. تؤخذ نسخة أمان على الخادم قبل الحذف. متابعة؟")))return;
+  if((prompt(_t("للتأكيد اكتب كلمة: حذف"))||'').trim()!=='حذف'){toast(_t("لم يُنفَّذ الحذف"),'err');return}
+  try{const j=await api('xshsclear',{confirm:true});XH.items=[];XH.rep=null;xsDraw();toast(_t("حُذفت")+' '+j.deleted+' '+_t("رمزاً"))}catch(e){toast(_t(e.message),'err')}}
+function xhAct(a,b){if(a==='nh')xhOpen();else if(a==='eh')xhOpen(b.dataset.id);else if(a==='dh')xhDel(b.dataset.id);else if(a==='hi')xhPick();else if(a==='hc')xhCsv();else if(a==='ht')xhTemplate();else if(a==='da')xhDelAll();else if(a==='hx'){XH.rep=null;xsDraw()}else return false;return true}
 $('mXh').addEventListener('click',e=>{const b=e.target.closest('#xhSave');if(b)xhSave(b)});

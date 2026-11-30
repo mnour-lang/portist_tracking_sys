@@ -53,6 +53,13 @@ with sync_playwright() as p:
     # حذف
     n=len(dl);A.click('[data-xa=dh] >> nth=0');A.wait_for_timeout(800)
     ok('delete asked for confirmation and removed',len(dl)==n+1 and A.evaluate("XH.items.length")==3)
+    # حذف الكل: يلزم كتابة كلمة التأكيد
+    A.evaluate("window.__pv='خطأ';window.prompt=()=>window.__pv")
+    A.click('[data-xa=da]');A.wait_for_timeout(600)
+    ok('delete-all with a wrong confirmation word does nothing',A.evaluate("XH.items.length")==3)
+    A.evaluate("window.__pv='حذف'");A.click('[data-xa=da]');A.wait_for_function("XH.items.length===0",timeout=8000)
+    ok('delete-all with the right word empties the table and hides the button',A.is_visible('.xsEmpty') and A.locator('[data-xa=da]').count()==0)
+    A.evaluate("api('xshsimport',{rows:[{code:'1111',name:'a'},{code:'2222',name:'b'},{code:'3333',name:'c'}]})");A.wait_for_timeout(600);A.evaluate("xhLoad(true)");A.wait_for_function("XH.items.length===3")
     # ضمن النسخة الاحتياطية
     X=A.evaluate("bkXsDump()")
     ok('backup contains the codes',len(X['hs'])==3)

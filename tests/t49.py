@@ -8,7 +8,7 @@ pdf='/tmp/xs_b.pdf';open(pdf,'wb').write(b'%PDF-1.4\nbackup test\n%%EOF')
 with sync_playwright() as p:
     b=p.chromium.launch();ctx=b.new_context(viewport={'width':1300,'height':900},accept_downloads=True);A=ctx.new_page();errs=[];A.on('pageerror',lambda e:errs.append(str(e)))
     A.goto(BASE);A.wait_for_function('typeof SRV!=="undefined"&&SRV.on')
-    A.fill('#lgName','م');A.fill('#lgUser','admin@portist.com');A.fill('#lgPass','secret1');A.fill('#lgPass2','secret1');A.fill('#lgKey','k');A.click('#lgGo');A.wait_for_timeout(2000)
+    A.fill('#lgName','م');A.fill('#lgUser','admin@portist.com');A.fill('#lgPass','secret1');A.fill('#lgPass2','secret1');A.fill('#lgKey','k');A.click('#lgGo');A.wait_for_function('typeof ME!=="undefined"&&!!ME',timeout=20000);A.wait_for_timeout(1200)
     A.click('#sd_x');A.wait_for_timeout(600)
     for no,k in [('B-1','exp'),('B-2','dom')]:
         A.click('[data-xa=ni]');A.select_option('#xiKind',k);A.fill('#xiSup','مورد');A.fill('#xiCus','عميل');A.fill('#xiNo',no);A.fill('#xiDate',T);A.dispatch_event('#xiDate','change');A.fill('#xiTot','500')
@@ -43,7 +43,7 @@ with sync_playwright() as p:
     A.click('#bkReplace');A.click('#bkReplace');A.wait_for_timeout(4000)
     A.wait_for_function('typeof SRV!=="undefined"&&SRV.on',timeout=15000);A.wait_for_timeout(1500)
     if A.evaluate("!ME"):
-        A.fill('#lgUser','admin@portist.com');A.fill('#lgPass','secret1');A.click('#lgGo');A.wait_for_timeout(2000)
+        A.fill('#lgUser','admin@portist.com');A.fill('#lgPass','secret1');A.click('#lgGo');A.wait_for_function('typeof ME!=="undefined"&&!!ME',timeout=20000);A.wait_for_timeout(1200)
     j=A.evaluate("api('xslist')")
     ok('replace: back to exactly the backup content',len(j['inv'])==2 and len(j['exp'])==1 and not any(v['no']=='NEW-1' for v in j['inv']))
     ok('replace: files intact',A.evaluate("(async()=>{const l=await api('xslist');const f=l.inv[0].files[0]||l.exp[0].files[0];return (await api('xsfget',{id:f.id})).d.length>10})()"))
@@ -54,7 +54,7 @@ with sync_playwright() as p:
     A.click('#bkReplace');A.click('#bkReplace');A.wait_for_timeout(4000)
     A.wait_for_function('typeof SRV!=="undefined"&&SRV.on',timeout=15000)
     if A.evaluate("!ME"):
-        A.fill('#lgUser','admin@portist.com');A.fill('#lgPass','secret1');A.click('#lgGo');A.wait_for_timeout(2000)
+        A.fill('#lgUser','admin@portist.com');A.fill('#lgPass','secret1');A.click('#lgGo');A.wait_for_function('typeof ME!=="undefined"&&!!ME',timeout=20000);A.wait_for_timeout(1200)
     j=A.evaluate("api('xslist')")
     ok('old backup without xs leaves xs untouched',len(j['inv'])==2 and len(j['exp'])==1)
     ok('no page errors',not errs)

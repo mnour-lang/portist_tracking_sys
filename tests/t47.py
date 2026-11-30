@@ -8,7 +8,7 @@ big='/tmp/ph_big.jpg';Image.effect_noise((3000,2000),80).convert('RGB').save(big
 with sync_playwright() as p:
     b=p.chromium.launch();ctx=b.new_context(viewport={'width':1300,'height':900});A=ctx.new_page();errs=[];A.on('pageerror',lambda e:errs.append(str(e)))
     A.goto(BASE);A.wait_for_function('typeof SRV!=="undefined"&&SRV.on');
-    A.fill('#lgName','م');A.fill('#lgUser','admin@portist.com');A.fill('#lgPass','secret1');A.fill('#lgPass2','secret1');A.fill('#lgKey','k');A.click('#lgGo');A.wait_for_timeout(2000)
+    A.fill('#lgName','م');A.fill('#lgUser','admin@portist.com');A.fill('#lgPass','secret1');A.fill('#lgPass2','secret1');A.fill('#lgKey','k');A.click('#lgGo');A.wait_for_function('typeof ME!=="undefined"&&!!ME',timeout=20000);A.wait_for_timeout(1200)
     A.evaluate("shOpen()");A.wait_for_timeout(300);A.click('#shNew');A.wait_for_timeout(200);A.click('#sh_cm');A.wait_for_timeout(200)
     r=A.locator('#cmBody tbody tr').nth(0);r.locator('[data-k=cust]').fill('أحمد');r.locator('[data-k=goods]').fill('قماش');r.locator('[data-k=pk]').fill('4')
     A.fill('#sh_fr','400');A.evaluate("shReadHead()");A.click('#cm_save');A.wait_for_timeout(1200)
