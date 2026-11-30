@@ -3,6 +3,8 @@ const XH={items:[],loaded:false,loading:false,q:'',rep:null,err:''};
 const XH_MAX=300;
 const xhDig=s=>String(s==null?'':s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 const xhId=s=>xhDig(s).replace(/[^0-9]/g,'');
+const xhNm=s=>String(s==null?'':s).normalize('NFKC').replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim().toLowerCase();
+const xhKey=(c,n)=>xhId(c)+'|'+xhNm(String(n==null?'':n).slice(0,200));
 async function xhLoad(force){if(!SRV.on||!can('xs')||XH.loading||(XH.loaded&&!force))return;XH.loading=true;XH.err='';
   try{XH.items=(await api('xshslist')).items||[];XH.loaded=true}catch(e){XH.err=e.net?_t("تعذر الاتصال بالخادم"):e.message}
   XH.loading=false;if(S.mode==='x'&&XS.tab==='hs')xsDraw()}
@@ -11,7 +13,7 @@ function xhTab(){if(!XH.loaded&&!XH.loading&&!XH.err)xhLoad();
   const L=XH.items.filter(x=>!q||(qd&&x.id.indexOf(qd)===0)||[x.code,x.name,x.nameEn,x.unit,x.notes].join(' ').toLowerCase().includes(q));
   let h=`<div class="xsFl"><input data-xf="hq" value="${esc(XH.q)}" placeholder="${_t("بحث: رمز، وصف، وحدة")}"><button class="b1" data-xa="nh">+ ${_t("رمز جمركي")}</button><button class="b2" data-xa="hi">${_t("استيراد CSV")}</button><button class="b2" data-xa="hc">${_t("تصدير CSV")}</button><button class="b3" data-xa="ht">${_t("نموذج الاستيراد")}</button>${XH.items.length?`<button class="b3" data-xa="da" style="color:var(--coral-t)">${_t("حذف كل الرموز")}</button>`:''}</div>`;
   if(XH.err)h+=`<div class="xsErr">${esc(XH.err)}</div>`;
-  if(XH.rep){const r=XH.rep;h+=`<div class="xsNote" style="max-width:none;background:var(--tint);border-radius:10px;padding:10px 14px;margin-bottom:10px"><b>${_t("نتيجة الاستيراد")}</b>: ${_t("أُضيف")} ${r.added} · ${_t("حُدّث")} ${r.updated} · ${_t("تُجوهل")} ${r.skipped}${r.badN?` · ${_t("مرفوض")} ${r.badN}`:''} <button class="b3 sm" data-xa="hx" type="button">×</button>${(r.bad||[]).length?'<br>'+r.bad.slice(0,10).map(b=>_t("سطر")+' '+b.row+': '+esc(_t(b.why))).join('<br>')+(r.badN>10?'<br>…':''):''}</div>`}
+  if(XH.rep){const r=XH.rep;h+=`<div class="xsNote" style="max-width:none;background:var(--tint);border-radius:10px;padding:10px 14px;margin-bottom:10px"><b>${_t("نتيجة الاستيراد")}</b>: ${_t("أُضيف")} ${r.added} · ${_t("حُدّث")} ${r.updated} · ${_t("تُجوهل")} ${r.skipped}${r.dup?` · ${_t("مكرر داخل الملف")} ${r.dup}`:''}${r.badN?` · ${_t("مرفوض")} ${r.badN}`:''} <button class="b3 sm" data-xa="hx" type="button">×</button>${(r.bad||[]).length?'<br>'+r.bad.slice(0,10).map(b=>_t("سطر")+' '+b.row+': '+esc(_t(b.why))).join('<br>')+(r.badN>10?'<br>…':''):''}</div>`}
   if(!XH.loaded&&!XH.err)return h+`<p class="hint">${_t("جارٍ التحميل")}...</p>`;
   if(!L.length)return h+`<div class="xsEmpty">${XH.items.length?_t("لا نتائج"):_t("لا توجد رموز بعد. أضِف رمزاً أو استورد ملف CSV")}.</div>`;
   return h+`<p class="hint">${XH.items.length} ${_t("رمز")}${L.length>XH_MAX?' — '+_t("عرض أول")+' '+XH_MAX+' '+_t("استخدم البحث لتضييق النتائج"):''}</p><div class="shScroll"><table class="ccT"><thead><tr><th>${_t("الرمز الجمركي")}</th><th>${_t("وصف المادة")}</th><th>${_t("الوصف بالإنكليزية")}</th><th>${_t("الوحدة")}</th><th>${_t("ملاحظات")}</th><th></th></tr></thead><tbody>`+L.slice(0,XH_MAX).map(x=>`<tr><td dir="ltr"><b>${esc(x.code)}</b></td><td>${esc(x.name)}</td><td dir="ltr">${esc(x.nameEn||'')}</td><td>${esc(x.unit||'')}</td><td class="xsNote">${esc(x.notes||'')}</td><td class="xsBt"><button class="b2 sm" data-xa="eh" data-id="${esc(x.id)}">${_t("تعديل")}</button><button class="b3 sm" data-xa="dh" data-id="${esc(x.id)}">${_t("حذف")}</button></td></tr>`).join('')+`</tbody></table></div>`}
@@ -48,11 +50,12 @@ async function xhImportFile(file){if(!file)return;
   if(!rows.length){toast(_t("الملف فارغ"),'err');return}
   const m=xhMap(rows),data=rows.slice(m.start).map(r=>({code:r[m.map.code]||'',name:r[m.map.name]||'',nameEn:m.map.nameEn!=null?r[m.map.nameEn]||'':'',unit:m.map.unit!=null?r[m.map.unit]||'':'',notes:m.map.notes!=null?r[m.map.notes]||'':''}));
   if(!data.length){toast(_t("لا توجد صفوف بيانات في الملف"),'err');return}
-  const have=new Set(XH.items.map(x=>x.id)),ex=new Set(data.map(r=>xhId(r.code)).filter(id=>have.has(id))).size;
-  if(!confirm(_t("سيُستورد")+' '+data.length+' '+_t("صفاً")+(ex?' ('+ex+' '+_t("منها موجود مسبقاً")+')':'')+'. '+_t("متابعة؟")))return;
+  const have=new Set(XH.items.map(x=>x.id)),uq=new Map();let dup=0;data.forEach(r=>{const k=xhKey(r.code,r.name);if(uq.has(k))dup++;uq.set(k,r)});
+  const rowsU=[...uq.values()],ex=new Set([...uq.keys()].filter(id=>have.has(id))).size;
+  if(!confirm(_t("سيُستورد")+' '+rowsU.length+' '+_t("صفاً")+(ex?' ('+ex+' '+_t("منها موجود مسبقاً")+')':'')+(dup?' — '+dup+' '+_t("صفاً مكرراً تماماً (نفس الرمز والوصف) سيُدمج"):'')+'. '+_t("متابعة؟")))return;
   const upd=ex?confirm(_t("الرموز الموجودة مسبقاً: موافق = تحديثها من الملف، إلغاء = تجاهلها")):true;
-  const T={added:0,updated:0,skipped:0,bad:[],badN:0};
-  try{for(let i=0;i<data.length;i+=1000){const j=await api('xshsimport',{rows:data.slice(i,i+1000),update:upd});T.added+=j.added;T.updated+=j.updated;T.skipped+=j.skipped;T.badN+=j.badN;(j.bad||[]).forEach(b=>{if(T.bad.length<50)T.bad.push({row:b.row+i+(m.start),why:b.why})})}}
+  const T={added:0,updated:0,skipped:0,dup:dup,bad:[],badN:0};
+  try{for(let i=0;i<rowsU.length;i+=1000){const j=await api('xshsimport',{rows:rowsU.slice(i,i+1000),update:upd});T.added+=j.added;T.updated+=j.updated;T.skipped+=j.skipped;T.badN+=j.badN;(j.bad||[]).forEach(b=>{if(T.bad.length<50)T.bad.push({row:b.row+i+(m.start),why:b.why})})}}
   catch(e){toast(e.message,'err')}
   XH.rep=T;await xhLoad(true);xsDraw()}
 const xhRows=()=>XH.items.map(x=>[x.code,x.name,x.nameEn||'',x.unit||'',x.notes||'']);
