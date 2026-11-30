@@ -27,12 +27,12 @@ const xsMoney=v=>(v.cur?v.cur+' ':'')+(+v.total||0).toLocaleString('en-US',{maxi
 function xsDraw(){const box=$('xs');if(!box||S.mode!=='x')return;
   if(!can('xs')){box.innerHTML='<p class="hint">'+_t("لا تملك صلاحية")+'</p>';return}
   if(!SRV.on){box.innerHTML='<div class="xsEmpty">'+_t("نظام ستوك التصديرات يعمل مع الخادم فقط. سجّل الدخول من النسخة المنشورة")+'.</div>';return}
-  const T=[['sum',_t("الملخص")],['inv',_t("الفواتير")],['exp',_t("سجلات التصدير")]];
+  const T=[['sum',_t("الملخص")],['inv',_t("الفواتير")],['exp',_t("سجلات التصدير")],['hs',_t("الرموز الجمركية")]];
   let h=`<div class="xsHd"><div><h2>${_t("نظام ستوك التصديرات")}</h2><p class="hint">${_t("قسم مستقل: فواتير الموردين (معدّة للتصدير أو مبيعات داخلية) وسجلات التصدير. لا يؤثر على الفواتير والحسابات الأخرى")}.</p></div><div class="xsAct"><button class="b1" data-xa="ni">+ ${_t("فاتورة")}</button><button class="b1" data-xa="ne">+ ${_t("سجل تصدير")}</button><button class="b2" data-xa="rl" title="${_t("تحديث")}">↻</button></div></div>`+
-   `<div class="chips">${T.map(t=>`<button class="chip${XS.tab===t[0]?' on':''}" data-xt="${t[0]}">${t[1]}${t[0]==='inv'?`<small>${XS.inv.length}</small>`:t[0]==='exp'?`<small>${XS.exp.length}</small>`:''}</button>`).join('')}</div>`;
+   `<div class="chips">${T.map(t=>`<button class="chip${XS.tab===t[0]?' on':''}" data-xt="${t[0]}">${t[1]}${t[0]==='inv'?`<small>${XS.inv.length}</small>`:t[0]==='exp'?`<small>${XS.exp.length}</small>`:t[0]==='hs'&&XH.loaded?`<small>${XH.items.length}</small>`:''}</button>`).join('')}</div>`;
   if(XS.err)h+=`<div class="xsErr">${esc(XS.err)}</div>`;
   if(!XS.loaded&&!XS.err)h+=`<p class="hint">${_t("جارٍ التحميل")}...</p>`;
-  else if(XS.loaded)h+=XS.tab==='inv'?xsInvTab():XS.tab==='exp'?xsExpTab():xsSumTab();
+  else if(XS.loaded)h+=XS.tab==='inv'?xsInvTab():XS.tab==='exp'?xsExpTab():XS.tab==='hs'?xhTab():xsSumTab();
   box.innerHTML=h}
 function xsSumTab(){const L=XS.inv.map(v=>({v:v,i:xsInfo(v)})),n=s=>L.filter(x=>x.i.st===s).length,
    soon=L.filter(x=>x.i.al==='u30'||x.i.al==='u7').length,over=L.filter(x=>x.i.al==='over').length,dom=XS.inv.filter(v=>v.kind!=='exp').length;
@@ -153,9 +153,9 @@ $('mXp').addEventListener('click',e=>{if(e.target.id!=='xpOk')return;const ids=O
   ids.forEach(id=>{if(!XE.lines.some(l=>l.inv===id))XE.lines.push({inv:id,mode:XP.sel[id],out:'',rest:''})});$('mXp').classList.remove('on');xsExpForm()});
 /* ---------- الأحداث ---------- */
 $('xs').addEventListener('click',e=>{const t=e.target.closest('[data-xt]');if(t){xsTab(t.dataset.xt);return}const b=e.target.closest('[data-xa]');if(!b)return;const a=b.dataset.xa;
-  if(a==='ni')xsInvOpen();else if(a==='ne')xsExpOpen();else if(a==='rl')xsLoad(true);else if(a==='oi')xsInvOpen(b.dataset.id);else if(a==='at')xsAddOpen(b.dataset.id);else if(a==='oe')xsExpOpen(b.dataset.id);else if(a==='ci')xsCsvInv();else if(a==='ce')xsCsvExp()});
-$('xs').addEventListener('input',e=>{const f=e.target.dataset.xf;if(f==='q'){XS.f.q=e.target.value;const p=e.target.selectionStart;xsDraw();const n=document.querySelector('[data-xf=q]');if(n){n.focus();n.setSelectionRange(p,p)}}});
-$('xs').addEventListener('change',e=>{const f=e.target.dataset.xf;if(f&&f!=='q'){XS.f[f]=e.target.value;xsDraw()}});
+  if(xhAct(a,b))return;if(a==='ni')xsInvOpen();else if(a==='ne')xsExpOpen();else if(a==='rl')xsLoad(true);else if(a==='oi')xsInvOpen(b.dataset.id);else if(a==='at')xsAddOpen(b.dataset.id);else if(a==='oe')xsExpOpen(b.dataset.id);else if(a==='ci')xsCsvInv();else if(a==='ce')xsCsvExp()});
+$('xs').addEventListener('input',e=>{const f=e.target.dataset.xf;if(f==='q'||f==='hq'){if(f==='q')XS.f.q=e.target.value;else XH.q=e.target.value;const p=e.target.selectionStart;xsDraw();const n=document.querySelector('[data-xf='+f+']');if(n){n.focus();n.setSelectionRange(p,p)}}});
+$('xs').addEventListener('change',e=>{const f=e.target.dataset.xf;if(f&&f!=='q'&&f!=='hq'){XS.f[f]=e.target.value;xsDraw()}});
 $('mXi').addEventListener('click',async e=>{const b=e.target.closest('[data-xa]'),o=e.target.closest('[data-xo]'),r=e.target.closest('[data-xr]');
   if(o){xsOpenFile(o.dataset.xo);return}
   if(r){xsInvRead();XI.files.splice(+r.dataset.xr,1);$('xiFiles').innerHTML=xsFilesHtml(XI.files);return}

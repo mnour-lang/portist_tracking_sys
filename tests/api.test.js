@@ -310,6 +310,39 @@ const { makeHandler } = require('../lib/core');
     const rs2 = await vc({ a: 'rsave', code: 'RC-V1', isNew: false, bv: 1, d: { rcv: 'x3', date: '2026-01-01', cur: 'USD', t: 5 } });
     ck('ver: receipts use the same protection', rs.ok && rs.ver === 2 && rs2.err === 'conflict' && rs2.d.rcv === 'x2');
   }
+  // ===== الرموز الجمركية (HS) =====
+  {
+    const pg6 = new PGlite(), sq = async (t, p) => (await pg6.query(t, p || [])).rows;
+    const H = makeHandler({ sql: sq, env: { APP_PASSWORD: 'k', __TEST: 1 } });
+    await H.run({ pw: 'k', a: 'usave', user: mkU('H1', 'hh', 'hh1', [], { admin: true }) });
+    const hc = o => H.run(Object.assign({ pw: 'k', u: 'hh', uh: 'hh1' }, o));
+    await H.run({ pw: 'k', a: 'usave', u: 'hh', uh: 'hh1', user: mkU('H2', 'lim', 'hl', ['inv']) });
+    ck('hs: add a code', (await hc({ a: 'xshssave', code: '6109.10.00', name: 'قمصان قطنية', nameEn: 'Cotton T-shirts', unit: 'pcs' })).item.id === '61091000');
+    ck('hs: duplicate code refused (any punctuation)', !!(await hc({ a: 'xshssave', code: '61091000', name: 'x' })).err);
+    ck('hs: Arabic-Indic digits are normalised', (await hc({ a: 'xshssave', code: '٥٢٠٨١١٠٠', name: 'نسيج قطني' })).item.id === '52081100');
+    ck('hs: short/invalid code refused', !!(await hc({ a: 'xshssave', code: '12', name: 'x' })).err && !!(await hc({ a: 'xshssave', code: 'abc', name: 'x' })).err);
+    ck('hs: name required', !!(await hc({ a: 'xshssave', code: '620342', name: '  ' })).err);
+    const ed = await hc({ a: 'xshssave', id: '61091000', code: '6109.10.00', name: 'قمصان قطنية (معدّل)', unit: 'kg' });
+    ck('hs: edit keeps the same record', ed.ok && (await hc({ a: 'xshslist' })).items.filter(x => x.id === '61091000').length === 1 && (await hc({ a: 'xshslist' })).items.find(x => x.id === '61091000').unit === 'kg');
+    const mv = await hc({ a: 'xshssave', id: '52081100', code: '5208.12', name: 'نسيج' });
+    ck('hs: changing the code moves the record', mv.ok && !(await hc({ a: 'xshslist' })).items.some(x => x.id === '52081100') && (await hc({ a: 'xshslist' })).items.some(x => x.id === '5208'.concat('12')));
+    const imp = await hc({ a: 'xshsimport', rows: [{ code: '7208.10', name: 'ألواح حديد' }, { code: '6109.10.00', name: 'قمصان محدّثة' }, { code: '9999', name: '' }, { code: 'x', name: 'y' }, { code: '7208.10', name: 'ألواح حديد (تكرار)' }] });
+    ck('hs: import adds, updates, reports bad rows and de-duplicates', imp.ok && imp.added === 1 && imp.updated === 1 && imp.badN === 2 && imp.skipped === 1 && (await hc({ a: 'xshslist' })).items.find(x => x.id === '720810').name === 'ألواح حديد (تكرار)');
+    const sk = await hc({ a: 'xshsimport', update: false, rows: [{ code: '6109.10.00', name: 'يجب ألا يظهر' }, { code: '8501', name: 'محركات' }] });
+    ck('hs: import with update=false keeps existing rows', sk.added === 1 && sk.updated === 0 && sk.skipped === 1 && (await hc({ a: 'xshslist' })).items.find(x => x.id === '61091000').name === 'قمصان محدّثة');
+    const big = Array.from({ length: 1200 }, (_, i) => ({ code: String(10000000 + i), name: 'مادة ' + i }));
+    const bi = await hc({ a: 'xshsimport', rows: big });
+    ck('hs: bulk import of 1200 rows', bi.added === 1200 && (await hc({ a: 'xshslist' })).items.length >= 1200);
+    ck('hs: needs the xs permission', !!(await H.run({ pw: 'k', a: 'xshslist', u: 'lim', uh: 'hl' })).err);
+    await hc({ a: 'xshsdel', id: '8501' });
+    ck('hs: delete', !(await hc({ a: 'xshslist' })).items.some(x => x.id === '8501'));
+    const before = (await hc({ a: 'xshslist' })).items.length;
+    await hc({ a: 'xsrestore', mode: 'replace', wipe: 1, inv: [], exp: [], hs: [{ code: '1234', name: 'من نسخة' }] });
+    ck('hs: backup restore (replace) wipes and loads codes', (await hc({ a: 'xshslist' })).items.length === 1 && before > 1);
+    await hc({ a: 'xsrestore', mode: 'merge', inv: [], exp: [], hs: [{ code: '1234', name: 'لا يُستبدل' }, { code: '5678', name: 'جديد' }] });
+    const L = (await hc({ a: 'xshslist' })).items;
+    ck('hs: backup restore (merge) adds only the missing', L.length === 2 && L.find(x => x.id === '1234').name === 'من نسخة');
+  }
   // ===== جلسات صارمة + نسخ تلقائي + سجل أخطاء =====
   {
     const pg2 = new PGlite(), sql = async (t, p) => (await pg2.query(t, p || [])).rows;

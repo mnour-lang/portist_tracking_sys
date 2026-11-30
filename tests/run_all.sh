@@ -24,4 +24,7 @@ kill $D 2>/dev/null
 PORT=8790 APP_PASSWORD=k node devserver.js >/dev/null 2>&1 & D=$!; sleep 3
 echo "== t50 (save conflicts)"; python3 t50.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
 kill $D 2>/dev/null
+PORT=8790 APP_PASSWORD=k node devserver.js >/dev/null 2>&1 & D=$!; sleep 3
+echo "== t51 (customs codes)"; python3 t51.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
+kill $D 2>/dev/null
 [ $fail = 0 ] && echo "ALL OK" || { echo "SOME FAILED"; exit 1; }

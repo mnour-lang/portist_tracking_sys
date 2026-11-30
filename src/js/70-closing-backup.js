@@ -53,13 +53,13 @@ function bkInfo(){const at=LS.get('pst_bk_at',0),n=k=>Object.keys(LS.get(k,{})).
 async function bkXsDump(){if(!SRV.on||!can('xs'))return null;const j=await api('xslist'),own={},ids=[];
   j.inv.concat(j.exp).forEach(r=>(r.files||[]).forEach(f=>{if(!own[f.id]){own[f.id]=r.id;ids.push(f.id)}}));
   const files=[];for(const id of ids){const g=await api('xsfget',{id:id});files.push({id:id,owner:own[id],name:g.name,mime:g.mime,d:g.d})}
-  return{v:1,inv:j.inv,exp:j.exp,files:files}}
+  let hs=[];try{hs=(await api('xshslist')).items||[]}catch(e){}return{v:1,inv:j.inv,exp:j.exp,hs:hs,files:files}}
 async function bkXsRestore(X,mode){if(!X||!SRV.on)return null;if(!can('xs')){toast(_t("لا تملك صلاحية")+': '+PERMN.xs,'err');return null}
   const T={added:0,upd:0,files:0};const add=r=>{T.added+=r.added;T.upd+=r.upd;T.files+=r.files};
-  add(await api('xsrestore',{mode:mode,wipe:1,inv:X.inv||[],exp:X.exp||[],files:[]}));
+  add(await api('xsrestore',{mode:mode,wipe:1,inv:X.inv||[],exp:X.exp||[],hs:X.hs||[],files:[]}));
   let batch=[],sz=0;const fl=async()=>{if(batch.length){add(await api('xsrestore',{mode:mode,files:batch}));batch=[];sz=0}};
-  for(const f of X.files||[]){if(sz+f.d.length>2500000)await fl();batch.push(f);sz+=f.d.length}await fl();XS.loaded=false;if(can('xs'))xsLoad(true);return T}
-const bkXsN=X=>X?(_t("ستوك التصديرات")+': '+_t("الفواتير")+' '+(X.inv||[]).length+' · '+_t("سجلات التصدير")+' '+(X.exp||[]).length+' · '+_t("ملفات")+' '+(X.files||[]).length):'';
+  for(const f of X.files||[]){if(sz+f.d.length>2500000)await fl();batch.push(f);sz+=f.d.length}await fl();XS.loaded=false;XH.loaded=false;if(can('xs'))xsLoad(true);return T}
+const bkXsN=X=>X?(_t("ستوك التصديرات")+': '+_t("الفواتير")+' '+(X.inv||[]).length+' · '+_t("سجلات التصدير")+' '+(X.exp||[]).length+' · '+_t("ملفات")+' '+(X.files||[]).length+(X.hs&&X.hs.length?' · '+_t("الرموز الجمركية")+' '+X.hs.length:'')):'';
 async function bkExport(){const o={app:'portist',v:1,at:new Date().toISOString(),data:{}};BK_KEYS.forEach(k=>{const v=localStorage.getItem(k);if(v!=null)o.data[k]=JSON.parse(v)});
   try{const X=await bkXsDump();if(X)o.xs=X}catch(e){toast(_t("تعذر تضمين ستوك التصديرات في النسخة")+' — '+(e.net?_t("تعذر الاتصال بالخادم"):e.message),'err');return}
   const blob=new Blob([JSON.stringify(o)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='portist-backup-'+shToday()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
