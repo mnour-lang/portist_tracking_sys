@@ -17,7 +17,7 @@ header img{height:30mm}
 .title{text-align:left;direction:ltr}
 .title h1{margin:0;font-size:26pt;font-weight:800;background:linear-gradient(90deg,var(--teal),var(--coral));-webkit-background-clip:text;background-clip:text;color:transparent}
 .title p{margin:0;color:var(--muted);font-size:9pt;letter-spacing:.5px}
-.meta{display:grid;grid-template-columns:2fr 1fr 1fr;gap:4mm;margin:6mm 0}.meta.m1{grid-template-columns:1.7fr 1.6fr 1fr 1fr}
+.meta{display:grid;grid-template-columns:2fr 1fr 1fr;gap:4mm;margin:6mm 0}.meta.m1{grid-template-columns:1fr 1fr}
 .field{border:1px solid var(--line);border-inline-start:3px solid var(--teal);border-radius:6px;padding:2mm 3mm}
 .field label{display:block;font-size:8pt;color:var(--muted)}
 .field input{width:100%;border:0;background:transparent;font:inherit;font-weight:700;font-size:11pt;color:var(--ink);padding:0}
@@ -243,3 +243,20 @@ textarea{overflow:hidden}
 .mp.wide{width:min(1180px,97vw)}
 .lgUi{text-align:end;margin-bottom:6px}.uiSel{font:inherit;font-size:9.5pt;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--teal-d);cursor:pointer}.gCard .uiSel{width:100%;font-size:11pt;padding:9px}.sdLang{padding:0 4px 4px}.sdLang .uiSel{width:100%}body.sdc .sdLang{display:none}
 html[dir=ltr] .sdTg svg{transform:none}html[dir=ltr] body.sdc .sdTg svg{transform:scaleX(-1)}
+
+/* بيانات الجهة المستلمة (أول قسم في الفاتورة) */
+.bt{border:1px solid var(--line);border-radius:3mm;padding:2.5mm 3.5mm 3.5mm;margin:5mm 0 4mm;background:linear-gradient(180deg,var(--tint),#fff 70%)}
+.bt-h{font-size:8.5pt;font-weight:700;color:var(--teal-d);margin-bottom:2mm;display:flex;align-items:center;gap:2mm}
+.bt-h::after{content:"";flex:1;height:1px;background:var(--line)}
+.bt-g{display:flex;flex-wrap:wrap;gap:3mm}
+.bt-g .field{background:#fff;flex:1 1 38mm;min-width:0}
+.bt-g .bt-n{flex:2 1 70mm}.bt-g .bt-c{flex:1 1 34mm}.bt-g .bt-a{flex:1 1 100%}.bt-g .bt-m{flex:1.4 1 48mm}
+.bt-g .bt-n input{font-size:12.5pt}
+.bt-g .opt input{font-weight:600;font-size:10pt}
+.tbTools{display:flex;justify-content:flex-end;margin:0 0 1.5mm}
+.tbBtn{background:none;border:1px dashed var(--line);color:var(--teal-d);border-radius:6px;padding:3px 10px;font:inherit;font-size:9pt;cursor:pointer}
+.tbBtn:hover{background:var(--tint);border-color:var(--teal)}
+.cap .tbTools{display:none!important}
+.cap .bt-g .opt:has(input:placeholder-shown),.cap .bt-c:has(input:placeholder-shown){display:none}
+@media print{.tbTools{display:none!important}.bt{break-inside:avoid;background:#fff}.bt-g .opt:has(input:placeholder-shown),.bt-c:has(input:placeholder-shown){display:none}}
+@media(max-width:700px){.bt-g .field,.bt-g .bt-n,.bt-g .bt-c,.bt-g .bt-m{flex:1 1 100%}}

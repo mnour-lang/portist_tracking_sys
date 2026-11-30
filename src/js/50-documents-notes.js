@@ -15,7 +15,7 @@ async function noteSave(){if(!need('inv'))return;const d=NT.d,k=NT.ref;if(!d)ret
   const b=$('nt_save');b.disabled=true;let ship=d.ship||'';
   if(!ship)Object.values(SHS.get()).forEach(h=>(h.cons||[]).forEach(c=>{if(!ship&&String(c.inv||'').split(/[,،\s]+/).includes(k))ship=h.code}));
   const pre=typ==='cr'?'CN':'DN';let code=noteNext(pre);
-  const rec={code:code,note:typ,ref:k,refOff:d.offno||'',rcv:d.rcv,cref:d.cref||'',date:dt,cur:d.cur||'$',t:typ==='cr'?-a:a,pd:0,st:'sent',due:'',ship:ship,reason:why,lang:S.lang,ts:Date.now(),rows:[],cols:[],rcs:[]};
+  const rec={code:code,note:typ,ref:k,refOff:d.offno||'',rcv:d.rcv,raddr:d.raddr||'',rphone:d.rphone||'',rmail:d.rmail||'',rtax:d.rtax||'',cref:d.cref||'',date:dt,cur:d.cur||'$',t:typ==='cr'?-a:a,pd:0,st:'sent',due:'',ship:ship,reason:why,lang:S.lang,ts:Date.now(),rows:[],cols:[],rcs:[]};
   try{for(let i=0;i<4;i++){rec.code=code;const D=LS.get('pst_inv',{});D[code]=rec;LS.set('pst_inv',D);if(!CL.u())break;
       try{await api('save',{code:code,d:rec,isNew:true});break}
       catch(e){if(e.message==='exists'){const D2=LS.get('pst_inv',{});delete D2[code];LS.set('pst_inv',D2);await loadAll();code=noteNext(pre);continue}if(e.net){qAdd('save',code,{d:rec,isNew:true});break}throw e}}}

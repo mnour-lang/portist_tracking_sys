@@ -105,9 +105,18 @@
     <div class="title"><h1>INVOICE</h1><p>فاتورة شحن · Shipping Invoice</p></div>
   </header>
 
+  <section class="bt" id="billTo" aria-label="بيانات الجهة المستلمة">
+    <div class="bt-h" data-t="tbill">بيانات الجهة المستلمة</div>
+    <div class="bt-g">
+      <div class="field bt-n"><label data-t="tname">الاسم التجاري</label><input id="rcv" placeholder="الاسم التجاري للجهة المستلمة" autocomplete="off"></div>
+      <div class="field bt-c"><label data-t="cref">كود العميل</label><input id="cref" placeholder="كود العميل (يتكرر)" title="كود ثابت للعميل يظهر في فواتيره ويمكن تكراره" dir="ltr" style="text-align:right"></div>
+      <div class="field bt-a opt"><label data-t="raddr">العنوان</label><input id="raddr" placeholder="العنوان (اختياري)" autocomplete="off"></div>
+      <div class="field bt-p opt"><label data-t="rphone">الهاتف</label><input id="rphone" type="text" inputmode="tel" placeholder="الهاتف (اختياري)" dir="ltr" style="text-align:right" autocomplete="off"></div>
+      <div class="field bt-m opt"><label data-t="rmail">البريد الإلكتروني</label><input id="rmail" type="text" inputmode="email" placeholder="البريد الإلكتروني (اختياري)" dir="ltr" style="text-align:right" autocomplete="off"></div>
+      <div class="field bt-t opt"><label data-t="rtax">الرقم الضريبي</label><input id="rtax" placeholder="الرقم الضريبي (اختياري)" dir="ltr" style="text-align:right" autocomplete="off"></div>
+    </div>
+  </section>
   <section class="meta m1">
-    <div class="field"><label data-t="rcv">المستلم</label><input id="rcv" placeholder="اسم المستلم"></div>
-    <div class="field"><label data-t="cref">كود العميل</label><input id="cref" placeholder="كود العميل (يتكرر)" title="كود ثابت للعميل يظهر في فواتيره ويمكن تكراره" dir="ltr" style="text-align:right"></div>
     <div class="field"><label data-t="code">رقم الفاتورة</label><input id="code" placeholder="PST-0001" dir="ltr" style="text-align:right"></div>
     <div class="field"><label data-t="date">التاريخ</label><input id="date" type="date"></div>
   </section>
@@ -120,6 +129,7 @@
   </section>
   <section class="meta m3"><div class="field"><label data-t="offno">رقم الفاتورة الرسمية</label><input id="offno" placeholder="اختياري: رقم الفاتورة الصادرة من البرنامج الرسمي" dir="ltr" style="text-align:right"></div></section>
 
+  <div class="tbTools" data-pm="settings"><button type="button" class="tbBtn" id="bColsInl" title="إضافة أعمدة أو إخفاؤها أو إعادة ترتيبها وتسميتها">⚙ أعمدة الفاتورة</button></div>
   <table id="tbl"><thead id="thead"></thead><tbody id="rows"></tbody><tfoot><tr id="sums"></tr></tfoot></table>
   <button class="addrow" id="bAdd" type="button">+ إضافة بند</button>
   <div class="cur">العملة: <select id="cur" class="curSel" aria-label="العملة"></select> عملة ثانية: <select id="cur2" class="curSel" data-blank="1" aria-label="عملة ثانية"></select> <span id="rateLbl">سعر الصرف (1 = ?):</span> <input id="rate" type="number" step="any" style="width:22mm" data-fxin> <button type="button" class="fxSw" data-fxsw aria-label="⇄" title="⇄">⇄</button> <span id="warn" style="color:var(--coral)"></span></div>
@@ -175,7 +185,7 @@
 <div class="modal" id="mCust"><div class="mp mid"><div class="mh"><b>دليل العملاء</b><button class="b2" data-close>إغلاق</button></div>
 <div class="flt"><input id="cq" type="search" placeholder="ابحث بالاسم أو الكود أو الهاتف — Enter لفتح الكشف"><button class="b1" id="cNew" type="button">+ عميل جديد</button></div>
 <div id="cForm" style="display:none;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:10px"><input type="hidden" id="cf_id">
-<div class="rg"><label class="w2">اسم العميل<input id="cf_name"></label><label class="w2">الهاتف<input id="cf_phone" dir="ltr"></label><label class="w2">كود العميل<input id="cf_code" dir="ltr" title="كود ثابت للعميل يظهر في فواتيره ويمكن تكراره"></label><label class="w4">العنوان<input id="cf_addr"></label><label class="w4">ملاحظات<input id="cf_notes"></label></div>
+<div class="rg"><label class="w2">اسم العميل<input id="cf_name"></label><label class="w2">الهاتف<input id="cf_phone" dir="ltr"></label><label class="w2">كود العميل<input id="cf_code" dir="ltr" title="كود ثابت للعميل يظهر في فواتيره ويمكن تكراره"></label><label class="w4">العنوان<input id="cf_addr"></label><label class="w2">البريد الإلكتروني<input id="cf_email" dir="ltr"></label><label class="w2">الرقم الضريبي<input id="cf_tax" dir="ltr"></label><label class="w4">ملاحظات<input id="cf_notes"></label></div>
 <p class="hint">عند تغيير اسم العميل يُحفظ الاسم القديم كاسم بديل، فتبقى فواتيره ووصولاته وحمولاته القديمة مرتبطة به ولا يتغير رصيده.</p>
 <div class="cr" style="border:0"><button class="b1" id="cf_save" type="button">حفظ</button><button class="b2" id="cf_cancel" type="button">إلغاء</button><button class="b3" id="cf_del" type="button" style="display:none">حذف العميل</button></div></div>
 <div id="cList"></div>

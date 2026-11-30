@@ -151,7 +151,7 @@ $('bPrint').addEventListener('click',()=>{grow();const old=document.title;docume
 $('bUndo').addEventListener('click',()=>{const x=UNDO.pop();if(x){load(JSON.parse(x));markDirty();msg((_t("تم التراجع")))}else msg((_t("لا يوجد ما يُتراجع عنه")))});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('bUndo').click()}});
 $('bAdd').addEventListener('click',()=>{S.rows.push({});render()});
-$('bCols').addEventListener('click',()=>{colPanel();presets();open_('mCols')});
+const openCols=()=>{colPanel();presets();open_('mCols')};$('bCols').addEventListener('click',openCols);$('bColsInl').addEventListener('click',openCols);
 $('bSave').addEventListener('click',saveInv);
 $('bList').addEventListener('click',()=>{ACT='i';setMode('a')});
 $('orient').addEventListener('change',e=>setLand(e.target.value==='l'));
