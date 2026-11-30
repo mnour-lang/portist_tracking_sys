@@ -61,10 +61,7 @@ $('gCur')&&($('gCur').addEventListener('change',e=>{if(e.target.id==='fx_auto'){
   M[tok]={id:tok,tok:tok,iso:iso,ar:ar||tok,en:en||ar||tok,tr:en||ar||tok,rate:'',on:1,o:Object.keys(M).length};curSave(M);toast(_t("أُضيفت العملة"))}));
 
 const COSTT=['أجرة الشحن الدولي','تخليص جمركي','رسوم ميناء وأرضيات','نقل داخلي','تخزين','عمولة وكيل','رسوم وضرائب','أخرى'];
-function consInvs(h,c){const AI=shAI(),k=cKey(c.cust),out=[],seen={};
-  const add=(code,d)=>{if(!d||seen[code])return;seen[code]=1;const st=d.st||'draft';if(st==='draft'||st==='void')return;out.push(Object.assign({},d,{code:code}))};
-  String(c.inv||'').split(/[,،\s]+/).filter(Boolean).forEach(code=>add(code,AI[code]||lsInv()[code]));
-  ((shIx(AI)[h.code]||{})[k]||[]).forEach(code=>add(code,AI[code]));return out}
+function consInvs(h,c){const L=shLinks(h),i=consIdx(h,c),out=[];Object.keys(L).forEach(code=>{if(!L[code].t.some(x=>x.i===i))return;const d=L[code].d,st=d.st||'draft';if(st==='draft'||st==='void')return;out.push(Object.assign({},d,{code:code}))});return out}
 const cstPaid=x=>{const a=num(x.amt);if(Array.isArray(x.pays)&&x.pays.length)return Math.min(a,r2(x.pays.reduce((s,p)=>s+num(p.amt),0)));return x.pd?a:0};
 const cstRem=x=>Math.max(0,r2(num(x.amt)-cstPaid(x)));
 function cstSync(x){x.pd=num(x.amt)>0&&cstRem(x)<=.004;const L=(x.pays||[]).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).pop();x.pdDate=x.pd&&L?L.date:(x.pd?(x.pdDate||''):'')}
@@ -74,10 +71,7 @@ const revPol=()=>LS.get('pst_revpol','cash')==='inv'?'inv':'cash';
 function shFin(h){const pol=revPol(),cur=h.cur||'$',cons=h.cons||[],AI=shAI(),FO=finOf(h),basis=FO.alloc,n=cons.length;
   const own=cons.map(()=>[]),explicit={},okI=d=>{const st=d.st||'draft';return st!=='draft'&&st!=='void'},fxi=FO.fxi,fxe=FO.fxe,FI={};
   const cv=(code,d)=>{const cu0=d.cur||'$',nt=isNote(d),t=nt?num(d.t):Math.max(num(d.t),0),pd=nt?0:Math.min(Math.max(num(d.pd),0),t);if(cu0===cur)return{cu:cu0,t:t,pd:pd};const ev=num(fxe[code]),r=ev>0&&t>0?ev/t:num(fxi[code]);FI[code]={code:code,cust:d.rcv||'',cu:cu0,t:t,rate:r,eq:ev>0};return r>0?{cu:cur,t:ev>0?r2(ev):r2(t*r),pd:r2(pd*r),rate:r,ocu:cu0}:{cu:cu0,t:t,pd:pd,miss:1}};
-  cons.forEach((c,i)=>String(c.inv||'').split(/[,،\s]+/).filter(Boolean).forEach(code=>{const d=AI[code]||lsInv()[code];if(!d||!okI(d))return;(explicit[code]=explicit[code]||{d:d,i:[]}).i.push(i)}));
-  Object.keys(explicit).forEach(code=>{const e=explicit[code];e.i.forEach(i=>own[i].push({code:code,d:e.d,w:1/e.i.length,v:cv(code,e.d)}))});
-  const ix=shIx(AI)[h.code]||{},byC={};cons.forEach((c,i)=>{const k=cKey(c.cust);(byC[k]=byC[k]||[]).push(i)});
-  Object.keys(ix).forEach(k=>{const idx=byC[k];if(!idx)return;ix[k].forEach(code=>{if(explicit[code])return;const d=AI[code];if(!d||!okI(d))return;const tcb=idx.reduce((a,i)=>a+num(cons[i].cbm),0);const v=cv(code,d);idx.forEach(i=>own[i].push({code:code,d:d,w:tcb?num(cons[i].cbm)/tcb:1/idx.length,v:v}))})});
+  const LK=shLinks(h,AI);Object.keys(LK).forEach(code=>{const e=LK[code];if(!okI(e.d))return;const v=cv(code,e.d);e.t.forEach(x=>own[x.i].push({code:code,d:e.d,w:x.w,v:v}))});
   const R={},Col={},seen={},other={},SV=rcSvMap(),fxo=o=>{if(o.fxd!==undefined)return o.fxd;let r=0,e=0;const m=SV[o.code];if(m&&o.v.cu===cur&&o.v.ocu){const q=m[cur];if(q){r=q.sv-q.cv*o.v.rate;e=q.est}}o.fxd=r2(r);o.fxe=e;return o.fxd};
   own.forEach(l=>l.forEach(o=>{if(seen[o.code])return;seen[o.code]=1;const cu=o.v.cu;R[cu]=r2((R[cu]||0)+o.v.t);Col[cu]=r2((Col[cu]||0)+o.v.pd)}));
   let fxEst=0;const per=cons.map((c,i)=>{let rev=0,col=0,fx=0;own[i].forEach(o=>{if(o.v.cu!==cur){other[o.v.cu]=1;return}rev+=o.v.t*o.w;col+=o.v.pd*o.w;fx+=fxo(o)*o.w;if(o.fxe&&o.fxd)fxEst=1});return{c:c,i:i,fx:r2(fx),inv:r2(rev),rev:pol==='cash'?r2(col):r2(rev),col:r2(col),direct:0,shared:0,pt:0,billed:own[i].length>0}});

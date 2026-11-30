@@ -15,7 +15,7 @@ async function noteSave(){if(!need('inv'))return;const d=NT.d,k=NT.ref;if(!d)ret
   const b=$('nt_save');b.disabled=true;let ship=d.ship||'';
   if(!ship)Object.values(SHS.get()).forEach(h=>(h.cons||[]).forEach(c=>{if(!ship&&String(c.inv||'').split(/[,،\s]+/).includes(k))ship=h.code}));
   const pre=typ==='cr'?'CN':'DN';let code=noteNext(pre);
-  const rec={code:code,note:typ,ref:k,refOff:d.offno||'',rcv:d.rcv,raddr:d.raddr||'',rphone:d.rphone||'',rmail:d.rmail||'',rtax:d.rtax||'',cref:d.cref||'',date:dt,cur:d.cur||'$',t:typ==='cr'?-a:a,pd:0,st:'sent',due:'',ship:ship,reason:why,lang:S.lang,ts:Date.now(),rows:[],cols:[],rcs:[]};
+  const rec={code:code,note:typ,ref:k,refOff:d.offno||'',rcv:d.rcv,raddr:d.raddr||'',rphone:d.rphone||'',rmail:d.rmail||'',rtax:d.rtax||'',cref:d.cref||'',date:dt,cur:d.cur||'$',t:typ==='cr'?-a:a,pd:0,st:'sent',due:'',ship:ship,cons:d.cons||'',reason:why,lang:S.lang,ts:Date.now(),rows:[],cols:[],rcs:[]};
   try{for(let i=0;i<4;i++){rec.code=code;const D=LS.get('pst_inv',{});D[code]=rec;LS.set('pst_inv',D);if(!CL.u())break;
       try{await api('save',{code:code,d:rec,isNew:true});break}
       catch(e){if(e.message==='exists'){const D2=LS.get('pst_inv',{});delete D2[code];LS.set('pst_inv',D2);await loadAll();code=noteNext(pre);continue}if(e.net){qAdd('save',code,{d:rec,isNew:true});break}throw e}}}
@@ -95,7 +95,7 @@ function shReceipt(h,i,j){const c=h.cons[i],d=c.dl[j],P=num(c.pk),before=c.dl.sl
 shReceipt=withDoc(shReceipt);
 function shNewInv(i){if(!need('inv'))return;const c=SH.cons[i];if(!c.cust.trim()){toast((_t("اكتب اسم العميل أولاً")),'err');return}
   shSave(true).then(ok=>{if(!ok)return;const k=SH.cons.indexOf(c),share=k>=0?r2(shShares(SH)[k]):0,code=SH.code,bl=SH.bl,cur=SH.cur;
-    setMode('i');newInv();$('rcv').value=c.cust;if(c.pk)$('pk').value=c.pk;if(c.cbm)$('cbm').value=c.cbm;S.ship=code;if(cur)$('cur').value=cur;
+    setMode('i');newInv();$('rcv').value=c.cust;if(c.pk)$('pk').value=c.pk;if(c.cbm)$('cbm').value=c.cbm;S.ship=code;S.cons=c.id||'';try{lkDraw()}catch(e){}if(cur)$('cur').value=cur;
     const row={name:c.goods||((_t("شحن بضاعة")+" — ")+code)},sc=S.cols.find(x=>x.id==='ship'&&x.t==='num')||S.cols.find(x=>x.t==='num'&&/شحن/.test(x.l||''));
     if(c.kg&&S.cols.find(x=>x.id==='w'))row.w=c.kg;let note='';
     if(share>0){if(sc){row[sc.id]=share;if(!sc.v){sc.v=1}}else note=(" · "+_t("حصة الشحن")+" ")+f(share)+' '+(cur||'')}

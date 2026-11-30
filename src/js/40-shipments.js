@@ -16,10 +16,23 @@ function shShares(h){const tc=h.cons.reduce((a,c)=>a+num(c.cbm),0),fr=num(h.frei
 let LSI={v:-1,o:null};const lsInv=()=>LSI.v===IXV?LSI.o:(LSI={v:IXV,o:LS.get('pst_inv',{})}).o,shAI=()=>ALL?ALL.I:lsInv();
 let SHIXC={ref:null,v:-1,m:null};
 function shIx(AI){if(SHIXC.ref===AI&&SHIXC.v===IXV)return SHIXC.m;const m={};for(const code in AI){const d=AI[code];if(!d||!d.ship)continue;const sk=m[d.ship]||(m[d.ship]={}),k=cKey(d.rcv);(sk[k]||(sk[k]=[])).push(code)}SHIXC={ref:AI,v:IXV,m:m};return m}
-function consBal(h,c){const AI=shAI(),k=cKey(c.cust),M={},seen={};let n=0,dr=0;
-  const add=(code,d)=>{if(seen[code])return;seen[code]=1;const st0=d.st||'draft';if(st0==='draft'||st0==='void'){dr++;return}n++;const cu=d.cur||'$';M[cu]=(M[cu]||0)+num(d.t)-num(d.pd)};
-  String(c.inv||'').split(/[,،\s]+/).filter(Boolean).forEach(code=>{const d=AI[code]||lsInv()[code];if(d)add(code,d)});
-  ((shIx(AI)[h.code]||{})[k]||[]).forEach(code=>{const d=AI[code];if(d)add(code,d)});
+let SHCXC={ref:null,v:-1,m:null};
+function shCx(AI){if(SHCXC.ref===AI&&SHCXC.v===IXV)return SHCXC.m;const m={};for(const code in AI){const d=AI[code];if(d&&d.cons)(m[d.cons]||(m[d.cons]=[])).push(code)}SHCXC={ref:AI,v:IXV,m:m};return m}
+const consIdx=(h,c)=>(h.cons||[]).findIndex(x=>x===c||(c.id&&x.id===c.id));
+/* محرك ربط الفواتير بالحمولات (مصدر واحد للحقيقة). الأولوية:
+   1) how:'inv'  ربط صريح: رقم الفاتورة مكتوب في حقل الفواتير داخل الحمولة
+   2) how:'id'   معرّف الحمولة المخزَّن في الفاتورة (d.cons): ثابت لا يتأثر بالاسم التجاري ولا بإعادة التسمية
+   3) how:'name' احتياط للفواتير القديمة فقط (بلا d.cons): نفس الشحنة + تطابق اسم الجهة مع عميل الحمولة؛ وزنها بالـCBM عند تعدد الحمولات
+   تُرجع {رقم الفاتورة:{d,how,t:[{i:فهرس الحمولة,w:الوزن}]}} */
+function shLinks(h,AI){AI=AI||shAI();const cons=h.cons||[],out={},byC={},cx=shCx(AI),ix=shIx(AI)[h.code]||{};
+  cons.forEach((c,i)=>{const k=cKey(c.cust);(byC[k]=byC[k]||[]).push(i)});
+  const ex={};cons.forEach((c,i)=>String(c.inv||'').split(/[,،\s]+/).filter(Boolean).forEach(code=>{const d=AI[code]||lsInv()[code];if(!d)return;(ex[code]=ex[code]||{d:d,i:[]}).i.push(i)}));
+  Object.keys(ex).forEach(code=>{out[code]={d:ex[code].d,how:'inv',t:ex[code].i.map(i=>({i:i,w:1/ex[code].i.length}))}});
+  cons.forEach((c,i)=>{if(!c.id)return;(cx[c.id]||[]).forEach(code=>{if(out[code])return;const d=AI[code];if(d)out[code]={d:d,how:'id',t:[{i:i,w:1}]}})});
+  Object.keys(ix).forEach(k=>{const idx=byC[k];if(!idx)return;ix[k].forEach(code=>{if(out[code])return;const d=AI[code];if(!d||d.cons)return;const tcb=idx.reduce((a,i)=>a+num(cons[i].cbm),0);out[code]={d:d,how:'name',t:idx.map(i=>({i:i,w:tcb?num(cons[i].cbm)/tcb:1/idx.length}))}})});
+  return out}
+function consBal(h,c){const L=shLinks(h),i=consIdx(h,c),M={};let n=0,dr=0;
+  Object.keys(L).forEach(code=>{if(!L[code].t.some(x=>x.i===i))return;const d=L[code].d,st0=d.st||'draft';if(st0==='draft'||st0==='void'){dr++;return}n++;const cu=d.cur||'$';M[cu]=(M[cu]||0)+num(d.t)-num(d.pd)});
   return{n:n,dr:dr,M:M}}
 const balDue=b=>Object.entries(b.M).filter(([,v])=>v>.004);
 function balTxt(b){if(!b.n)return b.dr?("<span class=\"bd\">"+_t("مسودة فقط")+"</span>"):("<span class=\"bd\">"+_t("لم تُفوتَر")+"</span>");const d=balDue(b);return d.length?d.map(([cu,v])=>`<span class="bd s-partial">${fm(v,esc(cu))}</span>`).join(' '):("<span class=\"bd s-paid\">"+_t("مسدّدة")+"</span>")}

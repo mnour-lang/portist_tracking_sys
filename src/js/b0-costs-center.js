@@ -44,7 +44,7 @@ function ccRes(){const el=$('ccRes');if(!el)return;
   if(CCS.sh){el.innerHTML=ccDetail(CCS.sh);return}
   el.innerHTML=CCS.tab==='ledger'?ccLedger():CCS.tab==='sup'?ccSup():ccProfit()}
 const ccK=(l,v,s,c)=>`<div class="dK ${c||''}" style="cursor:default"><span>${l}</span><b>${v}</b>${s?`<small>${s}</small>`:''}</div>`;
-function ccProfit(){const s=ccProfitShip(),i=icProfit();return s+i||`<div class="dEmpty">${Object.keys(SHS.get()).length?_t("لا شحنات مطابقة"):_t("لا توجد شحنات بعد")}</div>`}
+function ccProfit(){const s=ccProfitShip(),i=icProfit(),k=lkPanel();return k+s+i||`<div class="dEmpty">${Object.keys(SHS.get()).length?_t("لا شحنات مطابقة"):_t("لا توجد شحنات بعد")}</div>`}
 function ccProfitShip(){const P=ccProfitData(),cu=esc(CCS.cu),M=v=>fm(v,cu);
   if(!P.rows.length)return ''&& `<div class="dEmpty">${Object.keys(SHS.get()).length?_t("لا شحنات مطابقة"):_t("لا توجد شحنات بعد")}</div>`;
   const T={rev:0,inv:0,svc:0,netE:0,col:0,cost:0,net:0,un:0},cash=revPol()==='cash';P.rows.forEach(({F})=>{T.rev+=F.T.rev;T.inv+=F.T.inv;T.svc+=F.T.svc;T.netE+=F.T.netE;T.col+=F.T.col;T.cost+=F.T.cost;T.net+=F.T.net;T.un+=F.T.unpaidM});Object.keys(T).forEach(k=>T[k]=r2(T[k]));const mg=T.svc>0?Math.round(T.net/T.svc*1000)/10:null;
