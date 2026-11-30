@@ -11,3 +11,8 @@ Thumbs.db
 node_modules
 .env
 .vercel
+
+# صور تولدها الاختبارات (لقطات شاشة) — لا تُحفظ في المستودع
+*.png
+*.jpg
+*.jpeg

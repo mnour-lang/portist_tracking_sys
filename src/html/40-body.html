@@ -249,9 +249,11 @@
 <div class="modal" id="mCost"><div class="mp ccm" role="dialog" aria-modal="true" aria-labelledby="mcT">
 <div class="ccm-h"><b id="mcT">تكلفة جديدة</b><button type="button" class="ccm-x" data-close aria-label="إغلاق">✕</button></div>
 <div class="ccm-b">
+<div class="ccm-g" id="cc_tgw"><span class="ccm-l">تُسجَّل على</span><div class="ccm-chips" id="cc_tgC" role="radiogroup"></div><select id="cc_tg" hidden></select></div>
 <label class="ccm-f">الشحنة<select id="cc_ship"></select></label>
+<label class="ccm-f" id="cc_invw" style="display:none">الفاتورة<input id="cc_inv" list="ccInvL" dir="ltr" autocomplete="off"></label><datalist id="ccInvL"></datalist>
 <div class="ccm-amt"><div class="ccm-amtrow"><input id="cc_amt" inputmode="decimal" dir="ltr" placeholder="0.00" aria-label="المبلغ" autocomplete="off"><select id="cc_cur" class="curSel" aria-label="العملة"></select></div>
-<div class="ccm-fx" id="cc_fxrow"><label id="cc_fxw">سعر الصرف<input id="cc_fx" inputmode="decimal" dir="ltr" data-fxin></label><label id="cc_eqw">أو المعادل بعملة الشحنة<input id="cc_eq" inputmode="decimal" dir="ltr"></label></div>
+<div class="ccm-fx" id="cc_fxrow"><label id="cc_fxw">سعر الصرف<input id="cc_fx" inputmode="decimal" dir="ltr" data-fxin></label><label id="cc_eqw">أو المعادل بعملة الشحنة أو الفاتورة<input id="cc_eq" inputmode="decimal" dir="ltr"></label></div>
 <p class="ccm-hint" id="cc_hint"></p></div>
 <div class="ccm-g"><span class="ccm-l">البند</span><div class="ccm-chips" id="cc_typeC" role="radiogroup"></div><select id="cc_type" hidden></select></div>
 <div class="ccm-2"><label class="ccm-f">المورد / الجهة<input id="cc_sup" list="ccSupL" autocomplete="off"></label><datalist id="ccSupL"></datalist><label class="ccm-f">تاريخ التكلفة<input type="date" id="cc_date"></label></div>
