@@ -12,7 +12,7 @@ with sync_playwright() as p:
         ctx=b.new_context(viewport={'width':W,'height':800},is_mobile=True,has_touch=True);pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
         login(pg);t=f'[{W}px] '
         ok(t+'bottom nav is visible and fixed at the bottom',pg.is_visible('#mnav') and pg.evaluate("(()=>{const r=$('mnav').getBoundingClientRect();return Math.abs(r.bottom-innerHeight)<2})()"))
-        ok(t+'5 icon buttons, each an SVG icon with an accessible name and NO text',pg.evaluate("[...document.querySelectorAll('#mnav button')].filter(b=>b.offsetParent).length")==5 and pg.evaluate("[...document.querySelectorAll('#mnav button')].filter(b=>b.offsetParent).every(b=>b.querySelector('svg')&&b.textContent.trim()===''&&b.getAttribute('aria-label')&&b.title)"))
+        ok(t+'6 icon buttons, each an SVG icon with an accessible name and NO text',pg.evaluate("[...document.querySelectorAll('#mnav button')].filter(b=>b.offsetParent).length")==6 and pg.evaluate("[...document.querySelectorAll('#mnav button')].filter(b=>b.offsetParent).every(b=>b.querySelector('svg')&&b.textContent.trim()===''&&b.getAttribute('aria-label')&&b.title)"))
         ok(t+'tap targets are at least 44px tall',pg.evaluate("[...document.querySelectorAll('#mnav button')].filter(b=>b.offsetParent).every(b=>b.getBoundingClientRect().height>=44&&b.getBoundingClientRect().width>=44)"))
         ok(t+'the old top tab bar is gone (no unreachable tabs)',not pg.is_visible('.bar .tabs'))
         ok(t+'compact header (<= 80px) on the home page',pg.evaluate("$('mnav')&&document.querySelector('.bar').getBoundingClientRect().height")<=80)

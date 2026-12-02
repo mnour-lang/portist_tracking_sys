@@ -12,7 +12,7 @@ const num=v=>typeof v==='number'?(isFinite(v)?v:0):(parseFloat(normNum(v))||0);
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.tagName==='INPUT'&&t.type!=='number'&&/^(decimal|numeric)$/.test(t.inputMode||'')){const n=normNum(t.value);if(n!==t.value&&n!==''&&/^-?\d*\.?\d+$/.test(n)){t.value=n;t.dispatchEvent(new Event('input',{bubbles:true}))}}},true);
 const esc=v=>String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 var KPULL=false,KSINCE=0,KBUSY=false,LSIG='',LPB=false,LQUIET=false;
-var KV_MAP={pst_cust:1,pst_prod:1,pst_tpl:1,pst_curr:1,pst_icost:1},KV_SC={pst_foot:1,pst_stamp:1,pst_dseq:1,pst_revpol:1};
+var KV_MAP={pst_cust:1,pst_prod:1,pst_tpl:1,pst_curr:1,pst_icost:1,pst_wh:1},KV_SC={pst_foot:1,pst_stamp:1,pst_dseq:1,pst_revpol:1};
 function KVA(){try{return SRV.on&&!!ME&&!KPULL}catch(e){return false}}
 const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){if(k==='pst_cols'&&document.body.classList.contains('quick'))return true;try{const sh=KV_MAP[k]||KV_SC[k],old=sh?localStorage.getItem(k):null;localStorage.setItem(k,JSON.stringify(v));if(k==='pst_inv'||k==='pst_cust')IXV++;if(sh&&KVA())kvDiff(k,old,v);return true}catch(e){lsFail(k,e);return false}}};
 let IXV=0;

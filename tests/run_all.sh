@@ -28,10 +28,12 @@ dtest "t50 (save conflicts)" t50.py
 dtest "t51 (customs codes)" t51.py
 dtest "t52 (bill-to section + inline columns)" t52.py
 dtest "t53 (invoice-only costs)" t53.py
+dtest "t59 (warehouse photos, loading, share)" t59.py
 echo "== t54 (invoice-consignment links)"; python3 t54.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
 echo "== t55 (bank toggle on invoice page)"; python3 t55.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
 echo "== t56 (mobile bottom nav)"; python3 t56.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
 echo "== t57 (mobile invoice cards)"; python3 t57.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
+echo "== t58 (warehouse)"; python3 t58.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
 # لقطات الشاشة التي تولّدها بعض الاختبارات لا تُترك في المشروع
 find .. -maxdepth 2 -type f \( -name "*.png" -o -name "*.jpg" \) -not -path "../node_modules/*" -delete 2>/dev/null
 [ $fail = 0 ] && echo "ALL OK" || { echo "SOME FAILED"; exit 1; }

@@ -174,6 +174,7 @@ const RT={cur:'',go:false,first:true};
 function stateHash(){const m=S.mode,e=encodeURIComponent;
   if(m==='d')return '#/dashboard';
   if(m==='x')return '#/exports';
+  if(m==='w')return '#/warehouse';
   if(m==='p')return CCS.sh?'#/costs/shipment/'+e(CCS.sh):CCS.tab==='ledger'?'#/costs/ledger':CCS.tab==='sup'?'#/costs/suppliers':'#/costs';
   if(m==='h')return $('shEd').style.display!=='none'&&SH&&SH.code&&!SH._new?'#/shipments/'+e(SH.code):'#/shipments';
   if(m==='a')return '#/accounting/'+(ACT==='r'?'receipts':'invoices');

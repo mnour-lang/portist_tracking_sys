@@ -1,0 +1,55 @@
+# المستودع على الخادم: صور الحمولة، نقل الصور مع التحميل والتحرير، مشاركة واتساب بالصور
+import io
+from PIL import Image
+from playwright.sync_api import sync_playwright
+BASE='http://localhost:8790'
+ok=lambda n,v:print(('PASS ' if v else 'FAIL ')+n)
+_b=io.BytesIO();Image.new('RGB',(64,48),(200,120,40)).save(_b,'JPEG');JPG=_b.getvalue()
+with sync_playwright() as p:
+    b=p.chromium.launch();ctx=b.new_context(viewport={'width':1300,'height':1000});A=ctx.new_page();errs=[];A.on('pageerror',lambda e:errs.append(str(e)))
+    A.goto(BASE);A.wait_for_function('typeof SRV!=="undefined"&&SRV.on')
+    A.fill('#lgName','م');A.fill('#lgUser','admin@portist.com');A.fill('#lgPass','secret1');A.fill('#lgPass2','secret1');A.fill('#lgKey','k');A.click('#lgGo')
+    A.wait_for_function('typeof ME!=="undefined"&&!!ME',timeout=20000);A.wait_for_timeout(1500);A.on('dialog',lambda d:d.accept())
+    A.evaluate("(async()=>{const D=CU.get();D.c1={id:'c1',name:'شركة النور',code:'NR-01',aliases:[]};CU.set(D);refCust()})()");A.wait_for_timeout(800)
+    A.evaluate("(()=>{const D=SHS.get();D['SH-W1']={code:'SH-W1',st:'ld',cons:[],hist:[],costs:[],cur:'$',ts:Date.now()};SHS.set(D)})()")
+    A.evaluate("(async()=>{await shCloud('SH-W1',SHS.get()['SH-W1'],true)})()");A.wait_for_timeout(800)
+    A.click('#sd_w');A.wait_for_timeout(900)
+    A.click('[data-wf=new]');A.wait_for_timeout(200)
+    A.fill('[data-k=cu]','شركة النور');A.dispatch_event('[data-k=cu]','change')
+    A.fill('[data-k=rcN]','مؤسسة الأمل');A.fill('[data-k=rcC]','بغداد')
+    A.fill('[data-li="0"][data-lk="n"]','3');A.fill('[data-li="0"][data-lk="u"]','كرتون');A.fill('[data-li="0"][data-lk="l"]','100');A.fill('[data-li="0"][data-lk="w"]','50');A.fill('[data-li="0"][data-lk="h"]','40');A.fill('[data-li="0"][data-lk="kg"]','90')
+    A.set_input_files('#whFile',{'name':'a.jpg','mimeType':'image/jpeg','buffer':JPG});A.wait_for_timeout(2500)
+    code=A.evaluate("WH.ed.code")
+    ok('adding a photo auto-saves the record first and gets a server code',code=='WH-0001')
+    ok('photo appears in the form (stored under the warehouse)',A.locator('#whPh .ph').count()==1 and A.evaluate("(WH.pc.WH||[]).length")==1)
+    srv=A.evaluate("(async()=>{const j=await api('phlist',{ship:'WH'});return j.items})()")
+    ok('server holds one WH photo for this record',len(srv)==1 and srv[0]['cid']==A.evaluate("WH.ed.id"))
+    A.click('[data-wf=back]');A.wait_for_timeout(500)
+    ok('list card shows the photo count',A.locator('.whC .whN').inner_text().count('1')>=1 and 'صور' in A.inner_text('.whC .whN'))
+    # مشاركة
+    A.evaluate("(()=>{window.__o=[];window.open=u=>{window.__o.push(u)};return 1})()")
+    A.evaluate("(async()=>{await whShare(Object.values(WHS())[0])})()");A.wait_for_timeout(1500)
+    ok('desktop fallback opens wa.me with the text',A.evaluate("window.__o.length")==1 and A.evaluate("window.__o[0]").startswith('https://wa.me/?text=') and 'WH-0001' in A.evaluate("decodeURIComponent(window.__o[0])"))
+    A.evaluate("(()=>{navigator.canShare=()=>true;navigator.share=async d=>{window.__sh={t:d.text,n:(d.files||[]).length,f:d.files&&d.files[0]&&d.files[0].name,ty:d.files&&d.files[0]&&d.files[0].type}};return 1})()")
+    A.evaluate("(async()=>{await whShare(Object.values(WHS())[0])})()");A.wait_for_timeout(1500)
+    sh=A.evaluate("window.__sh")
+    ok('Web Share receives the text and the photo file (jpeg)',bool(sh) and sh['n']==1 and sh['ty']=='image/jpeg' and sh['f']=='WH-0001-1.jpg' and 'NR-01' in sh['t'] and 'مؤسسة الأمل' in sh['t'])
+    # تحميل في شحنة: الصور تنتقل
+    A.click('.whC [data-wa=load]');A.wait_for_timeout(300);A.click('.whS');A.wait_for_timeout(2500)
+    cid=A.evaluate("(SHS.get()['SH-W1'].cons||[])[0].id")
+    ph=A.evaluate("(async()=>{const j=await api('phlist',{ship:'SH-W1'});return j.items})()")
+    ok('loading moves the photo to the shipment consignment',len(ph)==1 and ph[0]['cid']==cid and A.evaluate("(async()=>(await api('phlist',{ship:'WH'})).items.length)()")==0)
+    A.evaluate("document.querySelector('#mCons [data-close]').click()");A.wait_for_timeout(300)
+    A.click('#sd_w');A.wait_for_timeout(900);A.click('[data-wf=ld]');A.wait_for_timeout(300);A.click('.whC [data-wa=open]');A.wait_for_timeout(1500)
+    ok('loaded record still shows its photo (read from the shipment)',A.locator('#whPh .ph').count()==1)
+    A.click('[data-wf=back]');A.wait_for_timeout(200)
+    # تحرير: حذف الحمولة من الشحنة يعيد الصورة للمستودع
+    A.evaluate("shEdit('SH-W1');SH.cons=[];(async()=>{await shSave(true)})()");A.wait_for_timeout(2500)
+    back=A.evaluate("(async()=>{const j=await api('phlist',{ship:'WH'});return j.items})()")
+    ok('releasing moves the photo back to the warehouse',len(back)==1 and A.evaluate("Object.values(WHS())[0].ship")=='' and A.evaluate("(async()=>(await api('phlist',{ship:'SH-W1'})).items.length)()")==0)
+    # حذف الحمولة يحذف صورها
+    A.click('#sd_w');A.wait_for_timeout(900);A.click('[data-wf=in]');A.wait_for_timeout(200);A.click('.whC [data-wa=open]');A.wait_for_timeout(1200)
+    A.click('[data-wf=del]');A.wait_for_timeout(100);A.click('[data-wf=del]');A.wait_for_timeout(1500)
+    ok('deleting the record deletes its photos on the server',A.evaluate("(async()=>(await api('phlist',{ship:'WH'})).items.length)()")==0 and A.evaluate("Object.keys(WHS()).length")==0)
+    ok('no page errors',not errs)
+    if errs:print(errs)

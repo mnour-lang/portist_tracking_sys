@@ -194,6 +194,7 @@ async function routeTo(h,boot){
       case 'dashboard':setMode('d');break;
       case 'costs':{if(!need('cost'))break;await shLoad();CCS.sh='';CCS.tab=p[1]==='ledger'?'ledger':p[1]==='suppliers'?'sup':'profit';if(p[1]==='shipment'){if(SHS.get()[p[2]])CCS.sh=p[2];else nf()}setMode('p');break}
       case 'exports':if(need('xs'))setMode('x');break;
+      case 'warehouse':if(need('wh'))whOpen();break;
       case 'settings':setMode('g');break;
       case 'quick':enterQuick();break;
       case 'invoice':{if(!need('inv'))break;if(p[1]==='new'||!p[1]){setMode('i');newInv();break}

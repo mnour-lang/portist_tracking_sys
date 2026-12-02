@@ -140,6 +140,36 @@ const { makeHandler } = require('../lib/core');
     ck('kv: log hidden from users without the users permission', !(await get(DR)).items.some(x => x.k === 'pst_log') && (await get(A)).items.some(x => x.k === 'pst_log'));
     await sql('DELETE FROM kv');
   }
+  // المستودع: صلاحية wh، كود الحمولة، صور WH، نقل الصور بين المستودع والشحنة
+  {
+    await call({ a: 'usave', ...A, user: mkU('W', 'whs', 'wh1', ['wh']) });
+    const W = { u: 'whs', uh: 'wh1' };
+    const put = (who, id, v, extra) => call(Object.assign({ a: 'kvput', ops: [Object.assign({ k: 'pst_wh', id, v }, extra || {})] }, who));
+    const get = who => call(Object.assign({ a: 'kvget', since: 0 }, who));
+    const J = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+    ck('wh: whnext first code is WH-0001', (await call({ a: 'whnext', ...W })).code === 'WH-0001');
+    ck('wh: user without wh perm cannot ask for a code', !!(await call({ a: 'whnext', ...DR })).err);
+    let r = await put(DR, 'w1', { id: 'w1', code: 'WH-0001' });
+    ck('wh: deliver-only user cannot write warehouse records', (r.denied || []).includes('pst_wh'));
+    r = await put(W, 'w1', { id: 'w1', code: 'WH-0001', cu: 'x', pk: 4 });
+    ck('wh: warehouse user can write', !(r.denied || []).length);
+    ck('wh: whnext moves on after a record exists', (await call({ a: 'whnext', ...W })).code === 'WH-0002');
+    ck('wh: ship user can read and write records (loading flow)', (await get(E)).items.some(x => x.k === 'pst_wh' && x.id === 'w1') && !((await put(E, 'w1', { id: 'w1', code: 'WH-0001', ship: 'SH-9' })).denied || []).length);
+    ck('wh: users without wh or ship cannot read records', !(await get(RC)).items.some(x => x.k === 'pst_wh'));
+    r = await put(E, 'w1', null, { del: true });
+    ck('wh: only wh users may delete records', (r.denied || []).includes('pst_wh'));
+    ck('wh: photo for a saved warehouse record', (await call({ a: 'phadd', ship: 'WH', cid: 'w1', name: 'a.jpg', d: J, t: J, ...W })).ok === 1);
+    ck('wh: photo for an unknown warehouse record refused', !!(await call({ a: 'phadd', ship: 'WH', cid: 'nope', d: J, t: J, ...W })).err);
+    ck('wh: ship user cannot add warehouse photos', !!(await call({ a: 'phadd', ship: 'WH', cid: 'w1', d: J, t: J, ...E })).err);
+    const pl = await call({ a: 'phlist', ship: 'WH', ...W });
+    ck('wh: warehouse photos listed per record', pl.items.length === 1 && pl.items[0].cid === 'w1');
+    await call({ a: 'shsave', code: 'SH-9001', isNew: true, d: { stat: 'ld', cons: [{ id: 'c9', cust: 'x', pk: '1', dl: [], wid: 'w1' }] }, ...E });
+    ck('wh: photos move to the shipment consignment', (await call({ a: 'phmove', fs: 'WH', fc: 'w1', ts: 'SH-9001', tc: 'c9', ...E })).ok === 1 && (await call({ a: 'phlist', ship: 'SH-9001', ...E })).items.length === 1 && (await call({ a: 'phlist', ship: 'WH', ...W })).items.length === 0);
+    ck('wh: photos move back on release', (await call({ a: 'phmove', fs: 'SH-9001', fc: 'c9', ts: 'WH', tc: 'w1', ...W })).ok === 1 && (await call({ a: 'phlist', ship: 'WH', ...W })).items.length === 1);
+    ck('wh: move without permission refused', !!(await call({ a: 'phmove', fs: 'WH', fc: 'w1', ts: 'SH-9001', tc: 'c9', ...DR })).err);
+    await call({ a: 'shdel', code: 'SH-9001', ...A });
+    await sql("DELETE FROM kv WHERE k='pst_wh'"); await sql("DELETE FROM photos WHERE ship='WH'");
+  }
   ck('emp cannot list invoices', !!(await call({ a: 'list', ...E })).err);
   ck('emp cannot adj/save invoices', !!(await call({ a: 'adj', code: 'PST-0001', delta: 5, no: 'RC-1', keep: true, ...E })).err && !!(await call({ a: 'save', code: 'PST-0009', isNew: true, d: {}, ...E })).err);
   ck('emp ulist only self', (await call({ a: 'ulist', ...E })).items.map(x => x.user).join() === 'emp');

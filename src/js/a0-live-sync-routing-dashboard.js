@@ -21,6 +21,7 @@ async function kvPull(){const j=await api('kvget',{since:KSINCE}),it=j.items||[]
 function kvUI(ks){try{
   if(ks.includes('pst_cust')){refCust();if(S.mode==='c'&&$('cForm').style.display==='none')cDraw()}
   if(ks.includes('pst_prod'))refreshProds();
+  if(ks.includes('pst_wh')){try{if(S.mode==='w'&&typeof whDraw==='function'&&!WH.ed)whDraw()}catch(e){}}
   if(ks.includes('pst_icost')){try{if(S.mode==='p'&&can('cost')&&$('cc'))ccDraw()}catch(e){}}
   if(ks.includes('pst_curr'))try{curRefresh();curSet()}catch(e){}
   if(ks.includes('pst_foot')){const f=$('foot');if(document.activeElement!==f)f.value=LS.get('pst_foot','')}
@@ -48,7 +49,7 @@ async function livePoll(force){if(LPB||!KVA()||!CL.u()||(document.hidden&&!force
   }catch(e){}finally{LPB=false}}
 setInterval(()=>livePoll(),2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)livePoll(true)});window.addEventListener('online',()=>livePoll(true));
 function liveWipe(why){if(!LS.get('pst_keep',0)&&!Object.keys(LS.get('pst_q',{})).length&&!Object.keys(LS.get('pst_kq',{})).length){
-    ['pst_inv','pst_rc','pst_ship','pst_cust','pst_prod','pst_tpl','pst_curr','pst_icost','pst_log','pst_cols','pst_foot','pst_stamp','pst_seq','pst_rseq','pst_dseq','pst_shseq','pst_users','pst_q','pst_kq','pst_bk_at'].forEach(k=>localStorage.removeItem(k))}
+    ['pst_inv','pst_rc','pst_ship','pst_cust','pst_prod','pst_tpl','pst_curr','pst_icost','pst_wh','pst_log','pst_cols','pst_foot','pst_stamp','pst_seq','pst_rseq','pst_dseq','pst_shseq','pst_users','pst_q','pst_kq','pst_bk_at'].forEach(k=>localStorage.removeItem(k))}
   if(why)sessionStorage.setItem('pst_lgm',why);location.reload()}
 async function adoptLocal(silent){if(!CL.u()){toast(_t('الخادم غير مربوط'),'err');return}const b=$('gUpBtn');if(b)b.disabled=true;if(!silent)toast(_t('جارٍ رفع بيانات هذا الجهاز')+'...');
   const T=[['pst_inv','save'],['pst_rc','rsave'],['pst_ship','shsave']];let ok=0,ex=0,er=0;
