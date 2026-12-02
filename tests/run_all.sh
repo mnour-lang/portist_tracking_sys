@@ -35,6 +35,7 @@ echo "== t55 (bank toggle on invoice page)"; python3 t55.py 2>&1 | tee /tmp/_t.l
 echo "== t56 (mobile bottom nav)"; python3 t56.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
 echo "== t57 (mobile invoice cards)"; python3 t57.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
 echo "== t58 (warehouse)"; python3 t58.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
+echo "== t61 (consignment whatsapp share)"; python3 t61.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
 # لقطات الشاشة التي تولّدها بعض الاختبارات لا تُترك في المشروع
 find .. -maxdepth 2 -type f \( -name "*.png" -o -name "*.jpg" \) -not -path "../node_modules/*" -delete 2>/dev/null
 [ $fail = 0 ] && echo "ALL OK" || { echo "SOME FAILED"; exit 1; }

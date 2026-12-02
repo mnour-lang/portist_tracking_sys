@@ -99,16 +99,29 @@ function whPhOpen(id){const r=WH.ed,pd=WH.pend.find(p=>p.id===id),x=pd?{}:(whPhL
   $('wpDel').style.display=can('wh')?'':'none';$('wpDel').textContent=_t("حذف");$('wpDl').style.display=pd?'none':'';$('wpDl').textContent=_t("تنزيل");$('mWpV').querySelector('[data-close]').textContent=_t("إغلاق");$('mWpV').classList.add('on');
   if(!pd)whPhFull(id).then(d=>{if(WH.pv===id)$('wpImg').src=d}).catch(()=>{})}
 /* ---------- مشاركة واتساب ---------- */
-function whMsg(r){const T=whCalc(r),c=findCust(r.cu)||byCode(r.cu),u=r.lines.filter(l=>num(l.n)).map(l=>wf(num(l.n),0)+' '+(l.u||_t("قطعة"))).join('، '),ln=[];
+const whStLabel=h=>{const k=shStat(h),x=SHST.find(y=>y[0]===k);return x?x[1]:''};
+const whDlLine=c=>{const d=pkDone(c),p=num(c.pk),k=dlKey(c);return k==='full'?_t("سُلّمت بالكامل"):k==='part'?_t("سُلّمت جزئياً")+' ('+wf(d,0)+' / '+wf(p,0)+' '+_t("طرد")+')':''};
+function whStLine(r){const h=whState(r)==='ld'?SHS.get()[r.ship]:null;if(!h)return _t("في المستودع");const c=(h.cons||[]).find(x=>x.wid===r.id);return whStLabel(h)+' — '+_t("الشحنة")+' '+h.code+(c&&whDlLine(c)?' — '+whDlLine(c):'')}
+function whMsg(r,st){const T=whCalc(r),c=findCust(r.cu)||byCode(r.cu),u=r.lines.filter(l=>num(l.n)).map(l=>wf(num(l.n),0)+' '+(l.u||_t("قطعة"))).join('، '),ln=[];
   const add=(k,v)=>{if(String(v||'').trim())ln.push(k+': '+String(v).trim())};
-  ln.push(_t("حمولة")+' '+(r.code||''));add(_t("المرسل"),r.cu+(r.cc||(c&&c.code)?' — '+_t("كود العميل")+': '+(r.cc||c.code):''));
+  ln.push(_t("حمولة")+' '+(r.code||''));add(_t("الحالة"),st||whStLine(r));add(_t("المرسل"),r.cu+(r.cc||(c&&c.code)?' — '+_t("كود العميل")+': '+(r.cc||c.code):''));
   add(_t("المستلم"),r.rcN);add(_t("هاتف المستلم"),r.rcP);add(_t("المدينة / الدولة"),r.rcC);add(_t("عنوان المستلم"),r.rcA);add(_t("البضاعة"),r.goods);
   add(_t("عدد القطع"),wf(T.pk,0)+(u?' ('+u+')':''));add(_t("الوزن الإجمالي"),wf(T.kg,1)+' '+_t("كغ"));add(_t("الحجم"),wf(T.cbm)+' '+_t("م")+'³');add(_t("ملاحظات"),r.nt);return ln.join('\n')}
 const whDataFile=(d,name)=>{const b=atob(d.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new File([u],name,{type:'image/jpeg'})};
-async function whShare(r){const text=whMsg(r);let files=[];
-  if(SRV.on){try{await whPhFetch(whPk(r).ship,true);const l=whPhList(r).slice(0,10);for(let i=0;i<l.length;i++)files.push(whDataFile(await whPhFull(l[i].id),(r.code||'WH')+'-'+(i+1)+'.jpg'))}catch(e){files=[]}}
-  try{if(files.length&&navigator.canShare&&navigator.canShare({files:files})){await navigator.share({text:text,files:files,title:r.code||''});return}
-    if(!files.length&&navigator.share&&matchMedia('(pointer:coarse)').matches){await navigator.share({text:text,title:r.code||''});return}}catch(e){if(e&&e.name==='AbortError')return}
+async function whShare(r){return whShareX(whMsg(r),r.code||'WH',whPk(r))}
+/* مشاركة حمولة من داخل الشحنة: تستعمل سجل المستودع إن وُجد (أبعاد ووحدات) وإلا بيانات الحمولة نفسها */
+function whMsgCons(h,c){const r=c.wid&&WHS()[c.wid],st=whStLabel(h)+' — '+_t("الشحنة")+' '+h.code+(whDlLine(c)?' — '+whDlLine(c):'');
+  if(r)return whMsg(r,st);
+  const cu=findCust(c.cust)||byCode(c.cust),ln=[],add=(k,v)=>{if(String(v||'').trim())ln.push(k+': '+String(v).trim())};
+  ln.push(_t("حمولة")+' '+(c.wcode||c.cust||''));add(_t("الحالة"),st);add(_t("المرسل"),(c.snN||c.cust)+(c.wcc||(cu&&cu.code)?' — '+_t("كود العميل")+': '+(c.wcc||cu.code):''));
+  add(_t("المستلم"),c.rcN);add(_t("هاتف المستلم"),c.rcP);add(_t("المدينة / الدولة"),c.rcC);add(_t("عنوان المستلم"),c.rcA);add(_t("البضاعة"),c.goods);
+  add(_t("عدد القطع"),c.pk?wf(num(c.pk),0):'');add(_t("الوزن الإجمالي"),c.kg?wf(num(c.kg),1)+' '+_t("كغ"):'');add(_t("الحجم"),c.cbm?wf(num(c.cbm))+' '+_t("م")+'³':'');add(_t("ملاحظات"),c.nt);return ln.join('\n')}
+async function whShareCons(h,i){const c=h.cons[i];if(!c)return;if(!String(c.cust||'').trim()){toast(_t("اكتب بيانات الحمولة أولاً"),'err');return}
+  return whShareX(whMsgCons(h,c),c.wcode||h.code,{ship:h.code,cid:c.id})}
+async function whShareX(text,code,k){let files=[];
+  if(SRV.on){try{const j=await api('phlist',{ship:k.ship}),l=(j.items||[]).filter(x=>x.cid===k.cid).slice(0,10);for(let i=0;i<l.length;i++)files.push(whDataFile(await whPhFull(l[i].id),code+'-'+(i+1)+'.jpg'))}catch(e){files=[]}}
+  try{if(files.length&&navigator.canShare&&navigator.canShare({files:files})){await navigator.share({text:text,files:files,title:code});return}
+    if(!files.length&&navigator.share&&matchMedia('(pointer:coarse)').matches){await navigator.share({text:text,title:code});return}}catch(e){if(e&&e.name==='AbortError')return}
   window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');
   if(files.length)toast(_t("هذا المتصفح لا يرفق الصور مع واتساب — أُرسل النص فقط. استعمل «مشاركة» من الجوال أو نزّل الصور"))}
 /* ---------- التحميل في الشحنة ---------- */

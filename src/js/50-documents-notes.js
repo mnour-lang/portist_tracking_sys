@@ -119,6 +119,7 @@ shL('click',async e=>{const b=e.target.closest('[data-a],#sh_next,#sh_prev,#sh_c
   else if(b.id==='cm_save'){if(await shSave(true)){$('mCons').classList.remove('on');logAct('تعديل حمولات',SH.code);toast((_t("تم حفظ حمولات الشحنة")+" ")+SH.code)}}
   else if(b.id==='sh_save')shSave();else if(b.id==='sh_del')shDelete();else if(b.id==='sh_back2'){shShowList();shDraw()}
   else if(a==='ph'){phOpen(SH.cons[i].id)}
+  else if(a==='wa'){whShareCons(SH,i)}
   else if(a==='pty'){if(shLocked(SH)){toast(shLockWhy(SH),'err');return}ptyOpen(i)}
   else if(a==='rm'){if(shLocked(SH)){toast(shLockWhy(SH),'err');return}const c=SH.cons[i];if(pkDone(c)>0){toast((_t("لا يمكن حذف حمولة سُلِّم منها")),'err');return}if(!b.dataset.arm){b.dataset.arm='1';b.textContent=(_t("؟"));setTimeout(()=>{b.dataset.arm='';b.textContent='✕'},2500);return}SH.cons.splice(i,1);SH.dlOpen=-1;shRender()}
   else if(a==='dl'){if(!SH.cons[i].cust.trim()||!num(SH.cons[i].pk)){toast((_t("اكتب اسم العميل وعدد الطرود أولاً")),'err');return}SH.dlOpen=i;shDlDraw();$('shDl').scrollIntoView({block:'nearest',behavior:'smooth'})}
