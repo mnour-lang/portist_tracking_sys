@@ -216,7 +216,7 @@ const showStamp=()=>{const v=LS.get('pst_stamp','')||DEF_STAMP;$('stampImg').src
 $('stampFile').addEventListener('change',e=>{const fl=e.target.files[0];if(!fl)return;const im=new Image(),u=URL.createObjectURL(fl);im.onload=()=>{const k=Math.min(1,300/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);LS.set('pst_stamp',c.toDataURL('image/png'));showStamp();msg((_t("تم رفع الختم")))};im.src=u});
 $('wm').src=document.querySelector('header img').src;
 $('bShare').addEventListener('click',sharePdf);
-window.addEventListener('resize',fitZoom);window.addEventListener('beforeprint',fitPrint);window.addEventListener('afterprint',afterPrintFix);refreshProds();
+window.addEventListener('resize',fitZoom);window.addEventListener('beforeprint',()=>fitPrint());window.addEventListener('afterprint',()=>afterPrintFix());refreshProds();
 $('tabH').addEventListener('click',shOpen);$('tabA').addEventListener('click',()=>setMode('a'));$('tabC').addEventListener('click',cOpen);$('tabI').addEventListener('click',()=>setMode('i'));$('tabR').addEventListener('click',()=>setMode('r'));
 ['input','change'].forEach(ev=>$('rform').addEventListener(ev,rdraw));
 ['input','change'].forEach(ev=>$('r_itb').addEventListener(ev,e=>{const k=e.target.dataset.f;if(k)R.items[e.target.closest('.cr').dataset.i][k]=e.target.value}));

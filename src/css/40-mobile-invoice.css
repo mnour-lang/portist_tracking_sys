@@ -1,0 +1,57 @@
+/* محرّر الفاتورة على الموبايل: بطاقات قابلة للطي بدل جدول A4 مصغَّر. الطباعة وPDF يبقيان على ورقة A4 */
+td.mfh,#mfPv,#mfBack{display:none}
+@media screen and (max-width:700px){
+ body:not(.cap):not(.mfPrev) #sheet{zoom:1!important;width:auto;min-height:0;padding:14px 12px 12px;box-shadow:none;border:1px solid var(--line);border-radius:14px;margin:0}
+ body:not(.cap):not(.mfPrev) #sheet:before{height:4px;border-radius:14px 14px 0 0}
+ body:not(.cap):not(.mfPrev) #wrap,body:not(.cap):not(.mfPrev) #iwrap{padding:8px}
+ body:not(.cap):not(.mfPrev) #sheet header{flex-wrap:wrap;gap:8px;padding-bottom:8px;margin-bottom:6px}
+ body:not(.cap):not(.mfPrev) #sheet header img{max-height:44px;width:auto}
+ body:not(.cap):not(.mfPrev) #sheet .title h1{font-size:20px}
+ body:not(.cap):not(.mfPrev) #sheet .title p{font-size:12px}
+ body:not(.cap):not(.mfPrev) #sheet .meta{grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+ body:not(.cap):not(.mfPrev) #sheet .meta .field{padding:6px 10px}
+ body:not(.cap):not(.mfPrev) #sheet .meta.m3{grid-template-columns:1fr}
+ body:not(.cap):not(.mfPrev) #sheet .field label{font-size:12px}
+ body:not(.cap):not(.mfPrev) #sheet input:not([type=checkbox]),body:not(.cap):not(.mfPrev) #sheet select,body:not(.cap):not(.mfPrev) #sheet textarea{font-size:16px;min-height:40px}
+ body:not(.cap):not(.mfPrev) #sheet .bt-g,body:not(.cap):not(.mfPrev) #sheet .bt-l{gap:8px}
+ body:not(.cap):not(.mfPrev) #sheet .bt-g .field,body:not(.cap):not(.mfPrev) #sheet .bt-l .field{flex:1 1 100%}
+ body:not(.cap):not(.mfPrev) #sheet .tbTools{margin:8px 0}
+ /* البنود كبطاقات */
+ body:not(.cap):not(.mfPrev) #tbl,body:not(.cap):not(.mfPrev) #tbl tbody{display:block;width:100%}
+ body:not(.cap):not(.mfPrev) #tbl thead,body:not(.cap):not(.mfPrev) #tbl tfoot{display:none}
+ body:not(.cap):not(.mfPrev) #rows tr.mc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden;padding:0 0 10px;background:#fff}
+ body:not(.cap):not(.mfPrev) #rows tr.mc[data-o="0"]{padding-bottom:0}
+ body:not(.cap):not(.mfPrev) #rows tr.mc td{display:block;border:0;padding:0 12px;min-width:0}
+ body:not(.cap):not(.mfPrev) #rows tr.mc td.mfh{display:block;grid-column:1/-1;padding:0}
+ body:not(.cap):not(.mfPrev) #rows tr.mc[data-o="0"] td:not(.mfh){display:none}
+ body:not(.cap):not(.mfPrev) #rows tr.mc td::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+ body:not(.cap):not(.mfPrev) #rows tr.mc td.mfh::before{display:none}
+ body:not(.cap):not(.mfPrev) #rows tr.mc td.n{grid-column:1/-1}
+ body:not(.cap):not(.mfPrev) #rows tr.mc td input{border:1px solid var(--line);border-radius:8px;background:#fff;padding:9px 10px;min-height:42px;text-align:start;font-size:16px}
+ body:not(.cap):not(.mfPrev) #rows tr.mc td .pr{display:flex;align-items:center;gap:6px}
+ body:not(.cap):not(.mfPrev) #rows tr.mc td.tot{background:var(--tint);border-radius:8px;margin:0 12px;padding:9px 10px;text-align:start;font-size:15px;min-height:42px}
+ body:not(.cap):not(.mfPrev) #rows tr.mc td.tot::before{margin-bottom:0;display:inline;margin-inline-end:6px}
+ body:not(.cap):not(.mfPrev) #rows tr.mc td.tot:empty::after{content:"—";color:var(--muted)}
+ body:not(.cap):not(.mfPrev) #rows tr.mc td b.c{padding:4px 0 0;text-align:start}
+ body:not(.cap):not(.mfPrev) #rows tr.mc td.x{grid-column:1/-1;padding-top:2px}
+ body:not(.cap):not(.mfPrev) #rows tr.mc td.x::before{display:none}
+ body:not(.cap):not(.mfPrev) #rows tr.mc td.x .acts{display:flex;opacity:1;justify-content:space-between;gap:6px}
+ body:not(.cap):not(.mfPrev) #rows tr.mc td.x button.ib{width:100%;height:42px;border:1px solid var(--line);border-radius:8px}
+ body:not(.cap):not(.mfPrev) #rows tr.mc td.x button.ib svg{width:18px;height:18px}
+ .mhb{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;background:var(--tint);border:0;border-radius:0;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+ .mhb .mhi{flex:none;width:26px;height:26px;border-radius:50%;background:#fff;color:var(--teal-d);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+ .mhb .mhn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:15px}
+ .mhb .mhn.e{color:var(--muted);font-weight:400}
+ .mhb .mht{flex:none;font-weight:700;color:var(--teal-d);font-size:14px}
+ .mhb svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+ tr.mc[data-o="1"] .mhb svg{transform:rotate(180deg)}
+ body:not(.cap):not(.mfPrev) .addrow{padding:13px;font-size:15px;margin-top:4px}
+ body:not(.cap):not(.mfPrev) #sheet .cur{flex-wrap:wrap;gap:8px;font-size:13px}
+ body:not(.cap):not(.mfPrev) #sheet .grand{padding:14px 16px;font-size:16px;margin-top:12px}
+ body:not(.cap):not(.mfPrev) #sheet .sig,body:not(.cap):not(.mfPrev) #sheet footer{display:none}
+ body:not(.cap):not(.mfPrev) #mfPv{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;min-height:46px;border:1.5px solid var(--teal);background:#fff;color:var(--teal-d);border-radius:10px;font-size:15px;font-weight:600;cursor:pointer}
+ body:not(.cap):not(.mfPrev) #mfPv svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+ /* المعاينة: ورقة A4 مصغَّرة كما ستُطبع */
+ body.mfPrev #mfBack{display:inline-flex;position:fixed;inset-inline:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:8;justify-content:center;align-items:center;gap:8px;min-height:46px;border:0;border-radius:12px;background:var(--teal-d);color:#fff;font-size:15px;font-weight:600;box-shadow:0 6px 18px rgba(14,60,64,.25)}
+}
+@media print{td.mfh,#mfPv,#mfBack{display:none!important}}
