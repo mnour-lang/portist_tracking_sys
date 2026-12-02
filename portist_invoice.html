@@ -683,6 +683,9 @@ td.mfh,#mfPv,#mfBack{display:none}
  #wh .xsF input,#wh .whQ input{font-size:16px;min-height:42px}.whA .b2{flex:1 1 0;min-height:42px}.whFt .b1,.whFt .b2,.whFt .b3{flex:1 1 100%;min-height:46px}
  .whPb{display:flex;margin:8px 0 0}.whPb .b2{flex:1;min-height:44px}.whTot{gap:8px 14px}}
 @media print{#wwrap{display:none!important}}
+
+.wcV{width:min(96vw,560px)}.wcV video{display:block;width:100%;height:auto;max-height:76vh;object-fit:contain;background:#000}
+.modal .wcV{margin:0 auto;width:min(100vw,560px);max-width:100vw;border-radius:14px 14px 0 0}@media(min-width:701px){.modal .wcV{border-radius:14px}}
 </style>
 </head>
 <body class="out"><a class="skipL" href="#" id="skipL">تخطي إلى المحتوى</a>
@@ -923,7 +926,7 @@ td.mfh,#mfPv,#mfBack{display:none}
 <div class="cr" style="border:0"><button class="b2" id="cm_add" type="button">+ إضافة حمولة</button><button class="b2" id="cm_wh" type="button" style="display:none">+ من المستودع</button><span class="hint" id="cmNote"></span></div></div></div>
 <div class="modal" id="mPh"><div class="mp" style="width:min(820px,96vw)"><div class="mh"><b id="phT"></b><span style="display:flex;gap:8px"><button class="b1" id="ph_add" type="button"></button><button class="b2" data-close></button></span></div><p class="hint" id="phHint" style="margin:0 0 10px"></p><div id="phGrid" class="phGrid"></div><input type="file" id="phFile" accept="image/*" multiple hidden></div></div>
 <div class="modal" id="mPhV" style="z-index:30"><div class="phV"><img id="phImg" alt=""><div class="phVb"><span id="phCap"></span><span style="display:flex;gap:8px"><button class="b3" id="phDel" type="button"></button><button class="b2" data-close></button></span></div></div></div>
-<div class="modal" id="mWcam" style="z-index:31"><div class="phV"><video id="wcVid" playsinline muted autoplay style="max-width:100%;max-height:70vh;background:#000;border-radius:10px"></video><div class="phVb"><span id="wcErr"></span><span style="display:flex;gap:8px"><button class="b1" id="wcSnap" type="button"></button><button class="b2" id="wcX" type="button"></button></span></div></div></div>
+<div class="modal" id="mWcam" style="z-index:31"><div class="phV wcV"><video id="wcVid" playsinline muted autoplay></video><div class="phVb"><span id="wcErr"></span><span style="display:flex;gap:8px"><button class="b1" id="wcSnap" type="button"></button><button class="b2" id="wcX" type="button"></button></span></div></div></div>
 <div class="modal" id="mWpV" style="z-index:30"><div class="phV"><img id="wpImg" alt=""><div class="phVb"><span id="wpCap"></span><span style="display:flex;gap:8px"><button class="b2" id="wpDl" type="button"></button><button class="b3" id="wpDel" type="button"></button><button class="b2" data-close></button></span></div></div></div>
 <div class="modal" id="mWpick"><div class="mp" style="width:min(640px,96vw)"><div class="mh"><b id="wpkT"></b><span style="display:flex;gap:8px"><button class="b1" id="wpk_ok" type="button"></button><button class="b2" data-close></button></span></div><div id="wpkBody"></div></div></div>
 <div class="modal" id="mWship"><div class="mp" style="width:min(460px,96vw)"><div class="mh"><b id="wshT"></b><span><button class="b2" data-close></button></span></div><div id="wshBody"></div></div></div>
