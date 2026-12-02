@@ -32,6 +32,8 @@
   </nav>
   <div class="sdBot"><button type="button" id="sd_q" class="sdI q"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span>فواتير سريعة</span></button><div class="sdLang"><select class="uiSel" id="sd_ui" data-noi18n aria-label="Language"><option value="ar">العربية</option><option value="en">English</option><option value="tr">Türkçe</option></select></div><div class="sdU"><span id="sd_u"></span><button type="button" id="sd_out" class="sdOut">خروج</button></div></div>
 </aside>
+<nav id="mnav" aria-label="التنقل الرئيسي"><button type="button" id="mn_d" data-sd="sd_d"></button><button type="button" id="mn_h" data-sd="sd_h"></button><button type="button" id="mn_a" data-sd="sd_a"></button><button type="button" id="mn_p" data-sd="sd_p"></button><button type="button" id="mn_m" aria-haspopup="dialog"></button></nav>
+<div id="mnSheet" hidden><div class="mnBk" id="mnBk"></div><div class="mnP" role="dialog" aria-modal="true"><div class="mnGrip"></div><div id="mnList"></div></div></div>
 <div id="qbar"><div class="brand"><img id="brandImg3" alt=""><b>فواتير سريعة</b></div><span class="aSeg" id="qSeg"><button type="button" id="qTI" class="on">فاتورة</button><button type="button" id="qTR">وصل</button></span><button type="button" class="b2" id="qExit">خروج</button></div>
 <div id="qact"><button type="button" class="b1" id="qaShare">مشاركة PDF</button><button type="button" class="b2" id="qaPrint">طباعة</button><button type="button" class="b2" id="qaNew">+ جديد</button></div>
 <div class="wrap" id="qwrap" style="display:none"><div class="qc">
@@ -53,6 +55,7 @@
 </div></div>
 <div class="bar">
   <div class="brand"><img id="brandImg" alt=""><b>Portist Lojistik</b></div>
+  <button type="button" id="gsBtn" class="pb ghost" aria-controls="gs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
   <div class="gsw"><input id="gs" type="search" placeholder="بحث عام: شحنة، فاتورة، وصل، عميل…  (Ctrl+K)" autocomplete="off" aria-label="بحث عام"><div id="gsBox" class="gsBox" hidden></div></div>
   <div class="bg1"><div class="tabs"><button class="tab" id="tabD">الرئيسية</button><button class="tab on" id="tabH">الشحنات</button><button class="tab" id="tabA">المحاسبة</button><button class="tab" id="tabC" data-pm="cust">العملاء</button><button class="tab" id="tabP" data-pm="cost">التكاليف والأرباح</button><button class="tab" id="tabX" data-pm="xs">نظام ستوك التصديرات</button><button class="tab" id="tabI" data-pm="inv" hidden></button><button class="tab" id="tabR" data-pm="rc" hidden></button></div><span id="uChip" class="ss" title="المستخدم الحالي"></span><button type="button" id="qBadge" class="ss" style="display:none;cursor:pointer;border:0;font:inherit"></button><span id="saveState" class="ss" role="status"></span></div>
   <div class="bg2">
