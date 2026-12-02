@@ -29,6 +29,7 @@ dtest "t51 (customs codes)" t51.py
 dtest "t52 (bill-to section + inline columns)" t52.py
 dtest "t53 (invoice-only costs)" t53.py
 dtest "t59 (warehouse photos, loading, share)" t59.py
+dtest "t60 (in-page camera)" t60.py
 echo "== t54 (invoice-consignment links)"; python3 t54.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
 echo "== t55 (bank toggle on invoice page)"; python3 t55.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
 echo "== t56 (mobile bottom nav)"; python3 t56.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1

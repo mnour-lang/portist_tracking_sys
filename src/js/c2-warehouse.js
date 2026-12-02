@@ -69,9 +69,9 @@ async function whSave(silent){const r=WH.ed;if(!r||!need('wh'))return false;
   if(WH.pend.length)await whFlush();return true}
 /* مسودة النموذج في sessionStorage: بعض متصفحات الجوال تعيد تحميل الصفحة عند فتح الكاميرا فتضيع البيانات المكتوبة */
 const whDraftKey='pst_whdraft';
-function whDraftSave(){try{if(WH.ed&&whEd())sessionStorage.setItem(whDraftKey,JSON.stringify(WH.ed))}catch(e){}}
-function whDraftClear(){try{sessionStorage.removeItem(whDraftKey)}catch(e){}}
-function whDraftLoad(){try{const d=JSON.parse(sessionStorage.getItem(whDraftKey)||'null');return d&&d.id?d:null}catch(e){return null}}
+function whDraftSave(){try{if(WH.ed&&whEd())sessionStorage.setItem(whDraftKey,JSON.stringify(WH.ed));localStorage.setItem(whDraftKey,JSON.stringify({t:Date.now(),d:WH.ed}))}catch(e){}}
+function whDraftClear(){try{sessionStorage.removeItem(whDraftKey);localStorage.removeItem(whDraftKey)}catch(e){}}
+function whDraftLoad(){try{let d=JSON.parse(sessionStorage.getItem(whDraftKey)||'null');if(!d){const l=JSON.parse(localStorage.getItem(whDraftKey)||'null');if(l&&Date.now()-l.t<36e5)d=l.d}return d&&d.id?d:null}catch(e){return null}}
 function whEdit(id){const r=WHS()[id];if(!r)return;WH.pend=[];WH.ed=JSON.parse(JSON.stringify(r));if(!WH.ed.lines||!WH.ed.lines.length)WH.ed.lines=[whBlankLine()];whDraw();whPhFetch(whPk(WH.ed).ship,true).then(()=>{if(WH.ed&&WH.ed.id===id)whPhDraw()});window.scrollTo(0,0)}
 /* ---------- الصور ---------- */
 function whPhDraw(){const r=WH.ed,g=$('whPh');if(!r||!g)return;const l=whPhList(r),pd=WH.pend.filter(x=>x.rid===r.id),h=$('whPh0');
@@ -147,7 +147,7 @@ $('wh').addEventListener('click',async e=>{const b=e.target.closest('[data-wf],[
   else if(a==='save'){if(await whSave()){WH.ed=null;whDraftClear();whDraw()}}
   else if(a==='addl'){WH.ed.lines.push(whBlankLine());$('whLines').innerHTML=WH.ed.lines.map((l,i)=>whLine(l,i,false)).join('');const x=$('whLines').querySelector('.whL:last-child input');x&&x.focus()}
   else if(a==='dell'){WH.ed.lines.splice(+d.i,1);$('whLines').innerHTML=WH.ed.lines.map((l,i)=>whLine(l,i,false)).join('');$('whTot').innerHTML=whTotHtml(whCalc(WH.ed))}
-  else if(a==='cam')$('whCam').click();else if(a==='gal')$('whFile').click();
+  else if(a==='cam')whCamOpen();else if(a==='gal')$('whFile').click();
   else if(a==='share')whShare(WH.ed);
   else if(a==='load'){if(!(await whSave(true)))return;whShipPick(WH.ed.id)}
   else if(a==='del'){if(!b.dataset.arm){b.dataset.arm='1';b.textContent=_t("تأكيد الحذف؟");setTimeout(()=>{b.dataset.arm='';b.textContent=_t("حذف")},3000);return}
@@ -176,3 +176,17 @@ $('cm_wh').addEventListener('click',whPickOpen);
 function whSyncNav(){const v=can('wh');['sd_w','tabW','mn_w'].forEach(id=>{const e=$(id);if(e)e.style.display=v?'':'none'});const on=S.mode==='w';$('sd_w').classList.toggle('on',on);if(typeof mnSync==='function')mnSync()}
 {const _s=sideSync;sideSync=function(){_s.apply(this,arguments);whSyncNav()}}
 $('sd_w').addEventListener('click',whOpen);$('tabW').addEventListener('click',whOpen);
+
+/* كاميرا داخل الصفحة: تطبيق الكاميرا الخارجي يجعل كروم على بعض الأجهزة يُنهي الصفحة فتضيع الجلسة */
+let WCS=null;
+function whCamStop(){if(WCS){WCS.getTracks().forEach(t=>t.stop());WCS=null}const v=$('wcVid');if(v)v.srcObject=null;whCl('mWcam')}
+function whCamFallback(){try{localStorage.setItem('pst_camret',JSON.stringify({id:ME&&ME.id,t:Date.now()}))}catch(e){}$('whCam').click()}
+async function whCamOpen(){
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.isSecureContext))return whCamFallback();
+  try{WCS=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920}},audio:false})}catch(e){return whCamFallback()}
+  $('wcSnap').textContent=_t("التقاط");$('wcX').textContent=_t("إغلاق");$('wcErr').textContent='';
+  const v=$('wcVid');v.srcObject=WCS;$('mWcam').classList.add('on');try{await v.play()}catch(e){}}
+$('wcX').addEventListener('click',whCamStop);
+$('wcSnap').addEventListener('click',()=>{const v=$('wcVid');if(!v.videoWidth){$('wcErr').textContent=_t("الكاميرا غير جاهزة بعد");return}
+  const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+  c.toBlob(b=>{if(!b)return;whCamStop();whUpload([new File([b],'cam-'+Date.now()+'.jpg',{type:'image/jpeg'})])},'image/jpeg',.9)});
