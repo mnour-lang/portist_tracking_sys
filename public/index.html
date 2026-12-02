@@ -1211,7 +1211,7 @@ async function snDraw(){blDraw();const L=$('snList');if(!L||!SRV.on)return;L.inn
 async function syDraw(){const L=$('syList');if(!L||!SRV.on)return;L.innerHTML='<p class="hint">'+_t('جارٍ التحميل')+'...</p>';
   try{const j=await api('syslog');L.innerHTML=(j.items||[]).length?j.items.map(x=>`<details style="padding:6px 0;border-bottom:1px solid var(--bd,#ddd)"><summary><span dir="ltr" class="mu">${fmtTs(x.ts)}</span> <b>${x.kind==='client'?_t('المتصفح'):_t('الخادم')}</b> ${esc(x.a||'')} ${x.who?'· '+esc(x.who):''} — ${esc(x.msg)}</summary><pre dir="ltr" style="white-space:pre-wrap;font-size:11px;margin:6px 0">${esc(x.info||'')}</pre></details>`).join(''):'<div class="empty">'+_t('لا أخطاء مسجلة')+'.</div>'}
   catch(e){L.innerHTML='<p class="hint">'+esc(e.message)+'</p>'}}
-document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('#gNav [data-g],#blMig,#snNow,#snRef,#syRef,#syClr,[data-sd],[data-sr]');if(!t)return;
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('#gNav [data-g],#blMig,#snNow,#snRef,#syRef,#syClr,#snList [data-sd],#snList [data-sr]');if(!t)return;
   try{if(t.dataset.g==='snp')snDraw();else if(t.dataset.g==='sys')syDraw();
     else if(t.id==='blMig'){t.disabled=true;try{let m;do{m=await api('blobmigrate');$('blSt').textContent=_t('المتبقي')+': '+((m.photos||0)+(m.files||0));if(!m.moved)break}while((m.photos||0)+(m.files||0)>0);toast((m.photos||0)+(m.files||0)?_t('تعذر نقل بعض الملفات — راجع سجل الأخطاء'):_t('تم نقل كل الملفات'),(m.photos||0)+(m.files||0)?'err':undefined)}finally{t.disabled=false}blDraw()}
     else if(t.id==='snRef')snDraw();else if(t.id==='syRef')syDraw();
