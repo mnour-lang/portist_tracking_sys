@@ -71,7 +71,7 @@ with sync_playwright() as p:
     pg.click('[data-wf=ld]');pg.wait_for_timeout(200)
     ok('loaded filter shows it with the shipment code',pg.locator('.whC .whB.ld').count()==1 and 'SH-T1' in pg.inner_text('.whC'))
     pg.click('.whC [data-wa=open]');pg.wait_for_timeout(300)
-    ok('loaded record is read-only in the warehouse (edit from shipment)',pg.evaluate("[...document.querySelectorAll('#wh [data-k],#wh [data-lk]')].every(i=>i.disabled)") and pg.locator('[data-wf=save]').count()==0 and pg.locator('[data-wf=del]').count()==0)
+    ok('loaded record is read-only in the warehouse (edit from shipment)',pg.evaluate("[...document.querySelectorAll('#wh [data-k],#wh [data-lk]')].filter(i=>!['pr','pcu','pd'].includes(i.dataset.k)).every(i=>i.disabled)") and pg.evaluate("['pr','pcu','pd'].every(k=>!document.querySelector('#wh [data-k='+k+']').disabled)") and pg.locator('[data-wf=del]').count()==0)
     pg.click('[data-wf=back]');pg.wait_for_timeout(200)
     # إزالة الحمولة من الشحنة تعيدها للمستودع
     pg.evaluate("shEdit('SH-T1')");pg.wait_for_timeout(300)
