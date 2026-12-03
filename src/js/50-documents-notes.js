@@ -45,6 +45,20 @@ function shStatusSheet(h,i){const c=h.cons[i],st=shStat(h),idx=SHST.findIndex(x=
 shStatusSheet=withDoc(shStatusSheet);
 const DSTC=['#0f8f86','#c93650','#2b5fb4','#a86a00','#6d3fc0','#157a48','#b8478a','#3d6a7a'];
 function shOpsReport(h){const x=shOpsReport0(h),m=/^(<header>[\s\S]*?<\/header>)([\s\S]*)$/.exec(x);return m?`<table class="rpt"><thead><tr><td>${m[1]}</td></tr></thead><tbody><tr><td>${m[2]}</td></tr></tbody></table>`:x}
+/* مالية الحمولة في تقرير التسليم: المتبقي بالمبلغ فقط إن وُجد، وإلا «مدفوعة». المبالغ تظهر لمن يملك صلاحية «bal»، وغيره يرى الحالة فقط.
+   المصدران: فواتير الحمولة (consBal) وسعر بيع البضاعة المسجّل في المستودع (whPay). */
+function shFinOf(h,c){const out=[],amt=(M)=>can('bal')?Object.entries(M).filter(([,v])=>v>.004).map(([cu,v])=>fm(v,esc(cu))).join(' '):'';
+  const b=consBal(h,c);if(b.n){const d=balDue(b);out.push({k:'inv',due:d.length>0,M:Object.fromEntries(d)})}
+  const r=c.wid&&typeof WHS==='function'?WHS()[c.wid]:null;if(r){const y=whPay(r);if(y.k!=='none')out.push({k:'wh',due:y.k!=='paid',M:y.k==='paid'?{}:{[r.pcu||'$']:y.rem}})}
+  return out}
+function shFinCell(h,c){const L=shFinOf(h,c);if(!L.length)return'<span class="mu">—</span>';
+  const lab={inv:_t("الشحن"),wh:_t("البضاعة")};
+  return L.map(f=>{const t=f.due?(can('bal')?Object.entries(f.M).map(([cu,v])=>fm(v,esc(cu))).join(' '):_t("غير مسدّدة")):_t("مدفوعة");
+    return`<div class="fin ${f.due?'due':'ok'}">${L.length>1?'<small>'+lab[f.k]+'</small> ':''}<b>${t}</b></div>`}).join('')}
+function shFinTotal(h,cs){const M={};let any=false,due=false;
+  shBalDue(h).forEach(([cu,v])=>{M[cu]=(M[cu]||0)+v;due=true});
+  cs.forEach(c=>{const b=consBal(h,c);if(b.n)any=true;const r=c.wid&&typeof WHS==='function'?WHS()[c.wid]:null;if(r){const y=whPay(r);if(y.k!=='none'){any=true;if(y.k!=='paid'){due=true;const cu=r.pcu||'$';M[cu]=(M[cu]||0)+y.rem}}}});
+  return{any:any,due:due,M:M}}
 function shOpsReport0(h){const st=shStat(h),idx=SHST.findIndex(x=>x[0]===st),hist=h.hist||[],cs=(h.cons||[]).filter(c=>(c.cust||'').trim()),today=shToday(),ready=st==='ar'||st==='cu'||st==='dn';
   const calc=l=>({n:l.length,tp:l.reduce((a,c)=>a+num(c.pk),0),td:l.reduce((a,c)=>a+Math.min(num(c.pk),pkDone(c)),0),cbm:l.reduce((a,c)=>a+num(c.cbm),0),kg:l.reduce((a,c)=>a+num(c.kg),0)}),T=calc(cs),r2n=v=>Math.round(v*100)/100;
   const days=h.eta?Math.floor((new Date(today)-new Date(h.eta))/864e5):0,late=h.eta&&days>0&&(st==='ld'||st==='tr');
@@ -66,16 +80,17 @@ function shOpsReport0(h){const st=shStat(h),idx=SHST.findIndex(x=>x[0]===st),his
   // 3) ملخص
   const pct=T.tp?Math.round(T.td/T.tp*100):0;
   x+=`<h3 class="st-h">${_t("ملخص الحمولات")}</h3><div class="st-cards" style="grid-template-columns:repeat(4,1fr)"><div class="st-c"><span>${_t("الحمولات / العملاء")}</span><b>${T.n}</b></div><div class="st-c"><span>${_t("مدن التسليم")}</span><b>${CL.filter(g=>g.n!==NOC).length}</b></div><div class="st-c"><span>${_t("إجمالي الطرود")}</span><b>${T.tp}</b><small style="font-size:8.5pt;color:var(--muted)">${r2n(T.cbm)} ${_t("م")}³ · ${r2n(T.kg)} ${_t("كغ")}</small></div><div class="st-c due" style="background:linear-gradient(90deg,var(--teal),var(--teal-d))"><span>${_t("المُسلَّم")}</span><b>${T.td} ${_t("من")} ${T.tp}</b></div></div><div class="ops-bar"><i style="width:${pct}%"></i></div>`;
-  if(!cs.length)return x+("<p class=\"st-n\">"+_t("لا توجد حمولات مسجلة في هذه الشحنة")+".</p>")+shFt((_t("تقرير تشغيلي لمسؤول التوزيع والتسليم، ولا يتضمن أي بيانات مالية")+"."));
+  {const F=shFinTotal(h,cs);if(F.any)x+=`<div class="fin-strip ${F.due?'due':'ok'}"><span>${_t("المستحقات المالية للشحنة")}</span><b>${F.due?(can('bal')?Object.entries(F.M).filter(([,v])=>v>.004).map(([cu,v])=>fm(v,esc(cu))).join(' + '):_t("يوجد مستحقات غير مسدّدة")):_t("مدفوعة")}</b></div>`}
+  if(!cs.length)return x+("<p class=\"st-n\">"+_t("لا توجد حمولات مسجلة في هذه الشحنة")+".</p>")+shFt((_t("تقرير تشغيلي لمسؤول التوزيع والتسليم، ويتضمن حالة مستحقات الحمولات")+"."));
   // 4) التوزيع حسب المدينة (رسم)
   x+=`<h3 class="st-h">${_t("توزيع الحمولات حسب مدينة التسليم")} <small style="color:var(--muted);font-weight:400">(${_t("الجزء الملوَّن متبقٍ، والفاتح مُسلَّم")})</small></h3><div class="dst-bars">`+CL.map((g,i)=>{const t=calc(g.l);return `<div class="dst-b"><span><span class="dst-sw" style="background:${col(g,i)}"></span>${esc(g.n)} <small class="mu">(${t.n})</small></span><div class="tr"><i style="width:${(t.tp-t.td)/mx*100}%;background:${col(g,i)}"></i><i style="width:${t.td/mx*100}%;background:${col(g,i)};opacity:.28"></i></div><b>${t.tp-t.td} ${_t("من")} ${t.tp}</b></div>`}).join('')+`</div>`;
   // 5) التفاصيل لكل مدينة
   x+=`<h3 class="st-h">${_t("تفاصيل التوزيع")}</h3>`+CL.map((g,i)=>{const t=calc(g.l),pc=t.tp?Math.round(t.td/t.tp*100):0,L=g.l.slice().sort((a,b)=>a.cust.localeCompare(b.cust,'ar'));
-   return `<div class="dst-c"><div class="dst-h" style="background:${col(g,i)}"><h3>${esc(g.n)}</h3><span>${t.n} ${_t("حمولة")}</span><span>${t.tp} ${_t("طرد")} · ${r2n(t.cbm)} ${_t("م")}³ · ${r2n(t.kg)} ${_t("كغ")}</span><span>${_t("المتبقي")} <b>${t.tp-t.td}</b></span><div class="pg"><i style="width:${pc}%"></i></div></div><table class="ops-tb"><thead><tr><th class="c" style="width:6mm">#</th><th>${_t("العميل / البضاعة")}</th><th class="c">${_t("الطرود")}</th><th class="c">${_t("م")}³ / ${_t("كغ")}</th><th>${_t("المستلم والعنوان")}</th><th class="c">${_t("مُسلَّم / متبقٍ")}</th><th>${_t("الحالة")}</th></tr></thead>`+
+   return `<div class="dst-c"><div class="dst-h" style="background:${col(g,i)}"><h3>${esc(g.n)}</h3><span>${t.n} ${_t("حمولة")}</span><span>${t.tp} ${_t("طرد")} · ${r2n(t.cbm)} ${_t("م")}³ · ${r2n(t.kg)} ${_t("كغ")}</span><span>${_t("المتبقي")} <b>${t.tp-t.td}</b></span><div class="pg"><i style="width:${pc}%"></i></div></div><table class="ops-tb"><thead><tr><th class="c" style="width:6mm">#</th><th>${_t("العميل / البضاعة")}</th><th class="c">${_t("الطرود")}</th><th class="c">${_t("م")}³ / ${_t("كغ")}</th><th>${_t("المستلم والعنوان")}</th><th class="c">${_t("مُسلَّم / متبقٍ")}</th><th>${_t("الحالة")}</th><th class="c">${_t("المستحقات")}</th></tr></thead>`+
    L.map((c,j)=>{const P=num(c.pk),D=Math.min(P,pkDone(c)),ln=(c.dl||[]).length?c.dl[c.dl.length-1].date:'';
-    return `<tbody class="dst-sg"><tr><td class="c">${j+1}</td><td><b>${esc(c.cust)}</b><br><small>${esc(c.goods||'—')}</small></td><td class="c">${P}</td><td class="c">${esc(c.cbm||'—')}<br>${esc(c.kg||'—')}</td><td>${c.rcN?'<b>'+esc(c.rcN)+'</b>':("<span style=\"color:#c93650\">— "+_t("اسم المستلم غير مسجَّل")+"</span>")}${c.rcP?' · '+ph(c.rcP):''}${c.rcA?'<br><small>'+esc(c.rcA)+'</small>':''}</td><td class="c">${D} / <b>${Math.max(0,P-D)}</b></td><td><span class="ops-st ${sty(c)}">${dlTxt(c)}</span>${ln?'<br><small dir="ltr">'+esc(ln)+'</small>':''}</td></tr>`+
-    ((c.snN||c.snP||c.snA)?`<tr class="dt"><td></td><td colspan="6"><b>${_t("المرسل")}:</b> ${esc(c.snN||'—')}${c.snP?' · '+ph(c.snP):''}${c.snA?' — '+esc(c.snA):''}</td></tr>`:'')+
-    (String(c.nt||'').trim()?`<tr class="dt"><td></td><td colspan="6"><b>${_t("ملاحظات")}:</b> ${esc(c.nt)}</td></tr>`:'')+`</tbody>`}).join('')+`</table></div>`}).join('');
+    return `<tbody class="dst-sg"><tr><td class="c">${j+1}</td><td><b>${esc(c.cust)}</b><br><small>${esc(c.goods||'—')}</small></td><td class="c">${P}</td><td class="c">${esc(c.cbm||'—')}<br>${esc(c.kg||'—')}</td><td>${c.rcN?'<b>'+esc(c.rcN)+'</b>':("<span style=\"color:#c93650\">— "+_t("اسم المستلم غير مسجَّل")+"</span>")}${c.rcP?' · '+ph(c.rcP):''}${c.rcA?'<br><small>'+esc(c.rcA)+'</small>':''}</td><td class="c">${D} / <b>${Math.max(0,P-D)}</b></td><td><span class="ops-st ${sty(c)}">${dlTxt(c)}</span>${ln?'<br><small dir="ltr">'+esc(ln)+'</small>':''}</td><td class="c">${shFinCell(h,c)}</td></tr>`+
+    ((c.snN||c.snP||c.snA)?`<tr class="dt"><td></td><td colspan="7"><b>${_t("المرسل")}:</b> ${esc(c.snN||'—')}${c.snP?' · '+ph(c.snP):''}${c.snA?' — '+esc(c.snA):''}</td></tr>`:'')+
+    (String(c.nt||'').trim()?`<tr class="dt"><td></td><td colspan="7"><b>${_t("ملاحظات")}:</b> ${esc(c.nt)}</td></tr>`:'')+`</tbody>`}).join('')+`</table></div>`}).join('');
   // 6) تنبيهات
   const noC=cs.filter(c=>dlKey(c)!=='full'&&!String(c.rcC||'').trim()),miss=cs.filter(c=>dlKey(c)!=='full'&&(!String(c.rcN||'').trim()||!String(c.rcP||'').trim()||!String(c.rcA||'').trim()));
   if((noC.length||miss.length)&&st!=='dn')x+=`<div class="ops-warn scr-only"><b>${_t("بيانات توزيع ناقصة")}</b> — ${_t("يلزم استكمالها في «المرسل والمستلم» لكل حمولة قبل التسليم")}:<ul>`+cs.filter(c=>noC.includes(c)||miss.includes(c)).map(c=>`<li>${esc(c.cust)}: ${[!String(c.rcC||'').trim()&&(_t("مدينة التسليم")),!String(c.rcN||'').trim()&&(_t("اسم المستلم")),!String(c.rcP||'').trim()&&(_t("هاتف المستلم")),!String(c.rcA||'').trim()&&(_t("العنوان التفصيلي"))].filter(Boolean).join((_t("،")+" "))}</li>`).join('')+`</ul></div>`;
@@ -84,7 +99,7 @@ function shOpsReport0(h){const st=shStat(h),idx=SHST.findIndex(x=>x[0]===st),his
   x+=`<h3 class="st-h">${_t("سجل التسليم")}</h3>`+(log.length?`<table class="ops-tb"><thead><tr><th>${_t("الوصل")}</th><th>${_t("التاريخ")}</th><th>${_t("العميل")}</th><th>${_t("المدينة")}</th><th class="c">${_t("الطرود")}</th><th>${_t("المستلم الفعلي")}</th><th>${_t("ملاحظة")}</th></tr></thead><tbody>${log.map(({c,city,d})=>`<tr><td dir="ltr">${esc(d.no)}</td><td dir="ltr">${esc(d.date)}</td><td>${esc(c)}</td><td>${esc(city||'—')}</td><td class="c">${num(d.pk)}</td><td>${esc(d.by||'—')}${d.idn?' <small dir="ltr">('+esc(d.idn)+')</small>':''}</td><td>${esc(d.note||'')}</td></tr>`).join('')}</tbody></table>`:("<p class=\"st-n\">"+_t("لم تُسجَّل أي عملية تسليم بعد")+".</p>"));
   const sig=t=>`<div style="flex:1;border:1px solid var(--line);border-radius:8px;height:26mm;padding:2mm 3mm;font-size:9pt;color:var(--muted)">${t}<br><br>${_t("الاسم: …………………")}<br>${_t("التاريخ: …………………")}</div>`;
   x+=`<div style="display:flex;gap:6mm;margin-top:6mm;break-inside:avoid">${sig((_t("مسؤول التوزيع والتسليم")))}${sig((_t("مسؤول العمليات")))}</div>`;
-  return x+shFt((_t("تقرير تشغيلي لمسؤول التوزيع والتسليم، ولا يتضمن أي بيانات مالية")+"."))}
+  return x+shFt((_t("تقرير تشغيلي لمسؤول التوزيع والتسليم، ويتضمن حالة مستحقات الحمولات")+"."))}
 shOpsReport0=withDoc(shOpsReport0);
 function shReceipt(h,i,j){const c=h.cons[i],d=c.dl[j],P=num(c.pk),before=c.dl.slice(0,j+1).reduce((a,y)=>a+num(y.pk),0);
   const sig=t=>`<div style="flex:1;border:1px solid var(--line);border-radius:8px;height:30mm;padding:2mm 3mm;font-size:9pt;color:var(--muted)">${t}</div>`;

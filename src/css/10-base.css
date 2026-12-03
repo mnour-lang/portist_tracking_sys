@@ -264,3 +264,5 @@ html[dir=ltr] .sdTg svg{transform:none}html[dir=ltr] body.sdc .sdTg svg{transfor
 .bt-l .field{background:#fff;flex:1 1 50mm;min-width:0}.bt-l .hint{flex:1 1 100%;margin:0;font-size:8.5pt}
 .cap .bt-l{display:none}
 @media(max-width:700px){.bt-g .field,.bt-g .bt-n,.bt-g .bt-c,.bt-g .bt-m{flex:1 1 100%}}
+
+.fin{font-size:8.5pt;line-height:1.35}.fin small{color:var(--muted);font-size:7.5pt}.fin.due b{color:#b02a2a}.fin.ok b{color:#157a48}.fin-strip{display:flex;justify-content:space-between;align-items:center;gap:4mm;margin-top:3mm;padding:2mm 4mm;border-radius:8px;font-size:10pt;break-inside:avoid;border:1px solid var(--line);background:#fff}.fin-strip.due{border-color:#e7b3b3;background:#fdf1f1}.fin-strip.due b{color:#b02a2a}.fin-strip.ok{border-color:#b9dfc9;background:#eef9f2}.fin-strip.ok b{color:#157a48}
