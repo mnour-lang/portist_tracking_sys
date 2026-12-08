@@ -170,6 +170,22 @@ const { makeHandler } = require('../lib/core');
     await call({ a: 'shdel', code: 'SH-9001', ...A });
     await sql("DELETE FROM kv WHERE k='pst_wh'"); await sql("DELETE FROM photos WHERE ship='WH'");
   }
+  // عروض الأسعار: صلاحية qt فقط للكتابة والقراءة والحذف
+  {
+    await call({ a: 'usave', ...A, user: mkU('Q', 'qtu', 'qt1', ['qt']) });
+    const Q = { u: 'qtu', uh: 'qt1' };
+    const put = (who, id, v, extra) => call(Object.assign({ a: 'kvput', ops: [Object.assign({ k: 'pst_qt', id, v }, extra || {})] }, who));
+    const get = who => call(Object.assign({ a: 'kvget', since: 0 }, who));
+    let r = await put(RC, 'q1', { id: 'q1', code: 'QT-0001' });
+    ck('qt: users without the qt permission cannot write quotations', (r.denied || []).includes('pst_qt'));
+    r = await put(Q, 'q1', { id: 'q1', code: 'QT-0001', cu: 'x' });
+    ck('qt: quotation user can write', !(r.denied || []).length);
+    ck('qt: quotation user can read', (await get(Q)).items.some(x => x.k === 'pst_qt' && x.id === 'q1'));
+    ck('qt: users without the qt permission cannot read quotations', !(await get(RC)).items.some(x => x.k === 'pst_qt'));
+    r = await put(RC, 'q1', null, { del: true });
+    ck('qt: delete needs the qt permission', (r.denied || []).includes('pst_qt'));
+    await sql("DELETE FROM kv WHERE k='pst_qt'");
+  }
   ck('emp cannot list invoices', !!(await call({ a: 'list', ...E })).err);
   ck('emp cannot adj/save invoices', !!(await call({ a: 'adj', code: 'PST-0001', delta: 5, no: 'RC-1', keep: true, ...E })).err && !!(await call({ a: 'save', code: 'PST-0009', isNew: true, d: {}, ...E })).err);
   ck('emp ulist only self', (await call({ a: 'ulist', ...E })).items.map(x => x.user).join() === 'emp');

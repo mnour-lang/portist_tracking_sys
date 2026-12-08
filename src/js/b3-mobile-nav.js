@@ -8,7 +8,7 @@ function mnBuild(){/* أيقونات وتسميات (للقارئ والتلمي
   const g=$('gsBtn');if(g){const s=_t("بحث");g.setAttribute('aria-label',s);g.title=s}}
 function mnSync(){const m=S.mode,on=(id,v)=>{const e=$(id);e&&e.classList.toggle('on',!!v);e&&(v?e.setAttribute('aria-current','page'):e.removeAttribute('aria-current'))};
   on('mn_d',m==='d');on('mn_h',m==='h');on('mn_w',m==='w');on('mn_a',m==='a'||m==='i'||m==='r');on('mn_p',m==='p');on('mn_m',m==='c'||m==='s'||m==='x'||m==='g'||m==='q');
-  $('mn_p').style.display=can('cost')?'':'none';$('mn_w').style.display=can('wh')?'':'none';$('mn_a').style.display=(can('inv')||can('rc'))?'':'none';mnBuild()}
+  $('mn_p').style.display=can('cost')?'':'none';$('mn_w').style.display=can('wh')?'':'none';$('mn_a').style.display=(can('inv')||can('rc')||can('qt'))?'':'none';mnBuild()}
 function mnClose(){const s=$('mnSheet');s.hidden=true;$('mn_m').setAttribute('aria-expanded','false')}
 function mnOpen(){const L=$('mnList'),vis=id=>{const e=$(id);return e&&e.style.display!=='none'};
   const item=(id)=>vis(id)?`<button type="button" class="mnI" data-go="${id}">${$(id).querySelector('svg')?$(id).querySelector('svg').outerHTML:''}<span>${esc(mnTxt(id))}</span></button>`:'';

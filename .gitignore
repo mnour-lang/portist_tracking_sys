@@ -16,3 +16,11 @@ node_modules
 *.png
 *.jpg
 *.jpeg
+
+# أندرويد: تُولَّد في الـ CI فقط
+android/app/src/main/res/mipmap-*/
+android/.gradle/
+android/app/build/
+android/build/
+*.keystore
+*.jks

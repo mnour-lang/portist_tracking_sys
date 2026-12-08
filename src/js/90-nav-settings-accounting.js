@@ -48,9 +48,9 @@ function accKpi(){const I=LISTD||{},Rc=RLISTD||{},un={};let n=0,dr=0,mo={},rm=0;
   const e=o=>Object.entries(o).map(([c,v])=>fm(v,esc(c))).join(' · ')||'0';
   $('aKpi').innerHTML=(can('inv')?`<div class="k bad"><span>${_t("غير محصّل")}</span><b>${e(un)}</b><small>${_t("من الفواتير الصادرة")}</small></div><div class="k"><span>${_t("فواتير غير مسدّدة")}</span><b>${n}</b><small>${_t("مرسلة أو مدفوعة جزئياً")}</small></div><div class="k"><span>${_t("مسودات")}</span><b>${dr}</b><small>${_t("لم تُصدر بعد")}</small></div>`:'')+(can('rc')?`<div class="k good"><span>${_t("مقبوضات هذا الشهر")}</span><b>${e(mo)}</b><small>${rm} ${_t("وصل")}</small></div>`:'')}
 function landing(){LS.set('pst_quick',0);document.body.classList.remove('quick','qprev');setMode('d');return;const l='';
-  if(l==='a'&&(can('inv')||can('rc'))){setMode('a');return}
+  if(l==='a'&&(can('inv')||can('rc')||can('qt'))){setMode('a');return}
   if(l==='c'&&can('cust')){setMode('c');return}
-  if(!l&&!can('ship')&&!can('deliver')&&(can('inv')||can('rc'))){setMode('a');return}
+  if(!l&&!can('ship')&&!can('deliver')&&(can('inv')||can('rc')||can('qt'))){setMode('a');return}
   shOpen()}
 /* ===== مسار العمل داخل الشحنة ===== */
 function shFlow(){const box=$('shFlow');if(!box)return;if(!SH||SH._new||!SH.code){box.innerHTML='';return}

@@ -26,6 +26,7 @@
     <button type="button" id="sd_a" class="sdI"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg><span>المحاسبة</span></button>
     <button type="button" id="sd_ai" class="sdI sub"><span>الفواتير</span></button>
     <button type="button" id="sd_ar" class="sdI sub"><span>الوصولات</span></button>
+    <button type="button" id="sd_aq" class="sdI sub" data-pm="qt"><span>عروض الأسعار</span></button>
     <button type="button" id="sd_c" class="sdI" data-pm="cust"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.5a6 6 0 0 1 3 5.5"/></svg><span>العملاء</span></button>
     <button type="button" id="sd_p" class="sdI" data-pm="cost"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15l3-4 3 2 4-6"/></svg><span>التكاليف والأرباح</span></button>
     <button type="button" id="sd_x" class="sdI" data-pm="xs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l9-5 9 5-9 5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg><span>نظام ستوك التصديرات</span></button>
@@ -193,9 +194,9 @@
 <div id="cList"></div>
 <p class="hint">يُضاف العميل تلقائياً عند حفظ فاتورة أو وصل باسمه. يُربط العميل بفواتيره ووصولاته باسمه الحالي أو بأسمائه السابقة. الرصيد = إجمالي الفواتير (بدون المسودات) − المدفوع. دليل العملاء محفوظ على هذا الجهاز فقط.</p></div></div>
 <div class="wrap" id="awrap" style="display:none"><div class="page">
-<div class="aH"><h2>المحاسبة</h2><span class="aSeg"><button type="button" id="aTI" class="on">الفواتير</button><button type="button" id="aTR">الوصولات</button></span><span style="flex:1"></span><button class="b1" id="aNewInv" data-pm="inv" type="button">+ فاتورة جديدة</button><button class="b1" id="aNewRc" data-pm="rc" type="button">+ وصل جديد</button></div>
+<div class="aH"><h2>المحاسبة</h2><span class="aSeg"><button type="button" id="aTI" class="on">الفواتير</button><button type="button" id="aTR">الوصولات</button><button type="button" id="aTQ" data-pm="qt">عروض الأسعار</button></span><span style="flex:1"></span><button class="b1" id="aNewInv" data-pm="inv" type="button">+ فاتورة جديدة</button><button class="b1" id="aNewRc" data-pm="rc" type="button">+ وصل جديد</button><button class="b1" id="aNewQt" data-pm="qt" type="button" style="display:none">+ عرض سعر جديد</button></div>
 <div class="kpi" id="aKpi"></div>
-<div id="aInvP"><div id="aInvBody"></div></div><div id="aRcP" style="display:none"><div id="aRcBody"></div></div>
+<div id="aInvP"><div id="aInvBody"></div></div><div id="aRcP" style="display:none"><div id="aRcBody"></div></div><div id="aQtP" style="display:none"><div class="page" id="qt" aria-live="polite"></div></div>
 </div></div>
 <div class="wrap" id="cwrap" style="display:none"><div class="page"><div class="aH"><h2>دليل العملاء</h2></div><div id="cBody"></div></div></div>
 <div class="wrap" id="gwrap" style="display:none"><div class="page"><div class="aH"><h2>الإعدادات</h2></div><div class="gLay"><nav class="gNav" id="gNav" aria-label="أقسام الإعدادات"></nav><div class="gGrid">

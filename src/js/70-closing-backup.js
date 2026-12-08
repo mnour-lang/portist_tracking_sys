@@ -45,7 +45,7 @@ $('shCustHint').addEventListener('click',e=>{const b=e.target.closest('button'),
   else if(b.dataset.newc){c.custOk=true;toast((_t("سيُضاف")+" «")+c.cust+("» "+_t("كعميل جديد عند الحفظ")))}
   $('shCustHint').innerHTML='';shUpd()});
 /* ===== النسخة الاحتياطية ===== */
-const BK_KEYS=['pst_users','pst_inv','pst_rc','pst_curr','pst_icost','pst_wh','pst_cust','pst_ship','pst_prod','pst_seq','pst_rseq','pst_dseq','pst_shseq','pst_cols','pst_foot','pst_lang','pst_stamp','pst_tpl','pst_rpage','pst_url','pst_pw'];
+const BK_KEYS=['pst_users','pst_inv','pst_rc','pst_curr','pst_icost','pst_wh','pst_qt','pst_cust','pst_ship','pst_prod','pst_seq','pst_rseq','pst_dseq','pst_shseq','pst_cols','pst_foot','pst_lang','pst_stamp','pst_tpl','pst_rpage','pst_url','pst_pw'];
 const BK_OBJ=['pst_users','pst_inv','pst_rc','pst_cust','pst_ship','pst_prod'],BK_SEQ=['pst_seq','pst_rseq','pst_dseq','pst_shseq'];
 let BKD=null;
 function bkInfo(){const at=LS.get('pst_bk_at',0),n=k=>Object.keys(LS.get(k,{})).length;$('bkInfo').textContent=`${_t("على هذا الجهاز الآن")}: ${_t("الفواتير")}: ${n('pst_inv')}${_t("،")} ${_t("الوصولات")}: ${n('pst_rc')}${_t("،")} ${_t("العملاء")}: ${n('pst_cust')}${_t("،")} ${_t("الشحنات")}: ${n('pst_ship')}. `+(at?(_t("آخر نسخة")+": ")+new Date(at).toLocaleString({ar:'ar-EG',en:'en-GB',tr:'tr-TR'}[UIL]):(_t("لم تُؤخذ نسخة من قبل")+"."))+(XS.loaded?(' · '+_t("ستوك التصديرات")+': '+XS.inv.length+' '+_t("فاتورة")+'، '+XS.exp.length+' '+_t("سجل")+' ('+_t("على الخادم")+')'):'')+(" · "+_t("مساحة التخزين المستعملة")+": ")+Math.round(lsUsage()/52428.8)+'%'+(lsUsage()>4e6?(" ⚠ "+_t("اقتربت من الامتلاء")):'')}

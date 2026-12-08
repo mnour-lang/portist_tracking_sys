@@ -177,7 +177,7 @@ function stateHash(){const m=S.mode,e=encodeURIComponent;
   if(m==='w')return '#/warehouse';
   if(m==='p')return CCS.sh?'#/costs/shipment/'+e(CCS.sh):CCS.tab==='ledger'?'#/costs/ledger':CCS.tab==='sup'?'#/costs/suppliers':'#/costs';
   if(m==='h')return $('shEd').style.display!=='none'&&SH&&SH.code&&!SH._new?'#/shipments/'+e(SH.code):'#/shipments';
-  if(m==='a')return '#/accounting/'+(ACT==='r'?'receipts':'invoices');
+  if(m==='a')return '#/accounting/'+(ACT==='r'?'receipts':ACT==='q'?'quotes':'invoices');
   if(m==='c')return '#/customers';if(m==='g')return '#/settings';if(m==='q')return '#/quick';
   if(m==='i')return S.opened?'#/invoice/'+e(S.opened):'#/invoice/new';
   if(m==='r')return R.opened?'#/receipt/'+e(R.opened):'#/receipt/new';

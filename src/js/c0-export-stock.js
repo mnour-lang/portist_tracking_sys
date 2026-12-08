@@ -188,7 +188,7 @@ async function routeTo(h,boot){
     if(document.body.classList.contains('quick')&&p[0]!=='quick')exitQuick();
     switch(p[0]){
       case 'shipments':await shOpen();if(p[1]){if(SHS.get()[p[1]])shEdit(p[1]);else nf()}break;
-      case 'accounting':if(!can('inv')&&!can('rc')){need('inv');break}ACT=p[1]==='receipts'?'r':'i';setMode('a');break;
+      case 'accounting':if(!can('inv')&&!can('rc')&&!can('qt')){need('inv');break}ACT=p[1]==='receipts'?'r':p[1]==='quotes'?'q':'i';setMode('a');break;
       case 'customers':if(need('cust'))setMode('c');break;
       case 'customer':{if(!need('cust'))break;await loadAll();const r=resolveCust(p[1]||'');if(r.length===1)await sOpen(r[0].id);else{setMode('c');nf()}break}
       case 'dashboard':setMode('d');break;

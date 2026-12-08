@@ -1,0 +1,22 @@
+# تطبيق أندرويد (TWA) + PWA: ملفات الموقع وتوافق الإعدادات بين المانيفست والـ gradle وassetlinks وworkflow
+import os,json,re,subprocess
+R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
+rd=lambda p:open(os.path.join(R,p),encoding='utf-8').read()
+ok=lambda n,v:print(('PASS ' if v else 'FAIL ')+n)
+m=json.loads(rd('public/manifest.webmanifest'))
+ok('manifest basics',m['display']=='standalone' and m['dir']=='rtl' and m['lang']=='ar' and m['start_url'] if 'start_url' in m else m['display']=='standalone')
+ok('manifest has 192 and 512 icons',{i['sizes'] for i in m['icons']}>={'192x192','512x512'})
+al=json.loads(rd('public/.well-known/assetlinks.json'))
+t=al[0]['target']
+ok('assetlinks structure',t['namespace']=='android_app' and t['package_name']=='com.portist.tracking' and re.fullmatch(r'([0-9A-F]{2}:){31}[0-9A-F]{2}',t['sha256_cert_fingerprints'][0]) is not None)
+g=rd('android/app/build.gradle');mf=rd('android/app/src/main/AndroidManifest.xml');wf=rd('.github/workflows/android.yml')
+ok('package name consistent',"applicationId 'com.portist.tracking'" in g and "namespace 'com.portist.tracking'" in g)
+host=re.search(r"APP_HOST: (\S+)",wf).group(1)
+ok('host consistent between gradle default and workflow',("'"+host+"'") in g)
+ok('android manifest uses launcher activity and host placeholder','trusted.LauncherActivity' in mf and '${hostName}' in mf and 'autoVerify' in mf)
+ok('workflow builds and uploads apk','assembleRelease' in wf and 'upload-artifact' in wf and 'ANDROID_KEYSTORE_B64' in wf)
+ok('keystore never committed','*.keystore' in rd('.gitignore') and not any(f.endswith(('.keystore','.jks')) for _,_,fs in os.walk(R) if 'node_modules' not in _ for f in fs))
+ok('sw.js is valid js',subprocess.run(['node','--check',os.path.join(R,'public/sw.js')]).returncode==0)
+ok('mkicons runs',subprocess.run(['node','-e',"require('./lib/app-icons')"],cwd=R).returncode==0)
+h=rd('portist_invoice.html')
+ok('head links manifest/theme',('rel="manifest"' in h) and ('name="theme-color"' in h))

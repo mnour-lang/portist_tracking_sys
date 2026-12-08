@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.portist.tracking",
+      "sha256_cert_fingerprints": [
+        "21:A1:42:98:28:CB:4C:0B:29:62:FC:3F:88:A7:C0:61:5B:C0:CF:D9:BC:AA:6C:E7:D7:9E:5C:C5:74:5F:CA:8C"
+      ]
+    }
+  }
+]
