@@ -22,5 +22,10 @@ with sync_playwright() as p:
     ok('shipment card has border and label-above-value layout',pg.evaluate("(()=>{const g=document.querySelector('.shG:not(.h)');return !!g&&parseFloat(getComputedStyle(g).borderTopWidth)>=1&&getComputedStyle(g.querySelector('[data-l]')).flexDirection==='column'})()"))
     pg.evaluate("document.getElementById('mPay').classList.add('on')")
     ok('modal fields use 16px font on mobile',pg.evaluate("[...document.querySelectorAll('#mPay input:not([type=checkbox]),#mPay select,#mPay textarea')].filter(i=>i.offsetParent).every(i=>parseFloat(getComputedStyle(i).fontSize)>=16)"))
+    pg.evaluate("""(()=>{SRV.on=true;XS.loaded=true;XS.inv=[{id:'v1',no:'KAD2026000123',kind:'exp',supplier:'قاضي',customer:'شام فاشن',date:'2026-12-10',due:'2027-01-10',total:12500,cur:'$',lines:[],notes:''}];XS.exp=[]})()""")
+    for tab in ['sum','inv','exp']:
+        pg.evaluate("document.querySelectorAll('.modal.on').forEach(m=>m.classList.remove('on'))");pg.evaluate(f"XS.tab='{tab}';setMode('x');xsDraw()");pg.wait_for_timeout(250)
+        ok('export stock '+tab+': wide tables scroll inside their frame, page does not widen',pg.evaluate("(()=>{const d=document.documentElement;const t=document.querySelector('#xs .shScroll');return d.scrollWidth<=innerWidth+1&&(!t||getComputedStyle(t).overflowX!=='visible')})()"))
+    ok('page cannot be panned sideways (overflow clipped)',pg.evaluate("getComputedStyle(document.body).overflowX")in('clip','hidden'))
     ok('no js errors',not errs)
     b.close()

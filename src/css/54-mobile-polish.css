@@ -27,3 +27,7 @@
  .lsU .acts{justify-content:flex-start}
 }
 @media(max-width:860px){.shG .b2{min-height:34px!important;padding:4px 12px!important;align-self:flex-start}.shG>:first-child{min-height:38px!important;text-align:center;align-self:stretch}}
+/* جداول عريضة (نظام ستوك التصديرات…) تتمرّر داخل إطارها ولا توسّع الصفحة */
+@media(max-width:860px){.shScroll{overflow-x:auto;max-width:100%}}
+/* منع تحريك الصفحة أفقياً في تطبيق الأندرويد حتى لو تجاوز عنصر عرض الشاشة */
+@media(max-width:860px){html,body{max-width:100%;overflow-x:clip}}
