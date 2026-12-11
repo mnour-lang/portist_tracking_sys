@@ -1,0 +1,26 @@
+# تلميع واجهة الجوال: لا تجاوز أفقي، شارة الحالة لا تظهر خارج الفاتورة/الوصل، بحث عروض الأسعار منسّق، حقول النوافذ 16px
+import os;APP='file://'+os.environ.get('PST_HTML',os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','portist_invoice.html'))
+from playwright.sync_api import sync_playwright
+ok=lambda n,v:print(('PASS ' if v else 'FAIL ')+n)
+with sync_playwright() as p:
+    b=p.chromium.launch();ctx=b.new_context(viewport={'width':390,'height':800},is_mobile=True,has_touch=True);pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('dialog',lambda d:d.accept())
+    pg.goto(APP);pg.wait_for_timeout(400)
+    pg.fill('#lgName','م');pg.fill('#lgUser','admin');pg.fill('#lgPass','secret1');pg.fill('#lgPass2','secret1');pg.click('#lgGo');pg.wait_for_timeout(800)
+    pg.evaluate("""(()=>{const h={code:'SH-0001',mode:'sea',bl:'MEDU1',cont:'MSKU1',car:'MSC',from:'Mersin',to:'Lattakia',sd:'2026-11-20',eta:'2026-12-20',freight:'4200',cur:'$',notes:'',st:'tr',hist:[{st:'tr',date:'2026-11-25'}],costs:[],cons:[{cust:'شركة النور',goods:'أجهزة',pk:'120',w:'2400',cbm:'18.5',st:'tr',id:'k1'}]};const S1={};S1[h.code]=h;SHS.set(S1)})()""")
+    for nm,h in [('dash','#/dashboard'),('ships','#/shipments'),('acc','#/accounting'),('quotes','#/accounting/quotes'),('cust','#/customers'),('costs','#/costs'),('wh','#/warehouse'),('settings','#/settings'),('inv','#/invoice/new'),('rc','#/receipt/new')]:
+        pg.evaluate(f"location.hash='{h}'");pg.wait_for_timeout(450)
+        ok(nm+': no horizontal overflow',pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
+    pg.evaluate("location.hash='#/customers'");pg.wait_for_timeout(300)
+    ok('state chip hidden outside invoice/receipt/statement',pg.evaluate("$('saveState').textContent")=='' )
+    pg.evaluate("location.hash='#/invoice/new'");pg.wait_for_timeout(300)
+    ok('state chip shown on a new invoice',pg.evaluate("$('saveState').textContent.length>0"))
+    pg.evaluate("location.hash='#/accounting/quotes'");pg.wait_for_timeout(300)
+    ok('quotes search is a rounded input like the other lists',pg.evaluate("parseFloat(getComputedStyle(document.querySelector('#qtQ')).borderTopLeftRadius)>=8"))
+    pg.evaluate("location.hash='#/settings'");pg.wait_for_timeout(300)
+    ok('settings tabs wrap instead of being clipped',pg.evaluate("(()=>{const n=document.getElementById('gNav');return getComputedStyle(n).flexWrap==='wrap'&&n.scrollWidth<=n.clientWidth+1})()"))
+    pg.evaluate("location.hash='#/shipments'");pg.wait_for_timeout(500)
+    ok('shipment card has border and label-above-value layout',pg.evaluate("(()=>{const g=document.querySelector('.shG:not(.h)');return !!g&&parseFloat(getComputedStyle(g).borderTopWidth)>=1&&getComputedStyle(g.querySelector('[data-l]')).flexDirection==='column'})()"))
+    pg.evaluate("document.getElementById('mPay').classList.add('on')")
+    ok('modal fields use 16px font on mobile',pg.evaluate("[...document.querySelectorAll('#mPay input:not([type=checkbox]),#mPay select,#mPay textarea')].filter(i=>i.offsetParent).every(i=>parseFloat(getComputedStyle(i).fontSize)>=16)"))
+    ok('no js errors',not errs)
+    b.close()
