@@ -43,6 +43,7 @@ echo "== t65 (android TWA / PWA files)"; python3 t65.py 2>&1 | tee /tmp/_t.log |
 echo "== t66 (mobile polish)"; python3 t66.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
 echo "== t67 (warehouse: add customer inline)"; python3 t67.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
 echo "== t68 (customer codes + consignment codes)"; python3 t68.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
+echo "== t69 (warehouse: save at the end, share only when saved)"; python3 t69.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
 # لقطات الشاشة التي تولّدها بعض الاختبارات لا تُترك في المشروع
 find .. -maxdepth 2 -type f \( -name "*.png" -o -name "*.jpg" \) -not -path "../node_modules/*" -delete 2>/dev/null
 [ $fail = 0 ] && echo "ALL OK" || { echo "SOME FAILED"; exit 1; }
