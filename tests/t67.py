@@ -17,12 +17,16 @@ with sync_playwright() as p:
     ok('panel opens prefilled with name, phone, address',pg.input_value('[data-nc=n]')=='شركة الأمل الجديدة' and pg.input_value('[data-nc=ph]')=='0933 123' and pg.input_value('[data-nc=ad]')=='حلب')
     pg.fill('[data-nc=code]','NR-01');pg.click('[data-wf=ncs]');pg.wait_for_timeout(200)
     ok('duplicate customer code is refused with a message',pg.is_visible('#whNcE') and len(pg.evaluate("Object.keys(CU.get())"))==1)
-    pg.fill('[data-nc=code]','AM-02');pg.click('[data-wf=ncs]');pg.wait_for_timeout(400)
+    pg.fill('[data-nc=code]','');pg.click('[data-wf=ncs]');pg.wait_for_timeout(200)
+    ok('customer code is required in the add panel',pg.is_visible('#whNcE') and len(pg.evaluate("Object.keys(CU.get())"))==1)
+    ok('the panel suggests an automatic customer code',pg.evaluate("custCodeNext()")=='C-0001')
+    pg.fill('[data-nc=code]','AM-02');pg.click('[data-wf=ncs]');pg.wait_for_timeout(500)
     ok('customer is created with the entered details',pg.evaluate("(()=>{const c=findCust('شركة الأمل الجديدة');return !!c&&c.code==='AM-02'&&c.phone==='0933 123'&&c.addr==='حلب'})()"))
     ok('new customer is selected on the record and the chip turns registered',pg.evaluate("WH.ed.cu")=='شركة الأمل الجديدة' and pg.evaluate("WH.ed.cc")=='AM-02' and pg.locator('.whCk.ok').count()==1 and pg.locator('[data-wf=nc]').count()==0)
     ok('panel closed',pg.locator('.whNc').count()==0)
+    ok('consignment code is generated from the new customer code: AM-02-001',pg.input_value('#wh [data-k=code]')=='AM-02-001')
     # existing name typed in the panel -> reuse, no duplicate
-    pg.fill('#wh [data-k=cu]','عميل ثالث');pg.wait_for_timeout(1500);pg.click('[data-wf=nc]');pg.fill('[data-nc=n]','شركة النور');pg.click('[data-wf=ncs]');pg.wait_for_timeout(300)
+    pg.fill('#wh [data-k=cu]','عميل ثالث');pg.wait_for_timeout(1500);pg.click('[data-wf=nc]');pg.fill('[data-nc=n]','شركة النور');pg.fill('[data-nc=code]','NR-01');pg.click('[data-wf=ncs]');pg.wait_for_timeout(300)
     ok('an existing name is reused, not duplicated',len(pg.evaluate("Object.keys(CU.get())"))==2 and pg.evaluate("WH.ed.ci")=='c1')
     # saving with an unregistered name opens the panel instead of a dead-end error
     pg.fill('#wh [data-k=cu]','عميل رابع');pg.wait_for_timeout(150)

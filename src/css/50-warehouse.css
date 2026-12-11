@@ -40,3 +40,4 @@
 .whNc{border:1px dashed var(--teal);border-radius:12px;padding:10px 12px;background:var(--tint);margin-top:6px}.whNc>b{display:block;margin-bottom:6px;color:var(--teal-d)}
 .whNcA{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 @media(max-width:700px){.whNc input{font-size:16px;min-height:42px}.whNcA .b1,.whNcA .b2{flex:1 1 100%;min-height:44px}.whCc{flex-wrap:wrap}.whNcB{flex:1 1 100%;margin:0;min-height:42px}}
+.cNoCode{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fff3d6;color:#8a5a00;border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:9.5pt}

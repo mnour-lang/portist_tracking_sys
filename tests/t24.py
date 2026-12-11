@@ -7,7 +7,7 @@ with sync_playwright() as p:
     pg.goto(APP);pg.wait_for_timeout(500)
     pg.fill('#lgName','م');pg.fill('#lgUser','admin');pg.fill('#lgPass','secret1');pg.fill('#lgPass2','secret1');pg.click('#lgGo');pg.wait_for_timeout(500)
     # seed: customer, invoice, receipt, shipment consignment under old name
-    pg.evaluate("""()=>{const id='c1';LS.set('pst_cust',{[id]:{id:id,name:'شركة الأمل',phone:'',addr:'',notes:'',ts:1}});
+    pg.evaluate("""()=>{const id='c1';LS.set('pst_cust',{[id]:{id:id,code:'AM-01',name:'شركة الأمل',phone:'',addr:'',notes:'',ts:1}});
       LS.set('pst_inv',{'PST-0001':{rcv:'شركة الأمل',date:'2026-01-01',t:1000,pd:0,st:'sent',cur:'$',ship:'SH-0001',ts:1}});
       LS.set('pst_rc',{'RC-0001':{rcv:'شركة الأمل',date:'2026-01-02',t:300,cur:'$',type:'money',st:'valid',items:[],ts:1}});
       LS.set('pst_ship',{'SH-0001':{code:'SH-0001',st:'ld',cons:[{id:'k1',cust:'شركة الأمل',pk:2,dl:[]}],costs:[],hist:[],ts:1}});ALL=null}""")
@@ -25,7 +25,7 @@ with sync_playwright() as p:
     r=pg.evaluate("(()=>{const h=SHS.get()['SH-0001'];return [consBal(h,h.cons[0]).n,docsOf(CU.get().c1,ALL).inv.length]})()")
     ok('consignment (old name) sees both invoices; statement has both',r==[2,2])
     # duplicate name refused
-    pg.evaluate("""()=>{const C=CU.get();C.c2={id:'c2',name:'عميل ثان',ts:1};LS.set('pst_cust',C)}""")
+    pg.evaluate("""()=>{const C=CU.get();C.c2={id:'c2',code:'TW-02',name:'عميل ثان',ts:1};LS.set('pst_cust',C)}""")
     pg.evaluate("cEdit('c2')");pg.fill('#cf_name','شركة الأمل');pg.click('#cf_save');pg.wait_for_timeout(200)
     ok('rename to another customer\'s old name refused',pg.evaluate("CU.get().c2.name")=='عميل ثان')
     pg.evaluate("cEdit('c2')");pg.fill('#cf_name','عميل ثان معدّل');pg.click('#cf_save');pg.wait_for_timeout(200)

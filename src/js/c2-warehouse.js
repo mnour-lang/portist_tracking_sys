@@ -45,7 +45,7 @@ function whForm(){const r=WH.ed,ro=whState(r)==='ld',dis=ro?' disabled':'',T=whC
   const fld=(k,lab,ex,full)=>`<label class="xsF${full?' full':''}"><span>${lab}</span><input data-k="${k}" value="${esc(r[k])}"${ex||''}${dis}></label>`;
   return `<div class="xsHd"><div><h2>${r._new?_t("استلام حمولة جديدة"):esc(r.code)}</h2>${ro?`<p class="hint">${_t("هذه الحمولة محمّلة في الشحنة")} <b dir="ltr">${esc(r.ship)}</b> — ${_t("عدّل بياناتها من الشحنة")}.</p>`:`<p class="hint">${_t("الحجم يُحسب تلقائياً من الأبعاد والعدد")}.</p>`}</div><div class="xsAct"><button class="b2" type="button" data-wf="back">${_t("رجوع")}</button><button class="b1" type="button" data-wf="save">${_t(ro?"حفظ المبالغ":"حفظ")}</button></div></div>`+
   `<datalist id="whCusts">${Object.values(CU.get()).map(x=>`<option value="${esc(x.name)}">${esc(x.code||'')}</option>`).join('')}</datalist><datalist id="whUnits">${WHU.map(u=>`<option value="${esc(_t(u))}"></option>`).join('')}</datalist>`+
-  `<div class="xsSec"><b>${_t("الحمولة")}</b><div class="xsGrid">${fld('code',_t("كود الحمولة"),' dir="ltr" placeholder="WH-0001" autocomplete="off"')}${fld('date',_t("تاريخ الاستلام"),' type="date" dir="ltr"')}</div></div>`+
+  `<div class="xsSec"><b>${_t("الحمولة")}</b><div class="xsGrid">${fld('code',_t("كود الحمولة"),' dir="ltr" placeholder="'+esc(_t("كود العميل"))+'-001" autocomplete="off"'+(!r._new&&!(ME&&ME.admin)?' readonly':''))}${fld('date',_t("تاريخ الاستلام"),' type="date" dir="ltr"')}</div><p class="hint">${_t("يُولَّد تلقائياً عند اختيار العميل بالصيغة كود العميل-رقم، ويُقفل بعد الحفظ")}.</p></div>`+
   `<div class="xsSec"><b>${_t("المرسل")}</b><div class="xsGrid"><label class="xsF"><span>${_t("العميل (المرسل)")}</span><input data-k="cu" list="whCusts" value="${esc(r.cu)}" placeholder="${esc(_t("اختر عميلاً مسجلاً"))}" autocomplete="off"${dis}></label>`+
   `<div class="xsF"><span>${_t("كود العميل")}</span><div class="whCc" id="whCc">${whCustChip(c,r)}</div></div>${fld('snP',_t("هاتف المرسل"),' inputmode="tel" dir="ltr"')}${fld('snA',_t("عنوان المرسل"))}<div class="xsF full" id="whNc">${whNcHtml()}</div></div></div>`+
   `<div class="xsSec"><b>${_t("المستلم")}</b><div class="xsGrid">${fld('rcN',_t("اسم المستلم"))}${fld('rcP',_t("هاتف المستلم"),' inputmode="tel" dir="ltr"')}${fld('rcC',_t("المدينة / الدولة"))}${fld('rcA',_t("عنوان المستلم"))}</div></div>`+
@@ -55,20 +55,33 @@ function whForm(){const r=WH.ed,ro=whState(r)==='ld',dis=ro?' disabled':'',T=whC
   `<div class="whTot" id="whTot">${whTotHtml(T)}</div></div>`+
   `<div class="xsSec"><b>${_t("صور البضاعة")}</b> <span class="whPb"><button class="b2" type="button" data-wf="cam">${_t("التقاط صورة")}</button><button class="b2" type="button" data-wf="gal">${_t("من المعرض")}</button></span><p class="hint" id="whPh0" style="margin:6px 0"></p><div id="whPh" class="phGrid"></div></div>`+
   `<div class="whFt"><button class="b2" type="button" data-wf="share">${_t("مشاركة عبر واتساب")}</button>${r._new||ro||!can('ship')?'':`<button class="b2" type="button" data-wf="load">${_t("تحميل في شحنة")}</button>`}${r._new||ro?'':`<button class="b3" type="button" data-wf="del">${_t("حذف")}</button>`}</div>`}
-function whCustChip(c,r){return c?`<span class="whCk ok" dir="ltr">${esc(c.code||'—')}</span><small>${esc(c.name)}</small>`:(String(r.cu||'').trim()?`<span class="whCk no">${esc(_t("غير مسجّل"))}</span>${whEd()&&whState(r)!=='ld'?`<button type="button" class="b2 whNcB" data-wf="nc">+ ${esc(_t("إضافة إلى العملاء"))}</button>`:''}`:'<span class="whCk">—</span>')}
+function whCustChip(c,r){
+  if(c&&String(c.code||'').trim())return `<span class="whCk ok" dir="ltr">${esc(c.code)}</span><small>${esc(c.name)}</small>`;
+  if(c)return `<span class="whCk no">${esc(_t("بلا كود"))}</span>${whEd()&&whState(r)!=='ld'?`<button type="button" class="b2 whNcB" data-wf="nc">+ ${esc(_t("تعيين كود للعميل"))}</button>`:''}`;
+  return String(r.cu||'').trim()?`<span class="whCk no">${esc(_t("غير مسجّل"))}</span>${whEd()&&whState(r)!=='ld'?`<button type="button" class="b2 whNcB" data-wf="nc">+ ${esc(_t("إضافة إلى العملاء"))}</button>`:''}`:'<span class="whCk">—</span>'}
+/* كود الحمولة = كود العميل-رقم تسلسلي لكل عميل (NR-01-001، NR-01-002…) */
+function whCodeNum(cc,exId){const p=String(cc||'').trim();if(!p)return 0;const re=new RegExp('^'+p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'-(\\d+)$','i');let m=0;Object.values(WHS()).forEach(x=>{if(!x||x.id===exId)return;const k=re.exec(String(x.code||'').trim());if(k)m=Math.max(m,+k[1])});return m+1}
+const whCodeFmt=(cc,n)=>String(cc).trim()+'-'+String(n).padStart(3,'0');
+async function whAutoCode(){const r=WH.ed;if(!r||!r._new||(r.code&&!r._auto))return;const c=findCust(r.cu)||byCode(r.cu);if(!c||!String(c.code||'').trim())return;
+  let n=whCodeNum(c.code,r.id);
+  if(SRV.on){try{const j=await api('whnext',{cc:c.code});if(j&&+j.n>n)n=+j.n}catch(e){}}
+  if(WH.ed!==r||!r._new||(r.code&&!r._auto))return;r.code=whCodeFmt(c.code,n);r._auto=true;const i=document.querySelector('#wh [data-k=code]');if(i)i.value=r.code;whDraftSave()}
 /* لا نستبدل الشريحة إن لم يتغيّر محتواها: استبدال الزر أثناء الضغط عليه (عند فقدان التركيز) يُضيّع النقرة */
 function whChipSet(c,r){const el=$('whCc');if(!el)return;const h=whCustChip(c,r);if(el._h!==h){el.innerHTML=h;el._h=h}}
 function whNcHtml(){const x=WH.nc;if(!x)return'';const f=(k,l,a)=>`<label class="xsF"><span>${esc(l)}</span><input data-nc="${k}" value="${esc(x[k]||'')}"${a||''} autocomplete="off"></label>`;
-  return `<div class="whNc"><b>${esc(_t("إضافة عميل جديد إلى قائمة العملاء"))}</b><div class="xsGrid">${f('n',_t("اسم العميل"))}${f('ph',_t("الهاتف"),' dir="ltr" inputmode="tel"')}${f('code',_t("كود العميل (اختياري)"),' dir="ltr"')}${f('ad',_t("العنوان"))}</div><div class="xsErr" id="whNcE" hidden></div><div class="whNcA"><button type="button" class="b1" data-wf="ncs">${esc(_t("حفظ العميل واختياره"))}</button><button type="button" class="b2" data-wf="ncx">${esc(_t("إلغاء"))}</button></div></div>`}
-function whNcOpen(){const r=WH.ed;if(!r)return;WH.nc={n:String(r.cu||'').trim(),ph:r.snP||'',code:'',ad:r.snA||''};const b=$('whNc');if(b){b.innerHTML=whNcHtml();const i=b.querySelector('[data-nc=ph]');i&&i.focus()}}
-function whNcSave(){const x=WH.nc,r=WH.ed;if(!x||!r)return;const er=m=>{const e=$('whNcE');if(e){e.textContent=m;e.hidden=false}},n=String(x.n||'').trim();
+  return `<div class="whNc"><b>${esc(x.id?_t("تعيين كود للعميل"):_t("إضافة عميل جديد إلى قائمة العملاء"))}</b><div class="xsGrid">${f('n',_t("اسم العميل"),x.id?' disabled':'')}${f('ph',_t("الهاتف"),' dir="ltr" inputmode="tel"'+(x.id?' disabled':''))}${f('code',_t("كود العميل (إلزامي)"),' dir="ltr"')}${f('ad',_t("العنوان"),x.id?' disabled':'')}</div><div class="xsErr" id="whNcE" hidden></div><div class="whNcA"><button type="button" class="b1" data-wf="ncs">${esc(_t("حفظ العميل واختياره"))}</button><button type="button" class="b2" data-wf="ncx">${esc(_t("إلغاء"))}</button></div></div>`}
+function whNcOpen(){const r=WH.ed;if(!r)return;const c=findCust(r.cu)||byCode(r.cu);WH.nc={id:c?c.id:'',n:c?c.name:String(r.cu||'').trim(),ph:c?c.phone||'':r.snP||'',code:c&&c.code||custCodeNext(),ad:c?c.addr||'':r.snA||''};const b=$('whNc');if(b){b.innerHTML=whNcHtml();const i=b.querySelector(WH.nc.id?'[data-nc=code]':'[data-nc=ph]');i&&i.focus()}}
+function whNcSave(){const x=WH.nc,r=WH.ed;if(!x||!r)return;const er=m=>{const e=$('whNcE');if(e){e.textContent=m;e.hidden=false}},n=String(x.n||'').trim(),code=String(x.code||'').trim();
   if(!n){er(_t("اسم العميل مطلوب"));return}
-  let c=findCust(n);const code=String(x.code||'').trim();
-  if(!c){const bc=code&&byCode(code);if(bc){er(_t("كود العميل مستخدم لعميل آخر")+": «"+bc.name+"»");return}
-    const D=CU.get(),id=newCid();D[id]={id:id,name:n,aliases:[],phone:String(x.ph||'').trim(),code:code,addr:String(x.ad||'').trim(),email:'',tax:'',notes:'',ts:Date.now()};
+  if(!code){er(_t("كود العميل مطلوب"));return}
+  let c=x.id?CU.get()[x.id]:findCust(n);
+  const bc=byCode(code);if(bc&&(!c||bc.id!==c.id)){er(_t("كود العميل مستخدم لعميل آخر")+": «"+bc.name+"»");return}
+  const D=CU.get();
+  if(c){D[c.id].code=code;if(!CU.set(D))return;refCust();c=CU.get()[c.id];logAct('تعيين كود عميل (من المستودع)',c.name+' = '+code)}
+  else{const id=newCid();D[id]={id:id,name:n,aliases:[],phone:String(x.ph||'').trim(),code:code,addr:String(x.ad||'').trim(),email:'',tax:'',notes:'',ts:Date.now()};
     if(!CU.set(D))return;refCust();c=D[id];logAct('إضافة عميل (من المستودع)',n)}
   r.cu=c.name;r.cc=c.code||'';r.ci=c.id;if(!String(r.snP||'').trim())r.snP=c.phone||'';if(!String(r.snA||'').trim())r.snA=c.addr||'';
-  WH.nc=null;whDraftSave();whDraw();toast(_t("تمت إضافة العميل واختياره"))}
+  WH.nc=null;whDraftSave();whDraw();whAutoCode();toast(x.id?_t("تم تعيين كود العميل"):_t("تمت إضافة العميل واختياره"))}
 const whTotHtml=T=>`<span>${_t("إجمالي القطع")}: <b>${wf(T.pk,0)}</b></span><span>${_t("الحجم")}: <b dir="ltr">${wf(T.cbm)} m³</b></span><span>${_t("الوزن")}: <b dir="ltr">${wf(T.kg,1)} kg</b></span>`;
 function whLine(l,i,ro){const d=ro?' disabled':'',inp=(k,lab,ex)=>`<label class="xsF"><span>${lab}</span><input data-li="${i}" data-lk="${k}" value="${esc(l[k])}"${ex||''}${d}></label>`,dec=' inputmode="decimal" dir="ltr"';
   return `<div class="whL" data-i="${i}"><div class="whLh"><b>${i+1}</b>${ro||WH.ed.lines.length<2?'':`<button type="button" class="b3 sm" data-wf="dell" data-i="${i}" aria-label="${esc(_t("حذف السطر"))}">✕</button>`}</div><div class="whLg">${inp('n',_t("العدد"),' inputmode="numeric" dir="ltr"')}<label class="xsF"><span>${_t("نوع الوحدة")}</span><input data-li="${i}" data-lk="u" list="whUnits" value="${esc(l.u)}"${d}></label>${inp('l',_t("الطول"),dec)}${inp('w',_t("العرض"),dec)}${inp('h',_t("الارتفاع"),dec)}${inp('kg',_t("الوزن كغ"),dec)}<div class="xsF"><span>${_t("الحجم م³")}</span><div class="whV" id="whV${i}" dir="ltr">${wf(whVol(l))}</div></div></div></div>`}
@@ -78,6 +91,7 @@ function whCheck(r){const c=findCust(r.cu)||byCode(r.cu),code=String(r.code||'')
   if(!code)return['code',_t("اكتب كود الحمولة")];
   if(Object.values(WHS()).some(x=>x&&x.id!==r.id&&String(x.code||'').trim().toLowerCase()===code.toLowerCase()))return['code',_t("كود الحمولة مستخدم لحمولة أخرى")];
   if(!c)return['cu',_t("اختر العميل المرسل من العملاء المسجلين")];
+  if(!String(c.code||'').trim())return['cu',_t("العميل بلا كود: عيّن له كوداً أولاً")];
   if(!String(r.rcN||'').trim())return['rcN',_t("اكتب اسم المستلم")];
   if(!(whCalc(r).pk>0))return[null,_t("أدخل عدد القطع (أكبر من صفر)")];
   if(num(r.pr)<0||num(r.pd)<0)return['pr',_t("المبالغ لا تكون سالبة")];
@@ -127,7 +141,7 @@ const whDlLine=c=>{const d=pkDone(c),p=num(c.pk),k=dlKey(c);return k==='full'?_t
 function whStLine(r){const h=whState(r)==='ld'?SHS.get()[r.ship]:null;if(!h)return _t("في المستودع");const c=(h.cons||[]).find(x=>x.wid===r.id);return whStLabel(h)+' — '+_t("الشحنة")+' '+h.code+(c&&whDlLine(c)?' — '+whDlLine(c):'')}
 function whMsg(r,st){const T=whCalc(r),c=findCust(r.cu)||byCode(r.cu),u=r.lines.filter(l=>num(l.n)).map(l=>wf(num(l.n),0)+' '+(l.u||_t("قطعة"))).join('، '),ln=[];
   const add=(k,v)=>{if(String(v||'').trim())ln.push(k+': '+String(v).trim())};
-  ln.push(_t("حمولة")+' '+(r.code||''));add(_t("الحالة"),st||whStLine(r));add(_t("المرسل"),r.cu+(r.cc||(c&&c.code)?' — '+_t("كود العميل")+': '+(r.cc||c.code):''));
+  ln.push(_t("حمولة")+' '+(r.code||''));add(_t("الحالة"),st||whStLine(r));add(_t("المرسل"),r.cu+((c&&c.code)||r.cc?' — '+_t("كود العميل")+': '+((c&&c.code)||r.cc):''));
   add(_t("المستلم"),r.rcN);add(_t("هاتف المستلم"),r.rcP);add(_t("المدينة / الدولة"),r.rcC);add(_t("عنوان المستلم"),r.rcA);add(_t("البضاعة"),r.goods);
   add(_t("عدد القطع"),wf(T.pk,0)+(u?' ('+u+')':''));add(_t("الوزن الإجمالي"),wf(T.kg,1)+' '+_t("كغ"));add(_t("الحجم"),wf(T.cbm)+' '+_t("م")+'³');add(_t("ملاحظات"),r.nt);add(_t("المستحقات"),whPayTxt(whPay(r)));return ln.join('\n')}
 const whDataFile=(d,name)=>{const b=atob(d.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new File([u],name,{type:'image/jpeg'})};
@@ -136,7 +150,7 @@ async function whShare(r){return whShareX(whMsg(r),r.code||'WH',whPk(r))}
 function whMsgCons(h,c){const r=c.wid&&WHS()[c.wid],st=whStLabel(h)+' — '+_t("الشحنة")+' '+h.code+(whDlLine(c)?' — '+whDlLine(c):'');
   if(r)return whMsg(r,st);
   const cu=findCust(c.cust)||byCode(c.cust),ln=[],add=(k,v)=>{if(String(v||'').trim())ln.push(k+': '+String(v).trim())};
-  ln.push(_t("حمولة")+' '+(c.wcode||c.cust||''));add(_t("الحالة"),st);add(_t("المرسل"),(c.snN||c.cust)+(c.wcc||(cu&&cu.code)?' — '+_t("كود العميل")+': '+(c.wcc||cu.code):''));
+  ln.push(_t("حمولة")+' '+(c.wcode||c.cust||''));add(_t("الحالة"),st);add(_t("المرسل"),(c.snN||c.cust)+((cu&&cu.code)||c.wcc?' — '+_t("كود العميل")+': '+((cu&&cu.code)||c.wcc):''));
   add(_t("المستلم"),c.rcN);add(_t("هاتف المستلم"),c.rcP);add(_t("المدينة / الدولة"),c.rcC);add(_t("عنوان المستلم"),c.rcA);add(_t("البضاعة"),c.goods);
   add(_t("عدد القطع"),c.pk?wf(num(c.pk),0):'');add(_t("الوزن الإجمالي"),c.kg?wf(num(c.kg),1)+' '+_t("كغ"):'');add(_t("الحجم"),c.cbm?wf(num(c.cbm))+' '+_t("م")+'³':'');add(_t("ملاحظات"),c.nt);return ln.join('\n')}
 async function whShareCons(h,i){const c=h.cons[i];if(!c)return;if(!String(c.cust||'').trim()){toast(_t("اكتب بيانات الحمولة أولاً"),'err');return}
@@ -199,9 +213,9 @@ $('wh').addEventListener('input',e=>{const t=e.target;clearTimeout(whDraftSave.t
   if(t.id==='whQ'){WH.q=t.value;const p=t.selectionStart;whDraw();const x=$('whQ');x.focus();x.setSelectionRange(p,p);return}
   if(!WH.ed)return;
   if(t.dataset.nc&&WH.nc){WH.nc[t.dataset.nc]=t.value;const e=$('whNcE');if(e)e.hidden=true;return}
-  if(t.dataset.k){WH.ed[t.dataset.k]=t.value;if(t.dataset.k==='pr'||t.dataset.k==='pd'||t.dataset.k==='pcu'){const y=$('whPay');if(y)y.innerHTML=whPayHtml(WH.ed)}if(t.dataset.k==='cu')whChipSet(findCust(t.value)||byCode(t.value),WH.ed)}
+  if(t.dataset.k){WH.ed[t.dataset.k]=t.value;if(t.dataset.k==='code')WH.ed._auto=false;if(t.dataset.k==='pr'||t.dataset.k==='pd'||t.dataset.k==='pcu'){const y=$('whPay');if(y)y.innerHTML=whPayHtml(WH.ed)}if(t.dataset.k==='cu')whChipSet(findCust(t.value)||byCode(t.value),WH.ed)}
   else if(t.dataset.lk){const i=+t.dataset.li;WH.ed.lines[i][t.dataset.lk]=t.value;const v=$('whV'+i);if(v)v.textContent=wf(whVol(WH.ed.lines[i]));$('whTot').innerHTML=whTotHtml(whCalc(WH.ed))}});
-$('wh').addEventListener('change',e=>{const t=e.target;if(WH.ed&&t.dataset.k==='cu'){const c=findCust(t.value)||byCode(t.value);if(c){WH.ed.cu=c.name;WH.ed.cc=c.code||'';WH.ed.ci=c.id;t.value=c.name}whChipSet(c,WH.ed)}});
+$('wh').addEventListener('change',e=>{const t=e.target;if(WH.ed&&t.dataset.k==='cu'){const c=findCust(t.value)||byCode(t.value);if(c){WH.ed.cu=c.name;WH.ed.cc=c.code||'';WH.ed.ci=c.id;t.value=c.name}whChipSet(c,WH.ed);if(c)whAutoCode()}});
 ['whFile','whCam'].forEach(id=>$(id).addEventListener('change',e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)whUpload(fs)}));
 $('wpDel').addEventListener('click',async()=>{const b=$('wpDel');if(!b.dataset.arm){b.dataset.arm='1';b.textContent=_t("تأكيد الحذف؟");setTimeout(()=>{b.dataset.arm='';b.textContent=_t("حذف")},3000);return}
   b.dataset.arm='';const id=WH.pv,k=whPk(WH.ed);if(WH.pend.some(p=>p.id===id)){WH.pend=WH.pend.filter(p=>p.id!==id);whCl('mWpV');whPhDraw();return}try{await api('phdel',{id:id});WH.pc[k.ship]=(WH.pc[k.ship]||[]).filter(x=>x.id!==id);delete WH.th[id];whCl('mWpV');whPhDraw();toast(_t("حُذفت الصورة"))}catch(e){toast(e.message,'err')}});

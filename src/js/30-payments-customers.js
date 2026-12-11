@@ -104,14 +104,20 @@ const newCid=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,
 /* هوية العميل: الاسم الحالي + الأسماء البديلة (الأسماء القديمة بعد إعادة التسمية) تشير كلها إلى معرّف واحد */
 let CKM={v:-1,m:null};
 const byCode=v=>{const k=nk(v);if(!k)return null;return Object.values(CU.get()).find(c=>c.code&&nk(c.code)===k)||null};
+/* كود العميل التلقائي: C-0001، C-0002… (أكبر رقم موجود + 1) */
+function custCodeNext(){let m=0;Object.values(CU.get()).forEach(c=>{const x=/^C-(\d+)$/i.exec(String(c.code||'').trim());if(x)m=Math.max(m,+x[1])});return 'C-'+String(m+1).padStart(4,'0')}
 function resolveCust(v){const k=nk(v);if(!k)return[];const C=Object.values(CU.get()),ex=findCust(v)||byCode(v);if(ex)return[ex];return C.filter(c=>nk([c.name].concat(c.aliases||[],[c.code||'',c.phone||'']).join(' ')).includes(k))}
 function custMap(){if(CKM.v===IXV)return CKM.m;const m={},C=CU.get();Object.keys(C).forEach(id=>{const c=C[id];[c.name].concat(c.aliases||[]).forEach(n=>{const k=nk(n);if(k&&!m[k])m[k]=id})});CKM={v:IXV,m:m};return m}
 const cKey=n=>{const k=nk(n);return custMap()[k]||k};
 function findCust(n){const k=nk(n);if(!k)return null;const id=custMap()[k];return id?CU.get()[id]||null:null}
 function ensureCust(n,ph,cr){n=String(n||'').trim();if(!n)return;const D=CU.get(),c=findCust(n);cr=String(cr||'').trim();
-  {const bc=cr&&!c?byCode(cr):null;if(bc){D[bc.id].aliases=(D[bc.id].aliases||[]).concat([n]);CU.set(D);refCust();return}}
-  if(!c){const id=newCid();D[id]={id:id,name:n,phone:ph||'',code:cr,addr:'',notes:'',ts:Date.now()}}
+  {const bc=cr&&!c?byCode(cr):null;if(bc){
+    /* كود موجود لعميل آخر: لا يُدمج الاسم الجديد بصمت — يُطلب التأكيد، وإلا يُنشأ عميل جديد بكود تلقائي */
+    if(confirm(_t("الكود")+' «'+cr+'» '+_t("مسجّل للعميل")+' «'+bc.name+'». '+_t("هل «")+n+_t("» هو نفس العميل؟ موافق = يُضاف اسماً بديلاً له، إلغاء = يُنشأ عميل جديد"))){D[bc.id].aliases=(D[bc.id].aliases||[]).concat([n]);CU.set(D);refCust();return}
+    cr=''}}
+  if(!c){const id=newCid();D[id]={id:id,name:n,phone:ph||'',code:cr||custCodeNext(),addr:'',notes:'',ts:Date.now()}}
   else if(cr&&!c.code&&!byCode(cr)){D[c.id].code=cr}
+  else if(cr&&c.code&&nk(c.code)!==nk(cr)){toast(_t("كود العميل المكتوب")+' ('+cr+') '+_t("يختلف عن كوده المسجّل")+' ('+c.code+') — '+_t("لم يُغيَّر"),'err');if(ph&&!c.phone)D[c.id].phone=ph;else return}
   else if(ph&&!c.phone){D[c.id].phone=ph}else return;
   CU.set(D);refCust()}
 /* عند حفظ الفاتورة: ما أُدخل من بيانات الجهة يُحفظ في سجل العميل إن كان حقله فارغاً هناك (لا نستبدل بيانات العميل الموجودة) */
@@ -136,12 +142,14 @@ function sumOf(d){const M={},g=cu=>M[cu||'$']||(M[cu||'$']={tot:0,paid:0,rc:0,cr
   Object.values(M).forEach(m=>m.bal=r2(m.tot-m.paid-m.cr));return M}
 function cDraw(){const q=nk($('cq').value),A=ALL||{I:{},Rc:{}},C=Object.values(CU.get()).filter(c=>!q||nk(c.name+' '+(c.aliases||[]).join(' ')+' '+(c.code||'')+' '+c.phone).includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
   const head=("<div class=\"lsG lsC h\"><span>"+_t("العميل")+"</span><span>"+_t("كود العميل")+"</span><span>"+_t("الهاتف")+"</span><span>"+_t("الرصيد")+"</span><span></span></div>");
-  $('cList').innerHTML=C.length?head+C.map(c=>{const DD=docsOf(c,A),M=sumOf(DD),bal=Object.entries(M).map(([cu,m])=>({cu:cu,b:m.bal})).filter(x=>Math.abs(x.b)>.004);
-    return `<div class="lsG lsC"><span><b>${esc(c.name)}</b>${(c.aliases||[]).length?`<br><span class="mu">${_t("سابقاً")}: ${esc(c.aliases.join((_t("،")+" ")))}</span>`:''}<br><span class="mu">${_t("الفواتير")}: ${DD.inv.length} · ${_t("الوصولات")}: ${DD.rc.length} · ${_t("الحمولات")}: ${DD.cons.length}</span></span><span data-l="${_t("كود العميل")}" dir="ltr" class="mu" style="text-align:start">${esc(c.code||'—')}</span><span data-l="${_t("الهاتف")}" dir="ltr" class="mu" style="text-align:start">${esc(c.phone||'—')}</span><span data-l="${_t("الرصيد")}">${bal.length?bal.map(x=>`<span class="bd ${x.b>0?'s-partial':'s-paid'}">${x.b>0?(_t("عليه")):(_t("له"))} ${fm(Math.abs(x.b),esc(x.cu))}</span>`).join(' '):("<span class=\"bd s-paid\">"+_t("لا ذمم")+"</span>")}</span><span class="acts"><button class="b2" data-st="${c.id}">${_t("كشف حساب")}</button><button class="b2" data-pm="inv" data-ni="${c.id}">${_t("فاتورة")}</button><button class="b2" data-pm="rc" data-nr="${c.id}">${_t("وصل")}</button><button class="ib" data-ed="${c.id}" title="${_t("تعديل بيانات العميل")}">${IC.edit}</button></span></div>`}).join(''):("<div class=\"empty\">"+_t("لا يوجد عملاء بعد")+".<br><span>"+_t("يُضاف العميل تلقائياً عند حفظ فاتورة أو وصل باسمه")+".</span></div>")}
+  const nCode=Object.values(CU.get()).filter(c=>!String(c.code||'').trim()).length,ban=nCode?`<div class="cNoCode"><span>${nCode} ${_t("عميل بلا كود. الكود إلزامي لتسمية الحمولات")}</span><button type="button" class="b2" id="cGenCodes">${_t("توليد أكواد تلقائية")}</button></div>`:'';
+  $('cList').innerHTML=ban+(C.length?head+C.map(c=>{const DD=docsOf(c,A),M=sumOf(DD),bal=Object.entries(M).map(([cu,m])=>({cu:cu,b:m.bal})).filter(x=>Math.abs(x.b)>.004);
+    return `<div class="lsG lsC"><span><b>${esc(c.name)}</b>${(c.aliases||[]).length?`<br><span class="mu">${_t("سابقاً")}: ${esc(c.aliases.join((_t("،")+" ")))}</span>`:''}<br><span class="mu">${_t("الفواتير")}: ${DD.inv.length} · ${_t("الوصولات")}: ${DD.rc.length} · ${_t("الحمولات")}: ${DD.cons.length}</span></span><span data-l="${_t("كود العميل")}" dir="ltr" class="mu" style="text-align:start">${esc(c.code||'—')}</span><span data-l="${_t("الهاتف")}" dir="ltr" class="mu" style="text-align:start">${esc(c.phone||'—')}</span><span data-l="${_t("الرصيد")}">${bal.length?bal.map(x=>`<span class="bd ${x.b>0?'s-partial':'s-paid'}">${x.b>0?(_t("عليه")):(_t("له"))} ${fm(Math.abs(x.b),esc(x.cu))}</span>`).join(' '):("<span class=\"bd s-paid\">"+_t("لا ذمم")+"</span>")}</span><span class="acts"><button class="b2" data-st="${c.id}">${_t("كشف حساب")}</button><button class="b2" data-pm="inv" data-ni="${c.id}">${_t("فاتورة")}</button><button class="b2" data-pm="rc" data-nr="${c.id}">${_t("وصل")}</button><button class="ib" data-ed="${c.id}" title="${_t("تعديل بيانات العميل")}">${IC.edit}</button></span></div>`}).join(''):("<div class=\"empty\">"+_t("لا يوجد عملاء بعد")+".<br><span>"+_t("يُضاف العميل تلقائياً عند حفظ فاتورة أو وصل باسمه")+".</span></div>"))}
 async function cOpen(){if(!need('cust'))return;setMode('c')}
 async function cPage(){$('cForm').style.display='none';cDraw();await loadAll();if(S.mode==='c')cDraw()}
-function cEdit(id){const c=id?CU.get()[id]:{};$('cForm').style.display='';$('cf_id').value=id||'';$('cf_name').value=c.name||'';$('cf_name').readOnly=false;$('cf_phone').value=c.phone||'';$('cf_code').value=c.code||'';$('cf_addr').value=c.addr||'';$('cf_email').value=c.email||'';$('cf_tax').value=c.tax||'';$('cf_notes').value=c.notes||'';$('cf_del').style.display=id?'':'none';(id?$('cf_phone'):$('cf_name')).focus()}
+function cEdit(id){const c=id?CU.get()[id]:{};$('cForm').style.display='';$('cf_id').value=id||'';$('cf_name').value=c.name||'';$('cf_name').readOnly=false;$('cf_phone').value=c.phone||'';$('cf_code').value=c.code||(id?'':custCodeNext());$('cf_addr').value=c.addr||'';$('cf_email').value=c.email||'';$('cf_tax').value=c.tax||'';$('cf_notes').value=c.notes||'';$('cf_del').style.display=id?'':'none';(id?$('cf_phone'):$('cf_name')).focus()}
 function cSaveForm(){const id=$('cf_id').value,n=$('cf_name').value.trim();if(!n){bad($('cf_name'),(_t("اسم العميل مطلوب")));return}
+  {const cc0=$('cf_code').value.trim();if(!cc0){bad($('cf_code'),_t("كود العميل مطلوب"));return}}
   const D=CU.get();{const ex=findCust(n);if(ex&&ex.id!==id){bad($('cf_name'),(_t("الاسم مستخدم لعميل آخر")+": «")+ex.name+'»');return}const cc=$('cf_code').value.trim(),bc=cc&&byCode(cc);if(bc&&bc.id!==id){bad($('cf_code'),(_t("كود العميل مستخدم لعميل آخر"))+": «"+bc.name+'»');return}}
   const k=id||newCid();let al=(D[k]&&D[k].aliases||[]).slice(),nm=n;
   if(id&&nk(D[k].name)!==nk(n)){al=al.filter(a=>nk(a)!==nk(n));al.push(D[k].name);logAct('إعادة تسمية عميل',D[k].name+' ← '+n)}
@@ -181,3 +189,5 @@ sDraw=withDoc(sDraw);
 async function sOpen(id){const c=CU.get()[id];if(!c)return;toast((_t("جارٍ تجهيز كشف الحساب")+"..."));await shLoad();const A=ALL;S.sheetFn=null;S.stmt={c:c,d:docsOf(c,A)};if(S.mode!=='s')S.prev=S.mode;setMode('s');sDraw();window.scrollTo(0,0)}
 $('cur').addEventListener('input',calc);
 
+
+$('cList').addEventListener('click',e=>{if(!e.target.closest('#cGenCodes'))return;if(!need('cust'))return;const D=CU.get();let n=0;Object.values(D).filter(c=>!String(c.code||'').trim()).sort((a,b)=>(a.ts||0)-(b.ts||0)).forEach(c=>{let m=0;Object.values(D).forEach(x=>{const k=/^C-(\d+)$/i.exec(String(x.code||'').trim());if(k)m=Math.max(m,+k[1])});D[c.id].code='C-'+String(m+1).padStart(4,'0');n++});CU.set(D);refCust();cDraw();toast(n+' '+_t("عميلاً حصلوا على كود"))});

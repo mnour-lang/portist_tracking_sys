@@ -17,7 +17,7 @@ with sync_playwright() as p:
     pg.click('[data-wf=save]');pg.wait_for_timeout(200)
     ok('save without a registered sender is refused',pg.evaluate("Object.keys(WHS()).length")==0 and 'toast show' in (pg.get_attribute('#toast','class') or ''))
     pg.fill('[data-k=cu]','شركة النور');pg.dispatch_event('[data-k=cu]','change');pg.wait_for_timeout(100)
-    ok('the code is typed by hand: empty by default, no automatic number',pg.input_value('[data-k=code]')=='')
+    pg.wait_for_timeout(200);ok('choosing the customer fills the code as customer-code-number',pg.input_value('[data-k=code]')=='NR-01-001')
     pg.click('[data-wf=save]');pg.wait_for_timeout(200)
     ok('save without a code is refused',pg.evaluate("Object.keys(WHS()).length")==0)
     pg.fill('[data-k=code]','  Wh-77 ')

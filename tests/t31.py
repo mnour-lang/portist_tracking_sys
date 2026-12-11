@@ -10,7 +10,7 @@ def inv(pg,rcv,cref,amt):
     if pg.is_visible('#mIssue'):pg.click('#isYes');pg.wait_for_timeout(250)
     return pg.evaluate("$('code').value")
 with sync_playwright() as p:
-    b=p.chromium.launch();pg=b.new_page(viewport={'width':1300,'height':900});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+    b=p.chromium.launch();pg=b.new_page(viewport={'width':1300,'height':900});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('dialog',lambda d:d.accept())
     pg.goto(APP);pg.wait_for_timeout(500)
     pg.fill('#lgName','م');pg.fill('#lgUser','admin');pg.fill('#lgPass','secret1');pg.fill('#lgPass2','secret1');pg.click('#lgGo');pg.wait_for_timeout(500);pg.evaluate("shOpen()");pg.wait_for_timeout(300)
     # عميل بكود ثابت
