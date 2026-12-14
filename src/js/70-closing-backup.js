@@ -82,12 +82,13 @@ $('bkMerge').addEventListener('click',()=>bkApply('merge'));
 $('bkReplace').addEventListener('click',()=>{const b=$('bkReplace');if(!b.dataset.arm){b.dataset.arm='1';b.textContent=(_t("تأكيد الاستبدال ومسح بيانات الجهاز؟"));setTimeout(()=>{b.dataset.arm='';b.textContent=(_t("استبدال كل البيانات"))},4000);return}b.dataset.arm='';b.textContent=(_t("استبدال كل البيانات"));bkApply('replace')});
 
 /* ===== تصفير جميع البيانات ===== */
-const RZ_DATA=['pst_inv','pst_rc','pst_cust','pst_ship','pst_prod','pst_seq','pst_rseq','pst_dseq','pst_shseq','pst_bk_at'],RZ_SET=['pst_cols','pst_foot','pst_lang','pst_stamp','pst_tpl','pst_rpage'],RZ_CL=['pst_url','pst_pw'];
+const RZ_DATA=['pst_inv','pst_rc','pst_cust','pst_ship','pst_prod','pst_seq','pst_rseq','pst_dseq','pst_shseq','pst_bk_at','pst_wh','pst_qt','pst_icost','pst_kq'],RZ_SET=['pst_cols','pst_foot','pst_lang','pst_stamp','pst_tpl','pst_rpage'],RZ_CL=['pst_url','pst_pw'];
 function rzInfo(){const n=k=>Object.keys(LS.get(k,{})).length;$('rzInfo').textContent=`${_t("سيُمسح")}: ${_t("الفواتير")}: ${n('pst_inv')}${_t("،")} ${_t("الوصولات")}: ${n('pst_rc')}${_t("،")} ${_t("العملاء")}: ${n('pst_cust')}${_t("،")} ${_t("الشحنات")}: ${n('pst_ship')}${_t("،")} ${_t("صنف محفوظ")}: ${n('pst_prod')}.`;
   const cl=!!CL.u();$('rzCloudL').style.display=cl?'flex':'none';$('rzCloudN').style.display=cl?'':'none';$('rzWord').value='';$('rzGo').disabled=true;$('rzGo').dataset.arm='';$('rzGo').textContent=(_t("تصفير البيانات نهائياً"))}
 $('rzWord').addEventListener('input',()=>{$('rzGo').disabled=nk($('rzWord').value)!==nk('تصفير')});
-$('rzGo').addEventListener('click',()=>{if(!need('reset'))return;const b=$('rzGo');if(nk($('rzWord').value)!==nk('تصفير'))return;
+$('rzGo').addEventListener('click',async()=>{if(!need('reset'))return;const b=$('rzGo');if(nk($('rzWord').value)!==nk('تصفير'))return;
   if(!b.dataset.arm){b.dataset.arm='1';b.textContent=(_t("تأكيد أخير: مسح كل شيء؟"));setTimeout(()=>{if(b.dataset.arm){b.dataset.arm='';b.textContent=(_t("تصفير البيانات نهائياً"))}},5000);return}
   b.dataset.arm='';const has=RZ_DATA.slice(0,5).some(k=>Object.keys(LS.get(k,{})).length);try{if(has)bkExport()}catch(e){}
+  if(CL.u()){b.disabled=true;try{const j=await api('resetall',{settings:$('rzSet').checked?1:0});if(!j||j.err||!j.ok){b.disabled=false;toast((j&&j.err)||_t('تعذّر تصفير بيانات الخادم — لم يُمسح شيء'),'err');return}}catch(e){b.disabled=false;toast(_t('تعذّر تصفير بيانات الخادم — لم يُمسح شيء'),'err');return}}
   const keys=RZ_DATA.concat($('rzSet').checked?RZ_SET:[]).concat(CL.u()&&$('rzCloud').checked?RZ_CL:[]);
   keys.forEach(k=>localStorage.removeItem(k));logAct('تصفير البيانات',$('rzSet').checked?'مع الإعدادات':'البيانات فقط');toast((_t("تم تصفير البيانات")+" — "+_t("يُعاد تحميل الصفحة")));setTimeout(()=>location.reload(),has?1800:900)});

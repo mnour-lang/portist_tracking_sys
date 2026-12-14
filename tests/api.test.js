@@ -441,6 +441,14 @@ const { makeHandler } = require('../lib/core');
     const kz = (await sql('SELECT v FROM kv WHERE id=$1', ['z1']))[0];
     ck('restore brings back the snapshot data + users untouched', rs.ok && kz && kz.v.name === 'قبل' && (await sql('SELECT count(*)::int n FROM users'))[0].n === 2);
     ck('restore made a pre-restore safety snapshot', (await sc({ a: 'snaplist', tok: ch.tok })).items.some(x => x.kind === 'pre-restore'));
+    // reset all (server)
+    await sc({ a: 'save', tok: ch.tok, d: { code: 'RZ1', rcv: 'x', date: '2026-01-01', total: 7, cur: 'USD' } }).catch(() => {});
+    await sc({ a: 'kvput', tok: ch.tok, ops: [{ k: 'pst_wh', id: 'w9', v: { code: 'WH-0009' }, isNew: true }, { k: 'pst_cols', id: 'c', v: { a: 1 }, isNew: true }] });
+    ck('resetall: limited user refused', !!(await sc({ a: 'resetall', tok: lb.tok })).err);
+    const rz = await sc({ a: 'resetall', tok: ch.tok });
+    ck('resetall: ok + safety snapshot', rz.ok && rz.snap && (await sc({ a: 'snaplist', tok: ch.tok })).items.some(x => x.kind === 'pre-reset'));
+    ck('resetall: invoices/receipts/shipments emptied', (await sql('SELECT (SELECT count(*) FROM invoices)+(SELECT count(*) FROM receipts)+(SELECT count(*) FROM shipments) AS n'))[0].n == 0);
+    ck('resetall: data keys tombstoned, settings kept, users kept', (await sql("SELECT count(*)::int n FROM kv WHERE k='pst_wh' AND del=false"))[0].n === 0 && (await sql("SELECT count(*)::int n FROM kv WHERE k='pst_cols' AND del=false"))[0].n === 1 && (await sql('SELECT count(*)::int n FROM users'))[0].n === 2);
     // errors
     await sc({ a: 'errrep', tok: ch.tok, msg: 'boom', stack: 'at x' });
     const sy = await sc({ a: 'syslog', tok: ch.tok });
