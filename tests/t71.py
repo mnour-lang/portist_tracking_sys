@@ -11,6 +11,7 @@ with sync_playwright() as p:
       D.c1={id:'c1',name:'شركة الأمل',code:'AM-01',aliases:[]};D.c2={id:'c2',name:'زبون الأمل الخاص',code:'AM-02',aliases:[]};D.c3={id:'c3',name:'شركة غريبة',code:'XX-01',aliases:[]};CU.set(D);refCust();
       const S=SHS.get();S['SH-T1']={code:'SH-T1',st:'tr',cons:[{id:'k1',cust:'شركة الأمل',goods:'قماش أبيض',pk:'10',cbm:'3',kg:'100',sm:'',inv:'',dl:[]},{id:'k2',cust:'زبون الأمل الخاص',goods:'ألعاب ملونة',pk:'4',cbm:'1',kg:'20',sm:'',inv:'',dl:[]},{id:'k3',cust:'شركة غريبة',goods:'سر الغريب',pk:'7',cbm:'2',kg:'50',sm:'',inv:'',dl:[]}],hist:[{st:'ld',date:'2026-01-01'}],costs:[],cur:'$',freight:'600',from:'مرسين',to:'بغداد',ts:Date.now()};SHS.set(S);await shCloud('SH-T1',S['SH-T1'],true);
       await api('save',{code:'PST-T1',isNew:true,d:{rcv:'شركة الأمل',t:500,pd:100,st:'sent',date:'2026-01-05',cur:'$',cols:DEF(),rows:[{name:'أجور شحن',ship:'500'}]}});
+      await api('kvput',{ops:[{k:'pst_wh',id:'w1',isNew:true,v:{id:'w1',code:'AM-01-001',date:'2026-02-01',cu:'زبون الأمل الخاص',ci:'c2',goods:'بضاعة المستودع',lines:[{n:'2',l:'100',w:'50',h:'40',kg:'30'}],pr:200,pd:0,pcu:'$'}},{k:'pst_wh',id:'w2',isNew:true,v:{id:'w2',code:'XX-01-001',date:'2026-02-01',cu:'شركة غريبة',goods:'سر المستودع',lines:[{n:'1'}]}}]});
       await api('save',{code:'PST-T2',isNew:true,d:{rcv:'شركة غريبة',t:900,st:'sent',date:'2026-01-05',cur:'$'}})})()""");A.wait_for_timeout(1500)
     # إنشاء الحساب من نموذج المستخدمين
     A.evaluate("$('bUsers').click()");A.wait_for_timeout(300);A.click('#uNewC');A.wait_for_timeout(300)
@@ -28,7 +29,8 @@ with sync_playwright() as p:
     P.goto(BASE);P.wait_for_function('typeof SRV!=="undefined"&&SRV.on');P.fill('#lgUser','amal');P.fill('#lgPass',pw);P.click('#lgGo');P.wait_for_selector('#ptl:not([hidden]) .ptC',timeout=20000)
     t=P.inner_text('#ptl')
     ok('portal opens (no admin app visible)',P.is_visible('#ptl') and not P.is_visible('.bar'))
-    ok('shows own shipment with both linked customers goods',P.locator('.ptC').count()==1 and 'قماش أبيض' in t and 'ألعاب ملونة' in t and 'SH-T1' in t)
+    ok('shows own shipment with both linked customers goods',P.locator('.ptC').count()==2 and 'قماش أبيض' in t and 'ألعاب ملونة' in t and 'SH-T1' in t)
+    ok('warehouse item (not yet in a shipment) is shown with its section, the others hidden',('بضاعة المستودع' in t) and ('AM-01-001' in t) and ('سر المستودع' not in t) and ('في المستودع' in t))
     ok('never shows the other customer, other invoices or costs',('سر الغريب' not in t) and ('شركة غريبة' not in t) and 'PST-T2' not in t)
     ok('no horizontal overflow on mobile',P.evaluate("document.getElementById('ptl').scrollWidth<=innerWidth+1"))
     P.click('[data-pt=f]');P.wait_for_timeout(300);t=P.inner_text('#ptl')
