@@ -123,7 +123,7 @@ function ensureCust(n,ph,cr){n=String(n||'').trim();if(!n)return;const D=CU.get(
 /* عند حفظ الفاتورة: ما أُدخل من بيانات الجهة يُحفظ في سجل العميل إن كان حقله فارغاً هناك (لا نستبدل بيانات العميل الموجودة) */
 function custFromInv(d){const c=findCust(d.rcv);if(!c)return;const D=CU.get(),r=D[c.id];let ch=false;
   [['raddr','addr'],['rphone','phone'],['rmail','email'],['rtax','tax']].forEach(([f,k])=>{if(d[f]&&!r[k]){r[k]=d[f];ch=true}});if(ch){CU.set(D);refCust()}}
-function refCust(){$('custs').innerHTML=Object.values(CU.get()).sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<option value="${esc(c.name)}">${esc(c.phone||'')}</option>`+(c.code?`<option value="${esc(c.code)}">${esc(c.name)}</option>`:'')).join('')}
+function refCust(){$('custs').innerHTML=Object.values(CU.get()).sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<option value="${esc(c.name)}">${esc([c.code,c.phone].filter(Boolean).join(' · '))}</option>`).join('')}
 let ALL=null;
 async function loadAll(){const I=Object.assign({},LS.get('pst_inv',{})),Rc=Object.assign({},RCL());
   if(CL.u()){const Qa=QS.get(),prune=SRV.on&&!LS.get('pst_keep',0);try{const L1=(await api('list')).items;if(prune){const h=new Set(L1.map(x=>x.code));Object.keys(I).forEach(k=>{if(!h.has(k)&&!Qa['save|'+k])delete I[k]})}L1.forEach(x=>I[x.code]=Object.assign({},I[x.code]||{},x))}catch(e){msg((_t("تعذر الاتصال بالخادم")+" — "+_t("تُعرض بيانات هذا الجهاز")))}
