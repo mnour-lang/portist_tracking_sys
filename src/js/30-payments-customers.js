@@ -123,6 +123,16 @@ function ensureCust(n,ph,cr){n=String(n||'').trim();if(!n)return;const D=CU.get(
 /* عند حفظ الفاتورة: ما أُدخل من بيانات الجهة يُحفظ في سجل العميل إن كان حقله فارغاً هناك (لا نستبدل بيانات العميل الموجودة) */
 function custFromInv(d){const c=findCust(d.rcv);if(!c)return;const D=CU.get(),r=D[c.id];let ch=false;
   [['raddr','addr'],['rphone','phone'],['rmail','email'],['rtax','tax']].forEach(([f,k])=>{if(d[f]&&!r[k]){r[k]=d[f];ch=true}});if(ch){CU.set(D);refCust()}}
+/* مستلمو العميل: يُحفظون داخل سجل العميل (recv) ويُقترحون في الشحنات القادمة */
+const custOf=n=>findCust(n)||byCode(n)||null;
+const rcvList=c=>Array.isArray(c&&c.recv)?c.recv:[];
+const rcvFind=(c,n)=>{const k=nk(n);return k?rcvList(c).find(x=>nk(x.n)===k)||null:null};
+const rcvOpts=c=>rcvList(c).map(x=>`<option value="${esc(x.n)}">${esc([x.c,x.p].filter(Boolean).join(' · '))}</option>`).join('');
+function rcvSave(c,o){/* يضيف المستلم أو يحدّث بياناته (القيم غير الفارغة فقط)؛ يُرجع true إن تغيّر شيء */
+  const n=String(o.n||'').trim();if(!c||!c.id||!n)return false;const D=CU.get(),cu=D[c.id];if(!cu)return false;
+  const L=Array.isArray(cu.recv)?cu.recv.slice():[],cur=L.find(x=>nk(x.n)===nk(n)),v={n:n,p:String(o.p||'').trim(),c:String(o.c||'').trim(),a:String(o.a||'').trim()};
+  if(cur){let ch=false;['p','c','a'].forEach(k=>{if(v[k]&&cur[k]!==v[k]){cur[k]=v[k];ch=true}});if(!ch)return false}else L.push(v);
+  cu.recv=L.slice(-200);cu.ts=Date.now();D[c.id]=cu;CU.set(D);return true}
 function refCust(){$('custs').innerHTML=Object.values(CU.get()).sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<option value="${esc(c.name)}">${esc([c.code,c.phone].filter(Boolean).join(' · '))}</option>`).join('')}
 let ALL=null;
 async function loadAll(){const I=Object.assign({},LS.get('pst_inv',{})),Rc=Object.assign({},RCL());
@@ -147,13 +157,15 @@ function cDraw(){const q=nk($('cq').value),A=ALL||{I:{},Rc:{}},C=Object.values(C
     return `<div class="lsG lsC"><span><b>${esc(c.name)}</b>${(c.aliases||[]).length?`<br><span class="mu">${_t("سابقاً")}: ${esc(c.aliases.join((_t("،")+" ")))}</span>`:''}<br><span class="mu">${_t("الفواتير")}: ${DD.inv.length} · ${_t("الوصولات")}: ${DD.rc.length} · ${_t("الحمولات")}: ${DD.cons.length}</span></span><span data-l="${_t("كود العميل")}" dir="ltr" class="mu" style="text-align:start">${esc(c.code||'—')}</span><span data-l="${_t("الهاتف")}" dir="ltr" class="mu" style="text-align:start">${esc(c.phone||'—')}</span><span data-l="${_t("الرصيد")}">${bal.length?bal.map(x=>`<span class="bd ${x.b>0?'s-partial':'s-paid'}">${x.b>0?(_t("عليه")):(_t("له"))} ${fm(Math.abs(x.b),esc(x.cu))}</span>`).join(' '):("<span class=\"bd s-paid\">"+_t("لا ذمم")+"</span>")}</span><span class="acts"><button class="b2" data-st="${c.id}">${_t("كشف حساب")}</button><button class="b2" data-pm="inv" data-ni="${c.id}">${_t("فاتورة")}</button><button class="b2" data-pm="rc" data-nr="${c.id}">${_t("وصل")}</button><button class="ib" data-ed="${c.id}" title="${_t("تعديل بيانات العميل")}">${IC.edit}</button></span></div>`}).join(''):("<div class=\"empty\">"+_t("لا يوجد عملاء بعد")+".<br><span>"+_t("يُضاف العميل تلقائياً عند حفظ فاتورة أو وصل باسمه")+".</span></div>"))}
 async function cOpen(){if(!need('cust'))return;setMode('c')}
 async function cPage(){$('cForm').style.display='none';cDraw();await loadAll();if(S.mode==='c')cDraw()}
-function cEdit(id){const c=id?CU.get()[id]:{};$('cForm').style.display='';$('cf_id').value=id||'';$('cf_name').value=c.name||'';$('cf_name').readOnly=false;$('cf_phone').value=c.phone||'';$('cf_code').value=c.code||(id?'':custCodeNext());$('cf_addr').value=c.addr||'';$('cf_email').value=c.email||'';$('cf_tax').value=c.tax||'';$('cf_notes').value=c.notes||'';$('cf_del').style.display=id?'':'none';(id?$('cf_phone'):$('cf_name')).focus()}
+let CFR=[];
+function cfRcvDraw(){$('cf_rl').innerHTML=CFR.length?CFR.map((x,i)=>`<div class="cfRr"><b>${esc(x.n)}</b><span dir="ltr">${esc(x.p||'')}</span><span>${esc(x.c||'')}</span><span>${esc(x.a||'')}</span><button type="button" class="b2" data-rdel="${i}" title="${esc(_t('حذف'))}">✕</button></div>`).join(''):`<p class="hint">${_t('لا يوجد مستلمون محفوظون. يُحفظ المستلم تلقائياً عند أول شحنة أو حمولة له.')}</p>`}
+function cEdit(id){const c=id?CU.get()[id]:{};CFR=JSON.parse(JSON.stringify(rcvList(c)));cfRcvDraw();['n','p','c','a'].forEach(k=>$('cr_'+k).value='');$('cForm').style.display='';$('cf_id').value=id||'';$('cf_name').value=c.name||'';$('cf_name').readOnly=false;$('cf_phone').value=c.phone||'';$('cf_code').value=c.code||(id?'':custCodeNext());$('cf_addr').value=c.addr||'';$('cf_email').value=c.email||'';$('cf_tax').value=c.tax||'';$('cf_notes').value=c.notes||'';$('cf_del').style.display=id?'':'none';(id?$('cf_phone'):$('cf_name')).focus()}
 function cSaveForm(){const id=$('cf_id').value,n=$('cf_name').value.trim();if(!n){bad($('cf_name'),(_t("اسم العميل مطلوب")));return}
   {const cc0=$('cf_code').value.trim();if(!cc0){bad($('cf_code'),_t("كود العميل مطلوب"));return}}
   const D=CU.get();{const ex=findCust(n);if(ex&&ex.id!==id){bad($('cf_name'),(_t("الاسم مستخدم لعميل آخر")+": «")+ex.name+'»');return}const cc=$('cf_code').value.trim(),bc=cc&&byCode(cc);if(bc&&bc.id!==id){bad($('cf_code'),(_t("كود العميل مستخدم لعميل آخر"))+": «"+bc.name+'»');return}}
   const k=id||newCid();let al=(D[k]&&D[k].aliases||[]).slice(),nm=n;
   if(id&&nk(D[k].name)!==nk(n)){al=al.filter(a=>nk(a)!==nk(n));al.push(D[k].name);logAct('إعادة تسمية عميل',D[k].name+' ← '+n)}
-  D[k]=Object.assign(D[k]||{id:k,ts:Date.now()},{id:k,name:nm,aliases:al,phone:$('cf_phone').value.trim(),code:$('cf_code').value.trim(),addr:$('cf_addr').value.trim(),email:$('cf_email').value.trim(),tax:$('cf_tax').value.trim(),notes:$('cf_notes').value.trim()});
+  D[k]=Object.assign(D[k]||{id:k,ts:Date.now()},{id:k,name:nm,aliases:al,phone:$('cf_phone').value.trim(),code:$('cf_code').value.trim(),addr:$('cf_addr').value.trim(),email:$('cf_email').value.trim(),tax:$('cf_tax').value.trim(),notes:$('cf_notes').value.trim(),recv:CFR});
   CU.set(D);refCust();$('cForm').style.display='none';cDraw();toast((_t("تم حفظ بيانات العميل")))}
 function cDelete(){const id=$('cf_id').value,D=CU.get(),c=D[id];if(!c)return;const dd=docsOf(c,ALL||{I:{},Rc:{}});
   if(dd.inv.length||dd.rc.length||dd.cons.length){toast((_t("لا يمكن حذف عميل له فواتير أو وصولات أو حمولات")),'err');return}
@@ -191,3 +203,6 @@ $('cur').addEventListener('input',calc);
 
 
 $('cList').addEventListener('click',e=>{if(!e.target.closest('#cGenCodes'))return;if(!need('cust'))return;const D=CU.get();let n=0;Object.values(D).filter(c=>!String(c.code||'').trim()).sort((a,b)=>(a.ts||0)-(b.ts||0)).forEach(c=>{let m=0;Object.values(D).forEach(x=>{const k=/^C-(\d+)$/i.exec(String(x.code||'').trim());if(k)m=Math.max(m,+k[1])});D[c.id].code='C-'+String(m+1).padStart(4,'0');n++});CU.set(D);refCust();cDraw();toast(n+' '+_t("عميلاً حصلوا على كود"))});
+
+$('cr_add').addEventListener('click',()=>{const n=$('cr_n').value.trim();if(!n){bad($('cr_n'),_t('اسم المستلم مطلوب'));return}const o={n:n,p:$('cr_p').value.trim(),c:$('cr_c').value.trim(),a:$('cr_a').value.trim()},i=CFR.findIndex(x=>nk(x.n)===nk(n));if(i>=0)CFR[i]=o;else CFR.push(o);['n','p','c','a'].forEach(k=>$('cr_'+k).value='');cfRcvDraw()});
+$('cf_rl').addEventListener('click',e=>{const b=e.target.closest('[data-rdel]');if(!b)return;CFR.splice(+b.dataset.rdel,1);cfRcvDraw()});
