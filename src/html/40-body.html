@@ -1,6 +1,7 @@
 </style>
 </head>
 <body class="out"><a class="skipL" href="#" id="skipL">تخطي إلى المحتوى</a>
+<div id="ptl" hidden></div><div id="ptM2" class="ptMo" hidden></div>
 <div class="lg" id="login"><div class="lgc"><div class="lgUi"><select class="uiSel" data-noi18n aria-label="Language"><option value="ar">العربية</option><option value="en">English</option><option value="tr">Türkçe</option></select></div><img id="lgLogo" alt="Portist"><h1 id="lgT">تسجيل الدخول</h1><p class="hint" id="lgSub">نظام إدارة الشحنات والفواتير</p>
 <form id="lgForm" autocomplete="off"><div style="display:flex;flex-direction:column;gap:12px">
 <label id="lgNameL" style="display:none">الاسم الكامل<input id="lgName" autocomplete="off"></label>
@@ -298,19 +299,20 @@
 <p class="hint">الدمج يضيف ما ينقص ويُحدّث السجل الأقدم بالأحدث، ولا يحذف شيئاً. الاستبدال يمسح بيانات هذا الجهاز ويضع بيانات الملف مكانها.</p></div>
 <p class="hint" style="margin-top:10px">تنبيه: الملف يحتوي على رابط الخادم وكلمة سره إن كنتَ ضبطتهما، فلا تشاركه.</p>
 <div class="rzBox"><h3>تصفير جميع البيانات</h3>
-<p style="margin:0 0 8px;line-height:1.9">يمسح من هذا الجهاز كل الفواتير والوصولات والعملاء والشحنات والأصناف المحفوظة، ويعيد الترقيم إلى 0001. <b>لا يمكن التراجع عنه.</b> تُنزَّل نسخة احتياطية تلقائياً قبل المسح.</p>
+<p style="margin:0 0 8px;line-height:1.9">يمسح كل الفواتير والوصولات والعملاء والشحنات والأصناف المحفوظة، ويعيد الترقيم إلى 0001. <b>لا يمكن التراجع عنه.</b> تُنزَّل نسخة احتياطية تلقائياً قبل المسح.</p>
 <p class="hint" id="rzInfo"></p>
 <label class="chk"><input type="checkbox" id="rzSet"> تصفير الإعدادات أيضاً (الأعمدة، التذييل، الختم، القوالب، اللغة)</label>
 <label class="chk" id="rzCloudL" style="display:none"><input type="checkbox" id="rzCloud" checked> فصل الربط مع الخادم على هذا الجهاز</label>
-<p class="hint" id="rzCloudN" style="display:none">البيانات المخزنة على الخادم نفسها لا تُمسح من هنا. إن أبقيت الربط ستعود للظهور من الجدول. لتصفيرها امسح صفوف أوراق Invoices وReceipts وShipments من الجدول يدوياً.</p>
+<p class="hint" id="rzCloudN" style="display:none">يُمسح أيضاً ما على الخادم المشترك (بعد أخذ نسخة أمان تلقائية عليه)، فلا تعود الأرقام بعد إعادة التحميل. بقية الأجهزة: سجّل خروجاً ودخولاً بعد التصفير.</p>
 <div class="bk-row"><input id="rzWord" placeholder="اكتب كلمة: تصفير" autocomplete="off" style="border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;width:170px"><button class="b3" id="rzGo" type="button" disabled>تصفير البيانات نهائياً</button></div></div></div></div>
 <div class="modal" id="mUsers"><div class="mp mid"><div class="mh"><b>المستخدمون والصلاحيات</b><button class="b2" data-close>إغلاق</button></div>
-<div id="uLst"><div class="flt"><span class="hint" style="flex:1">لكل مستخدم اسم دخول وكلمة سر وصلاحيات يحددها المدير بالتفصيل.</span><button class="b1" id="uNew" type="button">+ مستخدم جديد</button></div><div id="uList"></div></div>
+<div id="uLst"><div class="flt"><span class="hint" style="flex:1">لكل مستخدم اسم دخول وكلمة سر وصلاحيات يحددها المدير بالتفصيل.</span><button class="b1" id="uNew" type="button">+ مستخدم جديد</button><button class="b2" id="uNewC" type="button">+ حساب عميل</button></div><div id="uList"></div></div>
 <div id="uForm" style="display:none"><div class="rg"><label>الاسم الكامل<input id="u_name"></label><label>اسم الدخول<input id="u_user" dir="ltr" autocapitalize="off"></label><label>كلمة السر<input id="u_pass" type="password" dir="ltr" autocomplete="new-password"></label></div>
-<div class="cr" style="border:0;gap:18px"><label class="chk" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="u_active"> الحساب فعّال</label><label class="chk" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="u_admin"> مدير (كل الصلاحيات)</label></div>
-<h3 class="shH" style="margin-top:6px">الصلاحيات</h3>
+<div class="cr" style="border:0;gap:18px"><label class="chk" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="u_active"> الحساب فعّال</label><label class="chk" id="u_adminL" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="u_admin"> مدير (كل الصلاحيات)</label><label class="chk" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="u_cust"> حساب عميل (بوابة: يرى شحناته فقط)</label></div>
+<div id="u_custBox" style="display:none"><p class="hint">حساب العميل للقراءة فقط: يرى الشحنات والحمولات المرتبطة بالعملاء المحددين أدناه، ولا يصل لأي بيانات أخرى. اربطه بأكثر من عميل إن كان للعميل أكثر من كود (مثل شركة شحن لها زبائن).</p><input id="u_cq" type="search" placeholder="بحث عن عميل بالاسم أو الكود"><div class="permG" id="u_cl" style="max-height:220px;overflow:auto"></div><label class="chk" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="u_fin" checked> عرض الجانب المالي (الفواتير والوصولات والرصيد) — يمكن إلغاؤه في أي وقت</label><div class="cr" style="border:0"><button class="b2" type="button" id="uGen">توليد كلمة سر</button><span class="hint" id="uGenV" dir="ltr"></span></div></div>
+<div id="u_permBox"><h3 class="shH" style="margin-top:6px">الصلاحيات</h3>
 <div class="cr" style="border:0"><span class="hint">تعبئة سريعة:</span><button class="b2" type="button" data-pre="acc">محاسب</button><button class="b2" type="button" data-pre="ops">موظف شحن</button><button class="b2" type="button" data-pre="all">الكل</button><button class="b2" type="button" data-pre="none">لا شيء</button></div>
-<div class="permG" id="u_perms"></div>
+<div class="permG" id="u_perms"></div></div>
 <div class="cr" style="border:0"><button class="b1" id="uSave" type="button">حفظ المستخدم</button><button class="b2" id="uCancel" type="button">رجوع</button><button class="b3" id="uDel" type="button" style="margin-inline-start:auto">حذف المستخدم</button></div></div></div></div>
 <div class="modal" id="mPass"><div class="mp" style="width:min(420px,94vw)"><div class="mh"><b>تغيير كلمة السر</b><button class="b2" data-close>إغلاق</button></div>
 <div class="rg" style="grid-template-columns:1fr"><label>كلمة السر الحالية<input id="p_old" type="password" dir="ltr"></label><label>الجديدة (6 أحرف على الأقل)<input id="p_new" type="password" dir="ltr" autocomplete="new-password"></label><label>تأكيد الجديدة<input id="p_new2" type="password" dir="ltr" autocomplete="new-password"></label></div>

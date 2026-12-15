@@ -199,6 +199,43 @@ const { makeHandler } = require('../lib/core');
   E.uh = 'h3';
   ck('admin cannot disable/delete last admin or self', !!(await call({ a: 'usave', ...A, user: mkU('a', 'admin', null, [], { admin: true, active: false }) })).err && !!(await call({ a: 'udel', id: 'a', ...A })).err);
   ck('rename keeps password when no hash sent', !!(await call({ a: 'usave', ...A, user: Object.assign(mkU('S', 'shp', null, ['ship', 'cost']), { name: 'S2' }) })).ok && !!(await call({ a: 'ulogin', ...SC })).user);
+  // ===== بوابة العميل =====
+  {
+    await call({ a: 'kvput', ...A, ops: [{ k: 'pst_cust', id: 'pc1', v: { id: 'pc1', name: 'عميل ألف', code: 'AL-01', aliases: ['Alef Co'] }, isNew: true }, { k: 'pst_cust', id: 'pc2', v: { id: 'pc2', name: 'عميل باء', code: 'BA-01', aliases: [] }, isNew: true }, { k: 'pst_cust', id: 'pc3', v: { id: 'pc3', name: 'زبون ألف الخاص', code: 'AL-02', aliases: [] }, isNew: true }] });
+    await call({ a: 'shsave', ...A, code: 'SH-P001', isNew: true, d: { st: 'tr', stat: 'tr', freight: '1000', cur: '$', eta: '2026-02-01', hist: [{ st: 'ld', date: '2026-01-01' }], notes: 'سري', costs: [{ n: 'كلفة سرية', v: 500 }], fin: { x: 1 }, cons: [{ id: 'k1', cust: 'عميل ألف', goods: 'قماش', pk: '10', cbm: '2', sm: '', dl: [] }, { id: 'k2', cust: 'عميل باء', goods: 'أحذية', pk: '5', cbm: '2', sm: '', dl: [] }, { id: 'k3', cust: 'Alef Co', goods: 'ألعاب', pk: '3', cbm: '1', sm: '50', dl: [{ no: 'DL-1', date: '2026-01-20', pk: 3, by: 'س', idn: '123', owed: '99' }] }] } });
+    await call({ a: 'shsave', ...A, code: 'SH-P002', isNew: true, d: { st: 'ld', stat: 'ld', cons: [{ id: 'k4', cust: 'عميل باء', goods: 'لا تُرى', pk: '1', dl: [] }] } });
+    await call({ a: 'save', ...A, code: 'PST-P01', isNew: true, d: { rcv: 'عميل ألف', t: 300, pd: 100, st: 'sent', date: '2026-01-05', cur: '$', rows: [{ name: 'شحن', q: 1 }] } });
+    await call({ a: 'save', ...A, code: 'PST-P02', isNew: true, d: { rcv: 'عميل باء', t: 999, st: 'sent', date: '2026-01-05', cur: '$' } });
+    await call({ a: 'save', ...A, code: 'PST-P03', isNew: true, d: { rcv: 'عميل ألف', t: 77, st: 'draft', date: '2026-01-05', cur: '$' } });
+    await call({ a: 'save', ...A, code: 'PST-P04', isNew: true, d: { rcv: 'زبون ألف الخاص', t: 40, st: 'sent', date: '2026-01-06', cur: '$' } });
+    await call({ a: 'rsave', ...A, code: 'RC-P01', isNew: true, d: { rcv: 'عميل ألف', t: 100, st: 'valid', date: '2026-01-07', cur: '$' } });
+    await call({ a: 'rsave', ...A, code: 'RC-P02', isNew: true, d: { rcv: 'عميل باء', t: 50, st: 'valid', date: '2026-01-07', cur: '$' } });
+    ck('portal: account without a linked customer refused', !!(await call({ a: 'usave', ...A, user: mkU('P0', 'ptl0', 'hp0', [], { role: 'cust', custIds: [] }) })).err);
+    ck('portal: account created (admin forced off, perms emptied)', !!(await call({ a: 'usave', ...A, user: mkU('P1', 'ptl1', 'hp1', ['inv', 'ship'], { role: 'cust', custIds: ['pc1', 'pc3'], fin: true, admin: true }) })).ok);
+    const PT = { u: 'ptl1', uh: 'hp1' }, lg1 = (await call({ a: 'ulogin', ...PT })).user;
+    ck('portal: role stored, admin/perms stripped', lg1.role === 'cust' && lg1.admin === false && lg1.perms.length === 0);
+    const P = await call({ a: 'ptl', ...PT });
+    ck('portal: sees only shipments of linked customers (incl. alias + 2nd code)', P.ships.length === 1 && P.ships[0].code === 'SH-P001');
+    ck('portal: only own consignments inside the shipment', P.ships[0].cons.map(c => c.id).sort().join() === 'k1,k3');
+    const js = JSON.stringify(P);
+    ck('portal: no costs/notes/other customers leak', !/كلفة سرية|سري|أحذية|عميل باء|لا تُرى|idn|123/.test(js) && !('costs' in P.ships[0]) && !('notes' in P.ships[0]));
+    ck('portal: delivery shown without id number or owed', P.ships[0].cons.find(c => c.id === 'k3').dl[0].no === 'DL-1' && !('owed' in P.ships[0].cons[1].dl[0]) && !('idn' in P.ships[0].cons[1].dl[0]));
+    ck('portal: finance = own invoices only (no drafts, no others)', P.inv.map(x => x.code).sort().join() === 'PST-P01,PST-P04');
+    ck('portal: receipts only own', P.rc.map(x => x.code).join() === 'RC-P01');
+    ck('portal: balance computed', P.bal['$'].t === 340 && P.bal['$'].pd === 100);
+    ck('portal: invoice detail own ok / foreign refused / draft refused', !!(await call({ a: 'ptlinv', ...PT, code: 'PST-P01' })).d && !!(await call({ a: 'ptlinv', ...PT, code: 'PST-P02' })).err && !!(await call({ a: 'ptlinv', ...PT, code: 'PST-P03' })).err);
+    ck('portal: every normal API is blocked', (await Promise.all(['list', 'get', 'rlist', 'shlist', 'kvget', 'kvput', 'ulist', 'phlist', 'xslist', 'snaplist', 'resetall', 'whnext', 'shsave', 'save', 'udel'].map(a => call({ a, ...PT, code: 'PST-P02', ship: 'SH-P001' })))).every(r => !!r.err));
+    ck('portal: cannot self-promote or unlink through usave', await (async () => { await call({ a: 'usave', ...PT, user: { id: 'P1', user: 'ptl1', name: 'x', salt: 'sP1', admin: true, perms: ['users'], role: undefined, custIds: ['pc2'], fin: true, active: true } }); const u = (await call({ a: 'ulogin', ...PT })).user; return u.role === 'cust' && u.admin === false && u.perms.length === 0 && u.custIds.join() === 'pc1,pc3'; })());
+    await call({ a: 'usave', ...A, user: mkU('P1', 'ptl1', null, [], { role: 'cust', custIds: ['pc1'], fin: false }) });
+    const P2 = await call({ a: 'ptl', ...PT });
+    ck('portal: finance switched off => no finance data at all', P2.fin === false && !('inv' in P2) && !('bal' in P2) && !('rc' in P2) && !JSON.stringify(P2).includes('share') && !!(await call({ a: 'ptlinv', ...PT, code: 'PST-P01' })).err);
+    ck('portal: narrowing the link keeps only the remaining customer\'s names (k1 + alias k3 of pc1)', P2.ships[0].cons.map(c => c.id).sort().join() === 'k1,k3');
+    ck('portal: unlinked customer (pc3 removed) not visible', !JSON.stringify(P2.cust).includes('pc3'));
+    await call({ a: 'usave', ...A, user: mkU('P1', 'ptl1', null, [], { role: 'cust', custIds: ['pc1'], fin: false, active: false }) });
+    ck('portal: deactivated account refused', !!(await call({ a: 'ptl', ...PT })).err);
+    await call({ a: 'udel', ...A, id: 'P1' });
+    await sql("DELETE FROM kv WHERE k='pst_cust' AND id IN ('pc1','pc2','pc3')"); await sql("DELETE FROM invoices WHERE code LIKE 'PST-P%'"); await sql("DELETE FROM receipts WHERE code LIKE 'RC-P%'"); await sql("DELETE FROM shipments WHERE code LIKE 'SH-P%'");
+  }
   // invoices / receipts / adj
   const adj = await call({ a: 'adj', code: 'PST-0001', delta: 40, no: 'RC-1', keep: true, ...RC });
   ck('adj partial pd=40', adj.ok && adj.d.pd === 40 && adj.d.st === 'partial');
