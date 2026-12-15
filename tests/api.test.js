@@ -199,6 +199,23 @@ const { makeHandler } = require('../lib/core');
   E.uh = 'h3';
   ck('admin cannot disable/delete last admin or self', !!(await call({ a: 'usave', ...A, user: mkU('a', 'admin', null, [], { admin: true, active: false }) })).err && !!(await call({ a: 'udel', id: 'a', ...A })).err);
   ck('rename keeps password when no hash sent', !!(await call({ a: 'usave', ...A, user: Object.assign(mkU('S', 'shp', null, ['ship', 'cost']), { name: 'S2' }) })).ok && !!(await call({ a: 'ulogin', ...SC })).user);
+  // ===== المدير الأعلى =====
+  {
+    const SU = { u: 'noursrouji.m@gmail.com', uh: 'hs' }, AD2 = { u: 'adm2', uh: 'ha2' };
+    ck('super: created by an admin while none exists (bootstrap)', !!(await call({ a: 'usave', ...A, user: mkU('SU1', 'noursrouji.m@gmail.com', 'hs', [], { admin: true }) })).ok);
+    ck('super: login returns super flag; others do not', (await call({ a: 'ulogin', ...SU })).user.super === true && !(await call({ a: 'ulogin', ...A })).user.super);
+    ck('super: admin cannot create another admin', !!(await call({ a: 'usave', ...A, user: mkU('AD2', 'adm2', 'ha2', [], { admin: true }) })).err);
+    ck('super: super creates an admin', !!(await call({ a: 'usave', ...SU, user: mkU('AD2', 'adm2', 'ha2', [], { admin: true }) })).ok);
+    ck('super: admin cannot edit/deactivate/delete another admin', !!(await call({ a: 'usave', ...A, user: mkU('AD2', 'adm2', 'ha2', ['inv'], { admin: true }) })).err && !!(await call({ a: 'usave', ...A, user: mkU('AD2', 'adm2', null, [], { admin: true, active: false }) })).err && !!(await call({ a: 'udel', ...A, id: 'AD2' })).err);
+    ck('super: nobody can edit, deactivate or delete the super (even admins)', !!(await call({ a: 'usave', ...A, user: mkU('SU1', 'noursrouji.m@gmail.com', 'zz', [], { admin: true }) })).err && !!(await call({ a: 'udel', ...A, id: 'SU1' })).err && !!(await call({ a: 'udel', ...SU, id: 'SU1' })).err);
+    ck('super: super cannot be demoted or renamed, even by himself', await (async () => { await call({ a: 'usave', ...SU, user: mkU('SU1', 'other', null, [], { admin: false, active: false }) }); const u = (await call({ a: 'ulogin', ...SU })).user; return u && u.admin === true && u.active !== false && u.user === 'noursrouji.m@gmail.com'; })());
+    ck('super: admin cannot promote a normal user to admin', !!(await call({ a: 'usave', ...A, user: mkU('N1', 'norm1', 'hn1', ['inv'], { admin: true }) })).err);
+    ck('super: admin can still create normal users and edit them', !!(await call({ a: 'usave', ...A, user: mkU('N1', 'norm1', 'hn1', ['inv']) })).ok && !!(await call({ a: 'usave', ...A, user: mkU('N1', 'norm1', null, ['inv', 'rc']) })).ok);
+    ck('super: admin cannot demote himself or change his admin rights by self-save', await (async () => { await call({ a: 'usave', ...A, user: mkU('a', 'admin', null, [], { admin: false }) }); return (await call({ a: 'ulogin', ...A })).user.admin === true; })());
+    ck('super: super can demote and re-promote an admin', !!(await call({ a: 'usave', ...SU, user: mkU('AD2', 'adm2', null, [], { admin: false }) })).ok && (await call({ a: 'ulogin', ...AD2 })).user.admin === false && !!(await call({ a: 'usave', ...SU, user: mkU('AD2', 'adm2', null, [], { admin: true }) })).ok);
+    ck('super: super can delete an admin', !!(await call({ a: 'udel', ...SU, id: 'AD2' })).ok);
+    await sql("DELETE FROM users WHERE id IN ('SU1','AD2','N1')");
+  }
   // ===== بوابة العميل =====
   {
     await call({ a: 'kvput', ...A, ops: [{ k: 'pst_cust', id: 'pc1', v: { id: 'pc1', name: 'عميل ألف', code: 'AL-01', aliases: ['Alef Co'] }, isNew: true }, { k: 'pst_cust', id: 'pc2', v: { id: 'pc2', name: 'عميل باء', code: 'BA-01', aliases: [] }, isNew: true }, { k: 'pst_cust', id: 'pc3', v: { id: 'pc3', name: 'زبون ألف الخاص', code: 'AL-02', aliases: [] }, isNew: true }] });

@@ -43,6 +43,7 @@ echo "== t65 (android TWA / PWA files)"; python3 t65.py 2>&1 | tee /tmp/_t.log |
 echo "== t66 (mobile polish)"; python3 t66.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
 echo "== t67 (warehouse: add customer inline)"; python3 t67.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
 echo "== t68 (customer codes + consignment codes)"; python3 t68.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
+dtest "t72 (super admin)" t72.py
 dtest "t71 (customer portal)" t71.py
 dtest "t70 (reset wipes server + device)" t70.py
 echo "== t69 (warehouse: save at the end, share only when saved)"; python3 t69.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
