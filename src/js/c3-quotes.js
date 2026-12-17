@@ -15,7 +15,6 @@ const qtLineT=l=>r2(num(l.q)*num(l.p));
 function qtCalc(r){const sub=r2((r.lines||[]).reduce((a,l)=>a+qtLineT(l),0)),disc=Math.min(Math.max(0,num(r.disc)),sub),net=r2(sub-disc),tax=r2(net*Math.max(0,num(r.taxp))/100);return{sub:sub,disc:disc,net:net,tax:tax,total:r2(net+tax),n:(r.lines||[]).filter(l=>String(l.n||'').trim()).length}}
 const qtExpired=r=>(r.st==='draft'||r.st==='sent')&&r.valid&&r.valid<todayStr();
 const qtSt=r=>qtExpired(r)?'expired':(r.st||'draft');
-const qtEd=()=>can('qt');
 /* ---------- القائمة ---------- */
 function qtList(){const M=Object.values(QTS()).filter(r=>r&&r.id),q=nk(QT.q);
   const A=M.map(r=>({r:r,st:qtSt(r)})),cnt=k=>k==='all'?A.length:A.filter(x=>x.st===k).length;
@@ -56,7 +55,6 @@ function qtLine(l,i){const inp=(k,lab,ex,cls)=>`<label class="xsF${cls?' '+cls:'
 function qtTotHtml(r,T){const cu=esc(r.cur||'');return `<span>${_t("المجموع")}: <b dir="ltr">${fm(T.sub,cu)}</b></span>`+(T.disc?`<span>${_t("الخصم")}: <b dir="ltr">${fm(T.disc,cu)}</b></span>`:'')+(T.tax?`<span>${_t("الضريبة")}: <b dir="ltr">${fm(T.tax,cu)}</b></span>`:'')+`<span class="qtGT">${_t("الإجمالي")}: <b dir="ltr">${fm(T.total,cu)}</b></span>`}
 /* ---------- الرسم ---------- */
 function qtDraw(){const h=$('qt');if(!h)return;h.innerHTML=QT.ed?qtForm():qtList()}
-function qtOpen(){if(!can('qt')){need('qt');return}QT.ed=null;qtDraw()}
 function qtEdit(id){const r=QTS()[id];if(!r)return;QT.ed=JSON.parse(JSON.stringify(r));QT.ed.lines=QT.ed.lines&&QT.ed.lines.length?QT.ed.lines:[qtBlankLine()];QT.ed.bk=BANKS.map((b,i)=>!!(r.bk||[])[i]);qtDraw();window.scrollTo(0,0)}
 /* ---------- الحفظ ---------- */
 function qtCheck(r){const code=String(r.code||'').trim();

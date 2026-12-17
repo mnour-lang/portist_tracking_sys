@@ -114,7 +114,7 @@ function rdraw(){
   document.querySelectorAll('#rform [data-k="m"]').forEach(e=>e.style.display=t==='goods'?'none':'');
   $('r_goods').style.display=t==='money'?'none':'';
   $('rpaper').innerHTML=rcCopy(0,'one');
-  document.querySelectorAll('#rpaper .rqr').forEach(el=>{try{const a=r2(rv('amt')),c=rv('cur'),q=qrcode(0,'M');q.addData('PORTIST|'+rv('no')+'|'+rv('date')+'|'+a.toFixed(2)+c+'|'+hash({code:rv('no'),date:rv('date'),t:a,cur:c}));q.make();el.innerHTML=q.createSvgTag(2,0)}catch(e){el.innerHTML=''}});
+  document.querySelectorAll('#rpaper .rqr').forEach(el=>{try{const a=r2(rv('amt')),c=rv('cur'),q=qrcode(0,'M');q.addData('PORTIST|'+rv('no')+'|'+rv('date')+'|'+a.toFixed(2)+c+'|'+hash({code:rv('no'),date:rv('date'),t:a,cur:c}));q.make();el.innerHTML=q.createSvgTag(2,0)}catch(e){el.innerHTML='';qrRetry(()=>{try{rdraw()}catch(_){}})}});
   rInvInfo();rAllocTick();
 }
 function ritems(){$('r_itb').innerHTML=R.items.map((x,i)=>`<div class="cr" data-i="${i}"><input data-f="d" placeholder="${_t("وصف الصنف")}" value="${esc(x.d)}" style="flex:2;max-width:none"><input data-f="q" type="number" step="any" placeholder="${_t("العدد")}" value="${esc(x.q)}" style="width:70px"><input data-f="w" type="number" step="any" placeholder="${_t("الوزن كغ")}" value="${esc(x.w)}" style="width:85px"><select data-f="c"><option value="">${_t("سليمة")}</option><option value="n"${x.c==='n'?' selected':''}>${_t("بها ملاحظة")}</option></select><input data-f="nt" placeholder="${_t("ملاحظة الحالة")}" value="${esc(x.nt)}" style="width:130px"><button type="button" class="ib dl" data-rm="${i}" title="${_t("حذف الصنف")}">${IC.del}</button></div>`).join('')}

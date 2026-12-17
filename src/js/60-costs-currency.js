@@ -129,5 +129,4 @@ function shProfitReport0(h){h=Object.assign({},h,{cons:h.cons||[]});const F=shFi
   return x+shFt(_t("تقرير داخلي: لا يُسلَّم للعملاء. الربح = الإيرادات (فواتير صادرة غير مسودة) − التكاليف المسجلة، ولا يشمل المصاريف العامة غير المسجلة على الشحنة")+". "+(F.pol==='cash'?_t("سياسة الاعتراف: الإيراد يُعتَرف به عند قبض المبلغ من العميل بغض النظر عن مرحلة الحمولة"):_t("سياسة الاعتراف: الإيراد يُعتَرف به عند إصدار الفاتورة"))+".")}
 shProfitReport0=withDoc(shProfitReport0);
 curRefresh();
-function markShDirty(){const t=$('sh_save');if(t&&!t.dataset.dirty){t.dataset.dirty='1';t.textContent=(_t("حفظ الشحنة")+" ●")}}
 

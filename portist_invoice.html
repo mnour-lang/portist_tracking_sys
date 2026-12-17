@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#0e7a6f">
 <link rel="icon" type="image/png" sizes="192x192" href="/api/icon?s=192">
 <link rel="apple-touch-icon" href="/api/icon?s=192">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{--teal:#2bb5a6;--teal-d:#0e7a6f;--coral:#e5485f;--coral-t:#c4304a;--ink:#23363a;--muted:#566a6e;--line:#dbe6e6;--tint:#eef8f7;--bg:#e9eeee;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -1353,7 +1353,7 @@ function extras(T){
   if(S.lang[0]==='a'&&T>0){const i=Math.floor(T+1e-9),c=Math.round((T-i)*100);$('words').innerHTML=("<b>"+_t("المبلغ كتابةً")+":</b> ")+wordsAr(i)+' '+(CN[cur]||cur)+(c?(" "+_t("و"))+c+'/100':'')+(" "+_t("فقط لا غير"))}else $('words').innerHTML='';
   const py=$('pay');py.classList.toggle('on',paid>0);py.innerHTML=paid>0?'<span>'+L('المدفوع','Paid','Ödenen')+': <b>'+fm(paid,esc(cur))+'</b></span><span>'+L('المتبقي','Balance','Kalan')+': <b>'+fm(T-paid,esc(cur))+'</b></span>'+(S.rcs&&S.rcs.length?("<span>"+_t("الوصولات")+": <b dir=\"ltr\">")+S.rcs.map(esc).join(', ')+'</b></span>':''):'';
   const ps=$('paidStamp');ps.style.display=(st==='paid'||st==='partial')?'block':'none';ps.classList.toggle('part',st==='partial');ps.textContent=PS[st]?Lt(PS[st]):'';
-  try{const q=qrcode(0,'M');q.addData('PORTIST|'+$('code').value+'|'+$('date').value+'|'+T.toFixed(2)+cur+'|'+hash({code:$('code').value,date:$('date').value,t:T,cur:cur}));q.make();$('qr').innerHTML=q.createSvgTag(2,0)}catch(e){$('qr').innerHTML=''}
+  try{const q=qrcode(0,'M');q.addData('PORTIST|'+$('code').value+'|'+$('date').value+'|'+T.toFixed(2)+cur+'|'+hash({code:$('code').value,date:$('date').value,t:T,cur:cur}));q.make();$('qr').innerHTML=q.createSvgTag(2,0)}catch(e){$('qr').innerHTML='';qrRetry(()=>{try{calc()}catch(_){}})}
 }
 function applyLang(){document.querySelectorAll('[data-t]').forEach(e=>{const t=TX[e.dataset.t];if(t)e.innerHTML=L(t[0],t[1],t[2])});
   const v=$('st').value||'draft';$('st').innerHTML=Object.keys(STN).filter(k=>k!=='void').map(k=>`<option value="${k}">${esc(Lt(STN[k]))}</option>`).join('');$('st').value=v;render();if(S.mode==='r')rdraw();if(S.mode==='s')sDraw()}
@@ -1371,6 +1371,7 @@ function fitPrint(){
   if(z<1){sh.style.zoom=z;sh.style.width=((curLand()?297:210)/z)+'mm'}
   root.style.setProperty('--z',oz||1)}
 function afterPrintFix(){['sheet','rsheet','ssheet'].forEach(id=>{const e=$(id);e.style.zoom='';e.style.width=''});document.documentElement.style.removeProperty('--ph');setLand(S.land);fitZoom()}
+let _qrT=0;function qrRetry(fn){if(typeof qrcode!=='undefined'||_qrT>=6)return;_qrT++;setTimeout(fn,700)}
 const loadJS=u=>new Promise((ok,no)=>{if(document.querySelector('script[src="'+u+'"]'))return ok();const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>no(new Error((_t("تعذر تحميل المكتبة (تحقق من الإنترنت)"))));document.head.appendChild(e)});
 async function makePdf(){
   await loadJS('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
@@ -1514,7 +1515,7 @@ function rdraw(){
   document.querySelectorAll('#rform [data-k="m"]').forEach(e=>e.style.display=t==='goods'?'none':'');
   $('r_goods').style.display=t==='money'?'none':'';
   $('rpaper').innerHTML=rcCopy(0,'one');
-  document.querySelectorAll('#rpaper .rqr').forEach(el=>{try{const a=r2(rv('amt')),c=rv('cur'),q=qrcode(0,'M');q.addData('PORTIST|'+rv('no')+'|'+rv('date')+'|'+a.toFixed(2)+c+'|'+hash({code:rv('no'),date:rv('date'),t:a,cur:c}));q.make();el.innerHTML=q.createSvgTag(2,0)}catch(e){el.innerHTML=''}});
+  document.querySelectorAll('#rpaper .rqr').forEach(el=>{try{const a=r2(rv('amt')),c=rv('cur'),q=qrcode(0,'M');q.addData('PORTIST|'+rv('no')+'|'+rv('date')+'|'+a.toFixed(2)+c+'|'+hash({code:rv('no'),date:rv('date'),t:a,cur:c}));q.make();el.innerHTML=q.createSvgTag(2,0)}catch(e){el.innerHTML='';qrRetry(()=>{try{rdraw()}catch(_){}})}});
   rInvInfo();rAllocTick();
 }
 function ritems(){$('r_itb').innerHTML=R.items.map((x,i)=>`<div class="cr" data-i="${i}"><input data-f="d" placeholder="${_t("وصف الصنف")}" value="${esc(x.d)}" style="flex:2;max-width:none"><input data-f="q" type="number" step="any" placeholder="${_t("العدد")}" value="${esc(x.q)}" style="width:70px"><input data-f="w" type="number" step="any" placeholder="${_t("الوزن كغ")}" value="${esc(x.w)}" style="width:85px"><select data-f="c"><option value="">${_t("سليمة")}</option><option value="n"${x.c==='n'?' selected':''}>${_t("بها ملاحظة")}</option></select><input data-f="nt" placeholder="${_t("ملاحظة الحالة")}" value="${esc(x.nt)}" style="width:130px"><button type="button" class="ib dl" data-rm="${i}" title="${_t("حذف الصنف")}">${IC.del}</button></div>`).join('')}
@@ -1697,7 +1698,6 @@ function cDelete(){const id=$('cf_id').value,D=CU.get(),c=D[id];if(!c)return;con
   const b=$('cf_del');if(!b.dataset.arm){b.dataset.arm='1';b.textContent=(_t("تأكيد الحذف؟"));setTimeout(()=>{b.dataset.arm='';b.textContent=(_t("حذف العميل"))},3000);return}
   b.dataset.arm='';b.textContent=(_t("حذف العميل"));delete D[id];CU.set(D);refCust();$('cForm').style.display='none';cDraw()}
 function guardNew(b,kind){if(DIRTY[kind]&&!b.dataset.arm){b.dataset.arm='1';const o=b.textContent;b.textContent=(_t("سيُفرَّغ النموذج")+" — "+_t("اضغط للتأكيد"));setTimeout(()=>{b.dataset.arm='';b.textContent=o},3500);return false}b.dataset.arm='';return true}
-const SX={cust:['العميل','Customer','Müşteri'],phone:['هاتف','Phone','Telefon'],addr:['العنوان','Address','Adres'],inv:['الفواتير','Invoices','Faturalar'],rc:['الوصولات المستلمة','Receipts','Makbuzlar'],tot:['إجمالي الفواتير','Total invoiced','Toplam fatura'],paid:['المدفوع','Paid','Ödenen'],bal:['الرصيد المستحق','Balance due','Kalan bakiye'],rcv:['إجمالي الوصولات المستلمة','Receipts total','Makbuz toplamı'],code:['الرقم','No.','No'],date:['التاريخ','Date','Tarih'],st:['الحالة','Status','Durum'],amt:['المبلغ','Amount','Tutar'],ref:['البيان','Reference','Açıklama'],left:['المتبقي','Balance','Kalan'],none:['لا توجد حركات','No records','Kayıt yok'],note:['لا تشمل المسودات','Drafts excluded','Taslaklar hariç'],pr:['تاريخ الإصدار','Issued','Düzenleme tarihi']};
 function ledgerOf(d,cu){const E=[],al={};
   d.rc.forEach(x=>{if(rcValid(x)&&rcIsMoney(x))Object.entries(rcCvMap(x)).forEach(([k,v])=>al[k]=(al[k]||0)+v)});
   d.inv.forEach(x=>{if((x.cur||'$')!==cu)return;const vd0=x.st==='void',dr=(x.st||'draft')==='draft'||vd0;
@@ -1711,6 +1711,7 @@ function ledgerOf(d,cu){const E=[],al={};
   E.sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.k-b.k||String(a.code).localeCompare(String(b.code)));
   let run=0;E.forEach(e=>{run=r2(run+e.dr-e.cr);e.bal=run});return E}
 ledgerOf=withDoc(ledgerOf);
+const SX={cust:['العميل','Customer','Müşteri'],phone:['هاتف','Phone','Telefon'],addr:['العنوان','Address','Adres'],inv:['الفواتير','Invoices','Faturalar'],rc:['الوصولات المستلمة','Receipts','Makbuzlar'],tot:['إجمالي الفواتير','Total invoiced','Toplam fatura'],paid:['المدفوع','Paid','Ödenen'],bal:['الرصيد المستحق','Balance due','Kalan bakiye'],rcv:['إجمالي الوصولات المستلمة','Receipts total','Makbuz toplamı'],code:['الرقم','No.','No'],date:['التاريخ','Date','Tarih'],st:['الحالة','Status','Durum'],amt:['المبلغ','Amount','Tutar'],ref:['البيان','Reference','Açıklama'],left:['المتبقي','Balance','Kalan'],none:['لا توجد حركات','No records','Kayıt yok'],note:['لا تشمل المسودات','Drafts excluded','Taslaklar hariç'],pr:['تاريخ الإصدار','Issued','Düzenleme tarihi']};
 function sDraw(){$('bSPay').style.display=S.sheetFn?'none':'';if(S.sheetFn){$('spaper').innerHTML=S.sheetFn();return}const X=S.stmt;if(!X)return;const c=X.c,d=X.d,M=sumOf(d),T=k=>L(...SX[k]),today=new Date().toISOString().slice(0,10);
   let h=`<header><img src="${document.querySelector('header img').src}" alt=""><div class="title"><h1>STATEMENT</h1><p>${L('كشف حساب','Account statement','Hesap ekstresi')}</p></div></header>`;
   h+=`<div class="st-cu"><div><span>${T('cust')}</span><b>${esc(c.name)}</b></div>${c.code?`<div><span>${L('كود العميل','Customer code','Müşteri kodu')}</span><b dir="ltr">${esc(c.code)}</b></div>`:''}${c.phone?`<div><span>${T('phone')}</span><b dir="ltr">${esc(c.phone)}</b></div>`:'<div></div>'}<div><span>${T('pr')}</span><b>${today}</b></div>${c.addr?`<div class="w2"><span>${T('addr')}</span><b>${esc(c.addr)}</b></div>`:''}</div>`;
@@ -2245,7 +2246,6 @@ function shProfitReport0(h){h=Object.assign({},h,{cons:h.cons||[]});const F=shFi
   return x+shFt(_t("تقرير داخلي: لا يُسلَّم للعملاء. الربح = الإيرادات (فواتير صادرة غير مسودة) − التكاليف المسجلة، ولا يشمل المصاريف العامة غير المسجلة على الشحنة")+". "+(F.pol==='cash'?_t("سياسة الاعتراف: الإيراد يُعتَرف به عند قبض المبلغ من العميل بغض النظر عن مرحلة الحمولة"):_t("سياسة الاعتراف: الإيراد يُعتَرف به عند إصدار الفاتورة"))+".")}
 shProfitReport0=withDoc(shProfitReport0);
 curRefresh();
-function markShDirty(){const t=$('sh_save');if(t&&!t.dataset.dirty){t.dataset.dirty='1';t.textContent=(_t("حفظ الشحنة")+" ●")}}
 
 /* ===== ما يحتاج إجراء ===== */
 async function openInvCode(k){if(!need('inv'))return;let d=LS.get('pst_inv',{})[k];if(CL.u()){try{d=(await api('get',{code:k})).d}catch(e){}}if(!d){toast((_t("الفاتورة")+" ")+k+(" "+_t("غير موجودة")),'err');return}
@@ -3797,7 +3797,6 @@ const qtLineT=l=>r2(num(l.q)*num(l.p));
 function qtCalc(r){const sub=r2((r.lines||[]).reduce((a,l)=>a+qtLineT(l),0)),disc=Math.min(Math.max(0,num(r.disc)),sub),net=r2(sub-disc),tax=r2(net*Math.max(0,num(r.taxp))/100);return{sub:sub,disc:disc,net:net,tax:tax,total:r2(net+tax),n:(r.lines||[]).filter(l=>String(l.n||'').trim()).length}}
 const qtExpired=r=>(r.st==='draft'||r.st==='sent')&&r.valid&&r.valid<todayStr();
 const qtSt=r=>qtExpired(r)?'expired':(r.st||'draft');
-const qtEd=()=>can('qt');
 /* ---------- القائمة ---------- */
 function qtList(){const M=Object.values(QTS()).filter(r=>r&&r.id),q=nk(QT.q);
   const A=M.map(r=>({r:r,st:qtSt(r)})),cnt=k=>k==='all'?A.length:A.filter(x=>x.st===k).length;
@@ -3838,7 +3837,6 @@ function qtLine(l,i){const inp=(k,lab,ex,cls)=>`<label class="xsF${cls?' '+cls:'
 function qtTotHtml(r,T){const cu=esc(r.cur||'');return `<span>${_t("المجموع")}: <b dir="ltr">${fm(T.sub,cu)}</b></span>`+(T.disc?`<span>${_t("الخصم")}: <b dir="ltr">${fm(T.disc,cu)}</b></span>`:'')+(T.tax?`<span>${_t("الضريبة")}: <b dir="ltr">${fm(T.tax,cu)}</b></span>`:'')+`<span class="qtGT">${_t("الإجمالي")}: <b dir="ltr">${fm(T.total,cu)}</b></span>`}
 /* ---------- الرسم ---------- */
 function qtDraw(){const h=$('qt');if(!h)return;h.innerHTML=QT.ed?qtForm():qtList()}
-function qtOpen(){if(!can('qt')){need('qt');return}QT.ed=null;qtDraw()}
 function qtEdit(id){const r=QTS()[id];if(!r)return;QT.ed=JSON.parse(JSON.stringify(r));QT.ed.lines=QT.ed.lines&&QT.ed.lines.length?QT.ed.lines:[qtBlankLine()];QT.ed.bk=BANKS.map((b,i)=>!!(r.bk||[])[i]);qtDraw();window.scrollTo(0,0)}
 /* ---------- الحفظ ---------- */
 function qtCheck(r){const code=String(r.code||'').trim();
