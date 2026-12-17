@@ -105,7 +105,13 @@ const newCid=()=>'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,
 let CKM={v:-1,m:null};
 const byCode=v=>{const k=nk(v);if(!k)return null;return Object.values(CU.get()).find(c=>c.code&&nk(c.code)===k)||null};
 /* كود العميل التلقائي: C-0001، C-0002… (أكبر رقم موجود + 1) */
-function custCodeNext(){let m=0;Object.values(CU.get()).forEach(c=>{const x=/^C-(\d+)$/i.exec(String(c.code||'').trim());if(x)m=Math.max(m,+x[1])});return 'C-'+String(m+1).padStart(4,'0')}
+function custCodeNext(){const C=Object.values(CU.get()),P=c=>/^(.*?)(\d+)$/.exec(String(c.code||'').trim());
+  /* يكمل تسلسل آخر عميل أُضيف (بنفس البادئة وعدد الخانات) ويتجاوز أي كود مستخدم */
+  const cT=c=>/^c[0-9a-z]{11}$/.test(String(c.id))?parseInt(String(c.id).slice(1,9),36):(c.ts||0);
+  const last=C.filter(c=>P(c)).sort((a,b)=>cT(b)-cT(a))[0];let pre='C-',w=4,m=0;
+  if(last){const x=P(last);pre=x[1];w=x[2].length}
+  C.forEach(c=>{const x=P(c);if(x&&x[1]===pre)m=Math.max(m,+x[2])});
+  let n=m+1,k;do{k=pre+String(n).padStart(w,'0');n++}while(byCode(k));return k}
 function resolveCust(v){const k=nk(v);if(!k)return[];const C=Object.values(CU.get()),ex=findCust(v)||byCode(v);if(ex)return[ex];return C.filter(c=>nk([c.name].concat(c.aliases||[],[c.code||'',c.phone||'']).join(' ')).includes(k))}
 function custMap(){if(CKM.v===IXV)return CKM.m;const m={},C=CU.get();Object.keys(C).forEach(id=>{const c=C[id];[c.name].concat(c.aliases||[]).forEach(n=>{const k=nk(n);if(k&&!m[k])m[k]=id})});CKM={v:IXV,m:m};return m}
 const cKey=n=>{const k=nk(n);return custMap()[k]||k};

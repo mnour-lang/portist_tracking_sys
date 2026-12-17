@@ -45,7 +45,7 @@ with sync_playwright() as p:
     ok('customer without a code shows "no code" and a set-code button',pg.locator('.whCk.no').count()==1 and pg.locator('[data-wf=nc]').count()==1)
     ok('no consignment code is generated for a codeless customer',pg.input_value('[data-k=code]')=='')
     pg.click('[data-wf=nc]');pg.wait_for_timeout(150)
-    ok('set-code panel suggests an automatic customer code',pg.input_value('[data-nc=code]')=='C-0001')
+    ok('set-code panel suggests an automatic customer code',pg.input_value('[data-nc=code]')=='NR-02')
     pg.fill('[data-nc=code]','NR-01');pg.click('[data-wf=ncs]');pg.wait_for_timeout(250)
     ok('duplicate customer code refused',pg.is_visible('#whNcE'))
     pg.fill('[data-nc=code]','BK-05');pg.click('[data-wf=ncs]');pg.wait_for_timeout(500)
@@ -59,12 +59,12 @@ with sync_playwright() as p:
     ok('banner disappears afterwards',pg.locator('#cGenCodes').count()==0)
     # customer form: code required with suggestion
     pg.evaluate("cEdit('')");pg.wait_for_timeout(100)
-    ok('new customer form suggests the next code',pg.input_value('#cf_code')=='C-0003')
+    ok('new customer form suggests the next code',pg.input_value('#cf_code')=='NR-02')
     pg.fill('#cf_name','عميل جديد كلياً');pg.fill('#cf_code','');pg.evaluate("cSaveForm()");pg.wait_for_timeout(150)
     ok('saving a customer without a code is refused',pg.evaluate("!findCust('عميل جديد كلياً')"))
     # auto-created customers (from documents) get a code
     pg.evaluate("ensureCust('عميل من فاتورة','0999','')")
-    ok('customer auto-created from a document gets an automatic code',pg.evaluate("findCust('عميل من فاتورة').code")=='C-0003')
+    ok('customer auto-created from a document gets an automatic code',pg.evaluate("findCust('عميل من فاتورة').code")=='NR-02')
     # code of an existing customer must not merge silently
     dlg['ans']=False;dlg['n']=0
     pg.evaluate("ensureCust('اسم مختلف','','NR-01')")
@@ -75,5 +75,8 @@ with sync_playwright() as p:
     # a different code typed for a customer that already has one is reported, not silently ignored
     pg.evaluate("ensureCust('شركة النور','','ZZ-9')")
     ok('conflicting code is not applied',pg.evaluate("CU.get().c1.code")=='NR-01')
+    # next code continues the sequence of the most recently added customer
+    r=pg.evaluate("""(()=>{const D={};const mk=(t,code)=>{const id='c'+t.toString(36)+'abc';D[id]={id,name:'x'+t,code,phone:''}};mk(1700000000000,'ZQ-0099');mk(1700000500000,'ZQ-0105');mk(1700000900000,'PT007');CU.set(D);const a=custCodeNext();mk(1700001000000,a);CU.set(D);return [a,custCodeNext()]})()""")
+    ok('next code continues last added customer prefix/width',r==['PT008','PT009'])
     ok('no js errors',not errs)
     b.close()

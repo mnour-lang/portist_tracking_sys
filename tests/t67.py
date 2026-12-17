@@ -19,7 +19,7 @@ with sync_playwright() as p:
     ok('duplicate customer code is refused with a message',pg.is_visible('#whNcE') and len(pg.evaluate("Object.keys(CU.get())"))==1)
     pg.fill('[data-nc=code]','');pg.click('[data-wf=ncs]');pg.wait_for_timeout(200)
     ok('customer code is required in the add panel',pg.is_visible('#whNcE') and len(pg.evaluate("Object.keys(CU.get())"))==1)
-    ok('the panel suggests an automatic customer code',pg.evaluate("custCodeNext()")=='C-0001')
+    ok('the panel suggests an automatic customer code',pg.evaluate("custCodeNext()")=='NR-02')
     pg.fill('[data-nc=code]','AM-02');pg.click('[data-wf=ncs]');pg.wait_for_timeout(500)
     ok('customer is created with the entered details',pg.evaluate("(()=>{const c=findCust('شركة الأمل الجديدة');return !!c&&c.code==='AM-02'&&c.phone==='0933 123'&&c.addr==='حلب'})()"))
     ok('new customer is selected on the record and the chip turns registered',pg.evaluate("WH.ed.cu")=='شركة الأمل الجديدة' and pg.evaluate("WH.ed.cc")=='AM-02' and pg.locator('.whCk.ok').count()==1 and pg.locator('[data-wf=nc]').count()==0)

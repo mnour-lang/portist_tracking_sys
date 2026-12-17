@@ -133,7 +133,7 @@ function dChart(T,cu){const W=640,H=220,L=48,B=28,Tp=12,mx=Math.max(1,...T.map(t
 function dashDraw(){const box=$('dash');if(!box||S.mode!=='d')return;const D=dashData(),cu=esc(D.cu),M=v=>fm(v,cu),can_i=can('inv')||can('bal'),now=new Date();
   const dt=now.toLocaleDateString(CURL==='ar'?'ar-u-nu-latn':CURL==='tr'?'tr':'en',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
   let h=`<div class="dHead"><div><h2>${_t("مرحباً")}${ME&&ME.name?_t("،")+' '+esc(ME.name):''}</h2><p>${esc(dt)}</p></div><div class="dCtl">${D.curs.length>1?`<div class="dChips" role="group" aria-label="${_t("العملة")}">${D.curs.map(c=>`<button type="button" data-dc="${esc(c)}" class="${c===D.cu?'on':''}" aria-pressed="${c===D.cu}">${esc(_t(c))}</button>`).join('')}</div>`:''}${D.none?'':`<div class="dChips" role="group" aria-label="${_t("الفترة")}">${DP.map(([k,n])=>`<button type="button" data-dp="${k}" class="${k===DS.per?'on':''}" aria-pressed="${k===DS.per}">${_t(n)}</button>`).join('')}</div>`}</div></div>`;
-  const qa=[];if(can('ship'))qa.push(['#/shipments?new',_t("+ شحنة جديدة")]);if(can('inv'))qa.push(['#/invoice/new',_t("+ فاتورة")]);if(can('rc'))qa.push(['#/receipt/new',_t("+ وصل")]);if(can('cust'))qa.push(['#/customers',_t("كشف حساب عميل")]);if(can('cost'))qa.push(['#/profit',_t("تقرير أرباح الشحنات")]);
+  const qa=[];if(can('ship'))qa.push(['#/shipments?new',_t("+ شحنة جديدة")]);if(can('inv'))qa.push(['#/invoice/new',_t("+ فاتورة")]);if(can('rc'))qa.push(['#/receipt/new',_t("+ وصل")]);if(can('wh'))qa.push(['#/wh-new',_t("+ استلام حمولة")]);if(can('cust'))qa.push(['#/customers',_t("كشف حساب عميل")]);if(can('cost'))qa.push(['#/profit',_t("تقرير أرباح الشحنات")]);
   if(!D.none)h+=`<div class="dQA">${qa.map(([k,n])=>`<button type="button" data-qa="${esc(k)}">${n}</button>`).join('')}</div>`;
   if(D.none){h+=`<div class="dWel"><h3>${_t("أهلاً بك في Portist")}</h3><p class="hint" style="margin:0">${_t("ابدأ بإدخال أول بياناتك، وستظهر هنا مؤشرات الأداء والمتابعة تلقائياً")}</p><div class="st">${qa.slice(0,3).map(([k,n])=>`<button type="button" class="b1" data-qa="${esc(k)}">${n}</button>`).join('')}</div></div>`;box.innerHTML=h;return}
   const K=[];
@@ -157,7 +157,7 @@ function dashDraw(){const box=$('dash');if(!box||S.mode!=='d')return;const D=das
 $('dash').addEventListener('click',e=>{const t=e.target,b=t.closest('[data-dc],[data-dp],[data-qa],[data-go],[data-st],[data-cs],[data-sh],[data-tq]');if(!b)return;
   if(b.dataset.dc){DS.cu=b.dataset.dc;dashDraw()}
   else if(b.dataset.dp){DS.per=b.dataset.dp;dashDraw()}
-  else if(b.dataset.qa){const k=b.dataset.qa;if(k==='#/shipments?new'){shOpen().then(()=>$('shNew').click())}else if(k==='#/profit'){routeTo('#/costs')}else routeTo(k)}
+  else if(b.dataset.qa){const k=b.dataset.qa;if(k==='#/shipments?new'){shOpen().then(()=>$('shNew').click())}else if(k==='#/wh-new'){whOpen().then(()=>{if(S.mode==='w'&&!WH.ed){const n=document.querySelector('[data-wf=new]');n&&n.click()}})}else if(k==='#/profit'){routeTo('#/costs')}else routeTo(k)}
   else if(b.dataset.go){const g=b.dataset.go;if(g==='acc'){ACT='i';setMode('a')}else if(g==='rc'){ACT='r';setMode('a')}else if(g==='cust')cOpen();else if(g==='profit')routeTo('#/costs');else if(g==='pay')routeTo('#/costs/suppliers');else if(g==='ship')shOpen()}
   else if(b.dataset.st){$('shfs').value=b.dataset.st;shOpen()}
   else if(b.dataset.cs){if(b.dataset.cs&&can('cust'))sOpen(b.dataset.cs)}
