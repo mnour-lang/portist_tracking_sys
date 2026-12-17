@@ -246,6 +246,53 @@ const { makeHandler } = require('../lib/core');
     ck('auto: assigned to the configured person', (await call({ a: 'tklist', ...U1, scope: 'mine' })).items.some(t => t.title.includes('SH-AU1') && t.auto && t.who === 'CM1'));
     await sql("DELETE FROM users WHERE id IN ('CM1','CM2','CM3','CM4','CP1')"); await sql("DELETE FROM messages"); await sql("DELETE FROM msg_reads"); await sql("DELETE FROM tasks"); await sql("DELETE FROM shipments WHERE code='SH-AU1'"); await sql("DELETE FROM invoices WHERE code='PST-AU1'"); await sql("DELETE FROM props WHERE k IN ('tk_rules','tk_auto_ts')");
   }
+  // ===== الدردشة والإشعارات الخارجية =====
+  {
+    const HP = makeHandler({ sql, env: { APP_PASSWORD: 'k', __TEST: 1, PUSH_TEST: '1' } }), cl = o => HP.run(Object.assign({ pw: 'k' }, o));
+    for (const [id, u, h, pm, ex] of [['H1', 'ch1', 'hh1', ['ch', 'cm', 'tk', 'ship']], ['H2', 'ch2', 'hh2', ['ch', 'cm', 'tk']], ['H3', 'ch3', 'hh3', ['ship']], ['H4', 'ch4', 'hh4', ['ch']], ['HC', 'chc', 'hhc', [], { role: 'cust', custIds: ['cz'], fin: true }], ['HD', 'chd', 'hhd', [], { role: 'cust', custIds: ['cy'] }]]) await cl({ a: 'usave', ...A, user: mkU(id, u, h, pm, ex) });
+    const P1 = { u: 'ch1', uh: 'hh1' }, P2 = { u: 'ch2', uh: 'hh2' }, P3 = { u: 'ch3', uh: 'hh3' }, P4 = { u: 'ch4', uh: 'hh4' }, PC = { u: 'chc', uh: 'hhc' }, PD = { u: 'chd', uh: 'hhd' };
+    const sub = n => ({ endpoint: 'https://push.example/' + n, keys: { p256dh: 'p' + n, auth: 'a' + n } });
+    const log = async () => JSON.parse((await sql("SELECT v FROM props WHERE k='push_log'"))[0]?.v || '[]');
+    ck('chat: no permission refused', !!(await cl({ a: 'chlist', ...P3 })).err);
+    ck('chat: customer account refused', !!(await cl({ a: 'chlist', ...PC })).err && !!(await cl({ a: 'chsend', ...PC, id: 'gen', body: 'x' })).err);
+    const L0 = await cl({ a: 'chlist', ...P1 });
+    ck('chat: general channel exists, staff list excludes customers', L0.items.some(c => c.id === 'gen') && L0.staff.length >= 3 && !L0.staff.some(x => x.id === 'HC'));
+    ck('push: key available and subscribe validated', (await cl({ a: 'pushkey', ...P1 })).key.length > 40 && !!(await cl({ a: 'pushsub', ...P1, sub: { endpoint: 'http://x', keys: {} } })).err);
+    for (const [u, n] of [[P2, 2], [PC, 3]]) await cl({ a: 'pushsub', ...u, sub: sub(n) });
+    ck('push: customer account may subscribe', (await sql("SELECT count(*)::int n FROM push_subs WHERE uid='HC'"))[0].n === 1);
+    await cl({ a: 'chsend', ...P1, id: 'gen', body: 'أهلاً بالفريق' });
+    let lg = await log();
+    ck('chat: message pushes to other subscribed members only', lg.some(x => x.uid === 'H2' && x.body.includes('أهلاً')) && !lg.some(x => x.uid === 'H1'));
+    ck('chat: unread counts and inbox badge', (await cl({ a: 'chlist', ...P2 })).items.find(c => c.id === 'gen').un === 1 && (await cl({ a: 'inbox', ...P2 })).ch === 1);
+    ck('chat: reading clears unread', (await cl({ a: 'chmsgs', ...P2, id: 'gen' })).items.length === 1 && (await cl({ a: 'inbox', ...P2 })).ch === 0);
+    const dm = await cl({ a: 'chnew', ...P1, kind: 'dm', mem: ['H2'] });
+    ck('chat: private chat created once per pair', !!dm.id && (await cl({ a: 'chnew', ...P2, kind: 'dm', mem: ['H1'] })).id === dm.id);
+    ck('chat: private chat hidden from others', !!(await cl({ a: 'chmsgs', ...P4, id: dm.id })).err && !(await cl({ a: 'chlist', ...P4 })).items.some(c => c.id === dm.id) && !!(await cl({ a: 'chsend', ...P4, id: dm.id, body: 'x' })).err);
+    await cl({ a: 'chsend', ...P2, id: dm.id, body: 'سر بيننا', ref: { rt: 'shipment', rid: 'SH-1' } });
+    const dl = (await cl({ a: 'chmsgs', ...P1, id: dm.id })).items;
+    ck('chat: private message keeps record link and never leaks to the general channel', dl[0].ref === 'shipment|SH-1' && !(await cl({ a: 'chmsgs', ...P1, id: 'gen' })).items.some(m => m.b === 'سر بيننا'));
+    const gp = await cl({ a: 'chnew', ...P1, kind: 'gp', name: 'العمليات', mem: ['H2', 'H4', 'HC'] });
+    ck('chat: group excludes customers, needs a name', !!gp.id && (await sql("SELECT mem FROM chats WHERE id=$1", [gp.id]))[0].mem.indexOf('HC') < 0 && !!(await cl({ a: 'chnew', ...P1, kind: 'gp', name: '', mem: ['H2'] })).err);
+    ck('chat: delete own message only', !!(await cl({ a: 'chdel', ...P2, id: dm.id, mid: dl[0].id })).ok && !!(await cl({ a: 'chdel', ...P1, id: 'gen', mid: (await cl({ a: 'chmsgs', ...P1, id: 'gen' })).items[0].id })).ok);
+    ck('chat: body limits', !!(await cl({ a: 'chsend', ...P1, id: 'gen', body: ' ' })).err && !!(await cl({ a: 'chsend', ...P1, id: 'gen', body: 'x'.repeat(4001) })).err);
+    ck('chat: comment actions refuse the chat namespace', !!(await cl({ a: 'cmlist', ...P1, rt: 'chat', rid: 'gen' })).err);
+    // إشارات ومهام
+    await cl({ a: 'cmadd', ...P1, rt: 'shipment', rid: 'SH-CH', body: 'انتبه @ch2', men: ['H2'] });
+    await cl({ a: 'tksave', ...P1, task: { title: 'مهمة للزميل', who: 'H2' } });
+    lg = await log();
+    ck('push: mention and task assignment', lg.some(x => x.uid === 'H2' && x.title.includes('أشار')) && lg.some(x => x.uid === 'H2' && x.body === 'مهمة للزميل'));
+    // إشعار العميل بتغيّر حالة شحنته
+    await cl({ a: 'kvput', ...A, ops: [{ k: 'pst_cust', id: 'cz', isNew: true, v: { id: 'cz', name: 'عميل الإشعار', aliases: [] } }, { k: 'pst_cust', id: 'cy', isNew: true, v: { id: 'cy', name: 'عميل آخر', aliases: [] } }] });
+    await cl({ a: 'pushsub', ...PD, sub: sub(4) });
+    const sh0 = { code: 'SH-PS', st: 'ld', cons: [{ id: 'a', cust: 'عميل الإشعار', goods: 'سر داخلي', pk: '1' }], hist: [], ver: 0 };
+    await cl({ a: 'shsave', ...A, code: 'SH-PS', isNew: true, d: sh0 });
+    await cl({ a: 'shsave', ...A, code: 'SH-PS', d: Object.assign({}, sh0, { st: 'tr', ver: 1 }) });
+    lg = await log();
+    ck('push: linked customer notified of status change, others not, no internal content', lg.some(x => x.uid === 'HC' && x.body.includes('SH-PS') && x.body.includes('في الطريق') && !JSON.stringify(x).includes('سر داخلي')) && !lg.some(x => x.uid === 'HD'));
+    const n1 = (await log()).length; await cl({ a: 'shsave', ...A, code: 'SH-PS', d: Object.assign({}, sh0, { st: 'tr', ver: 2, notes: 'x' }) });
+    ck('push: no repeat when status is unchanged', (await log()).length === n1);
+    await sql("DELETE FROM users WHERE id IN ('H1','H2','H3','H4','HC','HD')"); await sql("DELETE FROM messages"); await sql("DELETE FROM msg_reads"); await sql("DELETE FROM tasks"); await sql("DELETE FROM chats"); await sql("DELETE FROM push_subs"); await sql("DELETE FROM shipments WHERE code='SH-PS'"); await sql("DELETE FROM kv WHERE k='pst_cust' AND id IN ('cz','cy')"); await sql("DELETE FROM props WHERE k='push_log' OR k LIKE 'po:%'");
+  }
   // ===== المدير الأعلى =====
   {
     const SU = { u: 'noursrouji.m@gmail.com', uh: 'hs' }, AD2 = { u: 'adm2', uh: 'ha2' };

@@ -21,7 +21,7 @@ with sync_playwright() as p:
             pg.click('#'+bid);pg.wait_for_timeout(350)
             ok(t+f'{bid} opens mode {mode} and is marked current',pg.evaluate("S.mode")==mode and pg.evaluate(f"$('{bid}').classList.contains('on')&&$('{bid}').getAttribute('aria-current')==='page'") and pg.evaluate(f"document.querySelectorAll('#mnav .on').length")==1)
         pg.click('#mn_m');pg.wait_for_timeout(300)
-        ok(t+'More sheet opens with tasks, customers, export stock, quick invoices, settings, password, logout',pg.is_visible('#mnSheet') and pg.evaluate("[...document.querySelectorAll('#mnList .mnI')].length")==7)
+        ok(t+'More sheet opens with chat, tasks, customers, export stock, quick invoices, settings, password, logout',pg.is_visible('#mnSheet') and pg.evaluate("[...document.querySelectorAll('#mnList .mnI')].length")==8)
         pg.keyboard.press('Escape');pg.wait_for_timeout(200)
         ok(t+'Escape closes the sheet',not pg.is_visible('#mnSheet'))
         pg.click('#mn_m');pg.wait_for_timeout(250);pg.click('#mnBk',position={'x':20,'y':20});pg.wait_for_timeout(200)

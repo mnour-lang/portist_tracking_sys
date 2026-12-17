@@ -41,7 +41,7 @@ async function api(a,d){let j;const usedTok=!!(ME&&ME.tok);try{const r=await fet
 /* طابور المزامنة: ما تعذّر إرساله بسبب انقطاع الاتصال يُحفظ ويُعاد إرساله تلقائياً */
 const QS={get:()=>LS.get('pst_q',{}),set:v=>LS.set('pst_q',v)};
 function qAdd(a,code,pl){const Q=QS.get(),k=a+'|'+code,o=Q[k];Q[k]={a:a,code:code,pl:pl,t:Date.now(),isNew:o?o.isNew:!!pl.isNew};QS.set(Q);qBadge()}
-function qBadge(){const b=$('qBadge');if(!b)return;const Q=Object.values(QS.get()),n=Q.length,bad=Q.filter(x=>x.err).length;b.style.display=n?'':'none';b.textContent=(bad?'⚠ ':'⟳ ')+n+(" "+_t("بانتظار المزامنة"));b.className='ss '+(bad?'dirty':'');b.title=bad?(_t("بعضها يحتاج تدخلك")+" — "+_t("اضغط للتفاصيل")):(_t("سيُعاد الإرسال تلقائياً عند توفر الاتصال")+" — "+_t("اضغط للمحاولة الآن"))}
+function qBadge(){const b=$('qBadge');if(!b)return;const Q=Object.values(QS.get()),kq=Object.keys(LS.get('pst_kq',{})).length,n=Q.length+kq,bad=Q.filter(x=>x.err).length;b.style.display=n?'':'none';b.textContent=(bad?'⚠ ':'⟳ ')+n+(" "+_t("بانتظار المزامنة"));b.className='ss '+(bad?'dirty':'');b.title=bad?(_t("بعضها يحتاج تدخلك")+" — "+_t("اضغط للتفاصيل")):(_t("سيُعاد الإرسال تلقائياً عند توفر الاتصال")+" — "+_t("اضغط للمحاولة الآن"))}
 let QBUSY=false;
 async function qFlush(manual){if(QBUSY||!CL.u()||!ME)return;QBUSY=true;let done=0,fail=[];
   try{const Q=QS.get();for(const k of Object.keys(Q)){const x=Q[k];if(x.err&&!manual)continue;

@@ -7,8 +7,9 @@ function kvDiff(k,oldRaw,v){
   else if(k==='pst_dseq')kvAdd({k:k,id:'',v:v,max:1});
   else if(JSON.stringify(v)!==oldRaw)kvAdd({k:k,id:'',v:v})}
 async function kvFlush(){if(KBUSY||!KVA())return;const Q=LS.get('pst_kq',{}),ks=Object.keys(Q);if(!ks.length)return;KBUSY=true;
-  try{const j=await api('kvput',{ops:ks.map(x=>Q[x])});const Q2=LS.get('pst_kq',{});ks.forEach(x=>{if(JSON.stringify(Q2[x])===JSON.stringify(Q[x]))delete Q2[x]});LS.set('pst_kq',Q2);if(j&&j.denied&&j.denied.length){console.warn('kv denied:',j.denied.join(','));KSINCE=0;kvUI(await kvPull())}}catch(e){}finally{KBUSY=false}}
-async function kvPull(){const j=await api('kvget',{since:KSINCE}),it=j.items||[];if(!it.length)return[];
+  try{const j=await api('kvput',{ops:ks.map(x=>Q[x])});const Q2=LS.get('pst_kq',{});ks.forEach(x=>{if(JSON.stringify(Q2[x])===JSON.stringify(Q[x]))delete Q2[x]});LS.set('pst_kq',Q2);KERR=0;if(j&&j.denied&&j.denied.length){console.warn('kv denied:',j.denied.join(','));toast(_t('بعض التعديلات لم تُحفظ على الخادم: لا تملك صلاحية كافية'),'err');KSINCE=0;kvUI(await kvPull())}}catch(e){KERR++;if(KERR>=3&&Date.now()-KERRT>3e5){KERRT=Date.now();toast(_t('تعذر رفع آخر التعديلات إلى الخادم؛ ستُعاد المحاولة تلقائياً'),'err')}}finally{KBUSY=false;try{qBadge()}catch(e){}}}
+var KERR=0,KERRT=0;
+async function kvPull(){const j=await api('kvget',{since:Math.max(0,KSINCE-15000)}),it=j.items||[];if(!it.length)return[];
   const Q=LS.get('pst_kq',{}),by={};it.forEach(x=>{(by[x.k]=by[x.k]||[]).push(x);KSINCE=Math.max(KSINCE,x.u)});
   KPULL=true;
   try{for(const k in by){
@@ -29,9 +30,18 @@ function kvUI(ks){try{
   if(ks.includes('pst_stamp'))showStamp();
   if(ks.includes('pst_tpl'))presets();
   if(ks.includes('pst_log')&&$('logq')&&$('logq').offsetParent)logDraw()}catch(e){}}
+/* مطابقة دليل العملاء: عميل موجود على هذا الجهاز ولا أثر له على الخادم (لم يُرفع لأي سبب) يُرفع الآن؛ والمحذوف على الخادم لا يُعاد */
+async function kvReconcile(){if(!KVA()||!CL.u()||KBUSY||Object.keys(LS.get('pst_kq',{})).length)return;
+  try{const j=await api('kvget',{since:0,keys:['pst_cust']}),srv={};(j.items||[]).forEach(x=>{if(x.k==='pst_cust')srv[x.id]=x});
+    const M=LS.get('pst_cust',{}),lim=Date.now()-30*864e5;let n=0;
+    for(const id in M){if(srv[id])continue;const c=M[id];if(c&&(+c.ts||0)>=lim){kvAdd({k:'pst_cust',id:id,v:c,isNew:true});n++}}
+    const got=(j.items||[]).filter(x=>!x.del&&x.v&&JSON.stringify(M[x.id])!==JSON.stringify(x.v)&&!(LS.get('pst_kq',{})['pst_cust|'+x.id]));
+    if(got.length){KPULL=true;try{const M2=LS.get('pst_cust',{});got.forEach(x=>{M2[x.id]=x.v});LS.set('pst_cust',M2)}finally{KPULL=false}kvUI(['pst_cust'])}
+    return n}catch(e){}}
+setInterval(()=>{if(!document.hidden)kvReconcile()},120000);
 async function liveStart(ad){if(!KVA()||!CL.u())return;try{KSINCE=0;LSIG='';const j=await api('sig');
   if(ME.admin&&!LS.get('pst_adopted','')){if(!ad){}else if(confirm(_t('هذا الجهاز يحتوي بيانات محلية قديمة (فواتير/وصولات/شحنات/عملاء). هل ترفعها الآن إلى الخادم المشترك؟ (إن ألغيت فلن تُمسح من هذا الجهاز تلقائياً)'))){await adoptLocal(true)}else LS.set('pst_keep',1);LS.set('pst_adopted','1')}
-  await kvFlush();kvUI(await kvPull());LSIG=(await api('sig')).sig;if(S.mode==='h')shOpen();else liveView()}catch(e){}}
+  await kvFlush();kvUI(await kvPull());await kvReconcile();LSIG=(await api('sig')).sig;if(S.mode==='h')shOpen();else liveView()}catch(e){}}
 function hasLocal(){return ['pst_inv','pst_rc','pst_ship','pst_cust','pst_prod','pst_tpl'].some(k=>Object.keys(LS.get(k,{})).length)}
 async function liveView(){LQUIET=true;try{
   if(S.mode==='a')accInit();
@@ -137,13 +147,13 @@ function dashDraw(){const box=$('dash');if(!box||S.mode!=='d')return;const D=das
   if(can_i||can('rc'))h+=`<section class="dC w8"><h3>${_t("الإيرادات والتحصيل")} <small>${_t("آخر 6 أشهر")} · ${cu}</small></h3>${dChart(D.T,D.cu)}</section>`;
   if(can('ship')||can('deliver')){const tot=Math.max(1,D.ships.length),ST=[['ld','محمّلة'],['tr','في الطريق'],['ar','وصلت'],['cu','تخليص جمركي'],['dn','سُلّمت']];
     h+=`<section class="dC w4"><h3>${_t("مسار الشحنات")} <small>${D.ships.length} ${_t("شحنة")}</small></h3><div class="dPipe" aria-hidden="true">${ST.map(([k])=>`<i style="width:${D.sh[k]/tot*100}%;background:${DSC[k]}"></i>`).join('')}</div>`+ST.map(([k,n])=>`<button class="dRow" data-st="${k}"><span class="t"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${DSC[k]};margin-inline-end:8px"></i>${_t(n)}</span><span class="v">${D.sh[k]}</span></button>`).join('')+`</section>`}
-  h+=`<section class="dC w6"><h3>${_t("يحتاج إجراء")}</h3><div id="dTodo"></div></section>`;
+  h+=`<section class="dC w6"><details class="todoBox" data-todo="d"${TODO.d?' open':''}><summary class="todoH"><span>${_t("يحتاج إجراء")}</span><span id="dTodoN"></span></summary><div id="dTodo"></div></details></section>`;
   if(can_i||can('cust'))h+=`<section class="dC w6"><h3>${_t("أعلى الذمم المستحقة")} <small>${cu}</small></h3>${D.debt.length?D.debt.map(x=>`<button class="dRow" data-cs="${esc(x.c.id)}"><span class="t">${esc(x.c.name)}${x.od?`<small class="dDn">${x.od} ${_t("فاتورة متأخرة")}</small>`:''}</span><span class="v">${M(x.bal)}</span></button>`).join(''):`<div class="dEmpty">${_t("لا ذمم مستحقة")} ✓</div>`}</section>`;
   if(can_i&&D.age&&D.age.some(x=>x[1]>0)){const AN={nd:"لم يحن موعدها",d30:"متأخرة 1-30 يوماً",d60:"متأخرة 31-60 يوماً",d90:"متأخرة 61-90 يوماً",d91:"متأخرة أكثر من 90 يوماً"},mx=Math.max(...D.age.map(x=>x[1]));h+=`<section class="dC w6"><h3>${_t("أعمار الديون")} <small>${cu}</small></h3>${D.age.map(([k,v],i)=>`<div class="dRow" style="flex-wrap:wrap;cursor:default"><span class="t">${_t(AN[k])}</span><span class="v ${i>=3&&v>0?'dDn':''}">${v>0?M(v):'—'}</span><span class="dBar" style="width:100%"><i class="${i>=3?'neg':''}" style="width:${mx?v/mx*100:0}%"></i></span></div>`).join('')}<p class="hint" style="margin:8px 0 0">${_t("حسب تاريخ الاستحقاق (أو تاريخ الفاتورة إن لم يُحدد) للمتبقي على كل فاتورة صادرة")}</p></section>`}
   if(can_i)h+=`<section class="dC w6"><h3>${_t("أفضل العملاء بالإيراد")} <small>${_t(DP.find(x=>x[0]===DS.per)[1])}</small></h3>${D.top.length?D.top.map(x=>`<button class="dRow" data-cs="${esc(x.id)}" style="flex-wrap:wrap"><span class="t">${esc(x.n)}</span><span class="v">${M(r2(x.v))}</span><span class="dBar" style="width:100%"><i style="width:${x.v/D.top[0].v*100}%"></i></span></button>`).join(''):`<div class="dEmpty">${_t("لا إيرادات في هذه الفترة")}</div>`}</section>`;
   if(can('cost'))h+=`<section class="dC w6"><h3>${_t("ربحية الشحنات")} <small>${_t(DP.find(x=>x[0]===DS.per)[1])} · ${cu}</small></h3>${D.P.length?D.P.slice(0,3).concat(D.P.length>5?D.P.slice(-2):D.P.slice(3,5)).filter((x,i,a)=>a.indexOf(x)===i).map(x=>`<button class="dRow" data-sh="${esc(x.h.code)}" style="flex-wrap:wrap"><span class="t"><b dir="ltr">${esc(x.h.code)}</b><small>${_t("الهامش")} ${x.mg==null?'—':x.mg+'%'}</small></span><span class="v ${x.net<0?'dDn':''}">${M(x.net)}</span><span class="dBar" style="width:100%"><i class="${x.net<0?'neg':''}" style="width:${Math.min(100,Math.abs(x.net)/Math.max(1,Math.abs(D.P[0].net),Math.abs(D.P[D.P.length-1].net))*100)}%"></i></span></button>`).join(''):`<div class="dEmpty">${_t("لا شحنات فيها إيرادات أو تكاليف مسجلة بعد")}</div>`}</section>`;
   h+='</div>';box.innerHTML=h;
-  try{shTodo(D.ships);const t=$('shTodo');$('dTodo').innerHTML=t?t.innerHTML.replace(/<h3 class="todoH">[\s\S]*?<\/h3>/,''):'';if(!$('dTodo').querySelector('details'))$('dTodo').innerHTML=`<div class="dEmpty">✓ ${_t("لا يوجد ما ينتظر إجراء")}</div>`}catch(e){}}
+  try{shTodo(D.ships);const t=$('shTodo'),td=t&&t.querySelector('.todo');$('dTodo').innerHTML=td?td.outerHTML:`<div class="dEmpty">✓ ${_t("لا يوجد ما ينتظر إجراء")}</div>`;$('dTodoN').innerHTML=SHTODO_N?`<span class="n">${SHTODO_N}</span>`:`<span class="ok">✓</span>`}catch(e){}}
 $('dash').addEventListener('click',e=>{const t=e.target,b=t.closest('[data-dc],[data-dp],[data-qa],[data-go],[data-st],[data-cs],[data-sh],[data-tq]');if(!b)return;
   if(b.dataset.dc){DS.cu=b.dataset.dc;dashDraw()}
   else if(b.dataset.dp){DS.per=b.dataset.dp;dashDraw()}

@@ -3,7 +3,7 @@ const PT={d:null,tab:'s',q:'',ph:{},busy:false};
 const ptStN=k=>({ld:'محمّلة',tr:'في الطريق',ar:'وصلت',cu:'تخليص جمركي',dn:'سُلّمت'}[k]||'');
 function portalEnter(u){ME=u;sessionStorage.setItem('pst_sess',u.id);document.body.classList.add('out','ptlOn');$('login').style.display='none';$('ptl').hidden=false;PT.tab='s';PT.q='';ptLoad()}
 function portalOut(why){const U=US.get();if(ME&&U[ME.id]){delete U[ME.id];US.set(U)}sessionStorage.removeItem('pst_sess');localStorage.removeItem('pst_rem');if(why)sessionStorage.setItem('pst_lgm',why);ME=null;location.reload()}
-async function ptLoad(){PT.busy=true;ptDraw();try{PT.d=await api('ptl');PT.err=''}catch(e){PT.err=e.message}PT.busy=false;ptDraw()}
+async function ptLoad(){PT.busy=true;ptDraw();try{PT.d=await api('ptl');PT.err=''}catch(e){PT.err=e.message}PT.busy=false;ptDraw();pushRefresh();pushRebind()}
 const ptRem=x=>Math.round((x.t-x.pd)*100)/100;
 function ptSteps(st){const K=['ld','tr','ar','cu','dn'],i=K.indexOf(st);return '<ol class="ptSt">'+K.map((k,j)=>`<li class="${j<i?'d':j===i?'n':''}"><i></i><span>${esc(_t(ptStN(k)))}</span></li>`).join('')+'</ol>'}
 function ptShip(h){const D=PT.d,fin=D.fin;
@@ -27,7 +27,7 @@ function ptFin(){const D=PT.d;if(!D.fin)return '';const B=Object.keys(D.bal||{})
   <h3>${_t('الفواتير')}</h3><div class="ptT">${D.inv.length?D.inv.map(x=>`<button type="button" class="ptR" data-ptinv="${esc(x.code)}"><b dir="ltr">${esc(x.code)}</b><span dir="ltr">${esc(x.date)}</span><span>${fm(x.t,x.cur)}</span><span class="${ptRem(x)>0.009?'dn':'ok'}">${ptRem(x)>0.009?_t('المتبقي')+' '+fm(ptRem(x),x.cur):_t('مدفوعة')}</span></button>`).join(''):`<p class="mu">${_t('لا توجد فواتير')}</p>`}</div>
   <h3>${_t('الوصولات')}</h3><div class="ptT">${D.rc.length?D.rc.map(x=>`<div class="ptR"><b dir="ltr">${esc(x.code)}</b><span dir="ltr">${esc(x.date)}</span><span>${fm(x.t,x.cur)}</span></div>`).join(''):`<p class="mu">${_t('لا توجد وصولات')}</p>`}</div>`}
 function ptDraw(){const el=$('ptl'),D=PT.d;if(!el||el.hidden)return;
-  const top=`<header class="ptTop"><div><b>${esc(ME?ME.name:'')}</b><small>${D?D.cust.map(c=>esc(c.name)+(c.code?` (<bdi dir="ltr">${esc(c.code)}</bdi>)`:'')).join('، '):''}</small></div><div class="ptAct"><button class="b2" type="button" id="ptRef">${_t('تحديث')}</button><button class="b2" type="button" id="ptPw">${_t('كلمة السر')}</button><button class="b2" type="button" id="ptOut">${_t('خروج')}</button></div></header>`;
+  const top=`<header class="ptTop"><div><b>${esc(ME?ME.name:'')}</b><small>${D?D.cust.map(c=>esc(c.name)+(c.code?` (<bdi dir="ltr">${esc(c.code)}</bdi>)`:'')).join('، '):''}</small></div><div class="ptAct">${pushBtn()}<button class="b2" type="button" id="ptRef">${_t('تحديث')}</button><button class="b2" type="button" id="ptPw">${_t('كلمة السر')}</button><button class="b2" type="button" id="ptOut">${_t('خروج')}</button></div></header>`;
   if(!D){el.innerHTML=top+`<main class="ptM">${PT.busy?`<p class="mu">${_t('جارٍ التحميل')}…</p>`:`<p class="ptE">${esc(PT.err||'')}</p>`}</main>`;return}
   const q=nk(PT.q),wh=(D.wh||[]).filter(w=>!q||nk([w.code,w.goods,w.cust,w.rcN,w.rcC].join(' ')).includes(q)),ships=D.ships.filter(h=>!q||nk([h.code,h.bl,h.cont,h.from,h.to].concat(h.cons.map(c=>c.goods+' '+c.cust+' '+c.wcode)).join(' ')).includes(q));
   el.innerHTML=top+`<main class="ptM">${D.fin?`<nav class="ptTabs"><button type="button" data-pt="s" class="${PT.tab==='s'?'on':''}">${_t('شحناتي')}</button><button type="button" data-pt="f" class="${PT.tab==='f'?'on':''}">${_t('الحسابات')}</button></nav>`:''}

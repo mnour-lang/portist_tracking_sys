@@ -195,6 +195,8 @@ async function routeTo(h,boot){
       case 'costs':{if(!need('cost'))break;await shLoad();CCS.sh='';CCS.tab=p[1]==='ledger'?'ledger':p[1]==='suppliers'?'sup':'profit';if(p[1]==='shipment'){if(SHS.get()[p[2]])CCS.sh=p[2];else nf()}setMode('p');break}
       case 'exports':if(need('xs'))setMode('x');break;
       case 'warehouse':if(need('wh'))whOpen();break;
+      case 'tasks':if(coCan())coOpen();else nf();break;
+      case 'chat':if(chCan())chOpen(p[1]||'');else nf();break;
       case 'settings':setMode('g');break;
       case 'quick':enterQuick();break;
       case 'invoice':{if(!need('inv'))break;if(p[1]==='new'||!p[1]){setMode('i');newInv();break}
@@ -208,5 +210,5 @@ window.addEventListener('popstate',()=>routeTo(location.hash));
 window.addEventListener('hashchange',()=>{if(location.hash!==RT.cur)routeTo(location.hash)});
 $('bCopyLink').addEventListener('click',()=>{closeMenu();rtPush(stateHash());const u=location.href;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast(_t('تم نسخ الرابط'))).catch(()=>{prompt('',u)})});
 document.querySelectorAll('.field').forEach(f=>{const l=f.querySelector('label'),c=f.querySelector('input,select,textarea');if(l&&c&&c.id&&!l.htmlFor)l.htmlFor=c.id});$('skipL').addEventListener('click',e=>{e.preventDefault();const w=[...document.querySelectorAll('[id$=wrap]')].find(x=>x.offsetParent);if(w){w.setAttribute('tabindex','-1');w.focus()}});S.lang=LS.get('pst_lang',UIL);setLang(S.lang);$('tabD').addEventListener('click',()=>setMode('d'));$('tabP').addEventListener('click',()=>{CCS.sh='';setMode('p')});setLand(false);newInv();rnew();upd();authStart();
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cf]');if(b)cfDo(b.dataset.cf);if(e.target.closest&&e.target.closest('#qBadge')){const Q=Object.values(QS.get()).filter(x=>x.err);if(Q.length)toast((_t("بانتظار تدخلك")+": ")+Q.map(x=>x.code+' — '+x.err).join(' | '),'err');qFlush(true)}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cf]');if(b)cfDo(b.dataset.cf);if(e.target.closest&&e.target.closest('#qBadge')){const Q=Object.values(QS.get()).filter(x=>x.err);if(Q.length)toast((_t("بانتظار تدخلك")+": ")+Q.map(x=>x.code+' — '+x.err).join(' | '),'err');qFlush(true);try{kvFlush()}catch(x){}}});
 

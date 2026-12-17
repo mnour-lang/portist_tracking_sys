@@ -8,7 +8,7 @@ async function coStaff(){if(CO.staff.length)return CO.staff;try{CO.staff=(await 
 const coName=id=>{const s=CO.staff.find(x=>x.id===id);return s?s.name:''};
 /* ---- الشارة والاستعلام الدوري ---- */
 function coBadge(){const b=CO.box,n=(b.men||0)+(b.tcm||0)+(b.tk.over||0)+(b.tk.today||0),e=$('kBadge');if(e){e.textContent=n>99?'99+':n;e.style.display=n?'':'none'}const s=$('sd_k');if(s)s.title=n?(_t('لديك')+' '+n+' '+_t('تنبيه')):''}
-async function coPoll(){if(!coCan()||document.hidden)return;try{const r=await api('inbox');if(r&&r.tk){const k=JSON.stringify(r);if(k!==CO.sig){CO.sig=k;CO.box=r;coBadge();if(S.mode==='k'&&!$('mTk').classList.contains('on'))coDraw();if($('mCo').classList.contains('on')&&CO.ref)coThread(true)}}}catch(e){}}
+async function coPoll(){if((!coCan()&&!chCan())||document.hidden)return;try{const r=await api('inbox');if(r&&r.tk){const k=JSON.stringify(r);if(k!==CO.sig){CO.sig=k;CO.box=r;coBadge();if(typeof chBadge==='function')chBadge();if(S.mode==='k'&&!$('mTk').classList.contains('on'))coDraw();if($('mCo').classList.contains('on')&&CO.ref)coThread(true)}}}catch(e){}}
 function coSyncNav(){const v=coCan();['sd_k'].forEach(id=>{const e=$(id);if(e)e.style.display=v?'':'none'});const on=S.mode==='k';$('sd_k')&&$('sd_k').classList.toggle('on',on);if(typeof mnSync==='function')mnSync()}
 setInterval(coPoll,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)coPoll()});
 /* ---- صفحة المهام ---- */
@@ -24,7 +24,7 @@ function coDraw(){const el=$('tkPage');if(!el||S.mode!=='k')return;const team=ca
   if(CO.tab==='rules')body=coRulesHtml();
   else{const T=CO.tasks,gr=[['over','متأخرة',T.filter(t=>t.st!=='done'&&coDue(t)==='over')],['today','اليوم',T.filter(t=>t.st!=='done'&&coDue(t)==='today')],['soon','القادمة',T.filter(t=>t.st!=='done'&&coDue(t)==='soon')],['none','بلا موعد',T.filter(t=>t.st!=='done'&&coDue(t)==='none')],['done','المنجزة (آخر 14 يوماً)',T.filter(t=>t.st==='done')]];
     body=gr.filter(g=>g[2].length).map(g=>`<h3 class="tkH h-${g[0]}">${_t(g[1])} <small>${g[2].length}</small></h3>${g[2].map(coCard).join('')}`).join('')||`<p class="hint">${_t('لا توجد مهام')}.</p>`}
-  el.innerHTML=`<div class="xsHd"><div><h2>${_t('المهام والمتابعة')}</h2><p class="hint">${B.men?`<b>${B.men}</b> ${_t('إشارة إليك بانتظار القراءة')} · `:''}${B.tcm?`<b>${B.tcm}</b> ${_t('تعليق جديد على مهامك')}`:''}</p></div><div class="xsAct"><button class="b1" type="button" id="tkNew">+ ${_t('مهمة')}</button></div></div>${tabs}${body}`}
+  el.innerHTML=`<div class="xsHd"><div><h2>${_t('المهام والمتابعة')}</h2><p class="hint">${B.men?`<b>${B.men}</b> ${_t('إشارة إليك بانتظار القراءة')} · `:''}${B.tcm?`<b>${B.tcm}</b> ${_t('تعليق جديد على مهامك')}`:''}</p></div><div class="xsAct">${pushBtn()}<button class="b1" type="button" id="tkNew">+ ${_t('مهمة')}</button></div></div>${tabs}${body}`;pushRefresh()}
 function coRulesHtml(){const R=CO.rules;if(!R){api('tkcfg').then(j=>{CO.rules=j.rules;coDraw()}).catch(e=>toast(e.message,'err'));return `<p class="hint">${_t('جارٍ التحميل')}…</p>`}
   const sel=k=>`<select data-rw="${k}"><option value="">${_t('المدير الأعلى / أول مدير')}</option>${CO.staff.map(s=>`<option value="${esc(s.id)}"${R[k].who===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}</select>`;
   const row=(k,t,d,x)=>`<div class="rlR"><label class="rlT"><input type="checkbox" data-ron="${k}"${R[k].on?' checked':''}> <b>${_t(t)}</b></label><p class="hint">${_t(d)}</p><div class="rlC"><span>${_t('المسؤول')}</span>${sel(k)}${x||''}</div></div>`;
@@ -77,6 +77,6 @@ document.addEventListener('click',async e=>{const t=e.target;if(!coCan()&&!t.clo
   if(t.matches('#mTk,#mCo')||t.closest('#mTk [data-close],#mCo [data-close]')){t.closest('.modal').classList.remove('on');CO.editId='';if(S.mode==='k')coLoad()}});
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='coMen'&&t.value){const s=CO.staff.find(x=>x.id===t.value);if(s){const a=$('coTxt');a.value=(a.value+(a.value&&!/\s$/.test(a.value)?' ':'')+'@'+s.name+' ');CO.pend[s.id]=s.name;a.focus()}t.value=''}});
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='coTxt'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();coSend()}});
-{const _s=setMode;setMode=function(m){_s.apply(this,arguments);const w=$('kwrap');if(w)w.style.display=m==='k'?'':'none';if(m==='k')document.body.classList.add('mode-h');coSyncNav();if(m==='k')coDraw()}}
+{const _s=setMode;setMode=function(m){_s.apply(this,arguments);const w=$('kwrap');if(w)w.style.display=m==='k'?'':'none';if(m==='k')document.body.classList.add('mode-h');coSyncNav();if(m==='k'){coDraw();pushRefresh()}}}
 {const _ss=sideSync;sideSync=function(){_ss.apply(this,arguments);coSyncNav();if(coCan())coPoll()}}
 setTimeout(()=>{coSyncNav();coPoll()},1500);
