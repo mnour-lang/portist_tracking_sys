@@ -15,7 +15,7 @@ function mnOpen(){const L=$('mnList'),vis=id=>{const e=$(id);return e&&e.style.d
   const ic=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
   const opts=[['ar','العربية'],['en','English'],['tr','Türkçe']].map(o=>`<option value="${o[0]}"${UIL===o[0]?' selected':''}>${o[1]}</option>`).join('');
   L.innerHTML=`<div class="mnU"><span>${esc(ME?ME.name:'')}</span><select id="mnLang" data-noi18n aria-label="Language">${opts}</select></div>`+
-   item('sd_c')+item('sd_x')+item('sd_q')+item('sd_g')+'<div class="mnSep"></div>'+
+   item('sd_k')+item('sd_c')+item('sd_x')+item('sd_q')+item('sd_g')+'<div class="mnSep"></div>'+
    `<button type="button" class="mnI" data-b="bPass">${ic('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')}<span>${esc($('bPass').textContent.trim())}</span></button>`+
    `<button type="button" class="mnI out" data-b="bLogout">${ic('<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/>')}<span>${esc($('bLogout').textContent.trim())}</span></button>`;
   $('mnSheet').hidden=false;$('mn_m').setAttribute('aria-expanded','true');const f=L.querySelector('.mnI');f&&f.focus({preventScroll:true})}

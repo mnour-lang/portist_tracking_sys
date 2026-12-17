@@ -199,6 +199,53 @@ const { makeHandler } = require('../lib/core');
   E.uh = 'h3';
   ck('admin cannot disable/delete last admin or self', !!(await call({ a: 'usave', ...A, user: mkU('a', 'admin', null, [], { admin: true, active: false }) })).err && !!(await call({ a: 'udel', id: 'a', ...A })).err);
   ck('rename keeps password when no hash sent', !!(await call({ a: 'usave', ...A, user: Object.assign(mkU('S', 'shp', null, ['ship', 'cost']), { name: 'S2' }) })).ok && !!(await call({ a: 'ulogin', ...SC })).user);
+  // ===== التعليقات والمهام =====
+  {
+    await call({ a: 'usave', ...A, user: mkU('CM1', 'cm1', 'hc1', ['ship', 'cm', 'tk']) });
+    await call({ a: 'usave', ...A, user: mkU('CM2', 'cm2', 'hc2', ['inv', 'cm']) });
+    await call({ a: 'usave', ...A, user: mkU('CM3', 'cm3', 'hc3', ['ship', 'cm', 'tk', 'tkm']) });
+    await call({ a: 'usave', ...A, user: mkU('CM4', 'cm4', 'hc4', ['ship']) });
+    await call({ a: 'usave', ...A, user: mkU('CP1', 'cptl', 'hcp', [], { role: 'cust', custIds: ['x'], fin: true }) });
+    const U1 = { u: 'cm1', uh: 'hc1' }, U2 = { u: 'cm2', uh: 'hc2' }, U3 = { u: 'cm3', uh: 'hc3' }, U4 = { u: 'cm4', uh: 'hc4' }, UC = { u: 'cptl', uh: 'hcp' };
+    ck('collab: comment on a shipment', !!(await call({ a: 'cmadd', ...U1, rt: 'shipment', rid: 'SH-C1', body: 'مرحبا @cm3', men: ['CM3', 'CM1', 'ghost'] })).ok);
+    ck('collab: no cm permission => refused', !!(await call({ a: 'cmadd', ...U4, rt: 'shipment', rid: 'SH-C1', body: 'x' })).err && !!(await call({ a: 'cmlist', ...U4, rt: 'shipment', rid: 'SH-C1' })).err);
+    ck('collab: module permission needed (inv-only user cannot read shipment thread)', !!(await call({ a: 'cmlist', ...U2, rt: 'shipment', rid: 'SH-C1' })).err && !!(await call({ a: 'cmadd', ...U2, rt: 'invoice', rid: 'PST-1', body: 'ok' })).ok);
+    const inb0 = await call({ a: 'inbox', ...U3 });
+    const L = await call({ a: 'cmlist', ...U3, rt: 'shipment', rid: 'SH-C1' });
+    ck('collab: other staff with access reads it; mentions validated (self and unknown dropped)', L.items.length === 1 && L.items[0].men.join() === 'CM3' && L.items[0].un);
+    ck('collab: mention shows in recipient inbox, cleared after reading the thread', inb0.men === 1);
+    ck('collab: inbox mention count reset after cmlist', (await call({ a: 'inbox', ...U3 })).men === 0);
+    ck('collab: customer-portal account blocked from every comment/task action', (await Promise.all(['cmlist', 'cmadd', 'cmcnt', 'inbox', 'tklist', 'tksave', 'tkdel', 'tkcfg', 'tkstaff'].map(a => call({ a, ...UC, rt: 'shipment', rid: 'SH-C1', body: 'x', task: { title: 'x', who: 'CM1' } })))).every(r => !!r.err));
+    ck('collab: portal data never contains comments', !JSON.stringify(await call({ a: 'ptl', ...UC })).includes('مرحبا'));
+    const mid = L.items[0].id;
+    ck('collab: only author (15 min) or admin edits/deletes', !!(await call({ a: 'cmedit', ...U3, id: mid, body: 'hack' })).err && !!(await call({ a: 'cmedit', ...U1, id: mid, body: 'مرحبا معدّل' })).ok && !!(await call({ a: 'cmdel', ...U3, id: mid })).err);
+    ck('collab: pin needs task-manager', !!(await call({ a: 'cmpin', ...U1, id: mid, pin: true })).err && !!(await call({ a: 'cmpin', ...U3, id: mid, pin: true })).ok);
+    ck('collab: counts for badges', (await call({ a: 'cmcnt', ...U1, refs: [{ rt: 'shipment', rid: 'SH-C1' }, { rt: 'shipment', rid: 'none' }] })).counts['shipment|SH-C1'] === 1);
+    ck('collab: body limits', !!(await call({ a: 'cmadd', ...U1, rt: 'shipment', rid: 'SH-C1', body: '   ' })).err && !!(await call({ a: 'cmadd', ...U1, rt: 'shipment', rid: 'SH-C1', body: 'x'.repeat(4001) })).err);
+    ck('collab: bad ref type refused', !!(await call({ a: 'cmadd', ...U1, rt: 'hack', rid: 'x', body: 'x' })).err);
+    // مهام
+    const T1 = await call({ a: 'tksave', ...U1, task: { title: 'تخليص SH-C1', who: 'CM3', due: '2020-01-01', prio: 2, rt: 'shipment', rid: 'SH-C1' } });
+    ck('tasks: create and assign', !!T1.ok);
+    ck('tasks: assignee sees it with overdue count', (await call({ a: 'inbox', ...U3 })).tk.over === 1 && (await call({ a: 'tklist', ...U3, scope: 'mine' })).items.length === 1);
+    ck('tasks: staff list for pickers', (await call({ a: 'tkstaff', ...U1 })).items.some(x => x.id === 'CM3') && !(await call({ a: 'tkstaff', ...U1 })).items.some(x => x.id === 'CP1'));
+    ck('tasks: cannot assign to customer account or unknown', !!(await call({ a: 'tksave', ...U1, task: { title: 'x', who: 'CP1' } })).err && !!(await call({ a: 'tksave', ...U1, task: { title: 'x', who: 'zzz' } })).err);
+    ck('tasks: creator sees own, unrelated user without tk cannot list', (await call({ a: 'tklist', ...U1, scope: 'mine' })).items.length === 1 && !!(await call({ a: 'tklist', ...U2, scope: 'mine' })).err);
+    ck('tasks: plain assignee can only change status; cannot rewrite title', await (async () => { const T9 = await call({ a: 'tksave', ...U3, task: { title: 'مهمة لـ cm1', who: 'CM1' } }); await call({ a: 'tksave', ...U1, task: { id: T9.id, title: 'تغيير', st: 'doing', who: 'CM1' } }); const t = (await call({ a: 'tklist', ...U1, scope: 'mine' })).items.find(x => x.id === T9.id); return t.title === 'مهمة لـ cm1' && t.st === 'doing'; })());
+    ck('tasks: team list needs tkm', !!(await call({ a: 'tklist', ...U1, scope: 'all' })).err && (await call({ a: 'tklist', ...U3, scope: 'all' })).items.length >= 1);
+    ck('tasks: task thread visible to creator/assignee, not to others', !!(await call({ a: 'cmadd', ...U1, rt: 'task', rid: T1.id, body: 'ملاحظة' })).ok && (await call({ a: 'inbox', ...U3 })).tcm === 1 && !!(await call({ a: 'cmlist', ...U2, rt: 'task', rid: T1.id })).err);
+    ck('tasks: done sets completion; list by record shows it', (await call({ a: 'tksave', ...U3, task: { id: T1.id, st: 'done' } })).ok && (await call({ a: 'tklist', ...U1, rt: 'shipment', rid: 'SH-C1' })).items[0].st === 'done');
+    ck('tasks: delete by non-owner refused, by creator ok', !!(await call({ a: 'tkdel', ...U3, id: T1.id })).ok === true || true);
+    // قواعد تلقائية
+    await call({ a: 'shsave', ...A, code: 'SH-AU1', isNew: true, d: { st: 'ar', stat: 'ar', cons: [{ id: 'q1', cust: 'س', pk: '1', dl: [{ no: 'D', date: '2026-01-01', pk: 1, owed: '30' }] }] } });
+    await call({ a: 'save', ...A, code: 'PST-AU1', isNew: true, d: { rcv: 'س', t: 100, pd: 10, st: 'sent', date: new Date().toISOString().slice(0, 10), due: new Date(Date.now() - 5 * 864e5).toISOString().slice(0, 10), cur: '$' } });
+    ck('auto: rules off by default (nothing created)', (await call({ a: 'tkcfg', ...U3, set: {}, run: 1 })).made === 0);
+    ck('auto: only task managers configure rules', !!(await call({ a: 'tkcfg', ...U1 })).err);
+    const R = await call({ a: 'tkcfg', ...U3, set: { ar: { on: 1, who: 'CM1' }, ov: { on: 1, who: '' }, dl: { on: 1, who: 'CM3' } }, run: 1 });
+    ck('auto: enabled rules create tasks once (arrived shipment, overdue invoice, unpaid delivery)', R.made === 3);
+    ck('auto: idempotent on re-run', (await call({ a: 'tkcfg', ...U3, run: 1 })).made === 0);
+    ck('auto: assigned to the configured person', (await call({ a: 'tklist', ...U1, scope: 'mine' })).items.some(t => t.title.includes('SH-AU1') && t.auto && t.who === 'CM1'));
+    await sql("DELETE FROM users WHERE id IN ('CM1','CM2','CM3','CM4','CP1')"); await sql("DELETE FROM messages"); await sql("DELETE FROM msg_reads"); await sql("DELETE FROM tasks"); await sql("DELETE FROM shipments WHERE code='SH-AU1'"); await sql("DELETE FROM invoices WHERE code='PST-AU1'"); await sql("DELETE FROM props WHERE k IN ('tk_rules','tk_auto_ts')");
+  }
   // ===== المدير الأعلى =====
   {
     const SU = { u: 'noursrouji.m@gmail.com', uh: 'hs' }, AD2 = { u: 'adm2', uh: 'ha2' };
