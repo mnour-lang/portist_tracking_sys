@@ -856,6 +856,13 @@ td.mfh,#mfPv,#mfBack{display:none}
 .todoBox>summary::-webkit-details-marker{display:none}.todoBox>summary::after{content:'▾';margin-inline-start:auto;color:var(--muted);transition:transform .15s}.todoBox[open]>summary::after{transform:rotate(180deg)}
 .todoBox[open]>summary{margin-bottom:8px}.todoBox .n{background:#fdeaed;color:#c0334b;border-radius:999px;padding:1px 10px;font-size:9.5pt}.todoBox .ok{color:#157a48;font-size:10pt;font-weight:600}
 .chRow[hidden],.chMain [hidden]{display:none!important}
+
+.chRow{position:relative}
+.chRs{position:absolute;inset-inline:0;bottom:100%;max-height:240px;overflow:auto;background:var(--card,#fff);border:1px solid #cdd6dc;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.12);z-index:30}
+.chRs[hidden]{display:none!important}
+.chRi{display:flex;justify-content:space-between;gap:10px;width:100%;padding:8px 12px;border:0;border-bottom:1px solid #eef2f4;background:none;cursor:pointer;font:inherit;text-align:start}
+.chRi:hover{background:#f1f6f8}.chRi small{color:#6b7a84}
+.chRe{padding:10px 12px;color:#6b7a84}
 </style>
 </head>
 <body class="out"><a class="skipL" href="#" id="skipL">تخطي إلى المحتوى</a>
@@ -1085,7 +1092,7 @@ td.mfh,#mfPv,#mfBack{display:none}
 <div class="modal" id="mTk"><div class="mp" style="width:min(640px,96vw)"><div class="mh"><b>مهمة</b><button class="b2" data-close type="button">إغلاق</button></div><div id="tkBody" style="padding:10px"></div></div></div>
 <div class="wrap" id="jwrap" style="display:none"><div class="page" id="chPage"><div class="chBox"><aside class="chSide"><div class="chSh"><b>الدردشة</b><button class="b1" type="button" id="chNew">+ محادثة</button></div><div class="chPush"><button type="button" class="b2 pushB" data-push></button></div><div id="chList"></div></aside>
 <section class="chMain" id="chMain"><div class="chEmpty hint">اختر محادثة أو ابدأ واحدة جديدة. الدردشة للموظفين فقط ولا يراها العملاء.</div><div class="chHd" id="chHd"></div><div class="chMs" id="chMsgs"></div>
-<div class="chCp"><div class="chRow" id="chRefRow" hidden><select id="chRefT"><option value="shipment">شحنة</option><option value="invoice">فاتورة</option><option value="receipt">وصل</option><option value="customer">عميل</option></select><input id="chRefTx" dir="ltr" placeholder="رقم السجل"><button class="b2" type="button" id="chRefOk">إرفاق</button></div><div class="chIn"><button class="b2" type="button" id="chRefB" title="إرفاق سجل">🔗</button><textarea id="chTxt" rows="1" maxlength="4000" placeholder="اكتب رسالة… (Enter للإرسال، Shift+Enter لسطر جديد)"></textarea><button class="b1" type="button" id="chSend">إرسال</button></div></div></section></div></div></div>
+<div class="chCp"><div class="chRow" id="chRefRow" hidden><select id="chRefT"><option value="shipment">شحنة</option><option value="invoice">فاتورة</option><option value="receipt">وصل</option><option value="customer">عميل</option></select><input id="chRefTx" dir="auto" autocomplete="off" placeholder="رقم السجل"><button class="b2" type="button" id="chRefOk">إرفاق</button><div class="chRs" id="chRefBox" hidden></div></div><div class="chIn"><button class="b2" type="button" id="chRefB" title="إرفاق سجل">🔗</button><textarea id="chTxt" rows="1" maxlength="4000" placeholder="اكتب رسالة… (Enter للإرسال، Shift+Enter لسطر جديد)"></textarea><button class="b1" type="button" id="chSend">إرسال</button></div></div></section></div></div></div>
 <div class="modal" id="mChN"><div class="mp" style="width:min(460px,96vw)"><div class="mh"><b>محادثة جديدة</b><button class="b2" data-close type="button">إغلاق</button></div><div style="padding:10px"><label class="w4">النوع<select id="chnKind"><option value="dm">رسالة خاصة</option><option value="gp">مجموعة</option></select></label><label class="w4" id="chnNameL" style="display:none">اسم المجموعة<input id="chnName" maxlength="60"></label><div id="chnWho" class="chnL"></div><div class="cr" style="border:0"><button class="b1" type="button" id="chnGo">بدء</button></div></div></div></div>
 <div class="wrap" id="wwrap" style="display:none"><div class="page" id="wh" aria-live="polite"></div><input type="file" id="whFile" accept="image/*" multiple hidden><input type="file" id="whCam" accept="image/*" capture="environment" hidden></div>
 <div class="wrap" id="xwrap" style="display:none"><div class="page" id="xs" aria-live="polite"></div></div>
@@ -4118,6 +4125,13 @@ function chName(c){return c.kind==='gen'?_t('عام'):c.name||''}
 function chDrawList(){const el=$('chList');if(!el)return;el.innerHTML=CH.list.map(c=>`<button type="button" class="chI${c.id===CH.cur?' on':''}" data-chi="${esc(c.id)}"><span class="chAv">${c.kind==='gen'?'#':c.kind==='gp'?'👥':esc(chName(c).slice(0,1))}</span><span class="chT"><b>${esc(chName(c))}</b><small>${c.last?esc((c.kind==='dm'?'':c.last.by+': ')+c.last.b):_t('لا رسائل بعد')}</small></span>${c.un?`<i class="chN">${c.un}</i>`:''}</button>`).join('')||`<p class="hint">${_t('لا توجد محادثات')}</p>`}
 async function chSelect(id,keep){CH.cur=id;CH.sig='';CH.msgs=[];CH.ref=null;chDrawList();const c=CH.list.find(x=>x.id===id);$('chMain').classList.add('open');$('chHd').innerHTML=`<button type="button" class="b2 chBk" id="chBack">←</button><b>${esc(c?chName(c):'')}</b>${c&&c.kind==='gp'?`<small>${(c.mem||[]).map(m=>esc((CH.staff.find(s=>s.id===m)||{}).name||'')).filter(Boolean).join('، ')}</small>`:''}`;$('chRefRow').hidden=true;$('chMsgs').innerHTML='';await chMsgs(true)}
 async function chMsgs(force){if(!CH.cur)return;try{const j=await api('chmsgs',{id:CH.cur}),sig=JSON.stringify(j.items.map(m=>m.id));if(!force&&sig===CH.sig)return;const first=!CH.sig;CH.sig=sig;CH.msgs=j.items;chDrawMsgs(first);const c=CH.list.find(x=>x.id===CH.cur);if(c&&c.un){CH.un-=c.un;c.un=0;chDrawList();chBadge()}if(typeof coPoll==='function')coPoll()}catch(e){$('chMsgs').innerHTML=`<p class="ptE">${esc(e.message)}</p>`}}
+function chRefFind(){const rt=$('chRefT').value,q=nk($('chRefTx').value),hit=x=>!q||nk(x).includes(q);let L=[];
+  if(rt==='shipment'){L=Object.values(SHS.get()).filter(h=>hit([h.code,h.bl,h.cont,(h.cons||[]).map(c=>c.cust).join(' ')].join(' '))).map(h=>[h.code,h.code,(h.cons||[]).map(c=>c.cust).slice(0,2).join('، ')])}
+  else if(rt==='invoice'){const I=Object.assign({},lsInv(),LISTD||{});L=Object.keys(I).filter(k=>hit(k+' '+(I[k].rcv||''))).sort().reverse().map(k=>[k,k,I[k].rcv||''])}
+  else if(rt==='receipt'){const R=Object.assign({},RCL(),RLISTD||{});L=Object.keys(R).filter(k=>hit(k+' '+(R[k].rcv||R[k].from||''))).sort().reverse().map(k=>[k,k,R[k].rcv||R[k].from||''])}
+  else if(rt==='customer'){L=Object.values(CU.get()).filter(c=>hit([c.name,(c.aliases||[]).join(' '),c.phone].join(' '))).map(c=>[c.id,c.name,c.phone||''])}
+  return L.slice(0,8)}
+function chRefDraw(){const L=chRefFind(),b=$('chRefBox');CH.rp=null;b.innerHTML=L.length?L.map(x=>`<button type="button" class="chRi" data-rid="${esc(x[0])}" data-rl="${esc(x[1])}"><span dir="auto">${esc(x[1])}</span><small dir="auto">${esc(x[2])}</small></button>`).join(''):`<div class="chRe">${_t('لا نتائج مطابقة')}</div>`;b.hidden=false}
 function chRefChip(r){if(!r)return '';const [rt,id]=r.split('|');return `<button type="button" class="tkL chRf" data-cogo="${esc(rt)}|${esc(id)}">🔗 ${esc(_t(coRt[rt]||''))} <bdi dir="ltr">${esc(id)}</bdi></button>`}
 function chDrawMsgs(scroll){const el=$('chMsgs'),near=el.scrollHeight-el.scrollTop-el.clientHeight<80;let day='',h='';CH.msgs.forEach(m=>{const d=chDay(m.ts);if(d!==day){day=d;h+=`<div class="chD">${esc(d)}</div>`}const me=m.uid===ME.id;h+=`<div class="chM${me?' me':''}">${me?'':`<b>${esc(m.un)}</b>`}<div class="chB">${esc(m.b).replace(/\n/g,'<br>')}</div>${chRefChip(m.ref)}<small>${chTime(m.ts)}${me?` · <button type="button" class="chX" data-chdel="${esc(m.id)}">${_t('حذف')}</button>`:''}</small></div>`});el.innerHTML=h||`<p class="hint" style="text-align:center">${_t('ابدأ المحادثة')}</p>`;if(scroll||near)el.scrollTop=el.scrollHeight}
 async function chSend(){const t=$('chTxt').value.trim();if(!t||!CH.cur||CH.busy)return;CH.busy=true;const ref=CH.ref;try{await api('chsend',{id:CH.cur,body:t,ref:ref||undefined});$('chTxt').value='';CH.ref=null;$('chRefRow').hidden=true;$('chRefTx').value='';await chMsgs(true);chLoad()}catch(e){toast(e.message,'err')}CH.busy=false}
@@ -4131,12 +4145,16 @@ document.addEventListener('click',async e=>{const t=e.target;if(!t.closest)retur
   if(t.closest('#chBack')){$('chMain').classList.remove('open');CH.cur='';chDrawList();return}
   if(t.closest('#chNew')){chNewOpen();return}
   if(t.closest('#chSend')){chSend();return}
-  if(t.closest('#chRefB')){$('chRefRow').hidden=!$('chRefRow').hidden;return}
-  if(t.closest('#chRefOk')){const v=$('chRefTx').value.trim();if(v){CH.ref={rt:$('chRefT').value,rid:v};toast(_t('سيُرفق السجل مع رسالتك'))}else CH.ref=null;$('chRefRow').hidden=true;return}
+  if(t.closest('#chRefB')){const r=$('chRefRow');r.hidden=!r.hidden;if(!r.hidden)setTimeout(()=>{$('chRefTx').focus();chRefDraw()},0);return}
+  {const it=t.closest('.chRi');if(it){CH.rp={rid:it.dataset.rid,l:it.dataset.rl};$('chRefTx').value=it.dataset.rl;$('chRefBox').hidden=true;return}}
+  if(!t.closest('#chRefRow'))$('chRefBox').hidden=true;
+  if(t.closest('#chRefOk')){const v=$('chRefTx').value.trim(),rid=CH.rp&&CH.rp.l===v?CH.rp.rid:v;if(v){CH.ref={rt:$('chRefT').value,rid:rid};toast(_t('سيُرفق السجل مع رسالتك'))}else CH.ref=null;$('chRefRow').hidden=true;return}
   const dl=t.closest('[data-chdel]');if(dl){if(!confirm(_t('حذف الرسالة؟')))return;try{await api('chdel',{id:CH.cur,mid:dl.dataset.chdel});chMsgs(true)}catch(er){toast(er.message,'err')}return}
   if(t.closest('#chnGo')){chnGo();return}
   if(t.matches('#mChN')||t.closest('#mChN [data-close]')){$('mChN').classList.remove('on')}});
-document.addEventListener('change',e=>{if(e.target&&e.target.id==='chnKind')chnDraw()});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='chnKind')chnDraw();if(e.target&&e.target.id==='chRefT'){$('chRefTx').value='';chRefDraw()}});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='chRefTx')chRefDraw()});
+document.addEventListener('focusin',e=>{if(e.target&&e.target.id==='chRefTx')chRefDraw()});
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='chTxt'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();chSend()}});
 setInterval(()=>{if(document.hidden||S.mode!=='j'||!chCan())return;chMsgs(false);chLoad()},4000);
 function chSyncNav(){const v=chCan();['sd_j'].forEach(id=>{const e=$(id);if(e)e.style.display=v?'':'none'});$('sd_j')&&$('sd_j').classList.toggle('on',S.mode==='j');if(typeof mnSync==='function')mnSync();chBadge()}

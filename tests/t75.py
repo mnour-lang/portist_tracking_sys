@@ -27,6 +27,13 @@ with sync_playwright() as p:
     A.fill('#chTxt','سر خاص');A.click('#chSend');A.wait_for_timeout(700)
     A.click('#chRefB');A.select_option('#chRefT','shipment');A.fill('#chRefTx','SH-1');A.click('#chRefOk');A.fill('#chTxt','انظر الشحنة');A.click('#chSend');A.wait_for_timeout(800)
     ok('record link attached to a message',A.locator('.chRf').count()==1)
+    A.click('#chRefB');A.select_option('#chRefT','invoice');A.wait_for_timeout(200)
+    ok('ref search box opens per type',A.locator('#chRefBox').is_visible())
+    A.fill('#chRefTx','zzzz-none');A.wait_for_timeout(200)
+    ok('ref search shows no-match message',A.locator('#chRefBox .chRe').count()==1)
+    A.select_option('#chRefT','shipment');A.fill('#chRefTx','SH');A.wait_for_timeout(200)
+    ok('ref search lists shipments or empty msg',A.locator('#chRefBox .chRi, #chRefBox .chRe').count()>=1)
+    A.click('#chRefB')
     A.click('#chNew');A.wait_for_timeout(300);A.select_option('#chnKind','gp');A.fill('#chnName','العمليات');A.check('#chnWho input[value=e2]');A.check('#chnWho input[value=e3]');A.click('#chnGo');A.wait_for_timeout(900)
     ok('group created',A.locator('.chI').count()==3)
     # الزميل
