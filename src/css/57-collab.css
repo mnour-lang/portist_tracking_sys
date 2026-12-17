@@ -17,3 +17,4 @@
 .coBt{display:flex;gap:8px;align-items:center;margin-top:6px}.coBt .hint{flex:1;margin:0}
 .coTk{border-bottom:1px solid var(--line);padding:6px 0}.coTh{display:flex;justify-content:space-between;align-items:center}
 .coT{display:flex;gap:8px;align-items:center;width:100%;text-align:start;border:0;background:#f3f6f6;border-radius:8px;padding:6px 10px;margin-top:4px;font:inherit;cursor:pointer}.coT.dn b{text-decoration:line-through;opacity:.6}.coT small{margin-inline-start:auto;color:var(--muted)}
+#uTabs i{font-style:normal;opacity:.7;font-size:11px}

@@ -72,7 +72,8 @@ async function syncUsers(){if(!CL.u()||!ME)return;try{const j=await api('ulist')
     if(ch){US.set(U);if(U[ME.id]){ME=U[ME.id];if(ME.active===false){logout((_t("أُوقف حسابك")));return}applyPerms()}}}catch(e){}}
 /* إدارة المستخدمين */
 let UE=null;
-function uDraw(){const U=Object.values(US.get()).sort((a,b)=>(b.admin?1:0)-(a.admin?1:0)||String(a.name).localeCompare(String(b.name)));
+let UT='s';
+function uDraw(){const ALL=Object.values(US.get()),nc=ALL.filter(u=>u.role==='cust').length;document.querySelectorAll('#uTabs [data-ut]').forEach(b=>{b.classList.toggle('on',b.dataset.ut===UT);const i=b.querySelector('i');if(i)i.textContent=b.dataset.ut==='c'?nc:ALL.length-nc});const U=ALL.filter(u=>(u.role==='cust')===(UT==='c')).sort((a,b)=>(b.admin?1:0)-(a.admin?1:0)||String(a.name).localeCompare(String(b.name)));
   $('uList').innerHTML=("<div class=\"lsG lsU h\"><span>"+_t("الاسم")+"</span><span>"+_t("اسم الدخول")+"</span><span>"+_t("الصلاحيات")+"</span><span>"+_t("الحالة")+"</span><span></span></div>")+U.map(u=>`<div class="lsG lsU"><span><b>${esc(u.name)}</b>${ME&&u.id===ME.id?(" <span class=\"mu\">("+_t("أنت")+")</span>"):''}</span><span data-l="${_t("اسم الدخول")}" dir="ltr" class="mu" style="text-align:start">${esc(u.user)}</span><span data-l="${_t("الصلاحيات")}" class="mu">${u.super?`<span class="bd s-paid">${_t("المدير الأعلى")}</span>`:u.role==='cust'?`<span class="bd">${_t("حساب عميل")} — ${(u.custIds||[]).length} ${_t("عميل")} — ${u.fin?_t("مع المالية"):_t("بدون مالية")}</span>`:u.admin?("<span class=\"bd s-paid\">"+_t("مدير")+" — "+_t("كل الصلاحيات")+"</span>"):((u.perms||[]).length?(u.perms||[]).length+(" "+_t("من")+" ")+PERMS.length+(" "+_t("صلاحية")):("<span class=\"bd\">"+_t("بلا صلاحيات")+" — "+_t("عرض الشحنات فقط")+"</span>"))}</span><span data-l="${_t("الحالة")}">${u.active===false?("<span class=\"bd\" style=\"background:#fdeaed;color:#c0392b\">"+_t("موقوف")+"</span>"):("<span class=\"bd s-paid\">"+_t("فعّال")+"</span>")}</span><span class="acts"><button class="b2" data-ue="${u.id}">${_t("تعديل")}</button></span></div>`).join('')}
 function uEdit(id){const u=id?US.get()[id]:null,sup=Object.values(US.get()).some(x=>x.super&&x.active!==false),lock=sup&&!(ME&&ME.super);
   if(u&&u.super&&!(ME&&ME.super)){toast(_t('حساب المدير الأعلى لا يعدّله غيره'),'err');return}
@@ -87,7 +88,7 @@ function uCustDraw(sel){const keep=sel||[...$('u_cl').querySelectorAll('input:ch
   $('u_cl').innerHTML=Object.values(C).sort((a,b)=>String(a.name).localeCompare(String(b.name))).filter(c=>keep.includes(c.id)||!q||nk(c.name+' '+(c.code||'')+' '+(c.aliases||[]).join(' ')).includes(q)).map(c=>`<label><input type="checkbox" value="${esc(c.id)}"${keep.includes(c.id)?' checked':''}><span>${esc(c.name)}${c.code?` <bdi dir="ltr" class="mu">(${esc(c.code)})</bdi>`:''}</span></label>`).join('')||'<span class="hint">'+_t('لا يوجد عملاء')+'</span>'}
 $('u_cust').addEventListener('change',uAdminTog);$('u_cq').addEventListener('input',()=>uCustDraw());
 $('uGen').addEventListener('click',()=>{const A='abcdefghjkmnpqrstuvwxyz23456789';let p='';const r=new Uint32Array(9);crypto.getRandomValues(r);r.forEach(x=>p+=A[x%A.length]);$('u_pass').value=p;$('u_pass').type='text';$('uGenV').textContent=p});
-$('uNewC').addEventListener('click',()=>{if(!need('users'))return;uEdit('');$('u_cust').checked=true;uAdminTog()});
+$('uNewC').addEventListener('click',()=>{if(!need('users'))return;UT='c';uDraw();uEdit('');$('u_cust').checked=true;uAdminTog()});
 const adminsLeft=ex=>Object.values(US.get()).filter(x=>x.admin&&x.active!==false&&x.id!==ex).length;
 async function uSave(){if(!need('users'))return;const U=US.get(),name=$('u_name').value.trim(),user=$('u_user').value.trim(),pw=$('u_pass').value,old=UE?U[UE]:null;
   if(!name||!user){toast((_t("اكتب الاسم واسم الدخول")),'err');return}
@@ -103,7 +104,8 @@ async function uSave(){if(!need('users'))return;const U=US.get(),name=$('u_name'
   if(CL.u()){try{await api('usave',{user:u})}catch(e){toast((_t("حُفظ محلياً وتعذرت المزامنة")+": ")+e.message,'err')}}
   if(ME&&u.id===ME.id){ME=u;applyPerms()}toast((_t("تم حفظ المستخدم")+" ")+name);$('uForm').style.display='none';$('uLst').style.display='';uDraw()}
 $('bUsers').addEventListener('click',()=>{closeMenu();if(!need('users'))return;$('uForm').style.display='none';$('uLst').style.display='';uDraw();$('mUsers').classList.add('on')});
-$('uNew').addEventListener('click',()=>uEdit(''));$('uCancel').addEventListener('click',()=>{$('uForm').style.display='none';$('uLst').style.display=''});
+$('uNew').addEventListener('click',()=>{UT='s';uDraw();uEdit('')});$('uCancel').addEventListener('click',()=>{$('uForm').style.display='none';$('uLst').style.display=''});
+$('uTabs').addEventListener('click',e=>{const b=e.target.closest('[data-ut]');if(b){UT=b.dataset.ut;uDraw()}});
 $('uList').addEventListener('click',e=>{const b=e.target.closest('[data-ue]');b&&uEdit(b.dataset.ue)});
 $('u_admin').addEventListener('change',uAdminTog);$('uSave').addEventListener('click',uSave);
 $('uForm').addEventListener('click',e=>{const b=e.target.closest('[data-pre]');if(!b)return;const set=PRE[b.dataset.pre];$('u_perms').querySelectorAll('input').forEach(x=>x.checked=set.includes(x.value))});

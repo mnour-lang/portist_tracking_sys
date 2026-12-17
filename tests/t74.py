@@ -45,6 +45,10 @@ with sync_playwright() as p:
     ok('colleague without tkm has no team/rules tab',(E.click('#sd_k') or True) and E.wait_for_timeout(600) is None and E.locator('[data-cot=team]').count()==0)
     # حساب العميل لا يرى شيئاً
     A.evaluate("""(async()=>{await api('usave',{user:(()=>{const salt=newSalt();return {id:'cu1',name:'عميل',user:'cust1',salt:salt,hash:pwHash(salt,'secret3'),role:'cust',custIds:['c1'],fin:true,active:true,perms:[],ts:Date.now()}})()})})()""");A.wait_for_timeout(1000)
+    A.evaluate("syncUsers()");A.wait_for_timeout(1000);A.evaluate("$('bUsers').click()");A.wait_for_timeout(500)
+    ok('users page: staff tab lists staff only',A.locator('#uList [data-ue]').count()>=2 and 'عميل' not in A.inner_text('#uList').replace('حسابات العملاء',''))
+    A.click('[data-ut=c]');A.wait_for_timeout(300)
+    ok('customer accounts tab lists only the customer account',A.locator('#uList [data-ue]').count()==1 and 'cust1' in A.inner_text('#uList'))
     C=b.new_context(viewport={'width':900,'height':900}).new_page();C.on('pageerror',lambda e:errs.append(str(e)));C.on('dialog',lambda d:d.accept())
     login(C,'cust1','secret3')
     ok('customer account: no tasks entry, no comment buttons',not C.is_visible('#sd_k') and not C.is_visible('#sh_co') and not C.is_visible('#cf_co'))
