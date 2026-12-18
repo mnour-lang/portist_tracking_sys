@@ -1,0 +1,93 @@
+/* ===== تحديث الواجهة =====
+   يشمل الشريط الجانبي والشريط العلوي والصفحات والنوافذ وتسجيل الدخول فقط.
+   وثائق الطباعة (الفاتورة والوصل وكشف الحساب) لا تتأثر: متغيّراتها لا تُعاد تعريفها خارج هذه الحاويات. */
+:root{--bg:#f2f3f4}
+body{background:var(--bg)}
+
+#side,#mnav,.bar,#hwrap,#dwrap,#awrap,#cwrap,#gwrap,#pwrap,#kwrap,#jwrap,#wwrap,#xwrap,#qwrap,.modal,.lg,.toast{
+  --teal:#0e7a6f;--teal-d:#0b5f56;--coral:#c4304a;--coral-t:#a82840;
+  --ink:#1b2427;--muted:#5d6a70;--line:rgba(24,36,40,.1);--tint:#f0f2f2;
+  --r-ctl:8px;--r-card:12px;--ring:0 0 0 2px #fff,0 0 0 4px var(--teal);
+}
+
+/* أزرار: لون واحد مصمت بلا تدرّج، وأوزان خفيفة */
+button{font-weight:500;border-radius:var(--r-ctl,8px);transition:background-color .15s,color .15s,border-color .15s,opacity .15s}
+.b1{background:#0b5f56;color:#fff}.b1:hover{background:#094c45}.b1:active{transform:scale(.98)}
+.b2{background:#eceeef;color:#1b2427}.b2:hover{background:#e2e5e6}
+.b3{background:#f7e9ec;color:#a82840}.b3:hover{background:#f2dce1}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #0e7a6f;outline-offset:2px}
+
+/* أوزان: 400/500 والتوكيد 600 فقط داخل التطبيق */
+:is(#side,#mnav,.bar,#hwrap,#dwrap,#awrap,#cwrap,#gwrap,#pwrap,#kwrap,#jwrap,#wwrap,#xwrap,#qwrap,.modal,.lg) :is(b,strong,h1,h2,h3,h4){font-weight:600}
+:is(#side,#mnav,.bar,#hwrap,#dwrap,#awrap,#cwrap,#gwrap,#pwrap,#kwrap,#jwrap,#wwrap,#xwrap,#qwrap,.modal,.lg) :is(.num,.v,.dK b,td,.lsG,.shG,[class*="fin"]){font-variant-numeric:tabular-nums}
+
+/* ===== الشريط الجانبي ===== */
+#side{background:#fff;border-inline-end:1px solid var(--line)}
+.sdNav{gap:2px}
+.sdI{font-weight:500;color:#3a484e;padding:8px 12px;border-radius:var(--r-ctl);transition:background-color .15s,color .15s}
+.sdI:hover{background:var(--tint)}
+.sdI.on{background:#e8ebec;color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 1px rgba(24,36,40,.08)}
+.sdI.on svg{color:var(--teal);stroke:var(--teal)}
+.sdI.sub{font-weight:400}
+.sdI.sub.on{background:transparent;box-shadow:none;color:var(--teal-d);font-weight:600}
+.sdI.q{background:transparent;color:var(--teal-d);box-shadow:inset 0 0 0 1px var(--line)}.sdI.q:hover{background:var(--tint)}
+.sdOut{color:#a82840}
+.uiSel{color:var(--ink)}
+
+/* ===== شريط البحث والأدوات ===== */
+.gsw input{border-radius:var(--r-ctl);background:var(--tint);border-color:transparent}
+.gsw input:focus{background:#fff;border-color:var(--line)}
+.bar{border-bottom:1px solid var(--line)}
+
+/* ===== لوحة التحكم ===== */
+.dKpi{gap:12px}
+.dK.dK{border:1px solid var(--line);border-radius:var(--r-card);padding:16px 20px;gap:4px;box-shadow:none;transition:border-color .15s,background-color .15s}
+.dK.dK:hover{box-shadow:none;transform:none;border-color:rgba(24,36,40,.24)}
+.dK span{font-size:9pt}
+.dK b{font-size:18pt;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:0}
+.dK.bad b{color:#a82840}.dK.good b{color:#0b6a5e}
+.dC{border-radius:var(--r-card);padding:16px 20px}
+.dC h3{color:var(--ink);font-size:11pt;font-weight:600;margin-bottom:12px}
+.dC h3 small{color:var(--muted)}
+.dRow{padding:8px 4px}.dRow .v{font-weight:600;font-variant-numeric:tabular-nums}
+.dPipe{height:8px;gap:2px;background:transparent;margin-bottom:12px}.dPipe i{border-radius:99px}
+.dBar{height:4px}
+.dEmpty{border:1px dashed var(--line);border-radius:var(--r-card)}
+.dWel{background:#fff;border-radius:var(--r-card)}.dWel h3{color:var(--ink)}
+.dUp{color:#0b6a5e;font-weight:500}.dDn{color:#a82840;font-weight:500}
+.dLeg i{border-radius:2px}
+
+/* ===== الصفحات والبطاقات ===== */
+.dHead h2,.xsHd h2{color:var(--ink);font-weight:600;font-size:17pt}
+.dQA button,.dQA a{color:var(--ink);font-weight:500}
+.page{box-shadow:none;border:1px solid var(--line);border-radius:var(--r-card);max-width:1440px}
+#hwrap .page,#dwrap .page,#pwrap .page{border:0}
+.ccSeg{border-radius:var(--r-ctl);padding:2px}.ccSeg button{border-radius:6px;font-weight:500}.ccSeg button.on{background:var(--ink);color:#fff;font-weight:500}
+.lsG.h{background:var(--tint);color:var(--muted);font-weight:500;font-size:9pt}
+.lsG:not(.h):hover,.shG:not(.h):hover{background:#f7f8f8}
+.bd{border-radius:6px;font-weight:500;padding:2px 8px}
+
+.chip{border-radius:var(--r-ctl);font-weight:500;padding:6px 12px}.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}.chip.on small{color:rgba(255,255,255,.7)}
+.shG.h{background:var(--tint);color:var(--muted);font-weight:500;font-size:9pt}
+.shX{background:#f7f8f8}
+
+/* ===== الدردشة والمهام ===== */
+.chSide{background:#fafbfb}
+.chI{border-bottom:1px solid var(--line)}.chI.on{background:#eceeef}
+.chAv{font-weight:600}
+
+/* ===== تسجيل الدخول ===== */
+.lg{background:var(--bg)}
+.lgc{border-radius:16px;box-shadow:0 0 0 1px var(--line);padding:32px 28px}
+.lgc h1{font-weight:600;font-size:16pt}
+.lgc label{font-weight:500;color:#3a484e}
+.lgc input{border-radius:var(--r-ctl)}.lgc input:focus{box-shadow:none;outline:2px solid var(--teal);outline-offset:1px}
+.lgc .b1{border-radius:var(--r-ctl)}
+
+/* ===== الأيقونات الخطية (بديل الإيموجي) ===== */
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-inline-end:6px;flex:none}
+
+/* ===== حركة ===== */
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+#jwrap .page{border:0;background:transparent;padding:0;box-shadow:none}
