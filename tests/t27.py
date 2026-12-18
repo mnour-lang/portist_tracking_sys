@@ -14,7 +14,7 @@ with sync_playwright() as p:
     pg.click('#sd_c');pg.wait_for_timeout(300);ok('sd customers',pg.is_visible('#cwrap'))
     pg.click('#sd_g');pg.wait_for_timeout(300);ok('sd settings',pg.is_visible('#gwrap'))
     pg.click('#sd_h');pg.wait_for_timeout(300);ok('sd shipments',pg.is_visible('#hwrap'))
-    w0=pg.evaluate("document.getElementById('side').offsetWidth");pg.click('#sd_t');pg.wait_for_timeout(200)
+    w0=pg.evaluate("document.getElementById('side').offsetWidth");pg.click('#sd_t');pg.mouse.move(700,500);pg.evaluate('document.activeElement.blur()');pg.wait_for_timeout(400)
     ok('collapse',pg.evaluate("document.getElementById('side').offsetWidth")<w0)
     cols0=pg.evaluate("localStorage.getItem('pst_cols')")
     # quick mode on a phone-size viewport

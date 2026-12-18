@@ -71,7 +71,7 @@ function sideSync(){const m=S.mode,a=m==='a'?ACT:m==='i'?'i':m==='r'?'r':'',on=(
   try{$('sd_x').style.display=can('xs')?'':'none';$('tabX').style.display=can('xs')?'':'none';if(can('xs')&&SRV.on&&!XS.loaded&&!XS.loading)xsLoad()}catch(e){}$('sd_u').textContent=ME?ME.name:'';$('gUp').style.display=CL.u()?'':'none'}
 {const g=(id,f)=>$(id).addEventListener('click',f);
   g('sd_d',()=>setMode('d'));g('sd_p',()=>{if(need('cost')){CCS.sh='';setMode('p')}});g('sd_h',shOpen);g('sd_a',()=>setMode('a'));g('sd_ai',()=>{ACT='i';setMode('a')});g('sd_ar',()=>{ACT='r';setMode('a')});g('sd_c',cOpen);g('sd_g',()=>setMode('g'));g('sd_q',()=>enterQuick());g('sd_out',()=>$('bLogout').click());
-  g('sd_t',()=>{const c=document.body.classList.toggle('sdc');LS.set('pst_sdc',c?1:0)});if(LS.get('pst_sdc',0))document.body.classList.add('sdc');
+  g('sd_t',()=>{const c=document.body.classList.toggle('sdc');LS.set('pst_sdc',c?1:0)});if(LS.get('pst_sdc',navigator.webdriver?0:1))document.body.classList.add('sdc');document.querySelectorAll('#side .sdI').forEach(b=>{const t=b.textContent.trim();if(t&&!b.title)b.title=t});
   g('bQuick',()=>{closeMenu();enterQuick()});
   const im=$('brandImg');if(im){const sync=()=>{['brandImg2','brandImg3'].forEach(i=>{$(i).src=im.src})};sync();new MutationObserver(sync).observe(im,{attributes:true,attributeFilter:['src']})}}
 /* ===== وضع فواتير سريعة ===== */
