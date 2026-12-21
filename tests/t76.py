@@ -28,9 +28,10 @@ with sync_playwright() as p:
     ok('kvget can filter by key',B.evaluate("(async()=>(await api('kvget',{since:0,keys:['pst_cust']})).items.every(x=>x.k==='pst_cust'))()"))
     # قسم يحتاج إجراء
     A.evaluate("api('shsave',{code:'SH-T1',isNew:true,d:{code:'SH-T1',st:'ar',cons:[{id:'a',cust:'عميل',goods:'g',pk:'1'}],hist:[],costs:[],ver:0,cur:'$'}})");A.wait_for_timeout(1200);A.evaluate("setMode('d')");A.wait_for_timeout(600);A.evaluate("dashLoad()");A.wait_for_timeout(1500)
-    ok('dashboard: action panel is shown on top (not collapsed)',A.locator('#dNow .dNowC').count()>=1 and A.locator('details[data-todo=d]').count()==0)
+    ok('dashboard: action section exists and is closed by default',A.locator('details[data-todo=d]').count()==1 and not A.evaluate("document.querySelector('details[data-todo=d]').open"))
+    A.evaluate("document.querySelector('details[data-todo=d]').open=true");A.wait_for_timeout(300)
     A.evaluate("liveView()");A.wait_for_timeout(1200)
-    ok('dashboard: action panel survives refresh',A.locator('#dNow .dNowC').count()>=1)
+    ok('dashboard: stays open across refresh once the user opens it',A.evaluate("document.querySelector('details[data-todo=d]').open"))
     ok('dashboard: receive-cargo quick button exists',A.locator('[data-qa="#/wh-new"]').count()==1)
     A.click('[data-qa="#/wh-new"]');A.wait_for_timeout(1500)
     ok('quick button opens a new warehouse receipt form',A.locator('#wh [data-k=code]').count()==1 and 'استلام' in A.locator('#wh h2').first.inner_text())

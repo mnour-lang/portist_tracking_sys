@@ -37,7 +37,7 @@ with sync_playwright() as p:
     pg.keyboard.press('ArrowDown');pg.keyboard.press('Enter');pg.wait_for_timeout(1200)
     ok('palette: Enter runs command',pg.evaluate("location.hash")!='#/shipments' or pg.locator('#gsBox').is_hidden())
     pg.evaluate("location.hash='#/dashboard'");pg.wait_for_timeout(1500)
-    ok('dashboard: action panel present',pg.locator('#dNow').count()==1)
+    ok('dashboard: action panel present and collapsed',pg.locator('#dNow details[data-todo=d]').count()==1 and not pg.evaluate("document.querySelector('#dNow details').open"))
     ok('no page errors',not errs)
     if errs:print(errs[:3])
     b.close()

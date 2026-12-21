@@ -178,3 +178,8 @@ html[dir=ltr] .drwP{inset-inline-start:auto;inset-inline-end:0;transform:transla
 .dNowOk{display:flex;align-items:center;gap:8px;color:#0b6a5e;font-weight:500}
 #gsBox .gsI[data-gc]{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%}
 #gsBox .gsI[data-gc] small{color:var(--muted)}
+.dNow{padding:0;background:none;border:0}
+.dNow .todoBox{margin:0 0 12px}
+.dNow .todoBox[open]{background:#fff;border:1px solid var(--line);border-radius:var(--r-card);padding:0 16px 16px}
+.dNow .todoBox[open]>summary{border:0;padding:14px 4px 6px}
+.dNowG{max-height:60vh;overflow:auto}
