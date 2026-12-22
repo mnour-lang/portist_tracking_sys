@@ -23,6 +23,7 @@ function kvUI(ks){try{
   if(ks.includes('pst_cust')){refCust();if(S.mode==='c'&&$('cForm').style.display==='none')cDraw()}
   if(ks.includes('pst_prod'))refreshProds();
   if(ks.includes('pst_qt')){try{if(S.mode==='a'&&ACT==='q'&&typeof qtDraw==='function'&&!QT.ed)qtDraw()}catch(e){}}
+  if(ks.includes('pst_cod')){try{if($('mCod').classList.contains('on')&&!CODR)codDraw()}catch(e){}}
   if(ks.includes('pst_wh')){try{if(S.mode==='w'&&typeof whDraw==='function'&&!WH.ed)whDraw()}catch(e){}}
   if(ks.includes('pst_icost')){try{if(S.mode==='p'&&can('cost')&&$('cc'))ccDraw()}catch(e){}}
   if(ks.includes('pst_curr'))try{curRefresh();curSet()}catch(e){}
@@ -60,7 +61,7 @@ async function livePoll(force){if(LPB||!KVA()||!CL.u()||(document.hidden&&!force
   }catch(e){}finally{LPB=false}}
 setInterval(()=>livePoll(),2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)livePoll(true)});window.addEventListener('online',()=>livePoll(true));
 function liveWipe(why){if(!LS.get('pst_keep',0)&&!Object.keys(LS.get('pst_q',{})).length&&!Object.keys(LS.get('pst_kq',{})).length){
-    ['pst_inv','pst_rc','pst_ship','pst_cust','pst_prod','pst_tpl','pst_curr','pst_icost','pst_wh','pst_qt','pst_log','pst_cols','pst_foot','pst_stamp','pst_seq','pst_rseq','pst_dseq','pst_shseq','pst_users','pst_q','pst_kq','pst_bk_at'].forEach(k=>localStorage.removeItem(k))}
+    ['pst_inv','pst_rc','pst_ship','pst_cust','pst_prod','pst_tpl','pst_curr','pst_icost','pst_wh','pst_qt','pst_cod','pst_log','pst_cols','pst_foot','pst_stamp','pst_seq','pst_rseq','pst_dseq','pst_shseq','pst_users','pst_q','pst_kq','pst_bk_at'].forEach(k=>localStorage.removeItem(k))}
   if(why)sessionStorage.setItem('pst_lgm',why);location.reload()}
 async function adoptLocal(silent){if(!CL.u()){toast(_t('الخادم غير مربوط'),'err');return}const b=$('gUpBtn');if(b)b.disabled=true;if(!silent)toast(_t('جارٍ رفع بيانات هذا الجهاز')+'...');
   const T=[['pst_inv','save'],['pst_rc','rsave'],['pst_ship','shsave']];let ok=0,ex=0,er=0;
@@ -137,7 +138,7 @@ function dashDraw(){const box=$('dash');if(!box||S.mode!=='d')return;const D=das
   const dt=now.toLocaleDateString(CURL==='ar'?'ar-u-nu-latn':CURL==='tr'?'tr':'en',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
   let h=`<div class="dHead"><div><h2>${_t("الرئيسية")}</h2><p>${esc(dt)}</p></div><div class="dCtl">${D.curs.length>1?`<div class="dChips" role="group" aria-label="${_t("العملة")}">${D.curs.map(c=>`<button type="button" data-dc="${esc(c)}" class="${c===D.cu?'on':''}" aria-pressed="${c===D.cu}">${esc(_t(c))}</button>`).join('')}</div>`:''}${D.none?'':`<div class="dChips" role="group" aria-label="${_t("الفترة")}">${DP.map(([k,n])=>`<button type="button" data-dp="${k}" class="${k===DS.per?'on':''}" aria-pressed="${k===DS.per}">${_t(n)}</button>`).join('')}</div>`}</div></div>`;
   const qa=[];if(can('ship'))qa.push(['#/shipments?new',_t("+ شحنة جديدة")]);if(can('inv'))qa.push(['#/invoice/new',_t("+ فاتورة")]);if(can('rc'))qa.push(['#/receipt/new',_t("+ وصل")]);if(can('wh'))qa.push(['#/wh-new',_t("+ استلام حمولة")]);if(can('cust'))qa.push(['#/customers',_t("كشف حساب عميل")]);if(can('cost'))qa.push(['#/profit',_t("تقرير أرباح الشحنات")]);
-  if(!D.none)h+=`<div class="dQA">${qa.map(([k,n])=>`<button type="button" data-qa="${esc(k)}">${n}</button>`).join('')}</div>`;
+  if(!D.none)h+=`<div class="dQA">${qa.map(([k,n])=>`<button type="button" data-qa="${esc(k)}">${n}</button>`).join('')}${can('rc')||can('deliver')||can('bal')?`<button type="button" data-cod>${_t("تحصيلات التسليم")}</button>`:''}</div>`;
   if(!D.none)h+=`<section class="dNow" id="dNow" aria-label="${_t("يحتاج إجراء")}"></section>`;
   if(D.none){h+=`<div class="dWel"><h3>${_t("أهلاً بك في Portist")}</h3><p class="hint" style="margin:0">${_t("ابدأ بإدخال أول بياناتك، وستظهر هنا مؤشرات الأداء والمتابعة تلقائياً")}</p><div class="st">${qa.slice(0,3).map(([k,n])=>`<button type="button" class="b1" data-qa="${esc(k)}">${n}</button>`).join('')}</div></div>`;box.innerHTML=h;return}
   const K=[];

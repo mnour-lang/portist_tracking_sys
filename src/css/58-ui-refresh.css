@@ -183,3 +183,15 @@ html[dir=ltr] .drwP{inset-inline-start:auto;inset-inline-end:0;transform:transla
 .dNow .todoBox[open]{background:#fff;border:1px solid var(--line);border-radius:var(--r-card);padding:0 16px 16px}
 .dNow .todoBox[open]>summary{border:0;padding:14px 4px 6px}
 .dNowG{max-height:60vh;overflow:auto}
+
+/* ===== القبض عند التسليم ===== */
+.cod{background:var(--tint);border-radius:10px;padding:10px 12px;margin:8px 0}
+.codSw{display:flex;align-items:center;gap:10px;flex-wrap:wrap;cursor:pointer}.codSw input{width:18px;height:18px}.codSw small{color:var(--muted);margin-inline-start:auto}
+.cod .rg{margin-top:10px}.cod .rg[hidden],.cod label[hidden]{display:none}
+.codS{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}.codT{background:var(--tint);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column}.codT small{color:var(--muted)}.codT b{font-size:13pt;font-weight:600}
+#codSeg{margin-bottom:10px}
+.codR{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px}
+.codH{display:flex;justify-content:space-between;gap:10px}.codH small{display:block;color:var(--muted)}.codA{text-align:end;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.codI{font-size:9.5pt;color:var(--muted)}.codW{color:#a82840}
+.codB{display:flex;gap:8px;flex-wrap:wrap}.codF{border-top:1px solid var(--line);padding-top:8px}
+#shDl:has(#cod_on:checked) .shWarn{display:none}

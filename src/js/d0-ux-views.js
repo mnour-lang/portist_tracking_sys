@@ -84,6 +84,7 @@ function cmdList(){
   if(can('rc'))C.push({n:_t("وصل جديد"),k:'new receipt',a:'+',f:()=>routeTo('#/receipt/new')});
   if(can('wh'))C.push({n:_t("استلام حمولة"),k:'receive cargo warehouse',a:'+',f:()=>whOpen().then(()=>{if(S.mode==='w'&&!WH.ed){const n=document.querySelector('[data-wf=new]');n&&n.click()}})});
   if(can('cust'))C.push({n:_t("عميل جديد"),k:'new customer',a:'+',f:()=>{go('sd_c')();setTimeout(()=>{try{cEdit('')}catch(e){}},450)}});
+  if(can('rc')||can('deliver')||can('bal'))C.push({n:_t("تحصيلات التسليم"),k:'cod collections carrier',a:'→',f:codOpen});
   [['sd_d',"الرئيسية"],['sd_h',"الشحنات"],['sd_w',"المستودع"],['sd_k',"المهام"],['sd_j',"الدردشة"],['sd_ai',"الفواتير"],['sd_ar',"الوصولات"],['sd_aq',"عروض الأسعار"],['sd_c',"العملاء"],['sd_p',"التكاليف والأرباح"],['sd_x',"نظام ستوك التصديرات"],['sd_g',"الإعدادات"]]
     .forEach(([id,n])=>{if(vis(id))C.push({n:_t(n),k:id,a:'→',f:go(id)})});
   return C}
