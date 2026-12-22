@@ -142,7 +142,7 @@ function rcvSave(c,o){/* يضيف المستلم أو يحدّث بياناته 
 function refCust(){$('custs').innerHTML=Object.values(CU.get()).sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<option value="${esc(c.name)}">${esc([c.code,c.phone].filter(Boolean).join(' · '))}</option>`).join('')}
 let ALL=null;
 async function loadAll(){const I=Object.assign({},LS.get('pst_inv',{})),Rc=Object.assign({},RCL());
-  if(CL.u()){const Qa=QS.get(),prune=SRV.on&&!LS.get('pst_keep',0);try{const L1=(await api('list')).items;if(prune){const h=new Set(L1.map(x=>x.code));Object.keys(I).forEach(k=>{if(!h.has(k)&&!Qa['save|'+k])delete I[k]})}L1.forEach(x=>I[x.code]=Object.assign({},I[x.code]||{},x))}catch(e){msg((_t("تعذر الاتصال بالخادم")+" — "+_t("تُعرض بيانات هذا الجهاز")))}
+  if(CL.u()){const Qa=QS.get(),prune=SRV.on&&!LS.get('pst_keep',0);try{const L1=(await api('list')).items;if(prune){const h=new Set(L1.map(x=>x.code));Object.keys(I).forEach(k=>{if(!h.has(k)&&!Qa['save|'+k])delete I[k]})}L1.forEach(x=>I[x.code]=Object.assign({},I[x.code]||{},x))}catch(e){msg((_t("تعذر الاتصال بالخادم")+" ("+String(e&&e.message||e).slice(0,120)+") — "+_t("تُعرض بيانات هذا الجهاز")))}
     try{const L2=(await api('rlist')).items;if(prune){const h=new Set(L2.map(x=>x.code));Object.keys(Rc).forEach(k=>{if(!h.has(k)&&!Qa['rsave|'+k])delete Rc[k]})}L2.forEach(x=>Rc[x.code]=Object.assign({},Rc[x.code]||{},x))}catch(e){}
     const need=Object.keys(Rc).filter(k=>Rc[k].items===undefined);for(let i=0;i<need.length;i+=6)await Promise.all(need.slice(i,i+6).map(async k=>{try{Object.assign(Rc[k],(await api('rget',{code:k})).d,{code:k})}catch(e){}}))}
   return ALL={I:I,Rc:Rc}}
