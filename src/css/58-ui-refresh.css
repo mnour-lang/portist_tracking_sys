@@ -195,3 +195,4 @@ html[dir=ltr] .drwP{inset-inline-start:auto;inset-inline-end:0;transform:transla
 .codI{font-size:9.5pt;color:var(--muted)}.codW{color:#a82840}
 .codB{display:flex;gap:8px;flex-wrap:wrap}.codF{border-top:1px solid var(--line);padding-top:8px}
 #shDl:has(#cod_on:checked) .shWarn{display:none}
+#shLockNote .shUnlk{margin-inline-start:10px}

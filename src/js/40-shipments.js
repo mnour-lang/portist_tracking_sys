@@ -74,7 +74,7 @@ function shStepDates(){const o=SHST.map(x=>x[0]),h=SH.hist||[],bad=[];h.forEach(
 $('shStep').addEventListener('change',e=>{const el=e.target.closest&&e.target.closest('[data-sd]');if(!el||!can('ship'))return;const k=el.dataset.sd,v=el.value;if(!v){shStep();return}
   const x=(SH.hist||[]).find(y=>y.st===k);if(x){x.date=v}else{SH.hist.push({st:k,date:v})}
   const bad=shStepDates();shStep();shUpd();toast(bad.length?(_t("تنبيه: تاريخ")+" «")+SHN[bad[0]]+("» "+_t("أسبق من مرحلة سابقة لها")+" — "+_t("تأكد من الترتيب")):(_t("عُدّل تاريخ المرحلة")+" — "+_t("اضغط «حفظ الشحنة» للاعتماد")),bad.length?'err':'')});
-const shLocked=h=>!!h.posted||shStat(h)==='dn';
+const shLocked=h=>!h._unlk&&(!!h.posted||shStat(h)==='dn');   // _unlk: فك مؤقت للمدير أثناء فتح الشحنة
 const shLockWhy=h=>(h.posted?(_t("الشحنة مُرحَّلة")):(_t("الشحنة مسلّمة بالكامل")))+(" — "+_t("تعديل الحمولات مقفل"))+(h.posted&&shStat(h)!=='dn'?(". "+_t("لتعديلها ألغِ الترحيل أولاً")):'');
 const PTYK=['snN','snP','snA','rcN','rcP','rcC','rcA','nt'],ptyFilled=c=>PTYK.some(k=>String(c[k]||'').trim());
 let PTYI=-1;
@@ -127,7 +127,10 @@ function cmOpen(cid){if(!need('ship'))return;if(shLocked(SH)){toast(shLockWhy(SH
 function shLockUI(){const lk=shLocked(SH),dn=shStat(SH)==='dn',cm=$('sh_cm'),pb=$('sh_post'),n=$('shLockNote');
   ['sh_fr','sh_cur'].forEach(id=>{const e=$(id);if(e)e.disabled=lk});cm.textContent=lk?(_t("الحمولات مقفلة")):(_t("إدارة الحمولات"));cm.className=lk?'b2':'b1';
   $('sh_prep2').style.display=(SH._new||!(SH.cons||[]).length)?'none':'';pb.style.display=(SH._new||dn)?'none':'';pb.textContent=SH.posted?(_t("إلغاء الترحيل")):(_t("ترحيل الشحنة"));pb.className=SH.posted?'b3':'b2';
-  n.textContent=SH.posted?(_t("مُرحَّلة"))+(SH.postedAt?(" "+_t("بتاريخ")+" ")+SH.postedAt:'')+(SH.postedBy?(" "+_t("بواسطة")+" ")+SH.postedBy:'')+(" — "+_t("الحمولات وأجرة الشحن مقفلة، ويبقى التسليم والفواتير والدفعات والتكاليف متاحة")+"."):(dn?(_t("الشحنة مسلّمة بالكامل")+" — "+_t("الحمولات وأجرة الشحن مقفلة")+"."):(SH._new?'':(_t("بعد مراجعة الحمولات رحّل الشحنة لقفل تعديلها")+".")))}
+  n.textContent=SH.posted?(_t("مُرحَّلة"))+(SH.postedAt?(" "+_t("بتاريخ")+" ")+SH.postedAt:'')+(SH.postedBy?(" "+_t("بواسطة")+" ")+SH.postedBy:'')+(" — "+_t("الحمولات وأجرة الشحن مقفلة، ويبقى التسليم والفواتير والدفعات والتكاليف متاحة")+"."):(dn?(_t("الشحنة مسلّمة بالكامل")+" — "+_t("الحمولات وأجرة الشحن مقفلة")+"."):(SH._new?'':(_t("بعد مراجعة الحمولات رحّل الشحنة لقفل تعديلها")+".")))
+  if(ME&&ME.admin&&!SH._new&&(lk||SH._unlk)){if(SH._unlk)n.textContent=_t("القفل مفكوك مؤقتاً — عدّل الحمولات ثم احفظ")+'.';const u=document.createElement('button');u.type='button';u.className='b2 shUnlk';u.dataset.unlk=SH._unlk?'0':'1';u.textContent=SH._unlk?_t("إعادة القفل"):_t("فك القفل (للمدير)");n.appendChild(u)}}
+$('shLockNote').addEventListener('click',e=>{const b=e.target.closest('[data-unlk]');if(!b||!SH||!ME||!ME.admin)return;shReadHead();
+  if(b.dataset.unlk==='1'){SH._unlk=1;logAct('فك قفل شحنة',SH.code);toast(_t("فُك القفل — يمكنك الآن تعديل الحمولات"))}else{delete SH._unlk;const h=SHS.get()[SH.code];if(h){shEdit(SH.code);return}}shRender()});
 async function shPost(){if(!need('post'))return;const b=$('sh_post');
   if(SH.posted){if(shStat(SH)==='dn'){toast((_t("الشحنة مسلّمة بالكامل ولا يُلغى ترحيلها")),'err');return}
     if(!b.dataset.arm){b.dataset.arm='1';b.textContent=(_t("تأكيد إلغاء الترحيل؟"));setTimeout(()=>{b.dataset.arm='';shLockUI()},3500);return}
@@ -151,22 +154,24 @@ function shReadHead(){const m={code:'code',mode:'mode',bl:'bl',cont:'cont',car:'
 async function shSave(silent){if(!silent&&!can('ship')&&!can('cost')){toast((_t("لا تملك صلاحية تعديل الشحنات")),'err');return false}shReadHead();const code=SH.code.toUpperCase();
   if(!code){bad($('sh_code'),(_t("رقم الشحنة مطلوب")));return false}
   const D=SHS.get();if(SH._new&&D[code]){bad($('sh_code'),(_t("رقم الشحنة مستخدم")));return false}
-  {const old=D[code];if(!SH._new&&old&&shLocked(old)){SH.cons=(old.cons||[]).map(oc=>{const nc=SH.cons.find(x=>x.id===oc.id);return Object.assign({},oc,{dl:nc?nc.dl:oc.dl})});SH.freight=old.freight;SH.cur=old.cur}}
+  {const old=D[code];if(!SH._new&&old&&shLocked(old)&&!SH._unlk){SH.cons=(old.cons||[]).map(oc=>{const nc=SH.cons.find(x=>x.id===oc.id);return Object.assign({},oc,{dl:nc?nc.dl:oc.dl})});SH.freight=old.freight;SH.cur=old.cur}}
   const openId=SH.dlOpen>=0&&SH.cons[SH.dlOpen]?SH.cons[SH.dlOpen].id:null;SH.code=code;SH.cons=SH.cons.filter(c=>(c.cust||'').trim()||(c.goods||'').trim()||num(c.pk));
   SH.costs=(SH.costs||[]).filter(x=>num(x.amt)||String(x.desc||'').trim());SH.dlOpen=openId?SH.cons.findIndex(c=>c.id===openId):-1;const nm=SH.cons.find(c=>!(c.cust||'').trim());if(nm){toast((_t("اكتب اسم العميل لكل حمولة")),'err');return false}
-  {const bp=SH.cons.find(c=>!(num(c.pk)>0));if(bp){if(!shLocked(D[code]||{cons:[]})&&!$('mCons').classList.contains('on'))cmOpen(bp.id);toast((_t("اكتب عدد الطرود (أكبر من صفر) للحمولة")+" «")+bp.cust+'»','err');return false}}
+  {const bp=SH.cons.find(c=>!(num(c.pk)>0));if(bp){if(!shLocked(SH)&&!$('mCons').classList.contains('on'))cmOpen(bp.id);toast((_t("اكتب عدد الطرود (أكبر من صفر) للحمولة")+" «")+bp.cust+'»','err');return false}}
   {const q=SH.cons.find(c=>!c.custOk&&!findCust(c.cust)&&custNear(c.cust).length);if(q){if(!$('mCons').classList.contains('on'))cmOpen();custHint(SH.cons.indexOf(q));toast((_t("اسم")+" «")+q.cust+("» "+_t("قريب من عميل موجود")+" — "+_t("اختر من الاقتراح أو أكّد أنه عميل جديد")),'err');return false}}
-  const isNewC=!!SH._cn;const d=JSON.parse(JSON.stringify(SH));delete d._cn;delete d._new;delete d.dlOpen;{const o=D[code];if(o){if(o.costs!==undefined)d.costs=o.costs;else delete d.costs;if(o.fin!==undefined)d.fin=o.fin;else delete d.fin}}d.ts=Date.now();d.stat=shStat(d);D[code]=d;if(!SHS.set(D)){toast((_t("لم تُحفظ الشحنة: مساحة التخزين ممتلئة")),'err');return false}d.cons.forEach(c=>ensureCust(c.cust));{const mm=/^SH-(\d+)$/i.exec(code);if(mm&&+mm[1]>LS.get('pst_shseq',0))LS.set('pst_shseq',+mm[1])}SH._new=false;$('sh_code').readOnly=true;
+  if(SH._unlk){const lo=SH.cons.find(c=>num(c.pk)<pkDone(c));if(lo){toast(_t("عدد الطرود أقل مما سُلِّم من حمولة")+' «'+lo.cust+'»','err');return false}}
+  const isNewC=!!SH._cn;const d=JSON.parse(JSON.stringify(SH));delete d._cn;delete d._new;delete d._unlk;delete d.dlOpen;{const o=D[code];if(o){if(o.costs!==undefined)d.costs=o.costs;else delete d.costs;if(o.fin!==undefined)d.fin=o.fin;else delete d.fin}}d.ts=Date.now();d.stat=shStat(d);D[code]=d;if(!SHS.set(D)){toast((_t("لم تُحفظ الشحنة: مساحة التخزين ممتلئة")),'err');return false}d.cons.forEach(c=>ensureCust(c.cust));{const mm=/^SH-(\d+)$/i.exec(code);if(mm&&+mm[1]>LS.get('pst_shseq',0))LS.set('pst_shseq',+mm[1])}SH._new=false;$('sh_code').readOnly=true;
   if(CL.u()){const r=await shCloud(code,d,isNewC);if(r==='conflict')return false}
   if(!silent){toast((_t("تم حفظ الشحنة")+" ")+code);logAct('حفظ شحنة',code)}{const t=$('sh_save');if(t){t.dataset.dirty='';t.textContent=(_t("حفظ الشحنة"))}}shRender();return true}
 async function shCloud(code,d,isNew,force){
-  try{const j=await api('shsave',{code:code,d:d,isNew:!!isNew,force:force?1:0});SH._cn=false;
+  const unlock=SH&&SH._unlk?1:0;
+  try{const j=await api('shsave',{code:code,d:d,isNew:!!isNew,force:force?1:0,unlock:unlock});SH._cn=false;
     const D=SHS.get();if(D[code]){D[code].ver=j.ver;D[code].ts=j.ts||D[code].ts;SHS.set(D)}SH.ver=j.ver;{const Q=QS.get();if(Q['shsave|'+code]){delete Q['shsave|'+code];QS.set(Q);qBadge()}}return 'ok'}
   catch(e){
     if(e.message==='conflict'){shConflict(code,d,e.j);return 'conflict'}
     if(e.message==='deleted'){const D=SHS.get();delete D[code];SHS.set(D);{const Q=QS.get();delete Q['shsave|'+code];QS.set(Q);qBadge()}toast(_t('حُذفت هذه الشحنة من جهاز آخر'),'err');shShowList();shDraw();return 'err'}
     if(e.message==='exists'&&isNew){try{const n=(await api('shnext')).code,D=SHS.get(),old=code;delete D[old];d.code=n;D[n]=d;SHS.set(D);SH.code=n;$('sh_code').value=n;toast((_t("الرقم")+" ")+old+(" "+_t("مستخدم على السيرفر")+" — "+_t("حُفظت الشحنة بالرقم")+" ")+n);return await shCloud(n,d,true)}catch(x){toast((_t("تعذّر تحديد رقم جديد")+": ")+x.message,'err');return 'err'}}
-    if(e.net){qAdd('shsave',code,{d:d,isNew:!!isNew});toast((_t("حُفظت على هذا الجهاز وستُرسل تلقائياً عند عودة الاتصال")),'err');return 'queued'}
+    if(e.net){qAdd('shsave',code,{d:d,isNew:!!isNew,unlock:unlock});toast((_t("حُفظت على هذا الجهاز وستُرسل تلقائياً عند عودة الاتصال")),'err');return 'queued'}
     toast((_t("حُفظت على هذا الجهاز، وتعذّرت المزامنة")+": ")+e.message,'err');return 'err'}}
 function shConflict(code,d,j){$('cfTxt').innerHTML=(_t("الشحنة")+" <b dir=\"ltr\">")+esc(code)+("</b> "+_t("عُدِّلت من جهاز أو مستخدم آخر بعد أن فتحتها. اختر ما يُعتمد")+":");
   CFX={code:code,d:d,srv:j&&j.d,ver:j&&j.ver};$('mConf').classList.add('on')}
