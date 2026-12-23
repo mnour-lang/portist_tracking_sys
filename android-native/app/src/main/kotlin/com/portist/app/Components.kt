@@ -1,0 +1,191 @@
+package com.portist.app
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.portist.core.*
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import java.time.*
+import java.time.format.DateTimeFormatter
+
+val DocSaver = Saver<Doc, String>({ it.toString() }, { Json.parseToJsonElement(it).jsonObject })
+fun today(): String = LocalDate.now().toString()
+fun clock(ts: Long): String = Instant.ofEpochMilli(ts).atZone(ZoneId.systemDefault()).let { ltr(if (it.toLocalDate() == LocalDate.now()) it.format(DateTimeFormatter.ofPattern("HH:mm")) else it.format(DateTimeFormatter.ofPattern("MM-dd HH:mm"))) }
+fun route(sh: Doc): String { val f = sh.str("from").trim(); val t = sh.str("to").trim(); return if (f.isEmpty() && t.isEmpty()) "لم يُحدد المسار" else "${f.ifEmpty { "؟" }} ← ${t.ifEmpty { "؟" }}" }
+fun dueText(m: Map<String, Double>) = m.entries.joinToString(" + ") { money(it.value, it.key) }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable fun Page(title: String, back: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}, fab: @Composable () -> Unit = {}, bottom: @Composable () -> Unit = {}, busy: Boolean = false, content: @Composable (PaddingValues) -> Unit) {
+    if (busy) BackHandler {}
+    Scaffold(
+        topBar = {
+            Column {
+                TopAppBar(title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) }, actions = actions,
+                    navigationIcon = { if (back != null) IconButton(back, enabled = !busy) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "رجوع") } },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, scrolledContainerColor = MaterialTheme.colorScheme.background))
+                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+        }, floatingActionButton = fab, bottomBar = bottom, contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal), content = content)
+}
+
+/** نموذج إدخال: الزر ثابت أسفل الشاشة ويبقى ظاهراً فوق لوحة المفاتيح */
+@Composable fun FormPage(title: String, back: () -> Unit, save: String, busy: Boolean, onSave: () -> Unit, enabled: Boolean = true, second: String? = null, onSecond: () -> Unit = {}, summary: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    Page(title, back, busy = busy, bottom = {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+            Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(16.dp, 12.dp), Arrangement.spacedBy(10.dp)) {
+                summary?.invoke()
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(onSave, Modifier.weight(1f).height(52.dp), enabled = enabled && !busy, shape = MaterialTheme.shapes.medium) { Text(if (busy) "جارٍ الحفظ…" else save, maxLines = 1) }
+                    if (second != null) OutlinedButton(onSecond, Modifier.weight(1f).height(52.dp), enabled = enabled && !busy, shape = MaterialTheme.shapes.medium) { Text(second, maxLines = 1) }
+                }
+            }
+        }
+    }) { p -> Column(Modifier.padding(p).verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(14.dp), content = content) }
+}
+
+@Composable fun Panel(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pad: Int = 16, content: @Composable ColumnScope.() -> Unit) {
+    val m = modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainer)
+    Column((if (onClick != null) m.clickable(onClick = onClick) else m).padding(pad.dp), content = content)
+}
+
+enum class Tone { PLAIN, WAIT, DONE, BAD }
+@Composable fun Tag(text: String, tone: Tone = Tone.PLAIN) {
+    val s = LocalSignals.current; val c = MaterialTheme.colorScheme
+    val (bg, fg) = when (tone) { Tone.PLAIN -> c.surfaceVariant to c.onSurfaceVariant; Tone.WAIT -> s.waitBg to s.wait; Tone.DONE -> s.doneBg to s.done; Tone.BAD -> c.error.copy(alpha = .12f) to c.error }
+    Text(text, Modifier.background(bg, RoundedCornerShape(6.dp)).padding(8.dp, 3.dp), color = fg, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+}
+fun tone(s: Stage) = when (s) { Stage.ARRIVED, Stage.CUSTOMS, Stage.SETTLING -> Tone.WAIT; Stage.DELIVERED -> Tone.DONE; else -> Tone.PLAIN }
+fun tone(s: QuoteStatus) = when (s) { QuoteStatus.SENT -> Tone.WAIT; QuoteStatus.ACCEPTED -> Tone.DONE; QuoteStatus.REJECTED, QuoteStatus.EXPIRED -> Tone.BAD; QuoteStatus.DRAFT -> Tone.PLAIN }
+fun tone(s: InvStatus) = when (s) { InvStatus.SENT, InvStatus.PARTIAL -> Tone.WAIT; InvStatus.PAID -> Tone.DONE; InvStatus.VOID -> Tone.BAD; InvStatus.DRAFT -> Tone.PLAIN }
+
+/** مسار الشحنة: خمس محطات، والمنجز منها ممتلئ */
+@Composable fun StageRail(sh: Doc, modifier: Modifier = Modifier) {
+    val steps = listOf("ld", "tr", "ar", "cu", "dn"); val at = steps.indexOf(rawStage(sh)).coerceAtLeast(0); val on = MaterialTheme.colorScheme.primary; val off = LocalSignals.current.line
+    Row(modifier.fillMaxWidth().semantics { contentDescription = "المرحلة ${at + 1} من 5: ${stageOf(sh).label}" }, Arrangement.spacedBy(4.dp)) {
+        steps.forEachIndexed { i, _ -> Box(Modifier.weight(1f).height(5.dp).background(if (i <= at) on else off, RoundedCornerShape(3.dp))) }
+    }
+}
+
+@Composable fun Head(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) = Row(modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+    Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); if (action != null) TextButton(onAction) { Text(action) }
+}
+@Composable fun Muted(text: String, modifier: Modifier = Modifier) = Text(text, modifier, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+@Composable fun Line(label: String, value: String) { if (value.isNotBlank()) Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), Arrangement.spacedBy(16.dp)) { Muted(label); Text(value, Modifier.weight(1f), textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium) } }
+
+@Composable fun Empty(title: String, hint: String) = Column(Modifier.fillMaxWidth().padding(32.dp, 56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center); Spacer(Modifier.height(4.dp)); Muted(hint)
+}
+
+@Composable fun Field(label: String, value: String, set: (String) -> Unit, modifier: Modifier = Modifier, number: Boolean = false, phone: Boolean = false, lines: Int = 1, error: String? = null, enabled: Boolean = true, suffix: String? = null, rate: Boolean = false) =
+    OutlinedTextField(value, if (number || rate) { { set(typed(it, rate)) } } else set, modifier.fillMaxWidth(), enabled = enabled, label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = lines == 1, minLines = lines, isError = error != null,
+        textStyle = LocalTextStyle.current.let { t -> if (value.isNotEmpty() && value.all { it.isDigit() || it in "+-. ()" }) t.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr, textAlign = androidx.compose.ui.text.style.TextAlign.Right) else t },
+        supportingText = error?.let { { Text(it) } }, suffix = suffix?.let { { Text(it) } }, shape = MaterialTheme.shapes.medium,
+        keyboardOptions = KeyboardOptions(keyboardType = if (number || rate) KeyboardType.Decimal else if (phone) KeyboardType.Phone else KeyboardType.Text))
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable fun DateField(label: String, value: String, set: (String) -> Unit, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier) {
+        OutlinedTextField(if (value.isEmpty()) "" else ltr(value), {}, Modifier.fillMaxWidth(), readOnly = true, label = { Text(label) }, trailingIcon = { Icon(Icons.Outlined.CalendarMonth, null) }, singleLine = true, shape = MaterialTheme.shapes.medium)
+        Box(Modifier.matchParentSize().clickable(onClickLabel = "اختيار التاريخ") { open = true })
+    }
+    if (open) {
+        val st = rememberDatePickerState(runCatching { LocalDate.parse(value) }.getOrDefault(LocalDate.now()).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+        DatePickerDialog({ open = false }, { TextButton({ st.selectedDateMillis?.let { set(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString()) }; open = false }) { Text("اختيار") } },
+            dismissButton = { TextButton({ set(""); open = false }) { Text("مسح التاريخ") } }) { DatePicker(st) }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable fun Pick(label: String, value: String, options: List<Pair<String, String>>, set: (String) -> Unit, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(open, { open = it }, modifier) {
+        OutlinedTextField(options.firstOrNull { it.first == value }?.second ?: value, {}, Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable), readOnly = true, singleLine = true, label = { Text(label) }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) }, shape = MaterialTheme.shapes.medium)
+        ExposedDropdownMenu(open, { open = false }) { options.forEach { (k, v) -> DropdownMenuItem({ Text(v) }, { set(k); open = false }) } }
+    }
+}
+
+/** حقل عميل مع اقتراحات من الدليل بالاسم أو الكود أو الهاتف */
+@Composable fun CustomerField(label: String, value: String, set: (String) -> Unit, customers: Customers) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Field(label, value, set)
+        val k = norm(value); val hit = customers.find(value)
+        if (k.isNotEmpty() && hit == null) {
+            val near = remember(k, customers) { customers.all.values.filter { norm(listOf(it.str("name"), it.str("code"), it.str("phone")).plus(it.strs("aliases")).joinToString(" ")).contains(k) }.take(5) }
+            near.forEach { c -> Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { set(c.str("name")) }.background(MaterialTheme.colorScheme.surfaceContainer).heightIn(min = 48.dp).padding(12.dp, 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Text(c.str("name")); Muted(ltr(c.str("code"))) } }
+            if (near.isEmpty()) Muted("لا يوجد عميل بهذا الاسم في الدليل")
+        } else if (hit != null && hit.str("code").isNotEmpty()) Muted("كود العميل ${ltr(hit.str("code"))}")
+    }
+}
+
+/** حقل حر يقترح قيماً سابقة أثناء الكتابة؛ options: القيمة وشرحها */
+@Composable fun SuggestField(label: String, value: String, set: (String) -> Unit, options: List<Pair<String, String>>, modifier: Modifier = Modifier, error: String? = null) {
+    var on by remember { mutableStateOf(false) }; val k = norm(value)
+    Column(modifier, Arrangement.spacedBy(6.dp)) {
+        Field(label, value, set, Modifier.onFocusChanged { on = it.isFocused }, error = error)
+        if (on && k.isNotEmpty() && options.none { norm(it.first) == k }) options.asSequence().filter { norm("${it.first} ${it.second}").contains(k) }.take(4).forEach { (v, sub) ->
+            Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { set(v) }.background(MaterialTheme.colorScheme.surfaceVariant).heightIn(min = 48.dp).padding(12.dp, 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Text(v, Modifier.weight(1f)); if (sub.isNotEmpty()) Muted(sub) }
+        }
+    }
+}
+@Composable fun Toggle(label: String, on: Boolean, set: (Boolean) -> Unit, hint: String = "", enabled: Boolean = true) = Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).toggleable(on, enabled, androidx.compose.ui.semantics.Role.Switch, set).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.weight(1f).padding(vertical = 4.dp)) { Text(label); if (hint.isNotEmpty()) Muted(hint) }; Spacer(Modifier.width(12.dp)); Switch(on, null, enabled = enabled)
+}
+/** العدد مع معدوده: فاتورة واحدة، فاتورتان، 3 فواتير، 11 فاتورة */
+fun counted(n: Int, one: String, two: String, few: String, many: String) = when { n == 1 -> one; n == 2 -> two; n % 100 in 3..10 -> "$n $few"; else -> "$n $many" }
+@Composable fun Pair2(content: @Composable RowScope.() -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(10.dp), content = content)
+@Composable fun Sum(label: String, value: String, color: Color = Color.Unspecified) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Text(value, style = MaterialTheme.typography.titleLarge, color = color) }
+/** نموذج قصير يصعد من أسفل الشاشة */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable fun Sheet(title: String, close: () -> Unit, save: String, enabled: Boolean, onSave: () -> Unit, content: @Composable ColumnScope.() -> Unit) = ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(true)) {
+    Column(Modifier.imePadding().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding(), Arrangement.spacedBy(14.dp)) {
+        Text(title, style = MaterialTheme.typography.titleLarge); content()
+        Button(onSave, Modifier.fillMaxWidth().height(52.dp), enabled = enabled, shape = MaterialTheme.shapes.medium) { Text(save) }
+    }
+}
+/** تنبيه داخل الصفحة: كهرماني للمراجعة، وأحمر لما يمنع المتابعة */
+@Composable fun Notice(title: String, lines: List<String>, bad: Boolean = false) {
+    if (lines.isEmpty()) return
+    val bg = if (bad) MaterialTheme.colorScheme.error.copy(alpha = .1f) else LocalSignals.current.waitBg; val fg = if (bad) MaterialTheme.colorScheme.error else LocalSignals.current.wait
+    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(bg).padding(16.dp, 12.dp), Arrangement.spacedBy(6.dp)) { if (title.isNotEmpty()) Text(title, color = fg, style = MaterialTheme.typography.titleSmall); lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) } }
+}
+@Composable fun MenuButton(label: String, items: List<Triple<String, Boolean, () -> Unit>>) {
+    var open by remember { mutableStateOf(false) }
+    if (items.isNotEmpty()) Box { IconButton({ open = true }) { Icon(Icons.Outlined.MoreVert, label) }; DropdownMenu(open, { open = false }) { items.forEach { (t, danger, go) -> DropdownMenuItem({ Text(t, color = if (danger) MaterialTheme.colorScheme.error else Color.Unspecified) }, { open = false; go() }) } } }
+}
+
+@Composable fun SearchBox(value: String, set: (String) -> Unit, hint: String) =
+    OutlinedTextField(value, set, Modifier.fillMaxWidth(), placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) }, leadingIcon = { Icon(Icons.Outlined.Search, null) }, singleLine = true, shape = MaterialTheme.shapes.medium,
+        trailingIcon = { if (value.isNotEmpty()) IconButton({ set("") }) { Icon(Icons.Outlined.Close, "مسح البحث") } },
+        colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer, focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer, unfocusedBorderColor = Color.Transparent))
+
+@Composable fun <T> Chips(items: List<Triple<T, String, Int?>>, sel: T, set: (T) -> Unit) = Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+    items.forEach { (k, l, n) -> FilterChip(k == sel, { set(k) }, { Text(if (n == null) l else "$l  $n") }) }
+}
+
+@Composable fun Confirm(title: String, text: String, yes: String, danger: Boolean = false, onNo: () -> Unit, onYes: () -> Unit) = AlertDialog(onNo, { TextButton({ onNo(); onYes() }) { Text(yes, color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) } },
+    dismissButton = { TextButton(onNo) { Text("تراجع") } }, title = { Text(title) }, text = { Text(text) })
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable fun Refresh(model: AppModel, d: Data, content: @Composable BoxScope.() -> Unit) = androidx.compose.material3.pulltorefresh.PullToRefreshBox(d.refreshing, { model.refreshNow() }, Modifier.fillMaxSize(), content = content)

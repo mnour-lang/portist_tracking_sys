@@ -1,0 +1,91 @@
+package com.portist.app
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.*
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.*
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
+import com.portist.core.*
+
+@Composable fun LoginScreen(model: AppModel) {
+    var login by rememberSaveable { mutableStateOf("") }; var pw by remember { mutableStateOf("") }; var show by remember { mutableStateOf(false) }
+    val busy = remember { mutableStateOf(false) }; val ready = login.isNotBlank() && pw.isNotEmpty() && !busy.value
+    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.Center) {
+        Image(painterResource(R.drawable.logo), null, Modifier.size(76.dp).clip(MaterialTheme.shapes.large))
+        Spacer(Modifier.height(20.dp)); Text("Portist Lojistik", style = MaterialTheme.typography.headlineMedium); Text("ادخل بحسابك نفسه في الموقع", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(28.dp))
+        OutlinedTextField(login, { login = it }, Modifier.fillMaxWidth(), label = { Text("اسم الدخول") }, singleLine = true, shape = MaterialTheme.shapes.medium, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next, autoCorrectEnabled = false))
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(pw, { pw = it }, Modifier.fillMaxWidth(), label = { Text("كلمة السر") }, singleLine = true, shape = MaterialTheme.shapes.medium, visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
+            trailingIcon = { IconButton({ show = !show }) { Icon(if (show) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, if (show) "إخفاء كلمة السر" else "إظهار كلمة السر") } },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { if (ready) model.signIn(login, pw, busy) }))
+        Spacer(Modifier.height(20.dp))
+        Button({ model.signIn(login, pw, busy) }, Modifier.fillMaxWidth().height(52.dp), enabled = ready, shape = MaterialTheme.shapes.medium) { Text(if (busy.value) "جارٍ الدخول…" else "دخول") }
+    }
+}
+
+@Composable fun SyncNote(d: Data) { if (d.offline) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Tag("دون اتصال", Tone.WAIT); Spacer(Modifier.width(8.dp)); Muted(if (d.syncedAt > 0) "البيانات من آخر مزامنة ${clock(d.syncedAt)}" else "لا توجد بيانات محفوظة بعد") } }
+
+@Composable fun HomeScreen(model: AppModel, d: Data, u: User, nav: NavController) {
+    val t = today(); val ships = d.ships.values
+    val late = ships.filter { isLate(it, t) }.sortedBy { it.str("eta") }
+    val waiting = ships.filter { stageOf(it) in listOf(Stage.ARRIVED, Stage.CUSTOMS) }.sortedBy { it.str("eta") }
+    val transit = ships.filter { stageOf(it) in listOf(Stage.LOADED, Stage.TRANSIT) && !isLate(it, t) }.sortedBy { it.str("eta").ifEmpty { "9" } }
+    val stock = d.loads.values.filter { loadedIn(it, d.ships) == null }
+    val due = if (u.can("bal", "rc")) d.ledger.due(d.invoices.values) else emptyMap()
+    Page("أهلاً ${u.name}") { p -> Refresh(model, d) {
+        LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item { SyncNote(d) }
+            item {
+                Panel {
+                    Row(Modifier.fillMaxWidth()) { Count(late.size, "متأخرة", Modifier.weight(1f), late.isNotEmpty()); Count(waiting.size, "تنتظر التسليم", Modifier.weight(1f)); if (u.can("wh")) Count(stock.size, "في المستودع", Modifier.weight(1f)) }
+                    if (due.isNotEmpty()) { HorizontalDivider(Modifier.padding(vertical = 12.dp), color = LocalSignals.current.line); Muted("المتبقي للتحصيل"); Text(dueText(due), style = MaterialTheme.typography.titleLarge, color = LocalSignals.current.wait) }
+                }
+            }
+            val tk = d.inbox.obj("tk")
+            if (tk.long("over") + tk.long("today") > 0) item { Entry(Icons.Outlined.TaskAlt, "مهامك", listOfNotNull("${tk.long("over")} متأخرة".takeIf { tk.long("over") > 0 }, "${tk.long("today")} لليوم".takeIf { tk.long("today") > 0 }).joinToString("، "), 0) { nav.go("tasks") } }
+            if (late.isNotEmpty()) { item { Head("متأخرة عن موعد الوصول") }; items(late.size) { ShipCard(late[it], d, u) { nav.go("ship", late[it].str("code")) } } }
+            if (waiting.isNotEmpty()) { item { Head("وصلت وتنتظر التسليم") }; items(waiting.size) { ShipCard(waiting[it], d, u) { nav.go("ship", waiting[it].str("code")) } } }
+            if (transit.isNotEmpty()) { item { Head("قادمة") }; items(minOf(5, transit.size)) { ShipCard(transit[it], d, u) { nav.go("ship", transit[it].str("code")) } } }
+            if (late.isEmpty() && waiting.isEmpty() && transit.isEmpty() && !d.refreshing) item { Empty("لا شحنات نشطة", if (u.can("ship")) "أنشئ شحنة من تبويب الشحنات" else "تظهر الشحنات هنا فور إنشائها") }
+        }
+    } }
+}
+@Composable private fun Count(n: Int, label: String, m: Modifier, hot: Boolean = false) = Column(m) { Text("$n", style = MaterialTheme.typography.headlineMedium, color = if (hot) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface); Muted(label) }
+
+@Composable fun Entry(icon: ImageVector, title: String, sub: String, badge: Long, onClick: () -> Unit) = Panel(onClick = onClick) {
+    Row(verticalAlignment = Alignment.CenterVertically) { Icon(icon, null, tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(14.dp)); Column(Modifier.weight(1f)) { Text(title, style = MaterialTheme.typography.titleSmall); if (sub.isNotEmpty()) Muted(sub) }; if (badge > 0) Badge { Text("$badge") } }
+}
+
+@Composable fun MoreScreen(model: AppModel, d: Data, u: User, nav: NavController) {
+    var out by remember { mutableStateOf(false) }; val tk = d.inbox.obj("tk")
+    Page("المزيد") { p -> Column(Modifier.padding(p).verticalScroll(rememberScrollState()).padding(16.dp, 0.dp), Arrangement.spacedBy(10.dp)) {
+        SyncNote(d)
+        if (u.can("ch")) Entry(Icons.AutoMirrored.Outlined.Chat, "الدردشة", "محادثات الفريق", d.inbox.long("ch")) { nav.go("chats") }
+        if (u.can("tk", "tkm")) Entry(Icons.Outlined.TaskAlt, "المهام", "${tk.long("open")} مفتوحة", tk.long("over")) { nav.go("tasks") }
+        if (u.can("cust", "inv", "rc", "ship")) Entry(Icons.Outlined.Groups, "العملاء", "${d.customers.all.size} في الدليل", 0) { nav.go("customers") }
+        if (u.can("users")) Entry(Icons.Outlined.ManageAccounts, "المستخدمون", if (d.users.isEmpty()) "الحسابات والصلاحيات" else counted(d.users.size, "حساب واحد", "حسابان", "حسابات", "حساباً"), 0) { nav.go("users") }
+        Entry(Icons.Outlined.Settings, "الإعدادات", if (u.can("settings")) "كلمة السر والعملات والسياسة المحاسبية" else "كلمة السر", 0) { nav.go("settings") }
+        Head("الحساب", Modifier.padding(top = 8.dp))
+        Panel { Text(u.name, style = MaterialTheme.typography.titleSmall); Muted(if (u.admin) "مدير" else "موظف"); Muted("آخر مزامنة ${if (d.syncedAt > 0) clock(d.syncedAt) else "لم تتم بعد"}"); Muted("إصدار التطبيق ${ltr(BuildConfig.VERSION_NAME)}") }
+        OutlinedButton({ out = true }, Modifier.fillMaxWidth().height(48.dp), shape = MaterialTheme.shapes.medium) { Text("تسجيل الخروج", color = MaterialTheme.colorScheme.error) }
+        Spacer(Modifier.height(16.dp))
+    } }
+    if (out) Confirm("تسجيل الخروج؟", "تُمسح البيانات المحفوظة على هذا الجوال، وتبقى بياناتك على الخادم كما هي.", "خروج", true, { out = false }) { model.signOut() }
+}

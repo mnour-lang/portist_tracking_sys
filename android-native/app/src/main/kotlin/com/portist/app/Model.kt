@@ -1,0 +1,123 @@
+package com.portist.app
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Base64
+import android.util.LruCache
+import androidx.compose.runtime.MutableState
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.portist.core.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+data class Data(
+    val ships: Map<String, Doc> = emptyMap(), val invoices: Map<String, Doc> = emptyMap(), val receipts: Map<String, Doc> = emptyMap(),
+    val customers: Customers = Customers(emptyMap()), val loads: Map<String, Doc> = emptyMap(), val currency: Currencies = Currencies(emptyMap()),
+    val quotes: Map<String, Doc> = emptyMap(), val products: Map<String, Doc> = emptyMap(), val templates: Map<String, List<Doc>> = emptyMap(), val icosts: Map<String, Doc> = emptyMap(), val cod: Map<String, Doc> = emptyMap(), val policy: String = "cash", val users: List<Doc> = emptyList(),
+    val inbox: Doc = EMPTY, val syncedAt: Long = 0, val refreshing: Boolean = false, val offline: Boolean = false,
+) {
+    val ledger by lazy { Ledger(invoices, customers) }
+    val currencies get() = currency.active
+    /** كل بنود التكاليف: داخل الشحنات، وعلى الفواتير التي بلا شحنة */
+    val costs by lazy { ships.values.flatMap { s -> costsOf(s).map { CostRef(s.str("code"), s.str("cur").ifEmpty { "$" }, it) } } + icosts.map { (id, x) -> CostRef("inv:${x.str("inv")}", invoices[x.str("inv")]?.str("cur").orEmpty().ifEmpty { "$" }, x.with("id" to id)) } }
+    val suppliers by lazy { costs.map { it.x.str("sup").trim() }.filter { it.isNotEmpty() }.distinct() }
+}
+/** target: رقم الشحنة أو inv:رقم الفاتورة */
+data class CostRef(val target: String, val base: String, val x: Doc) { val invoice get() = target.startsWith("inv:"); val code get() = target.removePrefix("inv:") }
+
+class AppModel(app: Application) : AndroidViewModel(app) {
+    private val a = app as PortistApp
+    val api get() = a.portist
+    private val _user = MutableStateFlow(a.sessions.current?.user)
+    val user: StateFlow<User?> = _user
+    private val _data = MutableStateFlow(Data())
+    val data: StateFlow<Data> = _data
+    private val _msg = Channel<String>(Channel.BUFFERED)
+    val messages = _msg.receiveAsFlow()
+    private val sync = Mutex()
+    private var sig = ""
+    private val images = object : LruCache<String, Bitmap>(24 * 1024) { override fun sizeOf(k: String, v: Bitmap) = v.byteCount / 1024 }
+
+    init { if (_user.value != null) viewModelScope.launch { loadCache(); InboxWorker.start(a) } }
+
+    fun say(m: String) { _msg.trySend(m) }
+
+    /** ينفّذ عملية في نطاق النموذج (لا تنقطع بتدوير الشاشة) ويعرض سبب الفشل للمستخدم */
+    fun act(busy: MutableState<Boolean>? = null, block: suspend () -> Unit) {
+        if (busy?.value == true) return
+        busy?.value = true
+        viewModelScope.launch {
+            try { block() }
+            catch (e: SessionExpired) { signOut(); say(e.message!!) }
+            catch (e: ConflictException) { say(e.message!!); refresh(true) }
+            catch (e: ApiException) { say(e.message ?: "تعذر تنفيذ العملية"); if (e is NetworkException) _data.update { it.copy(offline = true) } }
+            catch (e: CancellationException) { throw e }
+            catch (e: Exception) { android.util.Log.e("Portist", "act", e); say("حدث خطأ غير متوقع. أعد المحاولة") }
+            finally { busy?.value = false }
+        }
+    }
+
+    fun signIn(login: String, pw: String, busy: MutableState<Boolean>) = act(busy) {
+        val s = api.login(login.trim(), pw); a.sessions.save(s); _user.value = s.user; InboxWorker.start(a); refresh(true)
+    }
+    fun signOut() { a.sessions.clear(); a.cache.clear(); images.evictAll(); sig = ""; _data.value = Data(); _user.value = null; InboxWorker.stop(a) }
+
+    /** يحدّث الجلسة المحفوظة بعد تغيير حسابي أو كلمة سري */
+    fun keepSession(raw: Doc?, token: String?) { val s = a.sessions.current ?: return; val n = Session(token ?: s.token, raw?.let(User::of) ?: s.user, raw ?: s.raw); a.sessions.save(n); _user.value = n.user }
+
+    private suspend fun loadCache() = withContext(Dispatchers.IO) {
+        val c = a.cache
+        val d = Data(c.read("ships"), c.read("invoices"), c.read("receipts"), Customers(c.read("customers")), c.read("loads"), Currencies(c.read("currencies")), c.read("quotes"), c.read("products"), icosts = c.read("icosts"), cod = c.read("cod"), policy = c.read("policy")[""]?.str("v") ?: "cash", syncedAt = c.time)
+        _data.update { if (it.syncedAt == 0L) d.copy(refreshing = it.refreshing) else it }
+    }
+
+    /** بعد حفظ ناجح: يجلب النتيجة، وانقطاع الاتصال هنا لا يعني فشل الحفظ */
+    suspend fun sync() { try { refresh(true) } catch (_: NetworkException) {} }
+    fun refreshNow() = act { refresh(true) }
+
+    /** يسأل الخادم عن توقيع التغيّر أولاً، ولا يجلب القوائم إلا إن تغيّر شيء */
+    suspend fun refresh(force: Boolean = false) = sync.withLock {
+        val u = _user.value ?: return@withLock
+        if (force) _data.update { it.copy(refreshing = true) }
+        try {
+            val s = api.signature()
+            if (force || s != sig) coroutineScope {
+                val ships = async { api.shipments() }
+                val inv = async { if (u.can("inv", "rc", "cust", "bal", "cost", "audit")) api.invoices() else emptyMap() }
+                val rc = async { if (u.can("rc", "cust", "audit")) api.receipts() else emptyMap() }
+                val kv = async { api.kv("pst_cust", "pst_wh", "pst_curr", "pst_qt", "pst_prod", "pst_tpl", "pst_icost", "pst_cod", "pst_revpol") }
+                val users = async { api.users() }
+                val k = kv.await(); val cus = k["pst_cust"]!!; val wh = k["pst_wh"]!!
+                val d = Data(ships.await(), inv.await(), rc.await(), Customers(cus), wh, Currencies(k["pst_curr"]!!), k["pst_qt"]!!, k["pst_prod"]!!, k["pst_tpl"]!!.mapValues { it.value.docs("v") }, k["pst_icost"]!!, k["pst_cod"]!!, k["pst_revpol"]!![""]?.str("v") ?: "cash", users.await(), _data.value.inbox, System.currentTimeMillis())
+                _data.value = d; sig = s
+                // صلاحياتي قد يغيّرها المدير وأنا داخل
+                d.users.firstOrNull { it.str("id") == u.id }?.let { x -> if (User.of(x) != u) keepSession(x, null) }
+                withContext(Dispatchers.IO) { a.cache.run { write("ships", d.ships); write("invoices", d.invoices); write("receipts", d.receipts); write("customers", cus); write("loads", wh); write("currencies", k["pst_curr"]!!); write("quotes", d.quotes); write("products", d.products); write("icosts", d.icosts); write("cod", d.cod); write("policy", k["pst_revpol"]!!); time = 0 } }
+            }
+            val box = try { api.inbox() } catch (e: SessionExpired) { throw e } catch (e: ApiException) { _data.value.inbox }
+            _data.update { it.copy(inbox = box, offline = false, syncedAt = System.currentTimeMillis()) }
+        } catch (e: NetworkException) { _data.update { it.copy(offline = true) }; if (force) throw e }
+        finally { _data.update { it.copy(refreshing = false) } }
+    }
+    /** مزامنة هادئة أثناء بقاء التطبيق مفتوحاً */
+    suspend fun poll() {
+        while (true) {
+            if (_user.value != null) try { refresh() } catch (e: SessionExpired) { signOut(); say(e.message!!) } catch (_: ApiException) {}
+            delay(20_000)
+        }
+    }
+    fun putShip(d: Doc) { _data.update { it.copy(ships = it.ships + (d.str("code") to d)) } }
+
+    suspend fun image(id: String, thumb: Boolean): Bitmap? {
+        val k = "$id$thumb"; images.get(k)?.let { return it }
+        return try {
+            val b = api.photo(id, thumb)
+            withContext(Dispatchers.Default) { val x = Base64.decode(b, Base64.DEFAULT); BitmapFactory.decodeByteArray(x, 0, x.size) }?.also { images.put(k, it) }
+        } catch (e: ApiException) { null } catch (e: IllegalArgumentException) { null }
+    }
+}
