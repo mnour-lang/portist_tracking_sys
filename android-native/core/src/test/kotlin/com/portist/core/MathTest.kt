@@ -21,7 +21,7 @@ class MathTest {
     private fun near(e: Double, a: Double, m: String) = assertTrue(Math.abs(e - a) < 1e-6, "$m: الموقع $e، التطبيق $a")
 
     @Test fun `numbers typed in any style`() {
-        val v = listOf("12,5", "1,250", "1.250", "1.250.000", "1,250.75", "1.250,75", "١٢٫٥", "۱۲", " 7 000 ", "", "abc", "-3,5", "1,2,3", "5kg", ".5", "-0", "1e3")
+        val v = listOf("12,5", "1,250", "1.250", "1.250.000", "1,250.75", "1.250,75", "١٢٫٥", "۱۲", " 7 000 ", "", "abc", "-3,5", "1,2,3", "5kg", ".5", "-0", "1e3", "0,025", "-0,125", "٠,٠٢٥", "00,250", "0,5", "0,", "10,000", "100,250")
         val s = site(listOf(doc("kind" to "num", "v" to v)))[0].jsonArray
         v.forEachIndexed { i, x -> near(s[i].jsonPrimitive.double, parseNum(x), "«$x»") }
     }

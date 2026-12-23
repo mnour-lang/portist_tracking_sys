@@ -47,13 +47,15 @@ fun latinDigits(s: String): String = buildString {
 private val NUM = Regex("^[+-]?\\d*\\.?\\d+(?:[eE][+-]?\\d+)?")
 private val BLANKS = Regex("[\\s\u00A0\u202F']")
 private val BY_COMMA = Regex("^-?\\d{1,3}(,\\d{3})+$")
+private val ZERO_COMMA = Regex("^-?0+,\\d+$")
 private val BY_DOT = Regex("^-?\\d{1,3}(\\.\\d{3}){2,}$")
-/** قراءة الأرقام المكتوبة كما في الموقع (normNum): «12,5» تعني 12.5 و«1,250» تعني 1250 */
+/** قراءة الأرقام المكتوبة كما في الموقع (normNum): «12,5» تعني 12.5 و«0,025» تعني 0.025 و«1,250» تعني 1250 */
 fun parseNum(s: String): Double {
     var t = latinDigits(s).replace('٬', ',').replace('،', ',').replace(BLANKS, "")
     val comma = ',' in t; val dot = '.' in t
     t = when {
         comma && dot -> if (t.lastIndexOf(',') > t.lastIndexOf('.')) t.replace(".", "").replace(',', '.') else t.replace(",", "")
+        comma && ZERO_COMMA.matches(t) -> t.replace(',', '.')
         comma -> if (BY_COMMA.matches(t) || t.count { it == ',' } > 1) t.replace(",", "") else t.replace(',', '.')
         dot && BY_DOT.matches(t) -> t.replace(".", "")
         else -> t
