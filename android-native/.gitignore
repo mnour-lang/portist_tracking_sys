@@ -4,3 +4,5 @@ local.properties
 *.keystore
 *.jks
 .kotlin/
+# .gitignore في جذر المستودع يستبعد كل الصور، وهذه جزء من التطبيق
+!app/src/main/res/**/*.png
