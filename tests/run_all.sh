@@ -55,6 +55,7 @@ dtest "t80 (retry reads + show reason)" t80.py
 dtest "t81 (financial settlement stage)" t81.py
 dtest "t71 (customer portal)" t71.py
 dtest "t70 (reset wipes server + device)" t70.py
+echo "== t82 (comma decimals)"; python3 t82.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
 echo "== t69 (warehouse: save at the end, share only when saved)"; python3 t69.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
 # لقطات الشاشة التي تولّدها بعض الاختبارات لا تُترك في المشروع
 find .. -maxdepth 2 -type f \( -name "*.png" -o -name "*.jpg" \) -not -path "../node_modules/*" -delete 2>/dev/null

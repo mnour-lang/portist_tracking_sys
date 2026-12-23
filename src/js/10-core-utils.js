@@ -6,7 +6,7 @@ function normNum(v){if(typeof v==='number')return isFinite(v)?String(v):'';let s
   s=s.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[٫]/g,'.').replace(/[٬،]/g,',').replace(/[\s\u00A0\u202F']/g,'');
   const hc=s.includes(','),hd=s.includes('.');
   if(hc&&hd){s=s.lastIndexOf(',')>s.lastIndexOf('.')?s.replace(/\./g,'').replace(/,/g,'.'):s.replace(/,/g,'')}
-  else if(hc){s=/^-?\d{1,3}(,\d{3})+$/.test(s)?s.replace(/,/g,''):((s.match(/,/g)||[]).length===1?s.replace(',','.'):s.replace(/,/g,''))}
+  else if(hc){s=/^-?0+,\d+$/.test(s)?s.replace(',','.')/* «0,025» كسر دائماً: لا فاصل آلاف بعد الصفر */:/^-?\d{1,3}(,\d{3})+$/.test(s)?s.replace(/,/g,''):((s.match(/,/g)||[]).length===1?s.replace(',','.'):s.replace(/,/g,''))}
   else if(hd&&/^-?\d{1,3}(\.\d{3}){2,}$/.test(s))s=s.replace(/\./g,'');
   return s}
 const num=v=>typeof v==='number'?(isFinite(v)?v:0):(parseFloat(normNum(v))||0);
