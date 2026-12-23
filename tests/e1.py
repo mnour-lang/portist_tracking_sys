@@ -70,7 +70,7 @@ with sync_playwright() as p:
     B.evaluate("shOpen()");B.wait_for_timeout(900)
     ok('B receives queued edit',B.evaluate("SHS.get()['%s'].notes"%code)=='offline edit 2')
     # lock enforced server-side: post from A, then edit consignments via tampered client
-    A.evaluate("shEdit('%s')"%code);A.wait_for_timeout(200);A.click('#sh_post');A.click('#sh_post');A.wait_for_timeout(800)
+    A.evaluate("shEdit('%s')"%code);A.wait_for_timeout(200);A.evaluate("SH.posted=true;shSave(true)");A.wait_for_timeout(800)
     ok('A posted (server)',A.evaluate("SHS.get()['%s'].posted"%code)==True)
     A.evaluate("""()=>{SH.posted=true;SH.cons[0].pk=777;SH.cons[0].cust='HACK'}""")
     A.evaluate("api('shsave',{code:'%s',d:Object.assign({},SH,{ver:SHS.get()['%s'].ver})})"%(code,code));A.wait_for_timeout(500)

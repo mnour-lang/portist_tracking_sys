@@ -24,7 +24,7 @@ with sync_playwright() as p:
     ok('shipment profit: 3000 - (500+200) = 2300',D['net']==2300)
     ok('payables 200 (manual unpaid costs)',D['pay']==200)
     ok('active shipments 2, 1 late',D['active']==2 and D['late']==1)
-    ok('chart + pipeline + lists rendered',pg.evaluate("!!document.querySelector('#dash svg')&&document.querySelectorAll('#dash .dK').length>=5&&document.querySelectorAll('#dash [data-st]').length==5"))
+    ok('chart + pipeline + lists rendered',pg.evaluate("!!document.querySelector('#dash svg')&&document.querySelectorAll('#dash .dK').length>=5&&document.querySelectorAll('#dash [data-st]').length==6"))
     pg.click('#dash [data-dc="€"]');pg.wait_for_timeout(200)
     ok('currency chip switches to EUR (rev 400)',pg.evaluate("dashData().rev")==400)
     pg.click('#dash [data-dc="$"]');pg.click('#dash [data-dp="a"]');pg.wait_for_timeout(200)

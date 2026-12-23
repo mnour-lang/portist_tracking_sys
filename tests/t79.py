@@ -1,4 +1,4 @@
-# تثبيت ربط الفواتير بالحمولات يبقى بعد المزامنة + فك قفل الشحنة المسلّمة للمدير
+# تثبيت ربط الفواتير بالحمولات يبقى بعد المزامنة
 from playwright.sync_api import sync_playwright
 BASE='http://localhost:8790'
 ok=lambda n,v:print(('PASS ' if v else 'FAIL ')+n)
@@ -21,23 +21,6 @@ with sync_playwright() as p:
     ok('stays fixed after reload',pg.locator('#cc [data-lk=fix]').count()==0 and pg.evaluate("lkReview().A.length")==0)
     pg.evaluate("location.hash='#/shipments'");pg.wait_for_timeout(1200)
     pg.evaluate("shEdit('SH-7901')");pg.wait_for_timeout(1000)
-    ok('delivered shipment is locked',pg.evaluate("shLocked(SH)") and pg.locator('#sh_fr').is_disabled() and pg.locator('#shLockNote [data-unlk="1"]').count()==1)
-    pg.click('#shLockNote [data-unlk]');pg.wait_for_timeout(700)
-    ok('admin unlock enables editing',not pg.evaluate("shLocked(SH)") and pg.locator('#sh_fr').is_enabled())
-    pg.click('#sh_cm');pg.wait_for_timeout(600)
-    pg.fill('#cmBody [data-k=goods]','بضاعة معدلة');pg.fill('#cmBody [data-k=pk]','5');pg.click('#cm_save');pg.wait_for_timeout(800)
-    ok('cannot go below delivered packages',pg.evaluate("async()=>(await api('shlist',{})).items!==undefined") and pg.locator('#mCons.on').count()==1)
-    pg.fill('#cmBody [data-k=pk]','12');pg.click('#cm_save');pg.wait_for_timeout(2500)
-    srv=lambda:pg.evaluate("async()=>{localStorage.removeItem('pst_ship');await shLoad();return SHS.get()['SH-7901']}")
-    d=srv()
-    ok('server accepted admin edit after delivery',d['cons'][0]['goods']=='بضاعة معدلة' and str(d['cons'][0]['pk'])=='12' and len(d['cons'][0]['dl'])==1 and '_unlk' not in d)
-    # بلا فك قفل: الخادم يتجاهل تعديل الحمولات على شحنة مرحّلة
-    pg.evaluate("async()=>{const h=JSON.parse(JSON.stringify(SHS.get()['SH-7901']));h.posted=true;await api('shsave',{code:h.code,d:h,isNew:false});await shLoad();const k=JSON.parse(JSON.stringify(SHS.get()['SH-7901']));k.cons[0].goods='x';await api('shsave',{code:k.code,d:k,isNew:false})}")
-    ok('without unlock server keeps consignments',srv()['cons'][0]['goods']=='بضاعة معدلة')
-    pg.evaluate("shEdit('SH-7901')");pg.wait_for_timeout(1000)
-    ok('reopening locks again',pg.evaluate("shLocked(SH)"))
-    pg.evaluate("ME.admin=false;shLockUI()")
-    ok('no unlock button for non-admin',pg.locator('#shLockNote [data-unlk]').count()==0)
     ok('no page errors',not errs)
     if errs:print(errs[:3])
     b.close()

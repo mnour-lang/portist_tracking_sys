@@ -45,7 +45,7 @@ with sync_playwright() as p:
     # 6 posted: freight locked, delete blocked
     pg.evaluate("""c=>{const I=LS.get('pst_inv',{});delete I['PST-0009'];LS.set('pst_inv',I);ALL=null}""",code1)
     pg.evaluate(f"shEdit('{code1}')");pg.wait_for_timeout(200)
-    pg.click('#sh_post');pg.click('#sh_post');pg.wait_for_timeout(300)
+    pg.evaluate("SH.posted=true;shSave(true)");pg.wait_for_timeout(300)
     ok('posted',pg.evaluate(f"SHS.get()['{code1}'].posted===true"))
     ok('freight input disabled when posted',pg.evaluate("$('sh_fr').disabled===true"))
     pg.evaluate("$('sh_fr').disabled=false;$('sh_fr').value='77777'");pg.evaluate("shSave(true)");pg.wait_for_timeout(200)

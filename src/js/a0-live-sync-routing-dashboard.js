@@ -89,7 +89,7 @@ $('cList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 /* ===== مسارات الصفحات (hash routing): لكل صفحة رابط، والرجوع والتحديث والروابط المباشرة تعمل ===== */
 
 /* ===== لوحة المعلومات الرئيسية ===== */
-const DS={cu:'',per:'m'},DP=[['m','هذا الشهر'],['q','آخر 3 أشهر'],['y','هذه السنة'],['a','الكل']],DSC={ld:'#c5cdd0',tr:'#93a9af',ar:'#5f9496',cu:'#2f7f7a',dn:'#0b5f56'};
+const DS={cu:'',per:'m'},DP=[['m','هذا الشهر'],['q','آخر 3 أشهر'],['y','هذه السنة'],['a','الكل']],DSC={ld:'#c5cdd0',tr:'#93a9af',ar:'#5f9496',cu:'#2f7f7a',dn:'#0b5f56',fs:'#c98a2b'};
 function dRange(p){const n=new Date(),y=n.getFullYear(),m=n.getMonth(),f=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';
   if(p==='m')return{from:f(new Date(y,m,1)),pf:f(new Date(y,m-1,1)),pt:f(new Date(y,m,1))};
   if(p==='q')return{from:f(new Date(y,m-2,1)),pf:f(new Date(y,m-5,1)),pt:f(new Date(y,m-2,1))};
@@ -119,7 +119,7 @@ function dashData(){const A=ALL||{I:{},Rc:{}},today=shToday(),R=dRange(DS.per),c
   const n=new Date(),T=[];for(let k=5;k>=0;k--){const d=new Date(n.getFullYear(),n.getMonth()-k,1),key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');T.push({key:key,l:d.toLocaleDateString(CURL==='ar'?'ar-u-nu-latn':CURL==='tr'?'tr':'en',{month:'short'}),rev:0,col:0})}
   iC.forEach(d=>{const t=T.find(x=>x.key===String(d.date||'').slice(0,7));if(t)t.rev+=num(d.t)});rC.forEach(d=>{const t=T.find(x=>x.key===String(d.date||'').slice(0,7));if(t)t.col+=num(d.t)});D.T=T;
   // الشحنات
-  const cnt2={ld:0,tr:0,ar:0,cu:0,dn:0};let late=0;ships.forEach(h=>{const st=shStat(h);cnt2[st]++;if(h.eta&&h.eta<today&&(st==='ld'||st==='tr'))late++});
+  const cnt2={ld:0,tr:0,ar:0,cu:0,dn:0,fs:0};let late=0;ships.forEach(h=>{const st=shStat(h);cnt2[shStage(h)]++;if(h.eta&&h.eta<today&&(st==='ld'||st==='tr'))late++});
   D.sh=cnt2;D.shActive=ships.length-cnt2.dn;D.late=late;D.ships=ships;
   if(can('cost')){const P=[];let net=0,rv=0;ships.filter(h=>(h.cur||'$')===cu&&dIn(dShDate(h),R.from,'')).forEach(h=>{const F=shFin(h);if(!F.T.rev&&!F.T.cost)return;net+=F.T.net;rv+=F.T.rev;P.push({h:h,net:F.T.net,mg:F.T.mg,rev:F.T.rev})});
     D.net=r2(net);D.netRev=r2(rv);D.nP=P.length;D.P=P.sort((a,b)=>b.net-a.net);
@@ -150,7 +150,7 @@ function dashDraw(){const box=$('dash');if(!box||S.mode!=='d')return;const D=das
   if(can('ship')||can('deliver'))K.push(`<button class="dK ${D.late?'bad':''}" data-go="ship"><span>${_t("الشحنات النشطة")}</span><b>${D.shActive}</b><small>${D.sh.tr} ${_t("في الطريق")} · ${D.late?`<span class="dDn">${D.late} ${_t("متأخرة")}</span>`:_t("لا تأخير")}</small></button>`);
   h+=`<div class="dKpi">${K.join('')}</div><div class="dGrid">`;
   if(can_i||can('rc'))h+=`<section class="dC w8"><h3>${_t("الإيرادات والتحصيل")} <small>${_t("آخر 6 أشهر")} · ${cu}</small></h3>${dChart(D.T,D.cu)}</section>`;
-  if(can('ship')||can('deliver')){const tot=Math.max(1,D.ships.length),ST=[['ld','محمّلة'],['tr','في الطريق'],['ar','وصلت'],['cu','تخليص جمركي'],['dn','سُلّمت']];
+  if(can('ship')||can('deliver')){const tot=Math.max(1,D.ships.length),ST=[['ld','محمّلة'],['tr','في الطريق'],['ar','وصلت'],['cu','تخليص جمركي'],['fs','تخليص الذمم المالية'],['dn','سُلّمت']];
     h+=`<section class="dC w4"><h3>${_t("مسار الشحنات")} <small>${D.ships.length} ${_t("شحنة")}</small></h3><div class="dPipe" aria-hidden="true">${ST.map(([k])=>`<i style="width:${D.sh[k]/tot*100}%;background:${DSC[k]}"></i>`).join('')}</div>`+ST.map(([k,n])=>`<button class="dRow" data-st="${k}"><span class="t"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${DSC[k]};margin-inline-end:8px"></i>${_t(n)}</span><span class="v">${D.sh[k]}</span></button>`).join('')+`</section>`}
   if(can_i||can('cust'))h+=`<section class="dC w6"><h3>${_t("أعلى الذمم المستحقة")} <small>${cu}</small></h3>${D.debt.length?D.debt.map(x=>`<button class="dRow" data-cs="${esc(x.c.id)}"><span class="t">${esc(x.c.name)}${x.od?`<small class="dDn">${x.od} ${_t("فاتورة متأخرة")}</small>`:''}</span><span class="v">${M(x.bal)}</span></button>`).join(''):`<div class="dEmpty">${_t("لا ذمم مستحقة")} ✓</div>`}</section>`;
   if(can_i&&D.age&&D.age.some(x=>x[1]>0)){const AN={nd:"لم يحن موعدها",d30:"متأخرة 1-30 يوماً",d60:"متأخرة 31-60 يوماً",d90:"متأخرة 61-90 يوماً",d91:"متأخرة أكثر من 90 يوماً"},mx=Math.max(...D.age.map(x=>x[1]));h+=`<section class="dC w6"><h3>${_t("أعمار الديون")} <small>${cu}</small></h3>${D.age.map(([k,v],i)=>`<div class="dRow" style="flex-wrap:wrap;cursor:default"><span class="t">${_t(AN[k])}</span><span class="v ${i>=3&&v>0?'dDn':''}">${v>0?M(v):'—'}</span><span class="dBar" style="width:100%"><i class="${i>=3?'neg':''}" style="width:${mx?v/mx*100:0}%"></i></span></div>`).join('')}<p class="hint" style="margin:8px 0 0">${_t("حسب تاريخ الاستحقاق (أو تاريخ الفاتورة إن لم يُحدد) للمتبقي على كل فاتورة صادرة")}</p></section>`}

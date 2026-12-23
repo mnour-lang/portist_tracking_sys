@@ -119,7 +119,7 @@ function shipments(q, au) {
         const old = JSON.parse(v[idx][5]);
         if ((+nd.ver || 0) !== (+old.ver || 0) && !q.force) return out({ err: 'conflict', d: shView(old, au), ver: +old.ver || 0 });
         const canShip = can_(au, 'ship'), canDl = can_(au, 'deliver'), canCost = can_(au, 'cost'), canPost = can_(au, 'post');
-        const locked = !(q.unlock && au && (au.admin || au.open)) && (!!old.posted || old.stat === 'dn' || old.st === 'dn');
+        const locked = !!old.posted;
         const nOld = JSON.parse(JSON.stringify(old)), nNew = JSON.parse(JSON.stringify(nd));
         const dlOf = {}; (nNew.cons || []).forEach(c => dlOf[c.id] = c.dl);
         const oldDl = {}; (nOld.cons || []).forEach(c => oldDl[c.id] = c.dl);

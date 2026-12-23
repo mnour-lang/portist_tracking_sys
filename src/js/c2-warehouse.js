@@ -143,7 +143,7 @@ function whPhOpen(id){const r=WH.ed,pd=WH.pend.find(p=>p.id===id),x=pd?{}:(whPhL
   $('wpDel').style.display=can('wh')?'':'none';$('wpDel').textContent=_t("حذف");$('wpDl').style.display=pd?'none':'';$('wpDl').textContent=_t("تنزيل");$('mWpV').querySelector('[data-close]').textContent=_t("إغلاق");$('mWpV').classList.add('on');
   if(!pd)whPhFull(id).then(d=>{if(WH.pv===id)$('wpImg').src=d}).catch(()=>{})}
 /* ---------- مشاركة واتساب ---------- */
-const whStLabel=h=>{const k=shStat(h),x=SHST.find(y=>y[0]===k);return x?x[1]:''};
+const whStLabel=h=>{const k=shStage(h),x=SHST.find(y=>y[0]===k);return x?x[1]:''};
 const whDlLine=c=>{const d=pkDone(c),p=num(c.pk),k=dlKey(c);return k==='full'?_t("سُلّمت بالكامل"):k==='part'?_t("سُلّمت جزئياً")+' ('+wf(d,0)+' / '+wf(p,0)+' '+_t("طرد")+')':''};
 function whStLine(r){const h=whState(r)==='ld'?SHS.get()[r.ship]:null;if(!h)return _t("في المستودع");const c=(h.cons||[]).find(x=>x.wid===r.id);return whStLabel(h)+' — '+_t("الشحنة")+' '+h.code+(c&&whDlLine(c)?' — '+whDlLine(c):'')}
 function whMsg(r,st){const T=whCalc(r),c=findCust(r.cu)||byCode(r.cu),u=r.lines.filter(l=>num(l.n)).map(l=>wf(num(l.n),0)+' '+(l.u||_t("قطعة"))).join('، '),ln=[];

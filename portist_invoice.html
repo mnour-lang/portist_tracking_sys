@@ -975,7 +975,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--line)}
 
 /* ===== لوحة الشحنات (كانبان) ===== */
-.kb{display:grid;grid-template-columns:repeat(5,minmax(220px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px;align-items:start}
+.kb{display:grid;grid-template-columns:repeat(6,minmax(150px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px;align-items:start}
 .kb[hidden]{display:none}
 .kbC{background:var(--tint);border-radius:12px;padding:8px;min-width:0;transition:background-color .15s,box-shadow .15s}
 .kbC.over{background:#e4efed;box-shadow:inset 0 0 0 2px var(--teal)}
@@ -1011,7 +1011,7 @@ html[dir=ltr] .drwP{inset-inline-start:auto;inset-inline-end:0;transform:transla
 .drwB{flex:1;overflow:auto;padding:16px 20px}
 .drwF{display:flex;gap:8px;flex-wrap:wrap;padding:12px 20px;border-top:1px solid var(--line);background:#fafbfb}
 .drwF .b1{flex:1 1 100%}
-.drS{list-style:none;margin:0 0 20px;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.drS{list-style:none;margin:0 0 20px;padding:0;display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
 .drS li{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:8.5pt;color:var(--muted);position:relative}
 .drS li i{width:12px;height:12px;border-radius:50%;background:#d5dadc;display:block;position:relative;z-index:1}
 .drS li:not(:last-child):before{content:"";position:absolute;top:6px;inset-inline-start:50%;width:100%;height:2px;background:#d5dadc}
@@ -1061,6 +1061,21 @@ html[dir=ltr] .drwP{inset-inline-start:auto;inset-inline-end:0;transform:transla
 .codB{display:flex;gap:8px;flex-wrap:wrap}.codF{border-top:1px solid var(--line);padding-top:8px}
 #shDl:has(#cod_on:checked) .shWarn{display:none}
 #shLockNote .shUnlk{margin-inline-start:10px}
+/* تخليص الذمم المالية */
+.fcBox{border:1px solid var(--line);border-radius:12px;background:#fff;padding:14px;margin:0 0 12px}
+.fcBox.done{background:var(--tint)}
+.fcBox h4{margin:0 0 4px;font-size:11.5pt;display:flex;align-items:center;gap:6px}
+.fcN{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}
+.fcN div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;display:flex;flex-direction:column;gap:2px}
+.fcN span{font-size:max(9pt,12px);color:var(--muted)}
+.fcN b{font-size:11.5pt;text-align:start;font-variant-numeric:tabular-nums}
+.fcL{border-radius:10px;padding:8px 12px;margin:8px 0;font-size:10pt}
+.fcL ul{margin:4px 0 0;padding-inline-start:18px}
+.fcL.bad{background:#fdeaed;color:#8f1f34}
+.fcL.warn{background:#fff6e0;color:#6e4a00}
+.fcOk{color:#157a48;font-weight:600;margin:8px 0}
+#sh_fc{margin-top:6px;min-height:44px}
+#sh_fc:disabled{opacity:.5;cursor:not-allowed}
 </style>
 </head>
 <body class="out"><a class="skipL" href="#" id="skipL">تخطي إلى المحتوى</a>
@@ -1304,7 +1319,7 @@ html[dir=ltr] .drwP{inset-inline-start:auto;inset-inline-end:0;transform:transla
 <div class="modal" id="mXe"><div class="mp" style="width:min(820px,96vw)" id="mXeB"></div></div>
 <div class="wrap" id="dwrap" style="display:none"><div class="page" id="dash" aria-live="polite"></div></div>
 <div id="hwrap" style="display:none"><div class="page">
-<div id="shLst"><div class="flt"><input id="shq" type="search" placeholder="بحث برقم الشحنة أو البوليصة أو الحاوية أو العميل"><select id="shfs"><option value="">كل الحالات</option><option value="ld">محمّلة</option><option value="tr">في الطريق</option><option value="ar">وصلت</option><option value="cu">تخليص جمركي</option><option value="dn">سُلّمت</option></select><div class="seg" id="shView" role="group" aria-label="طريقة العرض"><button type="button" data-sv="b" aria-pressed="true">لوحة</button><button type="button" data-sv="t" aria-pressed="false">جدول</button></div><button class="b2" id="shPAll" data-pm="cost" type="button">تقرير أرباح الشحنات</button><button class="b1" id="shNew" data-pm="ship" type="button">+ شحنة جديدة</button></div><div id="shTodo"></div><div class="kpi" id="shKpi"></div><div class="chips" id="shChips"></div><p class="hint" id="shSum" style="margin-top:0"></p><div id="shList"></div><div id="shBoard" class="kb" hidden></div>
+<div id="shLst"><div class="flt"><input id="shq" type="search" placeholder="بحث برقم الشحنة أو البوليصة أو الحاوية أو العميل"><select id="shfs"><option value="">كل الحالات</option><option value="ld">محمّلة</option><option value="tr">في الطريق</option><option value="ar">وصلت</option><option value="cu">تخليص جمركي</option><option value="fs">تخليص الذمم المالية</option><option value="dn">سُلّمت</option></select><div class="seg" id="shView" role="group" aria-label="طريقة العرض"><button type="button" data-sv="b" aria-pressed="true">لوحة</button><button type="button" data-sv="t" aria-pressed="false">جدول</button></div><button class="b2" id="shPAll" data-pm="cost" type="button">تقرير أرباح الشحنات</button><button class="b1" id="shNew" data-pm="ship" type="button">+ شحنة جديدة</button></div><div id="shTodo"></div><div class="kpi" id="shKpi"></div><div class="chips" id="shChips"></div><p class="hint" id="shSum" style="margin-top:0"></p><div id="shList"></div><div id="shBoard" class="kb" hidden></div>
 <p class="hint">الشحنة الواحدة قد تضم عدة عملاء. لكل عميل حمولته وفاتورته وتسليمه (كامل أو جزئي). يُحسب المتبقي من الفواتير المرتبطة بحمولة العميل.</p></div>
 <div id="shEd" style="display:none"><div class="shBar"><button class="b2" id="shBack" type="button">← القائمة</button><button class="b2" id="sh_co" type="button" data-pm="cm"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg> تعليقات / مهام</button><h2 id="shTitle" dir="ltr"></h2><span id="shTitleSt"></span><span style="flex:1"></span><button class="b2" id="sh_rep" type="button">تقرير التسليم</button><button class="b2" id="sh_prep2" data-pm="cost" type="button">التكاليف والربحية</button><button class="b3" id="sh_del" data-pm="ship_del" type="button">حذف الشحنة</button><button class="b1" id="sh_save" type="button">حفظ الشحنة</button></div>
 <div id="shFlow"></div><h3 class="shH">مسار الشحنة</h3><div class="shStep" id="shStep"></div><div id="shClose"></div><div class="cr" style="border:0"><label class="ndl" data-pm="ship">تاريخ المرحلة الجديدة<input type="date" id="sh_nd"></label><button class="b1" id="sh_next" data-pm="ship" type="button"></button><button class="b2" id="sh_prev" data-pm="ship" type="button"></button><span class="hint">تصبح الشحنة «سُلّمت» تلقائياً عند تسليم كل الحمولات.</span></div>
@@ -1414,7 +1429,50 @@ html[dir=ltr] .drwP{inset-inline-start:auto;inset-inline-end:0;transform:transla
 /* ===== i18n: لغة الواجهة والتقارير والمخرجات (ar / en / tr) ===== */
 let UIL='ar';try{const v=JSON.parse(localStorage.getItem('pst_ui'));if(v==='en'||v==='tr')UIL=v}catch(e){}
 let CURL=UIL;
-const I18={'القفل مفكوك مؤقتاً — عدّل الحمولات ثم احفظ':['Temporarily unlocked — edit the consignments, then save','Kilit geçici olarak açık — yükleri düzenleyip kaydedin'],'إعادة القفل':['Lock again','Yeniden kilitle'],'فك القفل (للمدير)':['Unlock (admin)','Kilidi aç (yönetici)'],'فُك القفل — يمكنك الآن تعديل الحمولات':['Unlocked — you can now edit the consignments','Kilit açıldı — yükleri şimdi düzenleyebilirsiniz'],'عدد الطرود أقل مما سُلِّم من حمولة':['Package count is below what was already delivered for','Koli sayısı teslim edilenden az:'],'تم قبض مبلغ عند التسليم':['Money was collected at delivery','Teslimatta tahsilat yapıldı'],'المطلوب':['Amount due','Ödenmesi gereken'],'المبلغ المقبوض':['Collected amount','Tahsil edilen tutar'],'العملة':['Currency','Para birimi'],'من قبضه':['Collected by','Tahsil eden'],'موظف الشركة':['Company employee','Şirket çalışanı'],'اسم الناقل':['Carrier name','Taşıyıcı adı'],'تسجيل التسليم والقبض':['Record delivery and collection','Teslimat ve tahsilatı kaydet'],'تسجيل التسليم وإنشاء وصل':['Record delivery and create receipt','Teslimatı kaydet ve makbuz oluştur'],'يعادل بعملة الفاتورة':['Equivalent in invoice currency','Fatura para birimindeki karşılığı'],'لا توجد فاتورة صادرة غير مسددة لهذه الحمولة — يُسجَّل المبلغ رصيداً دائناً للعميل':['No unpaid issued invoice for this consignment — the amount is recorded as customer credit','Bu yük için ödenmemiş fatura yok — tutar müşteri alacağı olarak kaydedilir'],'سيُنشأ وصل استلام للعميل تلقائياً، ويبقى المبلغ أمانة عند من قبضه حتى يورّده':['A customer receipt is created automatically; the money stays with the collector until handed over','Müşteri makbuzu otomatik oluşturulur; para teslim edilene kadar tahsil edende kalır'],'يُحفظ التحصيل الآن، ويُنشئ المحاسب وصل الاستلام':['The collection is saved now; an accountant creates the receipt','Tahsilat şimdi kaydedilir; makbuzu muhasebeci oluşturur'],'اكتب مبلغاً أكبر من صفر':['Enter an amount greater than zero','Sıfırdan büyük bir tutar girin'],'اكتب اسم الناقل':['Enter the carrier name','Taşıyıcı adını girin'],'اكتب ما يعادل المبلغ بعملة الفاتورة':['Enter the equivalent in the invoice currency','Fatura para birimindeki karşılığını girin'],'تحصيل عند التسليم':['Collected on delivery','Teslimatta tahsilat'],'قبضه الناقل':['Collected by carrier','Taşıyıcı tahsil etti'],'تعذّر إنشاء وصل الاستلام — أنشئه لاحقاً من «تحصيلات التسليم»':['Could not create the receipt — create it later from “Delivery collections”','Makbuz oluşturulamadı — daha sonra “Teslimat tahsilatları”ndan oluşturun'],'تحصيلات التسليم':['Delivery collections','Teslimat tahsilatları'],'بانتظار إجراء':['Needs action','İşlem bekleyen'],'في ذمة':['Held by','Emanette:'],'لا توجد مبالغ بانتظار التوريد':['No money waiting to be handed over','Teslim bekleyen para yok'],'لم يُورَّد':['Not handed over','Teslim edilmedi'],'وُرِّد':['Handed over','Teslim edildi'],'قبضه':['Collected by','Tahsil eden'],'الوصل':['Receipt','Makbuz'],'الوصل ملغى':['Receipt voided','Makbuz iptal edildi'],'بلا وصل استلام':['No receipt yet','Makbuz yok'],'توريد':['Handover','Teslim'],'أجرة الناقل':['Carrier fee','Taşıyıcı ücreti'],'لم تُسجَّل تكلفة':['not posted as a cost','maliyete işlenmedi'],'استلمت المبلغ':['I received the money','Parayı aldım'],'إنشاء وصل استلام':['Create receipt','Makbuz oluştur'],'تسجيل الأجرة تكلفة':['Post fee as cost','Ücreti maliyete işle'],'لا توجد تحصيلات':['No collections','Tahsilat yok'],'أجرة الناقل المخصومة':['Carrier fee deducted','Kesilen taşıyıcı ücreti'],'المبلغ المستلم فعلياً':['Amount actually received','Fiilen alınan tutar'],'طريقة الاستلام':['Method','Alış yöntemi'],'حفظ التوريد':['Save handover','Teslimi kaydet'],'يبقى بذمته':['Still held','Kalan emanet'],'المجموع أكبر من المبلغ المقبوض':['The total exceeds the collected amount','Toplam, tahsil edilen tutarı aşıyor'],'يُغلق التحصيل بالكامل':['This closes the collection','Tahsilat tamamen kapanır'],'أجرة الناقل (خُصمت من التحصيل)':['Carrier fee (deducted from collection)','Taşıyıcı ücreti (tahsilattan düşüldü)'],'حُفظ التوريد، وأجرة الناقل لم تُسجَّل تكلفة بعد':['Handover saved; the carrier fee is not posted as a cost yet','Teslim kaydedildi; taşıyıcı ücreti henüz maliyete işlenmedi'],'تم حفظ التوريد':['Handover saved','Teslim kaydedildi'],'تحصيلات لم تُورَّد':['Collections not handed over','Teslim edilmemiş tahsilatlar'],'الكل':['All','Tümü'],'نقداً':['Cash','Nakit'],'تعذّر الاتصال بالخادم — أعد تحميل الصفحة بعد قليل':['Could not reach the server — reload the page in a moment','Sunucuya ulaşılamadı — biraz sonra sayfayı yenileyin'],'تعذّر نقل الشحنة — افتحها وراجع الحقول':['Could not move the shipment — open it and review the fields','Sevkiyat taşınamadı — açıp alanları kontrol edin'],'أخرى':['more','daha'],'إرجاع إلى':['Move back to','Geri al:'],'إغلاق':['Close','Kapat'],'استلام حمولة':['Receive cargo','Yük kabul'],'اقتراحات':['Suggestions','Öneriler'],'الأوامر':['Commands','Komutlar'],'الإعدادات':['Settings','Ayarlar'],'البوليصة':['Bill of lading','Konşimento'],'التكاليف والأرباح':['Costs & profit','Maliyet ve kâr'],'الحمولات':['Consignments','Yükler'],'الرئيسية':['Home','Ana sayfa'],'الشحنات':['Shipments','Sevkiyatlar'],'العملاء':['Customers','Müşteriler'],'الفواتير':['Invoices','Faturalar'],'المستودع':['Warehouse','Depo'],'النقل':['Transport','Taşıma'],'تقرير':['Report','Rapor'],'تقرير حالة وتسليم الشحنة':['Shipment status & delivery report','Sevkiyat durum ve teslimat raporu'],'تُسلَّم الشحنة بتسليم حمولاتها':['A shipment is delivered once its consignments are delivered','Sevkiyat, yükleri teslim edilince teslim olur'],'جدول':['Table','Tablo'],'شحنة جديدة':['New shipment','Yeni sevkiyat'],'طرد':['pkgs','koli'],'طريقة العرض':['View','Görünüm'],'عروض الأسعار':['Quotations','Teklifler'],'عميل جديد':['New customer','Yeni müşteri'],'فاتورة جديدة':['New invoice','Yeni fatura'],'فتح الشحنة كاملة':['Open full shipment','Sevkiyatı tam aç'],'لا تملك صلاحية عرض تقرير التسليم':['You do not have permission to view the delivery report','Teslimat raporunu görme yetkiniz yok'],'لا حمولات':['No consignments','Yük yok'],'لا شحنات':['No shipments','Sevkiyat yok'],'لوحة':['Board','Pano'],'مُرحَّلة':['Posted','Kaydedildi'],'نظام ستوك التصديرات':['Export stock','İhracat stoku'],'نقل إلى':['Move to','Taşı:'],'وصل جديد':['New receipt','Yeni makbuz'],'يوم':['days','gün'],
+const I18={'تخليص الذمم المالية':['Financial settlement','Mali mutabakat'],
+'بانتظار الترحيل':['Awaiting posting','Kayda geçirilmeyi bekliyor'],
+'يستطيع المدير إعادة فتحها':['An administrator can reopen it','Yönetici yeniden açabilir'],
+'القيم المالية مثبتة، ويبقى التسليم وتحصيل الدفعات وسداد الموردين متاحاً':['Financial values are frozen; delivery, collections and supplier payments remain available','Mali değerler sabitlendi; teslimat, tahsilat ve tedarikçi ödemeleri açık kalır'],
+'سُلّمت بالكامل — راجع القيم المالية ثم ثبّتها ورحّل الشحنة':['Fully delivered — review the figures, then freeze and post the shipment','Tamamı teslim edildi — değerleri kontrol edip sabitleyin ve sevkiyatı kaydedin'],
+'تُرحَّل الشحنة بعد تسليمها بالكامل وتخليص ذممها المالية':['A shipment is posted after full delivery and financial settlement','Sevkiyat, tam teslimat ve mali mutabakattan sonra kaydedilir'],
+'إعادة فتح للتعديل (للمدير)':['Reopen for editing (admin)','Düzenlemek için yeniden aç (yönetici)'],
+'تأكيد إعادة الفتح؟':['Confirm reopen?','Yeniden açılsın mı?'],
+'أُعيد فتح الشحنة — عدّل القيم ثم ثبّتها من جديد':['Shipment reopened — adjust the figures, then freeze them again','Sevkiyat yeniden açıldı — değerleri düzeltip tekrar sabitleyin'],
+'الشحنة مُرحَّلة — القيم المالية مثبتة، ويعيد فتحها المدير':['Shipment posted — values are frozen; an administrator can reopen it','Sevkiyat kaydedildi — değerler sabit; yönetici yeniden açabilir'],
+'شحنات بانتظار تخليص الذمم والترحيل':['Shipments awaiting settlement and posting','Mutabakat ve kayıt bekleyen sevkiyatlar'],
+'تنتقل الشحنة لتخليص الذمم بعد تسليم كل حمولاتها':['A shipment reaches settlement once all its consignments are delivered','Tüm yükler teslim edilince sevkiyat mutabakata geçer'],
+'الشحنة سُلّمت بالكامل':['Shipment is fully delivered','Sevkiyat tamamen teslim edildi'],
+'٢. أصدر الفواتير':['2. Issue invoices','2. Faturaları düzenle'],
+'٣. سلّم الحمولات':['3. Deliver consignments','3. Yükleri teslim et'],
+'٤. خلّص الذمم ورحّل':['4. Settle and post','4. Mutabakat ve kayıt'],
+'مراجعة القيم المالية':['Review figures','Değerleri incele'],
+'فواتير مسودة — أصدرها أو احذفها':['Draft invoices — issue or delete them','Taslak faturalar — düzenleyin veya silin'],
+'تكلفة بعملة أخرى بلا سعر صرف — أدخل السعر من صفحة التكاليف':['A cost in another currency has no rate — enter it on the Costs page','Başka para birimindeki maliyetin kuru yok — Maliyetler sayfasından girin'],
+'فاتورة بعملة أخرى بلا سعر صرف — أدخل السعر من صفحة التكاليف':['An invoice in another currency has no rate — enter it on the Costs page','Başka para birimindeki faturanın kuru yok — Maliyetler sayfasından girin'],
+'لا توجد تكاليف مسجلة لهذه الشحنة':['No costs are recorded for this shipment','Bu sevkiyat için maliyet girilmemiş'],
+'أجرة الشحن':['Freight','Navlun'],
+'المفوتر':['Invoiced','Faturalanan'],
+'المحصَّل':['Collected','Tahsil edilen'],
+'المتبقي على العملاء':['Due from customers','Müşterilerden kalan'],
+'التكاليف':['Costs','Maliyetler'],
+'غير مدفوع للموردين':['Unpaid to suppliers','Tedarikçilere ödenmemiş'],
+'صافي الربح':['Net profit','Net kâr'],
+'مبالغ بعملات أخرى غير مشمولة':['Amounts in other currencies not included','Diğer para birimlerindeki tutarlar dahil değil'],
+'القيم المالية مثبتة والشحنة مُرحَّلة':['Values frozen and shipment posted','Değerler sabitlendi, sevkiyat kaydedildi'],
+'الشحنة مُرحَّلة دون تخليص ذممها':['Posted without financial settlement','Mali mutabakat olmadan kaydedilmiş'],
+'ثبّتها':['Frozen by','Sabitleyen'],
+'رُحِّلت قبل إضافة مرحلة التخليص. لتثبيت قيمها يعيد المدير فتحها ثم تُخلَّص':['Posted before the settlement stage existed. To freeze its values, an administrator reopens it and settles it','Mutabakat aşamasından önce kaydedildi. Değerleri sabitlemek için yönetici yeniden açıp mutabakat yapar'],
+'ما بقي للتحصيل أو السداد':['Still to collect or pay','Tahsil veya ödeme bekleyen'],
+'عدّل أجرة الشحن وحصص العملاء والفواتير والتكاليف كما يلزم، ثم ثبّت القيم لترحيل الشحنة':['Adjust freight, customer shares, invoices and costs as needed, then freeze the values to post the shipment','Navlun, müşteri payları, fatura ve maliyetleri gerektiği gibi düzeltin, sonra değerleri sabitleyip sevkiyatı kaydedin'],
+'أعاد فتحها':['Reopened by','Yeniden açan'],
+'يجب معالجته قبل الترحيل':['Fix before posting','Kayıttan önce düzeltilmeli'],
+'للمراجعة، ولا يمنع الترحيل':['For review; does not block posting','İnceleme için; kaydı engellemez'],
+'لا معلّقات، القيم جاهزة للتثبيت':['Nothing outstanding; values are ready to freeze','Bekleyen yok; değerler sabitlenmeye hazır'],
+'تأكيد: تثبيت القيم وترحيل الشحنة؟':['Confirm: freeze values and post?','Onay: değerler sabitlenip kaydedilsin mi?'],
+'تثبيت القيم وترحيل الشحنة':['Freeze values and post shipment','Değerleri sabitle ve kaydet'],
+'الترحيل يحتاج صلاحية الترحيل':['Posting requires the posting permission','Kayıt için kayıt yetkisi gerekir'],
+'ثُبِّتت القيم المالية ورُحِّلت الشحنة':['Values frozen and shipment posted','Değerler sabitlendi, sevkiyat kaydedildi'],
+'القفل مفكوك مؤقتاً — عدّل الحمولات ثم احفظ':['Temporarily unlocked — edit the consignments, then save','Kilit geçici olarak açık — yükleri düzenleyip kaydedin'],'إعادة القفل':['Lock again','Yeniden kilitle'],'فك القفل (للمدير)':['Unlock (admin)','Kilidi aç (yönetici)'],'فُك القفل — يمكنك الآن تعديل الحمولات':['Unlocked — you can now edit the consignments','Kilit açıldı — yükleri şimdi düzenleyebilirsiniz'],'عدد الطرود أقل مما سُلِّم من حمولة':['Package count is below what was already delivered for','Koli sayısı teslim edilenden az:'],'تم قبض مبلغ عند التسليم':['Money was collected at delivery','Teslimatta tahsilat yapıldı'],'المطلوب':['Amount due','Ödenmesi gereken'],'المبلغ المقبوض':['Collected amount','Tahsil edilen tutar'],'العملة':['Currency','Para birimi'],'من قبضه':['Collected by','Tahsil eden'],'موظف الشركة':['Company employee','Şirket çalışanı'],'اسم الناقل':['Carrier name','Taşıyıcı adı'],'تسجيل التسليم والقبض':['Record delivery and collection','Teslimat ve tahsilatı kaydet'],'تسجيل التسليم وإنشاء وصل':['Record delivery and create receipt','Teslimatı kaydet ve makbuz oluştur'],'يعادل بعملة الفاتورة':['Equivalent in invoice currency','Fatura para birimindeki karşılığı'],'لا توجد فاتورة صادرة غير مسددة لهذه الحمولة — يُسجَّل المبلغ رصيداً دائناً للعميل':['No unpaid issued invoice for this consignment — the amount is recorded as customer credit','Bu yük için ödenmemiş fatura yok — tutar müşteri alacağı olarak kaydedilir'],'سيُنشأ وصل استلام للعميل تلقائياً، ويبقى المبلغ أمانة عند من قبضه حتى يورّده':['A customer receipt is created automatically; the money stays with the collector until handed over','Müşteri makbuzu otomatik oluşturulur; para teslim edilene kadar tahsil edende kalır'],'يُحفظ التحصيل الآن، ويُنشئ المحاسب وصل الاستلام':['The collection is saved now; an accountant creates the receipt','Tahsilat şimdi kaydedilir; makbuzu muhasebeci oluşturur'],'اكتب مبلغاً أكبر من صفر':['Enter an amount greater than zero','Sıfırdan büyük bir tutar girin'],'اكتب اسم الناقل':['Enter the carrier name','Taşıyıcı adını girin'],'اكتب ما يعادل المبلغ بعملة الفاتورة':['Enter the equivalent in the invoice currency','Fatura para birimindeki karşılığını girin'],'تحصيل عند التسليم':['Collected on delivery','Teslimatta tahsilat'],'قبضه الناقل':['Collected by carrier','Taşıyıcı tahsil etti'],'تعذّر إنشاء وصل الاستلام — أنشئه لاحقاً من «تحصيلات التسليم»':['Could not create the receipt — create it later from “Delivery collections”','Makbuz oluşturulamadı — daha sonra “Teslimat tahsilatları”ndan oluşturun'],'تحصيلات التسليم':['Delivery collections','Teslimat tahsilatları'],'بانتظار إجراء':['Needs action','İşlem bekleyen'],'في ذمة':['Held by','Emanette:'],'لا توجد مبالغ بانتظار التوريد':['No money waiting to be handed over','Teslim bekleyen para yok'],'لم يُورَّد':['Not handed over','Teslim edilmedi'],'وُرِّد':['Handed over','Teslim edildi'],'قبضه':['Collected by','Tahsil eden'],'الوصل':['Receipt','Makbuz'],'الوصل ملغى':['Receipt voided','Makbuz iptal edildi'],'بلا وصل استلام':['No receipt yet','Makbuz yok'],'توريد':['Handover','Teslim'],'أجرة الناقل':['Carrier fee','Taşıyıcı ücreti'],'لم تُسجَّل تكلفة':['not posted as a cost','maliyete işlenmedi'],'استلمت المبلغ':['I received the money','Parayı aldım'],'إنشاء وصل استلام':['Create receipt','Makbuz oluştur'],'تسجيل الأجرة تكلفة':['Post fee as cost','Ücreti maliyete işle'],'لا توجد تحصيلات':['No collections','Tahsilat yok'],'أجرة الناقل المخصومة':['Carrier fee deducted','Kesilen taşıyıcı ücreti'],'المبلغ المستلم فعلياً':['Amount actually received','Fiilen alınan tutar'],'طريقة الاستلام':['Method','Alış yöntemi'],'حفظ التوريد':['Save handover','Teslimi kaydet'],'يبقى بذمته':['Still held','Kalan emanet'],'المجموع أكبر من المبلغ المقبوض':['The total exceeds the collected amount','Toplam, tahsil edilen tutarı aşıyor'],'يُغلق التحصيل بالكامل':['This closes the collection','Tahsilat tamamen kapanır'],'أجرة الناقل (خُصمت من التحصيل)':['Carrier fee (deducted from collection)','Taşıyıcı ücreti (tahsilattan düşüldü)'],'حُفظ التوريد، وأجرة الناقل لم تُسجَّل تكلفة بعد':['Handover saved; the carrier fee is not posted as a cost yet','Teslim kaydedildi; taşıyıcı ücreti henüz maliyete işlenmedi'],'تم حفظ التوريد':['Handover saved','Teslim kaydedildi'],'تحصيلات لم تُورَّد':['Collections not handed over','Teslim edilmemiş tahsilatlar'],'الكل':['All','Tümü'],'نقداً':['Cash','Nakit'],'تعذّر الاتصال بالخادم — أعد تحميل الصفحة بعد قليل':['Could not reach the server — reload the page in a moment','Sunucuya ulaşılamadı — biraz sonra sayfayı yenileyin'],'تعذّر نقل الشحنة — افتحها وراجع الحقول':['Could not move the shipment — open it and review the fields','Sevkiyat taşınamadı — açıp alanları kontrol edin'],'أخرى':['more','daha'],'إرجاع إلى':['Move back to','Geri al:'],'إغلاق':['Close','Kapat'],'استلام حمولة':['Receive cargo','Yük kabul'],'اقتراحات':['Suggestions','Öneriler'],'الأوامر':['Commands','Komutlar'],'الإعدادات':['Settings','Ayarlar'],'البوليصة':['Bill of lading','Konşimento'],'التكاليف والأرباح':['Costs & profit','Maliyet ve kâr'],'الحمولات':['Consignments','Yükler'],'الرئيسية':['Home','Ana sayfa'],'الشحنات':['Shipments','Sevkiyatlar'],'العملاء':['Customers','Müşteriler'],'الفواتير':['Invoices','Faturalar'],'المستودع':['Warehouse','Depo'],'النقل':['Transport','Taşıma'],'تقرير':['Report','Rapor'],'تقرير حالة وتسليم الشحنة':['Shipment status & delivery report','Sevkiyat durum ve teslimat raporu'],'تُسلَّم الشحنة بتسليم حمولاتها':['A shipment is delivered once its consignments are delivered','Sevkiyat, yükleri teslim edilince teslim olur'],'جدول':['Table','Tablo'],'شحنة جديدة':['New shipment','Yeni sevkiyat'],'طرد':['pkgs','koli'],'طريقة العرض':['View','Görünüm'],'عروض الأسعار':['Quotations','Teklifler'],'عميل جديد':['New customer','Yeni müşteri'],'فاتورة جديدة':['New invoice','Yeni fatura'],'فتح الشحنة كاملة':['Open full shipment','Sevkiyatı tam aç'],'لا تملك صلاحية عرض تقرير التسليم':['You do not have permission to view the delivery report','Teslimat raporunu görme yetkiniz yok'],'لا حمولات':['No consignments','Yük yok'],'لا شحنات':['No shipments','Sevkiyat yok'],'لوحة':['Board','Pano'],'مُرحَّلة':['Posted','Kaydedildi'],'نظام ستوك التصديرات':['Export stock','İhracat stoku'],'نقل إلى':['Move to','Taşı:'],'وصل جديد':['New receipt','Yeni makbuz'],'يوم':['days','gün'],
 'أعمدة الفاتورة':['Invoice columns','Fatura sütunları'],
 'دليل العملاء يُزامَن مع الخادم فيظهر على كل الأجهزة':['The customer directory syncs with the server and appears on all devices','Müşteri rehberi sunucuyla eşitlenir ve tüm cihazlarda görünür'],
 'بعض التعديلات لم تُحفظ على الخادم: لا تملك صلاحية كافية':['Some changes were not saved to the server: insufficient permission','Bazı değişiklikler sunucuya kaydedilmedi: yetki yetersiz'],'تعذر رفع آخر التعديلات إلى الخادم؛ ستُعاد المحاولة تلقائياً':['Could not upload the latest changes to the server; will retry automatically','Son değişiklikler sunucuya yüklenemedi; otomatik olarak tekrar denenecek'],
@@ -1668,7 +1726,7 @@ async function qFlush(manual){if(QBUSY||!CL.u()||!ME)return;QBUSY=true;let done=
   if(fail.length&&manual)toast((_t("تعذّرت مزامنة")+": ")+fail.join(' | '),'err')}
 document.addEventListener('DOMContentLoaded',()=>{});
 window.addEventListener('online',()=>qFlush());setInterval(()=>qFlush(),60000);
-async function saveInv(){if(!need('inv'))return;if(ILOCK){toast((_t("الفاتورة مقفلة")+" — "+_t("فُكَّ القفل أولاً للتعديل")),'err');return}let code=$('code').value.trim();if(code&&!S.opened&&!CL.u()&&LS.get('pst_inv',{})[code]){const old=code;code=nextCode();$('code').value=code;toast(old+' '+_t('مستخدم لفاتورة أخرى — أُعطيت هذه الفاتورة الرقم')+' '+code)}if(!validInv(code))return;const ok0=S.issueOk;S.issueOk=false;if(!ok0&&($('st').value||'draft')==='draft'&&S.total>0&&(code!==S.opened||S.ship)){$('mIssue').classList.add('on');$('isYes').focus();return}ensureCust($('rcv').value,$('rphone').value.trim(),$('cref').value);
+async function saveInv(){if(!need('inv'))return;if(ILOCK){toast((_t("الفاتورة مقفلة")+" — "+_t("فُكَّ القفل أولاً للتعديل")),'err');return}let code=$('code').value.trim();if(code&&!S.opened&&!CL.u()&&LS.get('pst_inv',{})[code]){const old=code;code=nextCode();$('code').value=code;toast(old+' '+_t('مستخدم لفاتورة أخرى — أُعطيت هذه الفاتورة الرقم')+' '+code)}if(!validInv(code))return;{const why=fcInvWhy(code,snap());if(why){toast(why,'err');return}}const ok0=S.issueOk;S.issueOk=false;if(!ok0&&($('st').value||'draft')==='draft'&&S.total>0&&(code!==S.opened||S.ship)){$('mIssue').classList.add('on');$('isYes').focus();return}ensureCust($('rcv').value,$('rphone').value.trim(),$('cref').value);
   const d=JSON.parse(JSON.stringify(snap())),D=LS.get('pst_inv',{});custFromInv(d);const PR=LS.get('pst_prod',{});S.rows.forEach(r=>{if(r.name&&r.name.trim()){const o=Object.assign({},r);delete o.name;PR[r.name.trim()]=o}});LS.set('pst_prod',PR);refreshProds();D[code]=d;if(!LS.set('pst_inv',D)){msg((_t("لم تُحفظ الفاتورة: مساحة التخزين ممتلئة")));return}
   const m=code.match(/^PST-(\d+)$/i);if(m&&+m[1]>LS.get('pst_seq',0))LS.set('pst_seq',+m[1]);
   const lockAfter=()=>{if(($('st').value||'draft')!=='draft')setILock(true)};if(!CL.u()){S.opened=code;setClean('i',true);lockAfter();logAct('حفظ فاتورة',code+' · '+$('st').value);msg((_t("تم الحفظ على هذا الجهاز فقط")+": ")+code);return}
@@ -1953,10 +2011,10 @@ $('cr_add').addEventListener('click',()=>{const n=$('cr_n').value.trim();if(!n){
 $('cf_rl').addEventListener('click',e=>{const b=e.target.closest('[data-rdel]');if(!b)return;CFR.splice(+b.dataset.rdel,1);cfRcvDraw()});
 /* ===== الشحنات: شحنة واحدة لعدة عملاء، لكل عميل حمولة وفاتورة وتسليم ===== */
 const SHS={get:()=>LS.get('pst_ship',{}),set:v=>LS.set('pst_ship',v)};
-const SHST=[['ld','محمّلة'],['tr','في الطريق'],['ar','وصلت'],['cu','تخليص جمركي'],['dn','سُلّمت']].map(([k,a])=>{const x=[k];Object.defineProperty(x,1,{get:()=>_t(a),enumerable:true});return x}),
+const SHST=[['ld','محمّلة'],['tr','في الطريق'],['ar','وصلت'],['cu','تخليص جمركي'],['dn','سُلّمت'],['fs','تخليص الذمم المالية']].map(([k,a])=>{const x=[k];Object.defineProperty(x,1,{get:()=>_t(a),enumerable:true});return x}),
 SHN=new Proxy({},{get:(o,k)=>{const e=SHST.find(x=>x[0]===k);return e?e[1]:undefined},ownKeys:()=>SHST.map(x=>x[0]),getOwnPropertyDescriptor:(o,k)=>({enumerable:true,configurable:true,value:SHN[k]})}),
 SHM=new Proxy({sea:'بحري',air:'جوي',land:'بري'},{get:(o,k)=>typeof o[k]==='string'?_t(o[k]):o[k]});
-const SHBG={ld:'#eceff0;color:#4a5a60',tr:'#e3ecee;color:#2c5560',ar:'#fdf1dc;color:#8a5a00',cu:'#e1efed;color:#1f5a56',dn:'#d9efe9;color:#0b5f56'};
+const SHBG={ld:'#eceff0;color:#4a5a60',tr:'#e3ecee;color:#2c5560',ar:'#fdf1dc;color:#8a5a00',cu:'#e1efed;color:#1f5a56',dn:'#d9efe9;color:#0b5f56',fs:'#fff0d6;color:#7a4f00'};
 const shBadge=k=>`<span class="bd" style="background:${SHBG[k]}">${esc(SHN[k])}</span>`;
 const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')},shToday=()=>todayStr();
 const shNextCode=()=>'SH-'+pad(Object.keys(SHS.get()).reduce((a,k)=>{const x=/^SH-(\d+)$/i.exec(k);return x?Math.max(a,+x[1]):a},LS.get('pst_shseq',0))+1);
@@ -1965,6 +2023,10 @@ const dlKey=c=>{const d=pkDone(c),p=num(c.pk);return d<=0?'none':(p>0&&d>=p)?'fu
 const dlTxt=c=>({none:(_t("لم تُسلَّم")),part:(_t("تسليم جزئي")),full:(_t("سُلّمت"))})[dlKey(c)];
 const dlCls=c=>({none:'',part:'s-partial',full:'s-paid'})[dlKey(c)];
 function shStat(h){return(h.cons.length&&h.cons.every(c=>dlKey(c)==='full'))?'dn':(h.st==='dn'?'cu':h.st)}
+/* مرحلة العرض: المسلَّمة غير المرحَّلة = «تخليص الذمم المالية»؛ المرحَّلة بعد التخليص «مقفلة مالياً» (fc) */
+function shStage(h){const s=shStat(h);return s==='dn'&&!h.posted?'fs':s}
+const shClosed=h=>!!(h&&h.posted&&h.fc);
+const finKey=h=>JSON.stringify([(h.costs||[]).map(x=>[x.type||'',num(x.amt),x.cur||'',x.cid||'',!!x.rb,String(x.rba||''),String(x.fx||''),String(x.eq||'')]),h.fin||null,h.alloc||null,h.fxi||null,h.fxe||null]);
 function shShares(h){const tc=h.cons.reduce((a,c)=>a+num(c.cbm),0),fr=num(h.freight);return h.cons.map(c=>String(c.sm==null?'':c.sm).trim()!==''?num(c.sm):(tc?fr*num(c.cbm)/tc:0))}
 let LSI={v:-1,o:null};const lsInv=()=>LSI.v===IXV?LSI.o:(LSI={v:IXV,o:LS.get('pst_inv',{})}).o,shAI=()=>ALL?ALL.I:lsInv();
 let SHIXC={ref:null,v:-1,m:null};
@@ -1995,21 +2057,21 @@ async function shOpen(){setMode('h');shShowList();await shLoad();if(S.mode==='h'
 function shShowList(){$('shEd').style.display='none';$('shLst').style.display=''}
 function shDraw(){const q=nk($('shq').value),fs=$('shfs').value,D=SHS.get(),today=shToday();
   const all=Object.values(D).map(h=>Object.assign({},h,{cons:h.cons||[]}));
-  const cnt={ld:0,tr:0,ar:0,cu:0,dn:0};let outst={},noInv=0,arrived=0,transit=0,lateAll=0;
-  all.forEach(h=>{const st=shStat(h);cnt[st]++;if(st==='ld'||st==='tr')transit++;if(st==='ar'||st==='cu')arrived++;
+  const cnt={ld:0,tr:0,ar:0,cu:0,dn:0,fs:0};let outst={},noInv=0,arrived=0,transit=0,lateAll=0;
+  all.forEach(h=>{const st=shStat(h);cnt[shStage(h)]++;if(st==='ld'||st==='tr')transit++;if(st==='ar'||st==='cu')arrived++;
     let ni=false;h.cons.forEach(c=>{const b=consBal(h,c);if(!b.n)ni=true});shBalDue(h).forEach(([cu,v])=>outst[cu]=(outst[cu]||0)+v);
     if(ni&&st!=='dn'&&h.cons.length)noInv++;
     const days=h.eta?Math.floor((new Date(today)-new Date(h.eta))/864e5):0;if(h.eta&&days>0&&(st==='ld'||st==='tr'))lateAll++});
   shTodo(all);const oe=Object.entries(outst);
   $('shKpi').innerHTML=`<div class="k"><span>${_t("في الطريق")}</span><b>${transit}</b><small>${lateAll?lateAll+(" "+_t("متأخرة عن موعد الوصول")):(_t("لا تأخير"))}</small></div><div class="k"><span>${_t("وصلت ولم تُسلَّم")}</span><b>${arrived}</b><small>${_t("بانتظار التخليص أو التسليم")}</small></div><div class="k"><span>${_t("فيها حمولات لم تُفوتَر")}</span><b>${noInv}</b><small>${_t("من الشحنات غير المسلَّمة")}</small></div>${(()=>{const P={};all.forEach(h=>shProfit(h).forEach(x=>{if(x.cost||x.rev)P[x.cu]=r2((P[x.cu]||0)+x.net)}));const pe=Object.entries(P);return `<div data-pm="cost" class="k ${pe.some(([,v])=>v<0)?'bad':'good'}"><span>${_t("صافي ربح الشحنات")}</span><b>${pe.length?pe.map(([cu,v])=>fm(v,esc(cu))).join(' · '):'—'}</b><small>${_t("الإيرادات")} − ${_t("التكاليف المسجلة")}</small></div>`})()}<div class="k bad" data-pm="bal"><span>${_t("المتبقي للتحصيل")}</span><b>${oe.length?oe.map(([cu,v])=>fm(v,esc(cu))).join(' · '):'0'}</b><small>${_t("من حمولات كل الشحنات")}</small></div>`;
   $('shChips').innerHTML=[['',(_t("الكل"))]].concat(SHST).map(([k,n])=>`<button type="button" class="chip${fs===k?' on':''}" data-fs="${k}">${n}<small>${k===''?all.length:(cnt[k]||0)}</small></button>`).join('');
-  const L2=all.filter(h=>(!fs||shStat(h)===fs)&&(!q||nk([h.code,h.bl,h.cont,h.from,h.to,h.cons.map(c=>c.cust).join(' ')].join(' ')).includes(q))).sort((a,b)=>b.code.localeCompare(a.code));
+  const L2=all.filter(h=>(!fs||shStage(h)===fs)&&(!q||nk([h.code,h.bl,h.cont,h.from,h.to,h.cons.map(c=>c.cust).join(' ')].join(' ')).includes(q))).sort((a,b)=>b.code.localeCompare(a.code));
   let late=0;
   const head=("<div class=\"shG h\"><span>"+_t("الشحنة")+"</span><span>"+_t("العملاء")+"</span><span>"+_t("البوليصة")+"</span><span>"+_t("المسار")+"</span><span>"+_t("الحالة")+"</span><span>"+_t("الوصول المتوقع")+"</span><span>"+_t("التسليم")+"</span><span>"+_t("المتبقي / الربح")+"</span></div>");
-  $('shList').innerHTML=L2.length?head+L2.map(h=>{const st=shStat(h),n=h.cons.length,dn=h.cons.filter(c=>dlKey(c)==='full').length,days=h.eta?Math.floor((new Date(today)-new Date(h.eta))/864e5):0,isLate=h.eta&&days>0&&(st==='ld'||st==='tr');if(isLate)late++;
+  $('shList').innerHTML=L2.length?head+L2.map(h=>{const st=shStage(h),n=h.cons.length,dn=h.cons.filter(c=>dlKey(c)==='full').length,days=h.eta?Math.floor((new Date(today)-new Date(h.eta))/864e5):0,isLate=h.eta&&days>0&&(st==='ld'||st==='tr');if(isLate)late++;
     const rem=shBalDue(h);
     return `<div class="shG"><button class="b2" data-ho="${esc(h.code)}"><b dir="ltr">${esc(h.code)}</b></button><span data-l="${_t("العملاء")}">${n?'<b>'+esc(h.cons[0].cust||'—')+'</b>'+(n>1?`<br><span class="mu">+ ${plA(n-1,(_t("عميل آخر")),(_t("عميلان آخران")),(_t("عملاء آخرين")),(_t("عميلاً آخر")))}</span>`:'')+`<br><button class="b2" data-hx="${esc(h.code)}" style="padding:2px 9px;font-size:8.5pt;margin-top:3px">${SHX[h.code]?("▴ "+_t("إخفاء")):("▾ "+_t("الحمولات")+" (")+n+')'}</button>`:("<span class=\"mu\">"+_t("لا حمولات")+"</span>")}</span><span data-l="${_t("البوليصة")}" dir="ltr" class="mu" style="text-align:start">${esc(h.bl||'—')}${h.cont?'<br>'+esc(h.cont):''}</span><span data-l="${_t("المسار")}">${routeH(h)}<br><span class="mu">${esc(SHM[h.mode]||'')}</span></span><span data-l="${_t("الحالة")}">${shBadge(st)}${h.posted?("<br><span class=\"mu\">"+UIC('lock')+_t("مُرحَّلة")+"</span>"):''}<br><button class="b2" data-hr="${esc(h.code)}" style="padding:2px 9px;font-size:8.5pt;margin-top:3px">${_t("تقرير")}</button></span><span data-l="${_t("الوصول المتوقع")}" class="${isLate?'lt':''}">${h.eta?esc(h.eta)+'<br><span class="mu'+(isLate?' lt':'')+'">'+(isLate?(_t("متأخرة")+" ")+days+(" "+_t("يوم")):'')+'</span>':'—'}</span><span data-l="${_t("التسليم")}">${n?`${dn} ${_t("من")} ${n} ${_t("حمولة")}<span class="albar"><i style="width:${n?Math.round(dn/n*100):0}%"></i></span>`:'—'}</span><span data-l="${_t("المتبقي")}"><span data-pm="bal">${rem.length?rem.map(([cu,v])=>`<span class="bd s-partial">${fm(v,esc(cu))}</span>`).join(' '):(n?("<span class=\"bd s-paid\">"+_t("لا متبقٍّ")+"</span>"):'—')}</span>${shProfMini(h)}</span></div>`+(SHX[h.code]&&n?`<div class="shX">`+h.cons.map(c=>`<div class="shXr"><span><b>${esc(c.cust||'—')}</b></span><span class="mu">${esc(c.goods||'—')}</span><span>${esc(c.pk||'0')} <span class="mu">${_t("طرد")}</span></span><span>${esc(c.cbm||'0')} <span class="mu">CBM</span></span><span><span class="bd ${dlCls(c)}">${dlTxt(c)}</span> <small class="mu">${pkDone(c)}/${num(c.pk)}</small></span><span data-pm="bal">${balTxt(consBal(h,c))}</span><button class="b1" data-hc="${esc(h.code)}" data-cid="${esc(c.id)}">${shLocked(h)?(UIC('lock')+_t("مقفلة")):(_t("تعديل الحمولة"))}</button></div>`).join('')+`</div>`:'')}).join(''):(all.length?("<div class=\"empty\">"+_t("لا توجد شحنات مطابقة لهذا البحث أو الفلتر")+".</div>"):("<div class=\"empty\">"+_t("لا توجد شحنات بعد")+".<br><span>"+_t("أنشئ أول شحنة من زر «+ شحنة جديدة» في الأعلى")+".</span></div>"));
-  const act=all.filter(h=>shStat(h)!=='dn').length;$('shSum').textContent=all.length?`${all.length} ${_t("شحنة، منها")} ${act} ${_t("نشطة")}`+(late?` · ${late} ${_t("متأخرة عن موعد الوصول")}`:''):'';try{shBoardSync(all,q)}catch(e){console.error(e)}}
+  const act=all.filter(h=>shStage(h)!=='dn').length;$('shSum').textContent=all.length?`${all.length} ${_t("شحنة، منها")} ${act} ${_t("نشطة")}`+(late?` · ${late} ${_t("متأخرة عن موعد الوصول")}`:''):'';try{shBoardSync(all,q)}catch(e){console.error(e)}}
 function shNew(){SH={code:shNextCode(),mode:'sea',bl:'',cont:'',car:'',from:'',to:'',sd:'',eta:'',freight:'',cur:$('cur').value||'$',notes:'',st:'ld',hist:[{st:'ld',date:shToday()}],costs:[],cons:[]};SH._new=true;SH._cn=true;shFill()}
 const SHX={},SHN0={};const shL=(ev,fn)=>{$('shEd').addEventListener(ev,fn);$('mCons').addEventListener(ev,fn)};
 function shEdit(code,cid){const h=SHS.get()[code];if(!h)return;SH=JSON.parse(JSON.stringify(h));SH.cons=SH.cons||[];SH.hist=SH.hist||[];SH.costs=SH.costs||[];if(S.mode!=='h')setMode('h');shFill();
@@ -2018,17 +2080,17 @@ function shFill(){$('shLst').style.display='none';$('shEd').style.display='';$('
   const m={code:'code',mode:'mode',bl:'bl',cont:'cont',car:'car',from:'from',to:'to',sd:'sd',eta:'eta',fr:'freight',cur:'cur',notes:'notes'};
   Object.keys(m).forEach(k=>$('sh_'+k).value=SH[m[k]]||'');$('sh_code').readOnly=!SH._new;SH.dlOpen=-1;Object.keys(SHN0).forEach(k=>delete SHN0[k]);SH.cons.forEach(c=>SHN0[c.id]=c.cust);shRender()}
 function shRender(){phLoad(SH.code);shStep();shFlow();shConsDraw();shUpd();shDlDraw();shFinBox();shCloseBox();shLockUI()}
-function shStep(){const cur=shStat(SH),hist=SH.hist||[];$('shTitle').textContent=SH.code||(_t("شحنة جديدة"));$('shTitleSt').innerHTML=shBadge(cur)+(SH.posted?(" <span class=\"bd s-paid\">"+UIC('lock')+_t("مُرحَّلة")+"</span>"):'');$('shStep').innerHTML=SHST.map(([k,n])=>{const hh=hist.find(x=>x.st===k),idx=SHST.findIndex(x=>x[0]===cur),ki=SHST.findIndex(x=>x[0]===k);
-  return `<div class="stp ${k===cur?'now':ki<idx?'done':''}"><b>${ki<idx?'✓ ':''}${n}</b><small>${hh?(k!=='dn'&&can('ship')?`<input type="date" class="stpd" data-sd="${k}" value="${esc(hh.date||'')}" title="${_t("تعديل تاريخ هذه المرحلة")}">`:esc(hh.date)):(k==='dn'?(SH.cons.filter(c=>dlKey(c)==='full').length+(" "+_t("من")+" ")+SH.cons.length+(" "+_t("حمولة"))):'—')}</small></div>`}).join('');
-  if(!$('sh_nd').value)$('sh_nd').value=shToday();const i=['ld','tr','ar','cu'].indexOf(SH.st==='dn'?'cu':SH.st);$('sh_prev').style.display=i>0?'':'none';$('sh_next').style.display=i<3?'':'none';
+function shStep(){const cur=shStage(SH),hist=SH.hist||[],idx=cur==='dn'&&SH.posted?SHST.length:SHST.findIndex(x=>x[0]===cur);$('shTitle').textContent=SH.code||(_t("شحنة جديدة"));$('shTitleSt').innerHTML=shBadge(cur)+(SH.posted?(" <span class=\"bd s-paid\">"+UIC('lock')+_t("مُرحَّلة")+"</span>"):'');$('shStep').innerHTML=SHST.map(([k,n],ki)=>{const hh=hist.find(x=>x.st===k);
+  return `<div class="stp ${ki===idx?'now':ki<idx?'done':''}"><b>${ki<idx?'✓ ':''}${n}</b><small>${k==='fs'?(SH.posted&&shStat(SH)==='dn'?esc(SH.postedAt||''):cur==='fs'?_t("بانتظار الترحيل"):'—'):hh?(k!=='dn'&&can('ship')?`<input type="date" class="stpd" data-sd="${k}" value="${esc(hh.date||'')}" title="${_t("تعديل تاريخ هذه المرحلة")}">`:esc(hh.date)):(k==='dn'?(SH.cons.filter(c=>dlKey(c)==='full').length+(" "+_t("من")+" ")+SH.cons.length+(" "+_t("حمولة"))):'—')}</small></div>`}).join('');
+  if(!$('sh_nd').value)$('sh_nd').value=shToday();$('sh_nd').closest('.cr').style.display=shStat(SH)==='dn'?'none':'';const i=['ld','tr','ar','cu'].indexOf(SH.st==='dn'?'cu':SH.st);$('sh_prev').style.display=i>0?'':'none';$('sh_next').style.display=i<3?'':'none';
   if(i<3)$('sh_next').textContent=(_t("نقل إلى")+" «")+SHN[['ld','tr','ar','cu'][i+1]]+'»';if(i>0)$('sh_prev').textContent=(_t("رجوع إلى")+" «")+SHN[['ld','tr','ar','cu'][i-1]]+'»'}
 function shSetSt(k,date){const ex=(SH.hist||[]).find(x=>x.st===k);SH.st=k;SH.hist=(SH.hist||[]).filter(x=>x.st!==k);SH.hist.push({st:k,date:date||(ex&&ex.date)||shToday()});$('sh_nd').value='';shStep()}
 function shStepDates(){const o=SHST.map(x=>x[0]),h=SH.hist||[],bad=[];h.forEach(x=>{const i=o.indexOf(x.st);h.forEach(y=>{if(o.indexOf(y.st)>i&&x.date&&y.date&&y.date<x.date&&bad.indexOf(y.st)<0)bad.push(y.st)})});return bad}
 $('shStep').addEventListener('change',e=>{const el=e.target.closest&&e.target.closest('[data-sd]');if(!el||!can('ship'))return;const k=el.dataset.sd,v=el.value;if(!v){shStep();return}
   const x=(SH.hist||[]).find(y=>y.st===k);if(x){x.date=v}else{SH.hist.push({st:k,date:v})}
   const bad=shStepDates();shStep();shUpd();toast(bad.length?(_t("تنبيه: تاريخ")+" «")+SHN[bad[0]]+("» "+_t("أسبق من مرحلة سابقة لها")+" — "+_t("تأكد من الترتيب")):(_t("عُدّل تاريخ المرحلة")+" — "+_t("اضغط «حفظ الشحنة» للاعتماد")),bad.length?'err':'')});
-const shLocked=h=>!h._unlk&&(!!h.posted||shStat(h)==='dn');   // _unlk: فك مؤقت للمدير أثناء فتح الشحنة
-const shLockWhy=h=>(h.posted?(_t("الشحنة مُرحَّلة")):(_t("الشحنة مسلّمة بالكامل")))+(" — "+_t("تعديل الحمولات مقفل"))+(h.posted&&shStat(h)!=='dn'?(". "+_t("لتعديلها ألغِ الترحيل أولاً")):'');
+const shLocked=h=>!!h.posted;   // القفل بالترحيل فقط: المسلَّمة تبقى قابلة للتعديل حتى تخليص ذممها المالية
+const shLockWhy=h=>_t("الشحنة مُرحَّلة")+" — "+_t("تعديل الحمولات مقفل")+". "+(shStat(h)==='dn'?_t("يستطيع المدير إعادة فتحها"):_t("لتعديلها ألغِ الترحيل أولاً"));
 const PTYK=['snN','snP','snA','rcN','rcP','rcC','rcA','nt'],ptyFilled=c=>PTYK.some(k=>String(c[k]||'').trim());
 let PTYI=-1;
 function ptyOpen(i){const c=SH.cons[i];if(!c)return;PTYI=i;{const cs=new Set();Object.values(SHS.get()).forEach(h=>(h.cons||[]).forEach(x=>x.rcC&&cs.add(x.rcC)));SH.cons.forEach(x=>x.rcC&&cs.add(x.rcC));$('cityl').innerHTML=[...cs].map(v=>'<option value="'+esc(v)+'">').join('')}$('ptT').textContent=(_t("المرسل والمستلم")+" — ")+(c.cust||(_t("حمولة جديدة")));{const cu=custOf(c.cust);if(cu){if(!String(c.snN||'').trim()&&!String(c.snP||'').trim()&&!String(c.snA||'').trim()){c.snN=cu.name;c.snP=cu.phone||'';c.snA=cu.addr||''}}$('ptRcv').innerHTML=cu?rcvOpts(cu):''}$('mPty').querySelectorAll('[data-p]').forEach(el=>el.value=c[el.dataset.p]||'');$('mPty').classList.add('on')}
@@ -2079,21 +2141,18 @@ function cmOpen(cid){if(!need('ship'))return;if(shLocked(SH)){toast(shLockWhy(SH
   if(tr){if(cid)tr.classList.add('hl');tr.scrollIntoView({block:'center'});const inp=tr.querySelector('input');inp&&inp.focus({preventScroll:true})}}
 function shLockUI(){const lk=shLocked(SH),dn=shStat(SH)==='dn',cm=$('sh_cm'),pb=$('sh_post'),n=$('shLockNote');
   ['sh_fr','sh_cur'].forEach(id=>{const e=$(id);if(e)e.disabled=lk});cm.textContent=lk?(_t("الحمولات مقفلة")):(_t("إدارة الحمولات"));cm.className=lk?'b2':'b1';
-  $('sh_prep2').style.display=(SH._new||!(SH.cons||[]).length)?'none':'';pb.style.display=(SH._new||dn)?'none':'';pb.textContent=SH.posted?(_t("إلغاء الترحيل")):(_t("ترحيل الشحنة"));pb.className=SH.posted?'b3':'b2';
-  n.textContent=SH.posted?(_t("مُرحَّلة"))+(SH.postedAt?(" "+_t("بتاريخ")+" ")+SH.postedAt:'')+(SH.postedBy?(" "+_t("بواسطة")+" ")+SH.postedBy:'')+(" — "+_t("الحمولات وأجرة الشحن مقفلة، ويبقى التسليم والفواتير والدفعات والتكاليف متاحة")+"."):(dn?(_t("الشحنة مسلّمة بالكامل")+" — "+_t("الحمولات وأجرة الشحن مقفلة")+"."):(SH._new?'':(_t("بعد مراجعة الحمولات رحّل الشحنة لقفل تعديلها")+".")))
-  if(ME&&ME.admin&&!SH._new&&(lk||SH._unlk)){if(SH._unlk)n.textContent=_t("القفل مفكوك مؤقتاً — عدّل الحمولات ثم احفظ")+'.';const u=document.createElement('button');u.type='button';u.className='b2 shUnlk';u.dataset.unlk=SH._unlk?'0':'1';u.textContent=SH._unlk?_t("إعادة القفل"):_t("فك القفل (للمدير)");n.appendChild(u)}}
-$('shLockNote').addEventListener('click',e=>{const b=e.target.closest('[data-unlk]');if(!b||!SH||!ME||!ME.admin)return;shReadHead();
-  if(b.dataset.unlk==='1'){SH._unlk=1;logAct('فك قفل شحنة',SH.code);toast(_t("فُك القفل — يمكنك الآن تعديل الحمولات"))}else{delete SH._unlk;const h=SHS.get()[SH.code];if(h){shEdit(SH.code);return}}shRender()});
+  $('sh_prep2').style.display=(SH._new||!(SH.cons||[]).length)?'none':'';pb.style.display=(!SH._new&&SH.posted&&!dn)?'':'none';pb.textContent=_t("إلغاء الترحيل");pb.className='b3';
+  n.textContent=SH.posted?(_t("مُرحَّلة"))+(SH.postedAt?(" "+_t("بتاريخ")+" ")+SH.postedAt:'')+(SH.postedBy?(" "+_t("بواسطة")+" ")+SH.postedBy:'')+(" — "+(shClosed(SH)?_t("القيم المالية مثبتة، ويبقى التسليم وتحصيل الدفعات وسداد الموردين متاحاً"):_t("الحمولات وأجرة الشحن مقفلة، ويبقى التسليم والفواتير والدفعات والتكاليف متاحة"))+"."):(dn?(_t("سُلّمت بالكامل — راجع القيم المالية ثم ثبّتها ورحّل الشحنة")+"."):(SH._new?'':(_t("تُرحَّل الشحنة بعد تسليمها بالكامل وتخليص ذممها المالية")+".")));
+  if(ME&&ME.admin&&!SH._new&&SH.posted&&dn){const u=document.createElement('button');u.type='button';u.className='b2 shUnlk';u.dataset.reopen='1';u.textContent=_t("إعادة فتح للتعديل (للمدير)");n.appendChild(u)}}
+$('shLockNote').addEventListener('click',async e=>{const b=e.target.closest('[data-reopen]');if(!b||!SH||!ME||!ME.admin)return;
+  if(!b.dataset.arm){b.dataset.arm='1';b.textContent=_t("تأكيد إعادة الفتح؟");return}
+  const keep={posted:SH.posted,postedAt:SH.postedAt,postedBy:SH.postedBy,fc:SH.fc,reopen:SH.reopen};
+  SH.reopen=(SH.reopen||[]).concat([{at:shToday(),by:ME.name}]);SH.posted=false;delete SH.postedAt;delete SH.postedBy;delete SH.fc;
+  if(await shSave(true)){logAct('إعادة فتح شحنة',SH.code);toast(_t("أُعيد فتح الشحنة — عدّل القيم ثم ثبّتها من جديد"))}else{Object.assign(SH,keep);shRender()}});
 async function shPost(){if(!need('post'))return;const b=$('sh_post');
-  if(SH.posted){if(shStat(SH)==='dn'){toast((_t("الشحنة مسلّمة بالكامل ولا يُلغى ترحيلها")),'err');return}
-    if(!b.dataset.arm){b.dataset.arm='1';b.textContent=(_t("تأكيد إلغاء الترحيل؟"));setTimeout(()=>{b.dataset.arm='';shLockUI()},3500);return}
-    b.dataset.arm='';SH.posted=false;delete SH.postedAt;delete SH.postedBy;if(await shSave(true)){logAct('إلغاء ترحيل شحنة',SH.code);toast((_t("أُلغي الترحيل")+" — "+_t("الحمولات قابلة للتعديل")))}return}
-  const cs=SH.cons.filter(c=>(c.cust||'').trim()||(c.goods||'').trim()||num(c.pk));
-  if(!cs.length){toast((_t("أضف حمولة واحدة على الأقل قبل الترحيل")),'err');return}
-  if(cs.some(c=>!num(c.pk))){toast((_t("اكتب عدد الطرود لكل حمولة قبل الترحيل")),'err');return}
-  if(!b.dataset.arm){b.dataset.arm='1';b.textContent=(_t("تأكيد الترحيل وقفل الحمولات؟"));setTimeout(()=>{b.dataset.arm='';shLockUI()},3500);return}
-  b.dataset.arm='';SH.posted=true;SH.postedAt=shToday();SH.postedBy=ME?ME.name:'';
-  if(await shSave(true)){logAct('ترحيل شحنة',SH.code);toast((_t("رُحِّلت الشحنة")+" ")+SH.code+(" — "+_t("أُقفل تعديل الحمولات")))}else{SH.posted=false;delete SH.postedAt;delete SH.postedBy;shLockUI()}}
+  if(!SH.posted||shStat(SH)==='dn')return;
+  if(!b.dataset.arm){b.dataset.arm='1';b.textContent=(_t("تأكيد إلغاء الترحيل؟"));setTimeout(()=>{b.dataset.arm='';shLockUI()},3500);return}
+  b.dataset.arm='';SH.posted=false;delete SH.postedAt;delete SH.postedBy;delete SH.fc;if(await shSave(true)){logAct('إلغاء ترحيل شحنة',SH.code);toast((_t("أُلغي الترحيل")+" — "+_t("الحمولات قابلة للتعديل")))}}
 function shUpd(){setTimeout(()=>{shFinBox();shCloseBox()},0);const sh=shShares(SH),rows=$('shCons').querySelectorAll('tbody tr');let tp=0,tc=0,tk=0,R={};
   SH.cons.forEach((c,i)=>{tp+=num(c.pk);tc+=num(c.cbm);tk+=num(c.kg);const r=rows[i];if(!r)return;const b=consBal(SH,c);balDue(b).forEach(([cu,v])=>R[cu]=(R[cu]||0)+v);
    r.querySelector('[data-o=bal]').innerHTML=balTxt(b);r.querySelector('[data-o=dl]').innerHTML=`<span class="bd ${dlCls(c)}">${dlTxt(c)}</span> <small class="hint">${pkDone(c)}/${num(c.pk)}</small>`;
@@ -2107,24 +2166,23 @@ function shReadHead(){const m={code:'code',mode:'mode',bl:'bl',cont:'cont',car:'
 async function shSave(silent){if(!silent&&!can('ship')&&!can('cost')){toast((_t("لا تملك صلاحية تعديل الشحنات")),'err');return false}shReadHead();const code=SH.code.toUpperCase();
   if(!code){bad($('sh_code'),(_t("رقم الشحنة مطلوب")));return false}
   const D=SHS.get();if(SH._new&&D[code]){bad($('sh_code'),(_t("رقم الشحنة مستخدم")));return false}
-  {const old=D[code];if(!SH._new&&old&&shLocked(old)&&!SH._unlk){SH.cons=(old.cons||[]).map(oc=>{const nc=SH.cons.find(x=>x.id===oc.id);return Object.assign({},oc,{dl:nc?nc.dl:oc.dl})});SH.freight=old.freight;SH.cur=old.cur}}
+  {const old=D[code];if(!SH._new&&old&&shLocked(old)&&SH.posted){SH.cons=(old.cons||[]).map(oc=>{const nc=SH.cons.find(x=>x.id===oc.id);return Object.assign({},oc,{dl:nc?nc.dl:oc.dl})});SH.freight=old.freight;SH.cur=old.cur}}
   const openId=SH.dlOpen>=0&&SH.cons[SH.dlOpen]?SH.cons[SH.dlOpen].id:null;SH.code=code;SH.cons=SH.cons.filter(c=>(c.cust||'').trim()||(c.goods||'').trim()||num(c.pk));
   SH.costs=(SH.costs||[]).filter(x=>num(x.amt)||String(x.desc||'').trim());SH.dlOpen=openId?SH.cons.findIndex(c=>c.id===openId):-1;const nm=SH.cons.find(c=>!(c.cust||'').trim());if(nm){toast((_t("اكتب اسم العميل لكل حمولة")),'err');return false}
   {const bp=SH.cons.find(c=>!(num(c.pk)>0));if(bp){if(!shLocked(SH)&&!$('mCons').classList.contains('on'))cmOpen(bp.id);toast((_t("اكتب عدد الطرود (أكبر من صفر) للحمولة")+" «")+bp.cust+'»','err');return false}}
   {const q=SH.cons.find(c=>!c.custOk&&!findCust(c.cust)&&custNear(c.cust).length);if(q){if(!$('mCons').classList.contains('on'))cmOpen();custHint(SH.cons.indexOf(q));toast((_t("اسم")+" «")+q.cust+("» "+_t("قريب من عميل موجود")+" — "+_t("اختر من الاقتراح أو أكّد أنه عميل جديد")),'err');return false}}
-  if(SH._unlk){const lo=SH.cons.find(c=>num(c.pk)<pkDone(c));if(lo){toast(_t("عدد الطرود أقل مما سُلِّم من حمولة")+' «'+lo.cust+'»','err');return false}}
-  const isNewC=!!SH._cn;const d=JSON.parse(JSON.stringify(SH));delete d._cn;delete d._new;delete d._unlk;delete d.dlOpen;{const o=D[code];if(o){if(o.costs!==undefined)d.costs=o.costs;else delete d.costs;if(o.fin!==undefined)d.fin=o.fin;else delete d.fin}}d.ts=Date.now();d.stat=shStat(d);D[code]=d;if(!SHS.set(D)){toast((_t("لم تُحفظ الشحنة: مساحة التخزين ممتلئة")),'err');return false}d.cons.forEach(c=>ensureCust(c.cust));{const mm=/^SH-(\d+)$/i.exec(code);if(mm&&+mm[1]>LS.get('pst_shseq',0))LS.set('pst_shseq',+mm[1])}SH._new=false;$('sh_code').readOnly=true;
+  {const lo=SH.cons.find(c=>num(c.pk)<pkDone(c));if(lo){toast(_t("عدد الطرود أقل مما سُلِّم من حمولة")+' «'+lo.cust+'»','err');return false}}
+  const isNewC=!!SH._cn;const d=JSON.parse(JSON.stringify(SH));delete d._cn;delete d._new;delete d.dlOpen;{const o=D[code];if(o){if(o.costs!==undefined)d.costs=o.costs;else delete d.costs;if(o.fin!==undefined)d.fin=o.fin;else delete d.fin}}d.ts=Date.now();d.stat=shStat(d);D[code]=d;if(!SHS.set(D)){toast((_t("لم تُحفظ الشحنة: مساحة التخزين ممتلئة")),'err');return false}d.cons.forEach(c=>ensureCust(c.cust));{const mm=/^SH-(\d+)$/i.exec(code);if(mm&&+mm[1]>LS.get('pst_shseq',0))LS.set('pst_shseq',+mm[1])}SH._new=false;$('sh_code').readOnly=true;
   if(CL.u()){const r=await shCloud(code,d,isNewC);if(r==='conflict')return false}
   if(!silent){toast((_t("تم حفظ الشحنة")+" ")+code);logAct('حفظ شحنة',code)}{const t=$('sh_save');if(t){t.dataset.dirty='';t.textContent=(_t("حفظ الشحنة"))}}shRender();return true}
 async function shCloud(code,d,isNew,force){
-  const unlock=SH&&SH._unlk?1:0;
-  try{const j=await api('shsave',{code:code,d:d,isNew:!!isNew,force:force?1:0,unlock:unlock});SH._cn=false;
+  try{const j=await api('shsave',{code:code,d:d,isNew:!!isNew,force:force?1:0});SH._cn=false;
     const D=SHS.get();if(D[code]){D[code].ver=j.ver;D[code].ts=j.ts||D[code].ts;SHS.set(D)}SH.ver=j.ver;{const Q=QS.get();if(Q['shsave|'+code]){delete Q['shsave|'+code];QS.set(Q);qBadge()}}return 'ok'}
   catch(e){
     if(e.message==='conflict'){shConflict(code,d,e.j);return 'conflict'}
     if(e.message==='deleted'){const D=SHS.get();delete D[code];SHS.set(D);{const Q=QS.get();delete Q['shsave|'+code];QS.set(Q);qBadge()}toast(_t('حُذفت هذه الشحنة من جهاز آخر'),'err');shShowList();shDraw();return 'err'}
     if(e.message==='exists'&&isNew){try{const n=(await api('shnext')).code,D=SHS.get(),old=code;delete D[old];d.code=n;D[n]=d;SHS.set(D);SH.code=n;$('sh_code').value=n;toast((_t("الرقم")+" ")+old+(" "+_t("مستخدم على السيرفر")+" — "+_t("حُفظت الشحنة بالرقم")+" ")+n);return await shCloud(n,d,true)}catch(x){toast((_t("تعذّر تحديد رقم جديد")+": ")+x.message,'err');return 'err'}}
-    if(e.net){qAdd('shsave',code,{d:d,isNew:!!isNew,unlock:unlock});toast((_t("حُفظت على هذا الجهاز وستُرسل تلقائياً عند عودة الاتصال")),'err');return 'queued'}
+    if(e.net){qAdd('shsave',code,{d:d,isNew:!!isNew});toast((_t("حُفظت على هذا الجهاز وستُرسل تلقائياً عند عودة الاتصال")),'err');return 'queued'}
     toast((_t("حُفظت على هذا الجهاز، وتعذّرت المزامنة")+": ")+e.message,'err');return 'err'}}
 function shConflict(code,d,j){$('cfTxt').innerHTML=(_t("الشحنة")+" <b dir=\"ltr\">")+esc(code)+("</b> "+_t("عُدِّلت من جهاز أو مستخدم آخر بعد أن فتحتها. اختر ما يُعتمد")+":");
   CFX={code:code,d:d,srv:j&&j.d,ver:j&&j.ver};$('mConf').classList.add('on')}
@@ -2483,6 +2541,7 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.datas
 {const _s=setMode;setMode=function(m){if(m!==S.mode){TODO.sh=false;TODO.d=false}return _s.apply(this,arguments)}}
 function shTodo(all){const AI=shAI(),today=shToday(),G=[];
   const noInv=[],arr=[],cost=[],dr=[],od=[];
+  const fsL=all.filter(h=>shStage(h)==='fs').map(h=>({k:'ship:'+h.code,t:h.code,s:h.cons.map(c=>c.cust).join('، ')}));
   all.forEach(h=>{const st=shStat(h);if(st==='dn')return;
     h.cons.forEach(c=>{if((c.cust||'').trim()&&!consInvs(h,c).length)noInv.push({k:'ship:'+h.code,t:c.cust,s:(c.pk?c.pk+(" "+_t("طرد")+" · "):'')+iso(h.code)})});
     if(st==='ar'||st==='cu'){const left=h.cons.filter(c=>dlKey(c)!=='full').length;if(left)arr.push({k:'ship:'+h.code,t:h.code,s:SHN[st]+' · '+left+(" "+_t("حمولة بانتظار التسليم"))})}});
@@ -2493,7 +2552,7 @@ function shTodo(all){const AI=shAI(),today=shToday(),G=[];
   dr.sort((a,b)=>String(b.d).localeCompare(String(a.d)));od.sort((a,b)=>String(a.d).localeCompare(String(b.d)));
   const bk=[];{const at=LS.get('pst_bk_at',0),cnt=Object.keys(AI).length+all.length;if(cnt>=3){const days=at?Math.floor((Date.now()-at)/864e5):null;if(days==null||days>=7)bk.push({k:'bk:1',t:days==null?(_t("لم تُؤخذ نسخة احتياطية من قبل")):(_t("آخر نسخة احتياطية منذ")+" ")+days+(" "+_t("يوماً")),s:(_t("بياناتك محفوظة في هذا المتصفح فقط"))+(CL.u()?(" "+_t("وعلى الخادم")):'')+(" — "+_t("صدّر نسخة من قائمة")+" ⋯")})}}
   const cd=(can('rc')||can('deliver')||can('bal'))?codList().filter(r=>codHeld(r)>.004||codNoRc(r)).map(r=>({k:'cod:'+r.id,t:codHolder(r)+' — '+fm(codHeld(r)>.004?codHeld(r):num(r.amt),r.cur),s:r.cust+' · '+iso(r.ship)+(codNoRc(r)?' · '+_t("بلا وصل استلام"):'')})):[];
-  [[(_t("نسخة احتياطية")),can('backup')?bk:[]],[(_t("تحصيلات لم تُورَّد")),cd],[(_t("حمولات بلا فاتورة صادرة")),can('inv')?noInv:[]],[(_t("فواتير مستحقة متأخرة")),can('inv')&&can('bal')?od:[]],[(_t("فواتير مسودة لم تُصدر")),can('inv')?dr:[]],[(_t("شحنات وصلت ولم تُسلَّم")),arr],[(_t("تكاليف غير مدفوعة للموردين")),can('cost')?cost:[]]].forEach(([t,L])=>{if(L.length)G.push([t,L])});
+  [[(_t("نسخة احتياطية")),can('backup')?bk:[]],[(_t("شحنات بانتظار تخليص الذمم والترحيل")),can('post')?fsL:[]],[(_t("تحصيلات لم تُورَّد")),cd],[(_t("حمولات بلا فاتورة صادرة")),can('inv')?noInv:[]],[(_t("فواتير مستحقة متأخرة")),can('inv')&&can('bal')?od:[]],[(_t("فواتير مسودة لم تُصدر")),can('inv')?dr:[]],[(_t("شحنات وصلت ولم تُسلَّم")),arr],[(_t("تكاليف غير مدفوعة للموردين")),can('cost')?cost:[]]].forEach(([t,L])=>{if(L.length)G.push([t,L])});
   const tot=G.reduce((a,g)=>a+g[1].length,0);
   SHTODO_G=G;SHTODO_N=tot;$('shTodo').innerHTML=`<details class="todoBox" data-todo="sh"${TODO.sh?' open':''}><summary class="todoH">${_t("ما يحتاج إجراء")} ${tot?`<span class="n" style="background:#fdeaed;color:#c0334b;border-radius:999px;padding:1px 10px;font-size:9.5pt">${tot}</span>`:("<span class=\"ok\">✓ "+_t("لا يوجد ما ينتظر إجراء")+"</span>")}</summary>`+(tot?'<div class="todo">'+G.map(([t,L])=>`<details${L.length<=4?' open':''}><summary><span>${t}</span><span class="n">${L.length}</span></summary>${L.slice(0,6).map(x=>`<button type="button" class="ti" data-tq="${esc(x.k)}">${esc(x.t)}<small>${esc(x.s)}</small></button>`).join('')}${L.length>6?`<div class="more">${_t("و")}${L.length-6} ${_t("أخرى")}</div>`:''}</details>`).join('')+'</div>':'')+'</details>'}
 $('shTodo').addEventListener('click',e=>{const b=e.target.closest('[data-tq]');if(!b)return;const [t,k]=b.dataset.tq.split(/:(.+)/);if(t==='ship')shEdit(k);else if(t==='inv')openInvCode(k);else if(t==='cod')codOpen();else if(t==='bk'){bkInfo();rzInfo();$('mBackup').classList.add('on')}});
@@ -2507,8 +2566,6 @@ function shPending(h,skip){const P=[];const R={};shBalDue(h).forEach(([cu,v])=>R
   if(noinv.length)P.push((_t("حمولات بلا فاتورة")+": ")+noinv.join((_t("،")+" ")));if(dr.length)P.push((_t("فواتير مسودة لم تُصدر")+": ")+dr.join((_t("،")+" ")));
   const U={};(h.costs||[]).forEach(x=>{if(!x.pd&&num(x.amt)){const cu=x.cur||h.cur||'$';U[cu]=(U[cu]||0)+num(x.amt)}});const ue=Object.entries(U);if(ue.length&&can('cost'))P.push((_t("تكاليف غير مدفوعة للموردين")+" ")+ue.map(([cu,v])=>fm(v,cu)).join(' · '));
   return P}
-function shCloseBox(){const box=$('shClose');if(!box||!SH)return;const st=shStat(SH);if(st!=='dn'||!SH.cons.length){box.innerHTML='';return}
-  const P=shPending(SH);box.innerHTML=P.length?`<div class="shClose warn"><b>${_t("الشحنة سُلّمت بالكامل، لكن بقيت معلّقات قبل اعتبارها مقفلة")}:</b><ul style="margin:0;padding-inline-start:18px">${P.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:("<div class=\"shClose ok\"><b>✓ "+_t("الشحنة مقفلة: سُلّمت بالكامل، فواتيرها محصلة، وتكاليفها مدفوعة")+".</b></div>")}
 /* ===== اقتراح العملاء القريبين ===== */
 function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return m+n;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
 function custNear(name){const k=nk(name);if(k.length<3)return[];const sw=new Set(['شركة','مؤسسة','محل','متجر','مكتب','السيد','ابو','أبو','ام','للتجارة','التجارية','العامة','co','ltd','company']);
@@ -2891,11 +2948,11 @@ function landing(){LS.set('pst_quick',0);document.body.classList.remove('quick',
 /* ===== مسار العمل داخل الشحنة ===== */
 function shFlow(){const box=$('shFlow');if(!box)return;if(!SH||SH._new||!SH.code){box.innerHTML='';return}
   const cons=SH.cons||[],hasC=cons.length>0,posted=!!SH.posted,inv=hasC&&cons.every(c=>consInvs(SH,c).length>0),dn=shStat(SH)==='dn';
-  const st=[['cm',(_t("١. أضف الحمولات")),hasC,(_t("إدارة الحمولات")),'can:ship'],['po',(_t("٢. رحّل الشحنة")),posted,(_t("اذهب لزر الترحيل")),'can:post'],['iv',(_t("٣. أصدر الفواتير")),inv,(_t("الحمولات بلا فاتورة")),'can:inv'],['dl',(_t("٤. سلّم الحمولات")),dn,(_t("تسجيل التسليم")),'can:deliver']];
+  const st=[['cm',(_t("١. أضف الحمولات")),hasC,(_t("إدارة الحمولات")),'can:ship'],['iv',(_t("٢. أصدر الفواتير")),inv,(_t("الحمولات بلا فاتورة")),'can:inv'],['dl',(_t("٣. سلّم الحمولات")),dn,(_t("تسجيل التسليم")),'can:deliver'],['po',(_t("٤. خلّص الذمم ورحّل")),posted&&dn,(_t("مراجعة القيم المالية")),'can:post']];
   const cur=st.findIndex(x=>!x[2]);
   box.innerHTML=st.map((x,i)=>`<div class="fl ${x[2]?'done':i===cur?'now':''}"><b>${x[2]?'✓ ':''}${x[1]}</b>${i===cur&&can(x[4].slice(4))?`<button class="b1" data-fl="${x[0]}" type="button">${x[3]}</button>`:`<small>${x[2]?(_t("تم")):i===cur?(_t("بانتظار من يملك الصلاحية")):(_t("لاحقاً"))}</small>`}</div>`).join('')}
 {const fb=$('shFlow');if(fb)fb.addEventListener('click',e=>{const b=e.target.closest('[data-fl]');if(!b)return;const k=b.dataset.fl,fl=el=>{if(!el)return;el.scrollIntoView({block:'center',behavior:'smooth'});el.style.outline='3px solid var(--teal)';setTimeout(()=>el.style.outline='',1800)};
-  if(k==='cm')$('sh_cm').click();else if(k==='po')fl($('sh_post'));else{fl($('shCons'));toast(k==='iv'?(_t("اضغط «فاتورة» في صف كل حمولة لا فاتورة لها")):(_t("اضغط «تسليم» في صف الحمولة المراد تسليمها")))}})}
+  if(k==='cm')$('sh_cm').click();else if(k==='po')fl($('shClose'));else{fl($('shCons'));toast(k==='iv'?(_t("اضغط «فاتورة» في صف كل حمولة لا فاتورة لها")):(_t("اضغط «تسليم» في صف الحمولة المراد تسليمها")))}})}
 /* ===== لغة الواجهة ===== */
 function setUi(v){if(v===UIL)return;if(typeof DIRTY==='object'&&(DIRTY.i||DIRTY.r||DIRTY.s)){toast(_t('في الفاتورة المفتوحة تعديلات غير محفوظة')+' — '+_t('احفظها أولاً'),'err');document.querySelectorAll('.uiSel').forEach(s=>s.value=UIL);return}
   try{localStorage.setItem('pst_ui',JSON.stringify(v));localStorage.setItem('pst_lang',JSON.stringify(v==='en'?'en':v==='tr'?'tr':'ar'))}catch(e){}location.reload()}
@@ -3057,7 +3114,7 @@ $('cList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 /* ===== مسارات الصفحات (hash routing): لكل صفحة رابط، والرجوع والتحديث والروابط المباشرة تعمل ===== */
 
 /* ===== لوحة المعلومات الرئيسية ===== */
-const DS={cu:'',per:'m'},DP=[['m','هذا الشهر'],['q','آخر 3 أشهر'],['y','هذه السنة'],['a','الكل']],DSC={ld:'#c5cdd0',tr:'#93a9af',ar:'#5f9496',cu:'#2f7f7a',dn:'#0b5f56'};
+const DS={cu:'',per:'m'},DP=[['m','هذا الشهر'],['q','آخر 3 أشهر'],['y','هذه السنة'],['a','الكل']],DSC={ld:'#c5cdd0',tr:'#93a9af',ar:'#5f9496',cu:'#2f7f7a',dn:'#0b5f56',fs:'#c98a2b'};
 function dRange(p){const n=new Date(),y=n.getFullYear(),m=n.getMonth(),f=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';
   if(p==='m')return{from:f(new Date(y,m,1)),pf:f(new Date(y,m-1,1)),pt:f(new Date(y,m,1))};
   if(p==='q')return{from:f(new Date(y,m-2,1)),pf:f(new Date(y,m-5,1)),pt:f(new Date(y,m-2,1))};
@@ -3087,7 +3144,7 @@ function dashData(){const A=ALL||{I:{},Rc:{}},today=shToday(),R=dRange(DS.per),c
   const n=new Date(),T=[];for(let k=5;k>=0;k--){const d=new Date(n.getFullYear(),n.getMonth()-k,1),key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');T.push({key:key,l:d.toLocaleDateString(CURL==='ar'?'ar-u-nu-latn':CURL==='tr'?'tr':'en',{month:'short'}),rev:0,col:0})}
   iC.forEach(d=>{const t=T.find(x=>x.key===String(d.date||'').slice(0,7));if(t)t.rev+=num(d.t)});rC.forEach(d=>{const t=T.find(x=>x.key===String(d.date||'').slice(0,7));if(t)t.col+=num(d.t)});D.T=T;
   // الشحنات
-  const cnt2={ld:0,tr:0,ar:0,cu:0,dn:0};let late=0;ships.forEach(h=>{const st=shStat(h);cnt2[st]++;if(h.eta&&h.eta<today&&(st==='ld'||st==='tr'))late++});
+  const cnt2={ld:0,tr:0,ar:0,cu:0,dn:0,fs:0};let late=0;ships.forEach(h=>{const st=shStat(h);cnt2[shStage(h)]++;if(h.eta&&h.eta<today&&(st==='ld'||st==='tr'))late++});
   D.sh=cnt2;D.shActive=ships.length-cnt2.dn;D.late=late;D.ships=ships;
   if(can('cost')){const P=[];let net=0,rv=0;ships.filter(h=>(h.cur||'$')===cu&&dIn(dShDate(h),R.from,'')).forEach(h=>{const F=shFin(h);if(!F.T.rev&&!F.T.cost)return;net+=F.T.net;rv+=F.T.rev;P.push({h:h,net:F.T.net,mg:F.T.mg,rev:F.T.rev})});
     D.net=r2(net);D.netRev=r2(rv);D.nP=P.length;D.P=P.sort((a,b)=>b.net-a.net);
@@ -3118,7 +3175,7 @@ function dashDraw(){const box=$('dash');if(!box||S.mode!=='d')return;const D=das
   if(can('ship')||can('deliver'))K.push(`<button class="dK ${D.late?'bad':''}" data-go="ship"><span>${_t("الشحنات النشطة")}</span><b>${D.shActive}</b><small>${D.sh.tr} ${_t("في الطريق")} · ${D.late?`<span class="dDn">${D.late} ${_t("متأخرة")}</span>`:_t("لا تأخير")}</small></button>`);
   h+=`<div class="dKpi">${K.join('')}</div><div class="dGrid">`;
   if(can_i||can('rc'))h+=`<section class="dC w8"><h3>${_t("الإيرادات والتحصيل")} <small>${_t("آخر 6 أشهر")} · ${cu}</small></h3>${dChart(D.T,D.cu)}</section>`;
-  if(can('ship')||can('deliver')){const tot=Math.max(1,D.ships.length),ST=[['ld','محمّلة'],['tr','في الطريق'],['ar','وصلت'],['cu','تخليص جمركي'],['dn','سُلّمت']];
+  if(can('ship')||can('deliver')){const tot=Math.max(1,D.ships.length),ST=[['ld','محمّلة'],['tr','في الطريق'],['ar','وصلت'],['cu','تخليص جمركي'],['fs','تخليص الذمم المالية'],['dn','سُلّمت']];
     h+=`<section class="dC w4"><h3>${_t("مسار الشحنات")} <small>${D.ships.length} ${_t("شحنة")}</small></h3><div class="dPipe" aria-hidden="true">${ST.map(([k])=>`<i style="width:${D.sh[k]/tot*100}%;background:${DSC[k]}"></i>`).join('')}</div>`+ST.map(([k,n])=>`<button class="dRow" data-st="${k}"><span class="t"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${DSC[k]};margin-inline-end:8px"></i>${_t(n)}</span><span class="v">${D.sh[k]}</span></button>`).join('')+`</section>`}
   if(can_i||can('cust'))h+=`<section class="dC w6"><h3>${_t("أعلى الذمم المستحقة")} <small>${cu}</small></h3>${D.debt.length?D.debt.map(x=>`<button class="dRow" data-cs="${esc(x.c.id)}"><span class="t">${esc(x.c.name)}${x.od?`<small class="dDn">${x.od} ${_t("فاتورة متأخرة")}</small>`:''}</span><span class="v">${M(x.bal)}</span></button>`).join(''):`<div class="dEmpty">${_t("لا ذمم مستحقة")} ✓</div>`}</section>`;
   if(can_i&&D.age&&D.age.some(x=>x[1]>0)){const AN={nd:"لم يحن موعدها",d30:"متأخرة 1-30 يوماً",d60:"متأخرة 31-60 يوماً",d90:"متأخرة 61-90 يوماً",d91:"متأخرة أكثر من 90 يوماً"},mx=Math.max(...D.age.map(x=>x[1]));h+=`<section class="dC w6"><h3>${_t("أعمار الديون")} <small>${cu}</small></h3>${D.age.map(([k,v],i)=>`<div class="dRow" style="flex-wrap:wrap;cursor:default"><span class="t">${_t(AN[k])}</span><span class="v ${i>=3&&v>0?'dDn':''}">${v>0?M(v):'—'}</span><span class="dBar" style="width:100%"><i class="${i>=3?'neg':''}" style="width:${mx?v/mx*100:0}%"></i></span></div>`).join('')}<p class="hint" style="margin:8px 0 0">${_t("حسب تاريخ الاستحقاق (أو تاريخ الفاتورة إن لم يُحدد) للمتبقي على كل فاتورة صادرة")}</p></section>`}
@@ -3146,6 +3203,7 @@ async function shPatch(code,mut){
     await shLoad();const D=SHS.get(),old=D[code];if(!old){toast(_t("الشحنة غير موجودة"),'err');return false}
     const d=JSON.parse(JSON.stringify(old));d.costs=d.costs||[];d.costs.forEach((x,i)=>{if(!x.id)x.id=code+'~'+i});
     if(mut(d)===false)return false;
+    if(shClosed(old)&&finKey(d)!==finKey(old)){toast(_t("الشحنة مُرحَّلة — القيم المالية مثبتة، ويعيد فتحها المدير"),'err');return false}
     if(CL.u()){
       try{const j=await api('shsave',{code:code,d:d,isNew:false,fin:1});d.ver=j.ver;d.ts=j.ts||Date.now();const D2=SHS.get();D2[code]=d;SHS.set(D2);return true}
       catch(e){if(e.message==='conflict')continue;if(e.message==='deleted'){const D2=SHS.get();delete D2[code];SHS.set(D2);toast(_t('حُذفت هذه الشحنة من جهاز آخر'),'err');return false}
@@ -3187,7 +3245,7 @@ function ccProfitShip(){const P=ccProfitData(),cu=esc(CCS.cu),M=v=>fm(v,cu);
   if(!P.rows.length)return ''&& `<div class="dEmpty">${Object.keys(SHS.get()).length?_t("لا شحنات مطابقة"):_t("لا توجد شحنات بعد")}</div>`;
   const T={rev:0,inv:0,svc:0,netE:0,col:0,cost:0,net:0,un:0},cash=revPol()==='cash';P.rows.forEach(({F})=>{T.rev+=F.T.rev;T.inv+=F.T.inv;T.svc+=F.T.svc;T.netE+=F.T.netE;T.col+=F.T.col;T.cost+=F.T.cost;T.net+=F.T.net;T.un+=F.T.unpaidM});Object.keys(T).forEach(k=>T[k]=r2(T[k]));const mg=T.svc>0?Math.round(T.net/T.svc*1000)/10:null;
   let h=`<div class="dKpi">${ccK((cash?_t("المحصَّل من العملاء"):_t("الإيرادات"))+' ('+cu+')',f(T.rev),cash?_t("المفوتر")+' '+f(T.inv):_t("المفوتر")+' '+f(T.inv)+' · '+_t("المحصَّل")+' '+f(T.col))}${ccK(_t("التكاليف"),f(T.cost),_t("غير مدفوع للموردين")+' '+f(T.un),T.un>0?'gold':'')}${ccK(cash?_t("الربح المُحقَّق"):_t("صافي الربح"),M(T.net),mg==null?'':_t("الهامش على إيراد الخدمات")+' '+mg+'%',T.net<0?'bad':'good')}${cash?ccK(_t("الربح المتوقع بعد تحصيل المتبقي"),M(T.netE),_t("المفوتر")+' − '+_t("التكاليف"),T.netE<0?'bad':'gold'):''}${ccK(_t("عدد الشحنات"),String(P.rows.length),'')}</div>`;
-  h+=`<div class="shScroll"><table class="ccT"><thead><tr><th>${_t("الشحنة")}</th><th>${_t("الحالة")}</th><th>${_t("الحمولات")}</th><th class="num">${_t("المفوتر")}</th><th class="num">${_t("المحصَّل")}</th><th class="num">${_t("التكاليف")}</th><th class="num">${_t("صافي الربح")}</th><th class="num">${_t("الهامش")}</th><th class="num">${_t("غير مدفوع للموردين")}</th></tr></thead><tbody>`+P.rows.map(({h:x,F})=>{const t=F.T,st=shStat(x);return `<tr data-open="${esc(x.code)}" tabindex="0"><td dir="ltr"><b>${esc(x.code)}</b></td><td>${shBadge(st)}</td><td>${x.cons.length?esc(x.cons[0].cust||'—')+(x.cons.length>1?` <span class="mu">+${x.cons.length-1}</span>`:''):'<span class="mu">—</span>'}</td><td class="num">${t.inv?f(t.inv):'—'}</td><td class="num">${t.col?f(t.col):'—'}</td><td class="num">${t.cost?f(t.cost):'—'}</td><td class="num ${t.net<0?'neg':t.net>0?'pos':''}"><b>${t.rev||t.cost?f(t.net):'—'}</b></td><td class="num">${t.mg==null?'—':t.mg+'%'}</td><td class="num">${t.unpaidM>.004?f(t.unpaidM):'—'}</td></tr>`}).join('')+`</tbody><tfoot><tr><td colspan="3">${_t("الإجمالي")}</td><td class="num">${f(T.inv)}</td><td class="num">${f(T.col)}</td><td class="num">${f(T.cost)}</td><td class="num ${T.net<0?'neg':''}">${f(T.net)}</td><td class="num">${mg==null?'—':mg+'%'}</td><td class="num">${f(T.un)}</td></tr></tfoot></table></div><p class="hint" style="margin-top:8px">${_t("اضغط على أي شحنة لعرض تفاصيل ربحيتها وتكاليفها")}. ${_t("كل عملة تُعرض على حدة ولا تُجمع مع غيرها")}.</p>`;
+  h+=`<div class="shScroll"><table class="ccT"><thead><tr><th>${_t("الشحنة")}</th><th>${_t("الحالة")}</th><th>${_t("الحمولات")}</th><th class="num">${_t("المفوتر")}</th><th class="num">${_t("المحصَّل")}</th><th class="num">${_t("التكاليف")}</th><th class="num">${_t("صافي الربح")}</th><th class="num">${_t("الهامش")}</th><th class="num">${_t("غير مدفوع للموردين")}</th></tr></thead><tbody>`+P.rows.map(({h:x,F})=>{const t=F.T,st=shStage(x);return `<tr data-open="${esc(x.code)}" tabindex="0"><td dir="ltr"><b>${esc(x.code)}</b></td><td>${shBadge(st)}</td><td>${x.cons.length?esc(x.cons[0].cust||'—')+(x.cons.length>1?` <span class="mu">+${x.cons.length-1}</span>`:''):'<span class="mu">—</span>'}</td><td class="num">${t.inv?f(t.inv):'—'}</td><td class="num">${t.col?f(t.col):'—'}</td><td class="num">${t.cost?f(t.cost):'—'}</td><td class="num ${t.net<0?'neg':t.net>0?'pos':''}"><b>${t.rev||t.cost?f(t.net):'—'}</b></td><td class="num">${t.mg==null?'—':t.mg+'%'}</td><td class="num">${t.unpaidM>.004?f(t.unpaidM):'—'}</td></tr>`}).join('')+`</tbody><tfoot><tr><td colspan="3">${_t("الإجمالي")}</td><td class="num">${f(T.inv)}</td><td class="num">${f(T.col)}</td><td class="num">${f(T.cost)}</td><td class="num ${T.net<0?'neg':''}">${f(T.net)}</td><td class="num">${mg==null?'—':mg+'%'}</td><td class="num">${f(T.un)}</td></tr></tfoot></table></div><p class="hint" style="margin-top:8px">${_t("اضغط على أي شحنة لعرض تفاصيل ربحيتها وتكاليفها")}. ${_t("كل عملة تُعرض على حدة ولا تُجمع مع غيرها")}.</p>`;
   return h}
 function ccLineRow(x,withShip){const eq=ccEq(x),cu=x.cur||x._c,foreign=cu!==x._c;
   return `<tr data-lid="${esc(x.id)}" data-lh="${esc(x._h)}"><td><input type="checkbox" data-cpd="1" aria-label="${_t("مدفوعة")}"${x.pd?' checked':''}></td><td dir="ltr">${esc(x.date||'—')}</td>${withShip?(x._i?`<td dir="ltr"><span class="ccTag">${_t("فاتورة")}</span> <bdi>${esc(x._i)}</bdi></td>`:`<td dir="ltr"><a href="#/costs/shipment/${encodeURIComponent(x._h)}" data-sl="${esc(x._h)}">${esc(x._h)}</a></td>`):''}<td>${esc(_t(x.type||''))}${x.rb?` <span class="ccTag">${_t("نيابة عن العميل")}</span>`:''}</td><td>${esc(x.desc||'')}</td><td>${esc(x.sup||'—')}</td><td class="num" dir="ltr">${f(num(x.amt))} ${esc(cu)}${cstPaid(x)>.004&&cstRem(x)>.004?`<small class="ccPart">${_t("مدفوع")} ${f(cstPaid(x))} · ${_t("المتبقي")} ${f(cstRem(x))}</small>`:''}</td><td class="num">${foreign?(eq==null?`<span class="neg">${_t("بلا سعر صرف")}</span>`:f(eq)+' '+esc(x._c)):'—'}</td><td>${ccTo(x)}</td><td class="num"><button class="ib" data-ca="pay" title="${_t("تسجيل دفعة")}">＄</button> <button class="ib" data-ca="edit" title="${_t("تعديل")}">✎</button> <button class="ib" data-ca="del" title="${_t("حذف التكلفة")}">✕</button></td></tr>`}
@@ -3200,7 +3258,7 @@ function ccSup(){const G={};ccLines().forEach(x=>{const nm=String(x.sup||'').tri
   const E=Object.values(G).map(g=>({g:g,T:ccTotals(g.L),un:g.L.filter(x=>cstRem(x)>.004).length})).sort((a,b)=>b.un-a.un||String(a.g.n).localeCompare(String(b.g.n)));
   if(!E.length)return `<div class="dEmpty">${_t("لا توجد تكاليف مسجلة بعد. أضف أول تكلفة من الزر أعلاه")}</div>`;
   return `<div class="shScroll"><table class="ccT"><thead><tr><th>${_t("المورد / الجهة")}</th><th class="num">${_t("عدد البنود")}</th><th class="num">${_t("الإجمالي")}</th><th class="num">${_t("غير مدفوع")}</th><th></th></tr></thead><tbody>`+E.map(({g,T,un})=>{const nm=g.n||_t("بدون مورد");return `<tr data-sup="${esc(g.n)}"><td><b>${esc(nm)}</b></td><td class="num">${g.L.length}</td><td class="num">${T.map(t=>f(t.all)+' '+esc(t.cu)).join('<br>')}</td><td class="num ${un?'neg':''}">${T.some(t=>t.un>0)?T.filter(t=>t.un>0).map(t=>f(t.un)+' '+esc(t.cu)).join('<br>'):'—'}</td><td class="num"><button class="b2" data-ca="supview" style="padding:3px 10px">${_t("عرض البنود")}</button>${un?` <button class="b2" data-ca="suppay" style="padding:3px 10px">${_t("تسديد الكل")}</button>`:''}</td></tr>`}).join('')+'</tbody></table></div>'}
-function ccDetail(code){const h0=SHS.get()[code];if(!h0)return '';const h=Object.assign({},h0,{cons:h0.cons||[]}),F=shFin(h),T=F.T,cu=esc(F.cur),M=v=>fm(v,cu),st=shStat(h),FO=finOf(h);
+function ccDetail(code){const h0=SHS.get()[code];if(!h0)return '';const h=Object.assign({},h0,{cons:h0.cons||[]}),F=shFin(h),T=F.T,cu=esc(F.cur),M=v=>fm(v,cu),st=shStage(h),FO=finOf(h);
   let x=`<div class="ccBack"><button type="button" class="b2" data-ca="back">← ${_t("الربحية")}</button></div><div class="ccSum" style="margin-bottom:12px"><b dir="ltr" style="font-size:13pt">${esc(code)}</b>${shBadge(st)}<span>${routeH(h)}</span><span class="mu">${h.cons.length} ${_t("حمولة")}</span></div>`;
   x+=`<div class="dKpi">${ccK((F.pol==='cash'?_t("المحصَّل من العملاء"):_t("الإيرادات"))+' ('+cu+')',f(T.rev),_t("المفوتر")+' '+f(T.inv)+' · '+_t("المتبقي")+' '+f(T.out))}${ccK(_t("التكاليف"),f(T.cost),_t("مباشرة")+' '+f(T.direct)+' · '+_t("مشتركة")+' '+f(T.shared),'')}${ccK(F.pol==='cash'?_t("الربح المُحقَّق"):_t("صافي الربح"),M(T.net),_t("الهامش على إيراد الخدمات")+' '+(T.mg==null?'—':T.mg+'%')+(Math.abs(T.fx)>.004?' · '+_t("فروق عملة")+' '+f(T.fx):''),T.net<0?'bad':'good')}${F.pol==='cash'?ccK(_t("الربح المتوقع بعد تحصيل المتبقي"),M(T.netE),'',T.netE<0?'bad':'gold'):''}${T.pt>.004?ccK(_t("رسوم مُعاد فوترتها (نيابة عن العميل)"),M(T.pt),_t("إيراد الخدمات")+' '+f(T.svc)):''}${ccK(_t("صافي النقد حتى الآن"),M(T.cashNet),_t("المحصَّل")+' − '+_t("التكاليف المدفوعة"),T.cashNet<0?'bad':'gold')}</div>`;
   if(h.cons.length){x+=`<div class="dC w12" style="margin-bottom:12px"><h3>${_t("ربحية الحمولات")} <small><label>${_t("توزيع التكاليف المشتركة")}: <select data-alloc="1">${Object.keys(ALB).map(k=>`<option value="${k}"${F.basis===k?' selected':''}>${_t(ALB[k])}</option>`).join('')}</select></label></small></h3><div class="shScroll"><table class="ccT"><thead><tr><th>${_t("العميل")}</th><th class="num">${_t("المفوتر")}</th><th class="num">${_t("المحصَّل")}</th><th class="num">${_t("تكلفة مباشرة")}</th><th class="num">${_t("حصة مشتركة")}</th><th class="num">${_t("الربح")}</th><th class="num">${_t("الهامش")}</th></tr></thead><tbody>`+F.per.map(p=>`<tr><td>${esc(p.c.cust||'—')}</td><td class="num">${p.billed?f(p.inv):`<span class="mu">${_t("لم تُفوتَر")}</span>`}</td><td class="num">${f(p.col)}</td><td class="num">${f(p.direct)}</td><td class="num">${f(p.shared)}</td><td class="num ${p.net<0?'neg':'pos'}"><b>${f(p.net)}</b></td><td class="num">${p.mg==null?'—':p.mg+'%'}</td></tr>`).join('')+`</tbody><tfoot><tr><td>${_t("الإجمالي")}</td><td class="num">${f(T.inv)}</td><td class="num">${f(T.col)}</td><td class="num">${f(T.direct)}</td><td class="num">${f(T.shared)}</td><td class="num ${T.net<0?'neg':''}">${f(T.net)}</td><td class="num">${T.mg==null?'—':T.mg+'%'}</td></tr></tfoot></table></div></div>`}
@@ -3903,7 +3961,7 @@ function whPhOpen(id){const r=WH.ed,pd=WH.pend.find(p=>p.id===id),x=pd?{}:(whPhL
   $('wpDel').style.display=can('wh')?'':'none';$('wpDel').textContent=_t("حذف");$('wpDl').style.display=pd?'none':'';$('wpDl').textContent=_t("تنزيل");$('mWpV').querySelector('[data-close]').textContent=_t("إغلاق");$('mWpV').classList.add('on');
   if(!pd)whPhFull(id).then(d=>{if(WH.pv===id)$('wpImg').src=d}).catch(()=>{})}
 /* ---------- مشاركة واتساب ---------- */
-const whStLabel=h=>{const k=shStat(h),x=SHST.find(y=>y[0]===k);return x?x[1]:''};
+const whStLabel=h=>{const k=shStage(h),x=SHST.find(y=>y[0]===k);return x?x[1]:''};
 const whDlLine=c=>{const d=pkDone(c),p=num(c.pk),k=dlKey(c);return k==='full'?_t("سُلّمت بالكامل"):k==='part'?_t("سُلّمت جزئياً")+' ('+wf(d,0)+' / '+wf(p,0)+' '+_t("طرد")+')':''};
 function whStLine(r){const h=whState(r)==='ld'?SHS.get()[r.ship]:null;if(!h)return _t("في المستودع");const c=(h.cons||[]).find(x=>x.wid===r.id);return whStLabel(h)+' — '+_t("الشحنة")+' '+h.code+(c&&whDlLine(c)?' — '+whDlLine(c):'')}
 function whMsg(r,st){const T=whCalc(r),c=findCust(r.cu)||byCode(r.cu),u=r.lines.filter(l=>num(l.n)).map(l=>wf(num(l.n),0)+' '+(l.u||_t("قطعة"))).join('، '),ln=[];
@@ -4391,11 +4449,11 @@ setTimeout(()=>{chSyncNav();pushRefresh()},1600);
 
 /* ---------- لوحة الشحنات ---------- */
 let SHV=LS.get('pst_shv',navigator.webdriver?'t':'b'),DRW='';
-const SHB_ST=['ld','tr','ar','cu','dn'];
+const SHB_ST=['ld','tr','ar','cu','fs','dn'],DR_ST=['ld','tr','ar','cu','dn','fs'];
 function shCard(h,today){
-  const st=shStat(h),n=h.cons.length,dn=h.cons.filter(c=>dlKey(c)==='full').length,
+  const st=shStage(h),n=h.cons.length,dn=h.cons.filter(c=>dlKey(c)==='full').length,
     days=h.eta?Math.floor((new Date(today)-new Date(h.eta))/864e5):0,late=!!h.eta&&days>0&&(st==='ld'||st==='tr'),
-    pct=n?Math.round(dn/n*100):0,mv=can('ship')&&!shLocked(h);
+    pct=n?Math.round(dn/n*100):0,mv=can('ship')&&!shLocked(h)&&shStat(h)!=='dn';
   return `<article class="kbK${late?' late':''}${DRW===h.code?' sel':''}" tabindex="0" role="button" draggable="${mv?'true':'false'}" data-kk="${esc(h.code)}" aria-label="${esc(h.code)}">`+
     `<div class="kbT"><b dir="ltr">${esc(h.code)}</b>${late?`<span class="kbLt">${_t("متأخرة")} ${days} ${_t("يوم")}</span>`:''}${h.posted?UIC('lock'):''}</div>`+
     `<div class="kbC1">${n?esc(h.cons[0].cust||'—')+(n>1?` <span class="mu">+${n-1}</span>`:''):`<span class="mu">${_t("لا حمولات")}</span>`}</div>`+
@@ -4408,9 +4466,9 @@ function shBoardSync(all,q){
   $('shBoard').hidden=!on;$('shList').style.display=on?'none':'';$('shChips').style.display=on?'none':'';$('shfs').style.display=on?'none':'';
   document.querySelectorAll('#shView [data-sv]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sv===SHV?'true':'false'));
   if(!on)return;
-  const today=shToday(),by={ld:[],tr:[],ar:[],cu:[],dn:[]};
+  const today=shToday(),by={ld:[],tr:[],ar:[],cu:[],fs:[],dn:[]};
   all.filter(h=>!q||nk([h.code,h.bl,h.cont,h.from,h.to,h.cons.map(c=>c.cust).join(' ')].join(' ')).includes(q))
-    .sort((a,b)=>b.code.localeCompare(a.code)).forEach(h=>by[shStat(h)].push(h));
+    .sort((a,b)=>b.code.localeCompare(a.code)).forEach(h=>by[shStage(h)].push(h));
   $('shBoard').innerHTML=SHB_ST.map(k=>{const L=by[k],shown=k==='dn'?L.slice(0,12):L;
     return `<section class="kbC" data-kc="${k}" aria-label="${esc(SHN[k])}"><header><i class="kbD" style="background:${DSC[k]}"></i><b>${esc(SHN[k])}</b><span class="kbN">${L.length}</span></header><div class="kbL">`+
       (shown.length?shown.map(h=>shCard(h,today)).join(''):`<div class="kbE">${_t("لا شحنات")}</div>`)+
@@ -4420,7 +4478,8 @@ async function shMove(code,k){
   if(!can('ship')){need('ship');return false}
   const h=SHS.get()[code];if(!h)return false;
   if(shLocked(h)){toast(shLockWhy(h),'err');return false}
-  if(k==='dn'){toast(_t("تُسلَّم الشحنة بتسليم حمولاتها"),'err');return false}
+  if(k==='dn'||k==='fs'){toast(k==='fs'?_t("تنتقل الشحنة لتخليص الذمم بعد تسليم كل حمولاتها"):_t("تُسلَّم الشحنة بتسليم حمولاتها"),'err');return false}
+  if(shStat(h)==='dn'){toast(_t("الشحنة سُلّمت بالكامل"),'err');return false}
   if(shStat(h)===k)return true;
   SH=JSON.parse(JSON.stringify(h));SH.cons=SH.cons||[];SH.hist=SH.hist||[];SH.costs=SH.costs||[];
   shFill();shSetSt(k);
@@ -4433,16 +4492,16 @@ function drwOpen(code){if(!SHS.get()[code])return;DRW=code;drwDraw();$('shDrw').
 function drwClose(){DRW='';const d=$('shDrw');d.classList.remove('on');setTimeout(()=>{if(!DRW)d.hidden=true},180);if(S.mode==='h')shDraw()}
 function drwDraw(){
   const h=SHS.get()[DRW];if(!h){drwClose();return}
-  const st=shStat(h),idx=SHB_ST.indexOf(st),H={};(h.hist||[]).forEach(x=>H[x.st]=x.date);
-  const lk=shLocked(h),mv=can('ship')&&!lk;
+  const st=shStage(h),idx=st==='dn'&&h.posted?DR_ST.length:DR_ST.indexOf(st),H={};(h.hist||[]).forEach(x=>H[x.st]=x.date);H.fs=shStat(h)==='dn'&&h.posted?h.postedAt:'';
+  const lk=shLocked(h),mv=can('ship')&&!lk&&shStat(h)!=='dn';
   $('drwT').textContent=h.code;$('drwSt').innerHTML=shBadge(st)+(h.posted?` <span class="bd s-paid">${UIC('lock')}${_t("مُرحَّلة")}</span>`:'');
-  const stepper=`<ol class="drS">${SHB_ST.map((k,i)=>`<li class="${i<idx?'done':i===idx?'cur':''}"><i></i><b>${esc(SHN[k])}</b><small dir="ltr">${esc(H[k]||'')}</small></li>`).join('')}</ol>`;
+  const stepper=`<ol class="drS">${DR_ST.map((k,i)=>`<li class="${i<idx?'done':i===idx?'cur':''}"><i></i><b>${esc(SHN[k])}</b><small dir="ltr">${esc(H[k]||'')}</small></li>`).join('')}</ol>`;
   const row=(l,v)=>v?`<div><dt>${l}</dt><dd>${v}</dd></div>`:'';
   const info=`<dl class="drI">${row(_t("النقل"),esc(SHM[h.mode]||''))}${row(_t("المسار"),routeH(h)==='—'?'':routeH(h))}${row(_t("البوليصة"),h.bl?`<bdi dir="ltr">${esc(h.bl)}</bdi>`:'')}${row(_t("الحاوية"),h.cont?`<bdi dir="ltr">${esc(h.cont)}</bdi>`:'')}${row(_t("الوصول المتوقع"),h.eta?`<bdi dir="ltr">${esc(h.eta)}</bdi>`:'')}</dl>`;
   let cons='';try{cons=`<h4>${_t("الحمولات")} <small>${h.cons.length}</small></h4>`+(h.cons.length?h.cons.map(c=>{const d=pkDone(c),pk=num(c.pk);let bal='';try{if(can('bal'))bal=balTxt(consBal(h,c))}catch(e){}
     return `<div class="drC"><div><b>${esc(c.cust||'—')}</b><small>${esc(c.goods||'')}${pk?' · '+pk+' '+_t("طرد"):''}</small></div><div class="drCr"><span class="bd ${dlCls(c)}">${dlTxt(c)}${pk?` ${d}/${pk}`:''}</span>${bal}</div></div>`}).join(''):`<p class="hint">${_t("لا حمولات")}</p>`)}catch(e){}
   $('drwB').innerHTML=stepper+info+cons;
-  const prev=mv&&idx>0&&SHB_ST[idx-1]!=='dn'?SHB_ST[idx-1]:'',next=mv&&idx<3?SHB_ST[idx+1]:'';
+  const prev=mv&&idx>0?DR_ST[idx-1]:'',next=mv&&idx<3?DR_ST[idx+1]:'';
   $('drwF').innerHTML=`<button type="button" class="b1" data-dopen="${esc(h.code)}">${_t("فتح الشحنة كاملة")}</button>`+
     (next&&next!=='dn'?`<button type="button" class="b2" data-dmv="${next}">${_t("نقل إلى")} «${esc(SHN[next])}»</button>`:'')+
     (prev?`<button type="button" class="b2" data-dmv="${prev}">${_t("إرجاع إلى")} «${esc(SHN[prev])}»</button>`:'')+
@@ -4616,6 +4675,54 @@ document.addEventListener('input',e=>{const id=e.target.id;
   if(id==='cod_amt')codBoxSync(false);else if(id==='cod_eq')e.target.dataset.u='1';
   else if((id==='cr_fee'||id==='cr_net')&&CODR){const r=CODS()[CODR];r&&codRemSync(r,id==='cr_fee')}});
 document.addEventListener('change',e=>{const id=e.target.id;if(id==='cod_on'||id==='cod_holder')codBoxSync(false);else if(id==='cod_cur'){$('cod_eq').dataset.u='';codBoxSync(true)}});
+/* ===== تخليص الذمم المالية: آخر مرحلة — مراجعة القيم ثم تثبيتها وترحيل الشحنة ===== */
+let FCARM='';
+const fcView=()=>{const o=SHS.get()[SH.code]||{};return Object.assign({},o,SH,{costs:o.costs||SH.costs||[],fin:o.fin,cons:SH.cons||[]})};
+function fcCheck(h){const F=shFin(h),block=[],warn=[];
+  const dr=Object.entries(shLinks(h)).filter(([k,e])=>(e.d.st||'draft')==='draft').map(x=>x[0]);
+  if(dr.length)block.push(_t("فواتير مسودة — أصدرها أو احذفها")+': '+dr.map(iso).join('، '));
+  if(F.lines.some(x=>x.miss&&!x.auto))block.push(_t("تكلفة بعملة أخرى بلا سعر صرف — أدخل السعر من صفحة التكاليف"));
+  if(F.fxInv.some(f=>!(f.rate>0)))block.push(_t("فاتورة بعملة أخرى بلا سعر صرف — أدخل السعر من صفحة التكاليف"));
+  const drT=_t("فواتير مسودة لم تُصدر");shPending(h).forEach(x=>{if(x.indexOf(drT)!==0)warn.push(x)});
+  if(can('rc')||can('deliver')||can('bal')){const L=codList().filter(r=>r.ship===h.code&&codHeld(r)>.004);if(L.length)warn.push(_t("تحصيلات لم تُورَّد")+': '+L.map(r=>codHolder(r)+' '+fm(codHeld(r),r.cur)).join(' · '))}
+  if(can('cost')&&!(h.costs||[]).length)warn.push(_t("لا توجد تكاليف مسجلة لهذه الشحنة"));
+  return{F:F,block:block,warn:warn}}
+function fcNums(h,F){const T=F.T,cu=F.cur,c=(l,v)=>`<div><span>${l}</span><b dir="ltr">${fm(v,esc(cu))}</b></div>`;
+  let x=c(_t("أجرة الشحن"),num(h.freight));
+  if(can('bal'))x+=c(_t("المفوتر"),T.inv)+c(_t("المحصَّل"),T.col)+c(_t("المتبقي على العملاء"),T.out);
+  if(can('cost'))x+=c(_t("التكاليف"),T.cost)+c(_t("غير مدفوع للموردين"),T.unpaidM)+c(_t("صافي الربح"),T.net);
+  return `<div class="fcN">${x}</div>`+(F.other.length?`<p class="hint">${_t("مبالغ بعملات أخرى غير مشمولة")}: ${esc(F.other.join(' · '))}</p>`:'')}
+const fcList=(t,L,cl)=>L.length?`<div class="fcL ${cl}"><b>${t}</b><ul>${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'';
+function shCloseBox(){const box=$('shClose');if(!box||!SH)return;
+  if(SH._new||!SH.cons.length||shStat(SH)!=='dn'){box.innerHTML='';return}
+  const h=fcView(),C=fcCheck(h),re=(SH.reopen||[]).slice(-1)[0];
+  if(SH.posted){const cl=shClosed(SH),P=shPending(h);
+    box.innerHTML=`<section class="fcBox done"><h4>${UIC('lock')} ${cl?_t("القيم المالية مثبتة والشحنة مُرحَّلة"):_t("الشحنة مُرحَّلة دون تخليص ذممها")}</h4>`+
+      (cl?`<p class="hint">${_t("ثبّتها")} ${esc(SH.fc.by||'')} — <bdi dir="ltr">${esc(SH.fc.at||'')}</bdi></p>`:`<p class="hint">${_t("رُحِّلت قبل إضافة مرحلة التخليص. لتثبيت قيمها يعيد المدير فتحها ثم تُخلَّص")}.</p>`)+
+      fcNums(h,C.F)+fcList(_t("ما بقي للتحصيل أو السداد"),P,'warn')+`</section>`;return}
+  const armed=FCARM===SH.code;
+  box.innerHTML=`<section class="fcBox"><h4>${_t("تخليص الذمم المالية")}</h4><p class="hint">${_t("عدّل أجرة الشحن وحصص العملاء والفواتير والتكاليف كما يلزم، ثم ثبّت القيم لترحيل الشحنة")}.</p>`+
+    (re?`<p class="hint">${_t("أعاد فتحها")} ${esc(re.by||'')} — <bdi dir="ltr">${esc(re.at||'')}</bdi></p>`:'')+
+    fcNums(h,C.F)+fcList(_t("يجب معالجته قبل الترحيل"),C.block,'bad')+fcList(_t("للمراجعة، ولا يمنع الترحيل"),C.warn,'warn')+
+    (!C.block.length&&!C.warn.length?`<p class="fcOk">✓ ${_t("لا معلّقات، القيم جاهزة للتثبيت")}</p>`:'')+
+    (can('post')?`<button type="button" class="b1" id="sh_fc"${C.block.length?' disabled':''}>${armed?_t("تأكيد: تثبيت القيم وترحيل الشحنة؟"):_t("تثبيت القيم وترحيل الشحنة")}</button>`:`<p class="hint">${_t("الترحيل يحتاج صلاحية الترحيل")}.</p>`)+`</section>`}
+async function fcPost(){if(!need('post')||!SH||SH.posted||shStat(SH)!=='dn')return;const code=SH.code;
+  if(FCARM!==code){FCARM=code;shCloseBox();setTimeout(()=>{if(FCARM===code){FCARM='';if(SH&&SH.code===code)shCloseBox()}},5000);return}
+  FCARM='';await loadAll();if(!await shSave(true))return;
+  const h=fcView(),C=fcCheck(h);if(C.block.length){toast(C.block[0],'err');shCloseBox();return}
+  const T=C.F.T,fc={at:shToday(),by:ME?ME.name:'',cur:C.F.cur,freight:num(h.freight),inv:T.inv,col:T.col,invs:Object.keys(shLinks(h))};
+  if(can('cost')){fc.cost=T.cost;fc.net=T.net}
+  const hist=SH.hist;SH.posted=true;SH.postedAt=fc.at;SH.postedBy=fc.by;SH.fc=fc;SH.hist=(SH.hist||[]).filter(x=>x.st!=='fs').concat([{st:'fs',date:fc.at}]);
+  if(await shSave(true)){logAct('تخليص وترحيل شحنة',code);toast(_t("ثُبِّتت القيم المالية ورُحِّلت الشحنة")+' '+code)}
+  const s=SHS.get()[code];
+  if(!s||!s.fc){SH.posted=false;delete SH.postedAt;delete SH.postedBy;delete SH.fc;SH.hist=hist;shRender()}}
+$('shClose').addEventListener('click',e=>{if(e.target.closest('#sh_fc'))fcPost()});
+/* فواتير الشحنة المثبتة: يمنعها الخادم أيضاً، وهذا للتنبيه المبكر والعمل دون اتصال */
+function fcInvWhy(code,d){const old=shAI()[code]||LS.get('pst_inv',{})[code]||null,L=Object.values(SHS.get()).filter(shClosed);if(!L.length)return'';
+  const ships=[d&&d.ship,old&&old.ship].filter(Boolean);[d,old].forEach(x=>{if(x&&x.note&&x.ref){const r=shAI()[x.ref];if(r&&r.ship)ships.push(r.ship)}});
+  const hit=L.find(s=>ships.indexOf(s.code)>=0||(s.fc.invs||[]).indexOf(code)>=0);if(!hit)return'';
+  if(d&&old){const dead=x=>x.st==='void'?2:(x.st||'draft')==='draft'?1:0;if(num(d.t)===num(old.t)&&(d.cur||'')===(old.cur||'')&&(d.ship||'')===(old.ship||'')&&(d.cons||'')===(old.cons||'')&&dead(d)===dead(old))return''}
+  return _t("الشحنة مُرحَّلة — القيم المالية مثبتة، ويعيد فتحها المدير")+' ('+hit.code+')'}
 </script>
 </body>
 </html>

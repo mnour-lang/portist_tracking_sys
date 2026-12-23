@@ -55,11 +55,11 @@ function landing(){LS.set('pst_quick',0);document.body.classList.remove('quick',
 /* ===== مسار العمل داخل الشحنة ===== */
 function shFlow(){const box=$('shFlow');if(!box)return;if(!SH||SH._new||!SH.code){box.innerHTML='';return}
   const cons=SH.cons||[],hasC=cons.length>0,posted=!!SH.posted,inv=hasC&&cons.every(c=>consInvs(SH,c).length>0),dn=shStat(SH)==='dn';
-  const st=[['cm',(_t("١. أضف الحمولات")),hasC,(_t("إدارة الحمولات")),'can:ship'],['po',(_t("٢. رحّل الشحنة")),posted,(_t("اذهب لزر الترحيل")),'can:post'],['iv',(_t("٣. أصدر الفواتير")),inv,(_t("الحمولات بلا فاتورة")),'can:inv'],['dl',(_t("٤. سلّم الحمولات")),dn,(_t("تسجيل التسليم")),'can:deliver']];
+  const st=[['cm',(_t("١. أضف الحمولات")),hasC,(_t("إدارة الحمولات")),'can:ship'],['iv',(_t("٢. أصدر الفواتير")),inv,(_t("الحمولات بلا فاتورة")),'can:inv'],['dl',(_t("٣. سلّم الحمولات")),dn,(_t("تسجيل التسليم")),'can:deliver'],['po',(_t("٤. خلّص الذمم ورحّل")),posted&&dn,(_t("مراجعة القيم المالية")),'can:post']];
   const cur=st.findIndex(x=>!x[2]);
   box.innerHTML=st.map((x,i)=>`<div class="fl ${x[2]?'done':i===cur?'now':''}"><b>${x[2]?'✓ ':''}${x[1]}</b>${i===cur&&can(x[4].slice(4))?`<button class="b1" data-fl="${x[0]}" type="button">${x[3]}</button>`:`<small>${x[2]?(_t("تم")):i===cur?(_t("بانتظار من يملك الصلاحية")):(_t("لاحقاً"))}</small>`}</div>`).join('')}
 {const fb=$('shFlow');if(fb)fb.addEventListener('click',e=>{const b=e.target.closest('[data-fl]');if(!b)return;const k=b.dataset.fl,fl=el=>{if(!el)return;el.scrollIntoView({block:'center',behavior:'smooth'});el.style.outline='3px solid var(--teal)';setTimeout(()=>el.style.outline='',1800)};
-  if(k==='cm')$('sh_cm').click();else if(k==='po')fl($('sh_post'));else{fl($('shCons'));toast(k==='iv'?(_t("اضغط «فاتورة» في صف كل حمولة لا فاتورة لها")):(_t("اضغط «تسليم» في صف الحمولة المراد تسليمها")))}})}
+  if(k==='cm')$('sh_cm').click();else if(k==='po')fl($('shClose'));else{fl($('shCons'));toast(k==='iv'?(_t("اضغط «فاتورة» في صف كل حمولة لا فاتورة لها")):(_t("اضغط «تسليم» في صف الحمولة المراد تسليمها")))}})}
 /* ===== لغة الواجهة ===== */
 function setUi(v){if(v===UIL)return;if(typeof DIRTY==='object'&&(DIRTY.i||DIRTY.r||DIRTY.s)){toast(_t('في الفاتورة المفتوحة تعديلات غير محفوظة')+' — '+_t('احفظها أولاً'),'err');document.querySelectorAll('.uiSel').forEach(s=>s.value=UIL);return}
   try{localStorage.setItem('pst_ui',JSON.stringify(v));localStorage.setItem('pst_lang',JSON.stringify(v==='en'?'en':v==='tr'?'tr':'ar'))}catch(e){}location.reload()}

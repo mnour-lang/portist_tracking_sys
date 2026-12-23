@@ -2,11 +2,11 @@
 
 /* ---------- لوحة الشحنات ---------- */
 let SHV=LS.get('pst_shv',navigator.webdriver?'t':'b'),DRW='';
-const SHB_ST=['ld','tr','ar','cu','dn'];
+const SHB_ST=['ld','tr','ar','cu','fs','dn'],DR_ST=['ld','tr','ar','cu','dn','fs'];
 function shCard(h,today){
-  const st=shStat(h),n=h.cons.length,dn=h.cons.filter(c=>dlKey(c)==='full').length,
+  const st=shStage(h),n=h.cons.length,dn=h.cons.filter(c=>dlKey(c)==='full').length,
     days=h.eta?Math.floor((new Date(today)-new Date(h.eta))/864e5):0,late=!!h.eta&&days>0&&(st==='ld'||st==='tr'),
-    pct=n?Math.round(dn/n*100):0,mv=can('ship')&&!shLocked(h);
+    pct=n?Math.round(dn/n*100):0,mv=can('ship')&&!shLocked(h)&&shStat(h)!=='dn';
   return `<article class="kbK${late?' late':''}${DRW===h.code?' sel':''}" tabindex="0" role="button" draggable="${mv?'true':'false'}" data-kk="${esc(h.code)}" aria-label="${esc(h.code)}">`+
     `<div class="kbT"><b dir="ltr">${esc(h.code)}</b>${late?`<span class="kbLt">${_t("متأخرة")} ${days} ${_t("يوم")}</span>`:''}${h.posted?UIC('lock'):''}</div>`+
     `<div class="kbC1">${n?esc(h.cons[0].cust||'—')+(n>1?` <span class="mu">+${n-1}</span>`:''):`<span class="mu">${_t("لا حمولات")}</span>`}</div>`+
@@ -19,9 +19,9 @@ function shBoardSync(all,q){
   $('shBoard').hidden=!on;$('shList').style.display=on?'none':'';$('shChips').style.display=on?'none':'';$('shfs').style.display=on?'none':'';
   document.querySelectorAll('#shView [data-sv]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sv===SHV?'true':'false'));
   if(!on)return;
-  const today=shToday(),by={ld:[],tr:[],ar:[],cu:[],dn:[]};
+  const today=shToday(),by={ld:[],tr:[],ar:[],cu:[],fs:[],dn:[]};
   all.filter(h=>!q||nk([h.code,h.bl,h.cont,h.from,h.to,h.cons.map(c=>c.cust).join(' ')].join(' ')).includes(q))
-    .sort((a,b)=>b.code.localeCompare(a.code)).forEach(h=>by[shStat(h)].push(h));
+    .sort((a,b)=>b.code.localeCompare(a.code)).forEach(h=>by[shStage(h)].push(h));
   $('shBoard').innerHTML=SHB_ST.map(k=>{const L=by[k],shown=k==='dn'?L.slice(0,12):L;
     return `<section class="kbC" data-kc="${k}" aria-label="${esc(SHN[k])}"><header><i class="kbD" style="background:${DSC[k]}"></i><b>${esc(SHN[k])}</b><span class="kbN">${L.length}</span></header><div class="kbL">`+
       (shown.length?shown.map(h=>shCard(h,today)).join(''):`<div class="kbE">${_t("لا شحنات")}</div>`)+
@@ -31,7 +31,8 @@ async function shMove(code,k){
   if(!can('ship')){need('ship');return false}
   const h=SHS.get()[code];if(!h)return false;
   if(shLocked(h)){toast(shLockWhy(h),'err');return false}
-  if(k==='dn'){toast(_t("تُسلَّم الشحنة بتسليم حمولاتها"),'err');return false}
+  if(k==='dn'||k==='fs'){toast(k==='fs'?_t("تنتقل الشحنة لتخليص الذمم بعد تسليم كل حمولاتها"):_t("تُسلَّم الشحنة بتسليم حمولاتها"),'err');return false}
+  if(shStat(h)==='dn'){toast(_t("الشحنة سُلّمت بالكامل"),'err');return false}
   if(shStat(h)===k)return true;
   SH=JSON.parse(JSON.stringify(h));SH.cons=SH.cons||[];SH.hist=SH.hist||[];SH.costs=SH.costs||[];
   shFill();shSetSt(k);
@@ -44,16 +45,16 @@ function drwOpen(code){if(!SHS.get()[code])return;DRW=code;drwDraw();$('shDrw').
 function drwClose(){DRW='';const d=$('shDrw');d.classList.remove('on');setTimeout(()=>{if(!DRW)d.hidden=true},180);if(S.mode==='h')shDraw()}
 function drwDraw(){
   const h=SHS.get()[DRW];if(!h){drwClose();return}
-  const st=shStat(h),idx=SHB_ST.indexOf(st),H={};(h.hist||[]).forEach(x=>H[x.st]=x.date);
-  const lk=shLocked(h),mv=can('ship')&&!lk;
+  const st=shStage(h),idx=st==='dn'&&h.posted?DR_ST.length:DR_ST.indexOf(st),H={};(h.hist||[]).forEach(x=>H[x.st]=x.date);H.fs=shStat(h)==='dn'&&h.posted?h.postedAt:'';
+  const lk=shLocked(h),mv=can('ship')&&!lk&&shStat(h)!=='dn';
   $('drwT').textContent=h.code;$('drwSt').innerHTML=shBadge(st)+(h.posted?` <span class="bd s-paid">${UIC('lock')}${_t("مُرحَّلة")}</span>`:'');
-  const stepper=`<ol class="drS">${SHB_ST.map((k,i)=>`<li class="${i<idx?'done':i===idx?'cur':''}"><i></i><b>${esc(SHN[k])}</b><small dir="ltr">${esc(H[k]||'')}</small></li>`).join('')}</ol>`;
+  const stepper=`<ol class="drS">${DR_ST.map((k,i)=>`<li class="${i<idx?'done':i===idx?'cur':''}"><i></i><b>${esc(SHN[k])}</b><small dir="ltr">${esc(H[k]||'')}</small></li>`).join('')}</ol>`;
   const row=(l,v)=>v?`<div><dt>${l}</dt><dd>${v}</dd></div>`:'';
   const info=`<dl class="drI">${row(_t("النقل"),esc(SHM[h.mode]||''))}${row(_t("المسار"),routeH(h)==='—'?'':routeH(h))}${row(_t("البوليصة"),h.bl?`<bdi dir="ltr">${esc(h.bl)}</bdi>`:'')}${row(_t("الحاوية"),h.cont?`<bdi dir="ltr">${esc(h.cont)}</bdi>`:'')}${row(_t("الوصول المتوقع"),h.eta?`<bdi dir="ltr">${esc(h.eta)}</bdi>`:'')}</dl>`;
   let cons='';try{cons=`<h4>${_t("الحمولات")} <small>${h.cons.length}</small></h4>`+(h.cons.length?h.cons.map(c=>{const d=pkDone(c),pk=num(c.pk);let bal='';try{if(can('bal'))bal=balTxt(consBal(h,c))}catch(e){}
     return `<div class="drC"><div><b>${esc(c.cust||'—')}</b><small>${esc(c.goods||'')}${pk?' · '+pk+' '+_t("طرد"):''}</small></div><div class="drCr"><span class="bd ${dlCls(c)}">${dlTxt(c)}${pk?` ${d}/${pk}`:''}</span>${bal}</div></div>`}).join(''):`<p class="hint">${_t("لا حمولات")}</p>`)}catch(e){}
   $('drwB').innerHTML=stepper+info+cons;
-  const prev=mv&&idx>0&&SHB_ST[idx-1]!=='dn'?SHB_ST[idx-1]:'',next=mv&&idx<3?SHB_ST[idx+1]:'';
+  const prev=mv&&idx>0?DR_ST[idx-1]:'',next=mv&&idx<3?DR_ST[idx+1]:'';
   $('drwF').innerHTML=`<button type="button" class="b1" data-dopen="${esc(h.code)}">${_t("فتح الشحنة كاملة")}</button>`+
     (next&&next!=='dn'?`<button type="button" class="b2" data-dmv="${next}">${_t("نقل إلى")} «${esc(SHN[next])}»</button>`:'')+
     (prev?`<button type="button" class="b2" data-dmv="${prev}">${_t("إرجاع إلى")} «${esc(SHN[prev])}»</button>`:'')+

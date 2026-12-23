@@ -16,7 +16,7 @@ with sync_playwright() as p:
     pg.evaluate("location.hash='#/shipments'");pg.wait_for_timeout(1200)
     ok('tests default to table view',pg.evaluate("SHV")=='t' and pg.locator('#shBoard').is_hidden())
     pg.click('#shView [data-sv=b]');pg.wait_for_timeout(500)
-    ok('board shows 5 columns',pg.locator('#shBoard .kbC').count()==5)
+    ok('board shows 6 columns',pg.locator('#shBoard .kbC').count()==6)
     ok('cards in right columns',pg.locator('.kbC[data-kc=ld] [data-kk=SH-7001]').count()==1 and pg.locator('.kbC[data-kc=tr] [data-kk=SH-7002]').count()==1)
     pg.click('[data-kk=SH-7001]');pg.wait_for_timeout(500)
     ok('drawer opens with shipment details',pg.locator('#shDrw.on').count()==1 and 'SH-7001' in pg.locator('#drwT').inner_text() and 'ألفا' in pg.locator('#drwB').inner_text())

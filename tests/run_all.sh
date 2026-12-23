@@ -52,6 +52,7 @@ dtest "t77 (kanban + drawer + palette)" t77.py
 dtest "t78 (cash on delivery)" t78.py
 dtest "t79 (invoice link + admin unlock)" t79.py
 dtest "t80 (retry reads + show reason)" t80.py
+dtest "t81 (financial settlement stage)" t81.py
 dtest "t71 (customer portal)" t71.py
 dtest "t70 (reset wipes server + device)" t70.py
 echo "== t69 (warehouse: save at the end, share only when saved)"; python3 t69.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1
