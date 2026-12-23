@@ -111,6 +111,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             delay(20_000)
         }
     }
+    /** قيمة صغيرة تبقى على الجهاز للعمل دون اتصال، وتُمسح عند الخروج */
+    suspend fun keep(k: String, d: Doc) = withContext(Dispatchers.IO) { a.cache.write(k, mapOf("" to d)) }
+    suspend fun kept(k: String): Doc = withContext(Dispatchers.IO) { a.cache.read(k)[""] ?: EMPTY }
     fun putShip(d: Doc) { _data.update { it.copy(ships = it.ships + (d.str("code") to d)) } }
 
     suspend fun image(id: String, thumb: Boolean): Bitmap? {

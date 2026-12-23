@@ -116,4 +116,14 @@ class OfficeTest : WithServer() {
         p.savePolicy("inv"); p.saveFooter("سطر"); assertEquals(mapOf("pst_revpol" to "inv", "pst_foot" to "سطر"), p.scalars("pst_revpol", "pst_foot")); p.takeSnapshot(); assertEquals("manual", p.snapshots().first().str("kind"))
         enter("driver", "drive1"); fails("صلاحية") { p.savePolicy("cash") }; fails("صلاحية") { p.saveCurrency(c.all.getValue("€"), c) }
     }
+
+    @Test fun `account collects receipts written under another name`() = boss {
+        val a = p.saveInvoice(inv("زبون الكشف", "300"), "sent").invoice.str("code"); val b = p.saveInvoice(inv("زبون الكشف", "200"), "sent").invoice.str("code"); p.saveInvoice(inv("زبون آخر", "90"), "sent")
+        val own = p.payInvoice(p.invoices()[a]!!, 120.0, "transfer", "", ledger(), emptyMap(), "")
+        val odd = p.payInvoice(p.invoices()[b]!!, 50.0, "cash", "", ledger(), emptyMap(), "")   // وصل باسم من دفع وليس باسم العميل
+        val r = p.receipt(odd); api.call("rsave", "code" to odd, "d" to r.with("from" to "أخو الزبون", "rcv" to "أخو الزبون"), "bv" to r.long("ver"))
+        val cs = Customers(p.kv("pst_cust").getValue("pst_cust")); val c = cs.find("زبون الكشف")!!; val x = p.account(c, p.invoices().values, p.receipts(), emptyList(), cs)
+        assertEquals(setOf(a, b), x.invoices.map { it.str("code") }.toSet()); assertEquals(setOf(own, odd), x.receipts.map { it.str("code") }.toSet()); assertEquals(330.0, balances(x).getValue("$").due)
+        assertEquals(330.0, movements(x, "$", Lang("ar")).last().balance); assertTrue(movements(x, "$", Lang("ar")).none { "بدون وصل" in it.desc })
+    }
 }

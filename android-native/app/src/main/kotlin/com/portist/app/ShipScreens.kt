@@ -44,15 +44,11 @@ import com.portist.core.*
     } }
 }
 
-fun shareCargo(ctx: Context, sh: Doc, c: Doc) {
-    val t = listOf("الشحنة: ${sh.str("code")}", "العميل: ${c.str("cust")}", "البضاعة: ${c.str("goods")}", "الطرود: ${c.str("pk")}", "الحجم: ${c.str("cbm")} م³", "الوزن: ${c.str("kg")} كغ", "المسار: ${sh.str("from")} - ${sh.str("to")}", "الحالة: ${stageOf(sh).let { if (it == Stage.SETTLING) Stage.DELIVERED.label else it.label }}", "الوصول المتوقع: ${sh.str("eta")}", "المستلم: ${c.str("rcN")}")
-        .filter { it.substringAfter(": ").replace(Regex("[م³كغ\\- ]"), "").isNotEmpty() }.joinToString("\n")
-    ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), "مشاركة معلومات الحمولة"))
-}
 fun dial(ctx: Context, phone: String) { try { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null))) } catch (_: android.content.ActivityNotFoundException) {} }
 
 @Composable fun ShipScreen(model: AppModel, d: Data, u: User, code: String, nav: NavController) {
-    val sh = d.ships[code]; val busy = remember { mutableStateOf(false) }; var menu by remember { mutableStateOf<Stage?>(null) }; var rm by remember { mutableStateOf<Doc?>(null) }; var del by remember { mutableStateOf(false) }; val ctx = LocalContext.current
+    val sh = d.ships[code]; val busy = remember { mutableStateOf(false) }; var menu by remember { mutableStateOf<Stage?>(null) }; var rm by remember { mutableStateOf<Doc?>(null) }; var del by remember { mutableStateOf(false) }; var info by remember { mutableStateOf<CargoInfo?>(null) }
+    info?.let { CargoShare(model, it) { info = null } }
     Page(ltr(code), { nav.popBackStack() }, busy = busy.value, actions = {
         if (u.can("cm") && u.can("ship", "deliver", "cost", "wh")) IconButton({ nav.go("comments", "shipment", code, code) }) { Icon(Icons.AutoMirrored.Outlined.Comment, "التعليقات") }
         if (sh != null && u.can("ship")) IconButton({ nav.go("shipedit", code) }) { Icon(Icons.Outlined.Edit, "تعديل الشحنة") }
@@ -77,7 +73,7 @@ fun dial(ctx: Context, phone: String) { try { ctx.startActivity(Intent(Intent.AC
             } }
             if (u.can("cost") || posted(sh) || (rawStage(sh) == "dn" && u.can("post", "bal"))) item { Column { ShipMoney(model, d, u, sh, nav) } }
             item { Head("الحمولات (${cons.size})", action = if (u.can("ship") && !posted(sh)) "إضافة حمولة" else null) { nav.go("cargo", code, "new") } }
-            items(cons, { it.str("id") }) { c -> CargoCard(model, d, u, sh, c, nav, { shareCargo(ctx, sh, c) }, { rm = c }) }
+            items(cons, { it.str("id") }) { c -> CargoCard(model, d, u, sh, c, nav, { info = cargoInfo(d, sh, c) }, { rm = c }) }
             if (cons.isEmpty()) item { Empty("لا حمولات في هذه الشحنة", "أضف حمولة، أو حمّلها من المستودع") }
         }
     }
@@ -93,7 +89,7 @@ fun dial(ctx: Context, phone: String) { try { ctx.startActivity(Intent(Intent.AC
         Row(verticalAlignment = Alignment.CenterVertically) { Text(c.str("cust").ifEmpty { "بلا اسم" }, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Tag(if (full) "سُلّمت" else if (done > 0) "تسليم جزئي" else "لم تُسلَّم", if (full) Tone.DONE else if (done > 0) Tone.WAIT else Tone.PLAIN)
             Box { IconButton({ more = true }) { Icon(Icons.Outlined.MoreVert, "خيارات الحمولة") }
                 DropdownMenu(more, { more = false }) {
-                    DropdownMenuItem({ Text("مشاركة المعلومات") }, { more = false; share() })
+                    DropdownMenuItem({ Text("مشاركة المعلومات والصور") }, { more = false; share() }); DropdownMenuItem({ Text("ورقة حالة الشحنة") }, { more = false; nav.go("paper", "status", code, id) })
                     if (u.can("inv") && !closed(sh) && c.str("cust").isNotBlank()) DropdownMenuItem({ Text("إنشاء فاتورة للحمولة") }, { more = false; nav.go("invoiceedit", "cargo:$code:$id") })
                     if (u.can("ship") && !posted(sh)) { DropdownMenuItem({ Text("تعديل الحمولة") }, { more = false; nav.go("cargo", code, id) }); if (c.docs("dl").isEmpty()) DropdownMenuItem({ Text("حذف الحمولة", color = MaterialTheme.colorScheme.error) }, { more = false; remove() }) }
                 } } }
@@ -101,7 +97,7 @@ fun dial(ctx: Context, phone: String) { try { ctx.startActivity(Intent(Intent.AC
         Text(listOfNotNull(if (done > 0) "سُلّم ${qty(done)} من ${qty(c.num("pk"))} طرد" else "${qty(c.num("pk"))} طرد", c.num("cbm").takeIf { it > 0 }?.let { "${qty(it)} م³" }, c.num("kg").takeIf { it > 0 }?.let { "${qty(it)} كغ" }).joinToString("، "))
         if (c.str("rcN").isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) { Text("المستلم: ${c.str("rcN")}${c.str("rcC").let { if (it.isEmpty()) "" else "، $it" }}", Modifier.weight(1f)); if (c.str("rcP").isNotEmpty()) IconButton({ dial(ctx, c.str("rcP")) }) { Icon(Icons.Outlined.Call, "اتصال بالمستلم", tint = MaterialTheme.colorScheme.primary) } }
         if (u.can("bal")) Text(if (inv.none(d.ledger::live)) "لم تُفوتَر" else if (due.isEmpty()) "مسدّدة" else "المتبقي ${dueText(due)}", color = if (due.isNotEmpty()) LocalSignals.current.wait else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleSmall)
-        c.docs("dl").forEach { x -> Muted("${ltr(x.str("no"))} بتاريخ ${ltr(x.str("date"))}: ${qty(x.num("pk"))} طرد${x.str("by").let { if (it.isEmpty()) "" else "، استلمها $it" }}") }
+        c.docs("dl").forEach { x -> Row(verticalAlignment = Alignment.CenterVertically) { Muted("${ltr(x.str("no"))} بتاريخ ${ltr(x.str("date"))}: ${qty(x.num("pk"))} طرد${x.str("by").let { if (it.isEmpty()) "" else "، استلمها $it" }}", Modifier.weight(1f)); IconButton({ nav.go("paper", "delivery", code, "$id/${x.str("no")}") }) { Icon(Icons.Outlined.Print, "طباعة وصل التسليم ${x.str("no")}", tint = MaterialTheme.colorScheme.primary) } } }
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(8.dp)) {
             if (u.can("deliver") && !full) Button({ nav.go("deliver", code, id) }, Modifier.weight(1f).heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("تسليم") }
             if (u.can("ship", "deliver", "cost", "inv", "wh")) OutlinedButton({ nav.go("photos", code, id, c.str("cust").ifEmpty { "حمولة" }) }, Modifier.weight(1f).heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.PhotoCamera, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("الصور") }

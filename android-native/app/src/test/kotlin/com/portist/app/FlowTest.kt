@@ -3,6 +3,7 @@ package com.portist.app
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import org.junit.Assert.*
 import org.junit.Assume
 import org.junit.Before
 import org.junit.Rule
@@ -29,6 +30,12 @@ abstract class Flow {
     protected fun type(label: String, v: String, nth: Int = 0) { r.waitForIdle(); val n = r.onAllNodes(hasText(label) and hasSetTextAction())[nth]; try { n.performScrollTo() } catch (_: AssertionError) {}; n.performTextReplacement(v); r.waitForIdle() }
     protected fun icon(d: String) { r.waitUntilAtLeastOneExists(hasContentDescription(d), 15_000); r.onAllNodesWithContentDescription(d).onFirst().performClick(); r.waitForIdle() }
     protected fun yes(t: String) { see(t); r.onAllNodes(hasText(t) and hasClickAction()).onLast().performClick() }
+    /** ما أُرسل فعلاً إلى قائمة المشاركة */
+    protected fun sent(): android.content.Intent {
+        val app = org.robolectric.Shadows.shadowOf(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()); var i: android.content.Intent? = null
+        val end = System.currentTimeMillis() + 15_000; while (i == null) { r.waitForIdle(); app.nextStartedActivity?.let { if (it.action != "android.content.pm.action.REQUEST_PERMISSIONS") i = it }; if (System.currentTimeMillis() > end) throw AssertionError("لم تُفتح المشاركة"); Thread.sleep(50) }
+        return i!!.let { it.getParcelableExtra(android.content.Intent.EXTRA_INTENT) ?: it }
+    }
     protected fun login(who: String = "demo", land: String = "متأخرة عن موعد الوصول") {
         see("اسم الدخول")
         r.onNodeWithText("اسم الدخول").performTextInput(who); r.onNodeWithText("كلمة السر").performTextInput("test1234")
@@ -138,5 +145,33 @@ class OfficeUiTest : Flow() {
         tap("الإعدادات", true); see("متى يُحسب الإيراد"); shot("54-settings"); tap("العملات وأسعار الصرف", true); see("ليرة تركية"); shot("55-currencies"); tap("ليرة تركية", true); type("قيمة 1 ₺ بالدولار", "0,025"); see("1 دولار = \u206640\u2069"); shot("56-currency"); yes("حفظ العملة"); see("حُفظت العملة"); back()
         tap("النسخ الاحتياطية", true); icon("نسخة الآن"); see("يدوية"); back(); tap("سجل العمليات", true); see("إضافة مستخدم"); shot("57-activity"); back()
         tap("تغيير كلمة السر", true); see("كلمة السر الحالية"); shot("58-password")
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@OptIn(ExperimentalTestApi::class)
+class PaperTest : Flow() {
+    private fun page(t: String) { r.waitUntilAtLeastOneExists(hasContentDescription(t), 20_000); Thread.sleep(900); r.waitForIdle() }
+    @Test fun previewAndShare() {
+        login(); tap("المالية"); tap("الكل  ", true); scrollTo("PST-0005"); tap("PST-0005", true); icon("طباعة ومشاركة"); see("إرسال عبر واتساب"); page("الصفحة 1 من 1"); shot("70-paper-invoice")
+        icon("لغة المستند"); yes("الإنجليزية"); page("الصفحة 1 من 1"); shot("71-paper-en"); r.onAllNodesWithContentDescription("الصفحة 1 من 1").onFirst().performClick(); icon("إغلاق"); back(); back()
+        tap("المزيد"); tap("العملاء", true); tap("شركة البيان", true); see("كشف حساب"); shot("72-customer"); tap("كشف حساب"); page("الصفحة 1 من 1"); shot("73-statement"); back(); back(); back()
+        tap("الشحنات"); see("SH-0002"); r.onAllNodes(hasText("SH-0002", true) and hasClickAction()).onFirst().performClick(); see("نقل إلى"); scrollTo("استلمها"); shot("74-cargo"); icon("طباعة وصل التسليم DL-0001"); page("الصفحة 1 من 1"); shot("75-delivery"); back()
+        icon("خيارات الحمولة"); tap("ورقة حالة الشحنة"); page("الصفحة 1 من 1"); back(); icon("خيارات الحمولة"); tap("مشاركة المعلومات والصور"); see("تُرسل صورتان مع المعلومات"); Thread.sleep(800); shot("76-share"); yes("إرسال عبر واتساب")
+        val x = sent(); assertEquals(android.content.Intent.ACTION_SEND_MULTIPLE, x.action); assertEquals(2, x.getParcelableArrayListExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM)!!.size); assertTrue(x.getStringExtra(android.content.Intent.EXTRA_TEXT)!!.startsWith("حمولة شركة البيان\nالحالة: وصلت — الشحنة SH-0002 — سُلّمت جزئياً (10 / 25 طرد)"))
+        icon("خيارات الحمولة"); tap("مشاركة المعلومات والصور"); see("إرفاق الصور"); r.onNodeWithText("إرفاق الصور").performClick(); see("تُرسل المعلومات وحدها"); yes("تطبيق آخر")
+        sent().let { assertEquals("text/plain", it.type); assertFalse(it.hasExtra(android.content.Intent.EXTRA_STREAM)) }
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@OptIn(ExperimentalTestApi::class)
+class WarehouseShareTest : Flow() {
+    @Test fun shareFromWarehouse() {
+        login(); tap("المستودع"); see("RY-01-001"); icon("مشاركة الحمولة RY-01-001"); see("الحالة: في المستودع"); see("لا صور لهذه الحمولة"); shot("77-share-wh"); yes("إرسال عبر واتساب")
+        sent().let { assertEquals(android.content.Intent.ACTION_SEND, it.action); assertTrue(it.getStringExtra(android.content.Intent.EXTRA_TEXT)!!.contains("المستحقات: مدفوع جزء والمتبقي جزء")) }
+        tap("RY-01-001", true); see("تحميل في شحنة"); shot("78-load"); type("وصف البضاعة", "سجاد يدوي"); see("احفظ التعديلات أولاً"); type("وصف البضاعة", "سجاد"); r.onNodeWithText("مشاركة المعلومات والصور").performScrollTo().performClick(); see("مشاركة معلومات الحمولة")
     }
 }

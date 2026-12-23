@@ -17,6 +17,7 @@ import com.portist.core.*
 @Composable fun WarehouseScreen(model: AppModel, d: Data, u: User, nav: NavController) {
     var q by rememberSaveable { mutableStateOf("") }; var f by rememberSaveable { mutableStateOf("in") }; val k = norm(q); val all = d.loads.values; val inn = all.filter { loadedIn(it, d.ships) == null }
     val list = remember(d.loads, d.ships, k, f) { (if (f == "in") inn else all.filter { loadedIn(it, d.ships) != null }).filter { k.isEmpty() || norm(listOf("code", "cu", "cc", "rcN", "rcP", "rcC", "goods").joinToString(" ") { x -> it.str(x) }).contains(k) }.sortedWith(compareByDescending<Doc> { it.str("date") }.thenByDescending { it.str("code") }) }
+    var info by remember { mutableStateOf<CargoInfo?>(null) }; info?.let { CargoShare(model, it) { info = null } }
     Page("المستودع", fab = { ExtendedFloatingActionButton({ Text("استلام حمولة") }, { Icon(Icons.Outlined.Add, "استلام حمولة") }, { nav.go("load", "new") }) }) { p -> Refresh(model, d) {
         LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { SyncNote(d) }
@@ -24,7 +25,7 @@ import com.portist.core.*
             item { SearchBox(q, { q = it }, "كود الحمولة أو العميل أو المستلم") }; item { Chips(listOf(Triple("in", "في المستودع", inn.size as Int?), Triple("ld", "محمّلة", all.size - inn.size)), f) { f = it } }
             items(list, { it.str("id") }) { r -> val s = loadedIn(r, d.ships)
                 Panel(onClick = { nav.go("load", r.str("id")) }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { Text(ltr(r.str("code")), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Tag(if (s == null) "في المستودع" else ltr(s), if (s == null) Tone.PLAIN else Tone.DONE) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { Text(ltr(r.str("code")), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Tag(if (s == null) "في المستودع" else ltr(s), if (s == null) Tone.PLAIN else Tone.DONE); IconButton({ info = loadInfo(d, r) }) { Icon(Icons.Outlined.Share, "مشاركة الحمولة ${r.str("code")}", tint = MaterialTheme.colorScheme.primary) } }
                     Text("${r.str("cu")} ← ${r.str("rcN")}${r.str("rcC").let { if (it.isEmpty()) "" else "، $it" }}"); Row { Muted("${qty(r.num("pk"))} قطعة، ${qty(r.num("cbm"))} م³، ${qty(r.num("kg"))} كغ", Modifier.weight(1f)); Muted(ltr(r.str("date"))) }
                 } }
             if (list.isEmpty() && !d.refreshing) item { Empty(if (all.isEmpty()) "المستودع فارغ" else "لا نتائج مطابقة", if (all.isEmpty()) "سجّل أول حمولة عند استلامها" else "جرّب كلمة أخرى أو التبويب الآخر") }
@@ -36,7 +37,7 @@ import com.portist.core.*
 @Composable fun LoadScreen(model: AppModel, d: Data, u: User, id: String, nav: NavController) {
     val isNew = id == "new"; val blank = doc("n" to "", "u" to "كرتون", "l" to "", "w" to "", "h" to "", "kg" to "")
     var r by rememberSaveable(stateSaver = DocSaver) { mutableStateOf(d.loads[id]?.let { if (it.docs("lines").isEmpty()) it.with("lines" to listOf(blank)) else it } ?: doc("date" to today(), "pcu" to d.currencies.first(), "lines" to listOf(blank))) }
-    val busy = remember { mutableStateOf(false) }; var pick by remember { mutableStateOf(false) }; val ship = d.loads[id]?.let { loadedIn(it, d.ships) }; val ro = ship != null
+    val busy = remember { mutableStateOf(false) }; var pick by remember { mutableStateOf(false) }; var info by remember { mutableStateOf<CargoInfo?>(null) }; info?.let { CargoShare(model, it) { info = null } }; val ship = d.loads[id]?.let { loadedIn(it, d.ships) }; val ro = ship != null
     fun set(k: String): (String) -> Unit = { r = r.with(k to it) }
     val lines = r.docs("lines"); val t = loadTotals(lines)
     fun setLine(i: Int, k: String): (String) -> Unit = { v -> r = r.with("lines" to lines.mapIndexed { j, l -> if (i == j) l.with(k to v) else l }) }
@@ -53,6 +54,9 @@ import com.portist.core.*
             OutlinedButton({ if (ro) nav.go("photos", ship!!, d.loads[id]!!.str("cons"), r.str("code")) else nav.go("photos", "WH", id, r.str("code")) }, Modifier.weight(1f).height(48.dp), shape = MaterialTheme.shapes.medium) { Text("الصور") }
             if (!ro && u.can("ship")) OutlinedButton({ pick = true }, Modifier.weight(1f).height(48.dp), shape = MaterialTheme.shapes.medium) { Text("تحميل في شحنة") }
         }
+        // تُشارك النسخة المحفوظة، فيُعطَّل الزر ما دام في النموذج تعديل لم يُحفظ
+        d.loads[id]?.let { x -> val same = (r.keys + x.keys - setOf("lines", "ts", "ver")).all { k -> r.str(k) == x.str(k) } && (x.docs("lines").isEmpty() || r.docs("lines") == x.docs("lines"))
+            OutlinedButton({ info = loadInfo(d, x) }, Modifier.fillMaxWidth().height(48.dp), enabled = same && !busy.value, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("مشاركة المعلومات والصور") }; if (!same) Muted("احفظ التعديلات أولاً لتتمكن من مشاركتها") }
         CustomerField("العميل المرسل", r.str("cu"), set("cu"), d.customers); DateField("تاريخ الاستلام", r.str("date"), set("date"))
         Head("القطع"); Muted("الأبعاد بالسنتيمتر، والوزن هو وزن السطر كله")
         lines.forEachIndexed { i, l -> Panel(pad = 12) {

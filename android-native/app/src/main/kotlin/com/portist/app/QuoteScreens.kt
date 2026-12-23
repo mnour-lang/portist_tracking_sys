@@ -30,7 +30,7 @@ fun LazyListScope.quotesTab(d: Data, q: String, setQ: (String) -> Unit, f: Strin
 @Composable fun QuoteScreen(model: AppModel, d: Data, u: User, id: String, nav: NavController) {
     val q = d.quotes[id]; val busy = remember { mutableStateOf(false) }; var ask by remember { mutableStateOf("") }
     val can = q != null && u.can("inv") && q.str("inv").isEmpty() && q.str("st") != "rejected" && quoteSum(q).total > 0
-    Page(ltr(q?.str("code") ?: "عرض سعر"), { nav.popBackStack() }, busy = busy.value, actions = { if (q != null) { IconButton({ nav.go("quoteedit", id) }) { Icon(Icons.Outlined.Edit, "تعديل العرض") }; MenuButton("خيارات العرض", listOf(Triple("حذف العرض", true) { ask = "del" })) } },
+    Page(ltr(q?.str("code") ?: "عرض سعر"), { nav.popBackStack() }, busy = busy.value, actions = { if (q != null) { IconButton({ nav.go("quoteedit", id) }) { Icon(Icons.Outlined.Edit, "تعديل العرض") }; IconButton({ nav.go("paper", "quote", id, "-") }) { Icon(Icons.Outlined.Print, "طباعة ومشاركة") }; MenuButton("خيارات العرض", listOf(Triple("حذف العرض", true) { ask = "del" })) } },
         bottom = { if (can) Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Button({ ask = "conv" }, Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 12.dp).height(52.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("تحويل إلى فاتورة") } } }) { p ->
         if (q == null) { Box(Modifier.padding(p)) { Empty("العرض غير موجود", "ربما حُذف من جهاز آخر") }; return@Page }
         val s = quoteSum(q); val cur = q.str("cur"); val st = quoteStatus(q, today())

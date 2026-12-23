@@ -97,10 +97,11 @@ fun NavController.go(vararg parts: String) = navigate(parts.joinToString("/") { 
             composable("password") { PasswordScreen(model, back) }
             composable("currencies") { CurrenciesScreen(model, d, back) }
             composable("backups") { BackupsScreen(model, back) }
-            composable("receipt/{c}") { ReceiptScreen(model, it.arg("c"), back) }
+            composable("receipt/{c}") { ReceiptScreen(model, it.arg("c"), nav) }
             composable("customers") { CustomersScreen(model, d, u, nav) }
             composable("customer/{id}") { CustomerScreen(model, d, u, it.arg("id"), nav) }
             composable("customeredit/{id}") { CustomerEditScreen(model, d, it.arg("id"), back) }
+            composable("paper/{k}/{id}/{s}") { PaperScreen(model, d, it.arg("k"), it.arg("id"), it.arg("s"), back) }
             composable("tasks") { TasksScreen(model, u, nav) }
             composable("task/{id}") { TaskScreen(model, u, it.arg("id"), nav) }
             composable("comments/{t}/{id}/{n}") { CommentsScreen(model, it.arg("t"), it.arg("id"), it.arg("n"), back) }
