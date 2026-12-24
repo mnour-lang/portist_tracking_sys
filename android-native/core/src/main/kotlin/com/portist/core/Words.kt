@@ -1,6 +1,6 @@
 package com.portist.core
 
-/** كلمات التقارير بالإنجليزية والتركية كما في قاموس الموقع (src/js/00-i18n.js)، ويتحقق اختبار InternalReportTest من مطابقتها */
+/** كلمات التقارير بالإنجليزية والتركية كما في قاموس الموقع (src/js/00-i18n.js)، ويتحقق اختبار InternalReportTest من مطابقتها. يبنيه tools/words.js */
 internal val WORDS: Map<String, Pair<String, String>> = mapOf(
     "أجرة الشحن الدولي" to ("International freight" to "Uluslararası nakliye"),
     "تخليص جمركي" to ("Customs clearance" to "Gümrükleme"),

@@ -31,7 +31,7 @@ import java.time.LocalDate
         item { Panel { Text(if (bad > 0) counted(bad, "خلل واحد يحتاج تصحيحاً", "خللان يحتاجان تصحيحاً", "أخطاء تحتاج تصحيحاً", "خطأً يحتاج تصحيحاً") else "لا أخطاء في الحسابات", style = MaterialTheme.typography.titleLarge, color = if (bad > 0) MaterialTheme.colorScheme.error else LocalSignals.current.done)
             Muted(if (info > 0) counted(info, "وملاحظة واحدة للعلم", "وملاحظتان للعلم", "ملاحظات للعلم", "ملاحظة للعلم") else "ولا ملاحظات") } }
         items(l, { it.title }) { x -> Panel(pad = 12) {
-            Row(verticalAlignment = Alignment.CenterVertically) { Text(x.title, Modifier.weight(1f).padding(4.dp), style = MaterialTheme.typography.titleSmall); Tag(if (x.list.isEmpty()) "سليم" else "${x.list.size}", if (x.list.isEmpty()) Tone.DONE else if (x.list.any { it.bad }) Tone.BAD else Tone.WAIT) }
+            Row(verticalAlignment = Alignment.CenterVertically) { Text(x.title, Modifier.weight(1f).padding(4.dp), style = MaterialTheme.typography.titleSmall); Tag(if (x.list.isEmpty()) "مطابق" else "${x.list.size}", if (x.list.isEmpty()) Tone.DONE else if (x.list.any { it.bad }) Tone.BAD else Tone.WAIT) }
             if (x.list.isEmpty()) Muted(x.ok, Modifier.padding(4.dp, 0.dp, 4.dp, 4.dp))
             x.list.forEach { f -> val go = if (f.ref.isEmpty()) null else ({ nav.go(if (f.receipt) "receipt" else "invoice", f.ref) })
                 Text(f.text, Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).let { m -> if (go == null) m else m.clickable(onClick = go) }.heightIn(min = 48.dp).padding(4.dp, 8.dp), style = MaterialTheme.typography.bodyMedium, color = if (f.bad) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface) }

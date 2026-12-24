@@ -82,7 +82,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun signIn(login: String, pw: String, busy: MutableState<Boolean>) = act(busy) {
-        val s = api.login(login.trim(), pw); a.sessions.save(s); _user.value = s.user; InboxWorker.start(a); refresh(true); a.sendCrash()
+        val s = api.login(login.trim(), pw); a.sessions.save(s); _user.value = s.user; InboxWorker.start(a); if (a.outbox.ready().isNotEmpty()) a.outbox.send(); refresh(true); a.sendCrash()
     }
     fun signOut() { a.sessions.clear(); a.cache.clear(); images.evictAll(); sig = ""; rcFull = null; _rates.value = EMPTY; todo = emptyMap(); _data.value = Data(); _user.value = null; InboxWorker.stop(a) }
 
