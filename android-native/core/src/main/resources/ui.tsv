@@ -501,8 +501,8 @@
 الحمولة محمّلة في الشحنة {}. احذفها منها أولاً لتعود إلى المستودع	The consignment is loaded in shipment {1}. Delete it from there first so it returns to the warehouse	Yük {1} sevkiyatına yüklü. Depoya dönmesi için önce oradan silin
 الحمولة: {}	Consignment: {1}	Yük: {1}
 الخادم	Server	Sunucu
+الخادم لا يردّ كما يجب	The server is not answering properly	Sunucu düzgün yanıt vermiyor
 الخادم لا يستجيب الآن ({})	The server is not responding now ({1})	Sunucu şu anda yanıt vermiyor ({1})
-الخادم يردّ بخطأ	The server answers with an error	Sunucu hata döndürüyor
 الخادم يردّ من هذه الشبكة.	The server answers from this network.	Sunucu bu ağdan yanıt veriyor.
 الختم	Stamp	Kaşe
 الختم الجديد	New stamp	Yeni kaşe
@@ -1992,7 +1992,7 @@
 وصل استلام	Receipt voucher	Makbuz
 وصل استلام بعملة	Receipt in currency	Şu para biriminde makbuz:
 وصل الاستلام ملغى	The receipt is cancelled	Makbuz iptal edildi
-وصل التطبيق إلى الخادم، لكن رده غير سليم. أعد المحاولة بعد قليل، وإن تكرر فأرسل نتيجة الفحص إلى من يتابع النظام.	The app reached the server, but its answer is not valid. Try again in a while; if it keeps happening, send this result to whoever looks after the system.	Uygulama sunucuya ulaştı ama yanıt geçersiz. Biraz sonra yeniden deneyin; sürerse sonucu sistemle ilgilenen kişiye gönderin.
+وصل التطبيق إلى الخادم، لكنه لم يردّ رداً سليماً. أعد المحاولة بعد قليل، وإن تكرر فأرسل نتيجة الفحص إلى من يتابع النظام.	The app reached the server but got no valid answer. Try again in a while; if it keeps happening, send this result to whoever looks after the system.	Uygulama sunucuya ulaştı ama geçerli bir yanıt alamadı. Biraz sonra yeniden deneyin; sürerse sonucu sistemle ilgilenen kişiye gönderin.
 وصل تسليم	Delivery receipt	Teslim makbuzu
 وصل تسليم بضاعة	Goods delivery receipt	Mal teslim makbuzu
 وصل جديد	New receipt	Yeni makbuz

@@ -291,8 +291,8 @@
 افتح المتصفح وأكمل الدخول إلى الشبكة، ثم أعد الفحص.	Open the browser and sign in to the network, then check again.	Tarayıcıyı açıp ağda oturum açın, ardından yeniden denetleyin.
 الاتصال بالخادم متقطع	The connection to the server is unstable	Sunucu bağlantısı kararsız
 ردّ الخادم مرة ولم يردّ أخرى. أعد المحاولة، أو جرّب شبكة أخرى.	The server answered once and then did not. Try again, or use another network.	Sunucu bir kez yanıt verdi, sonra vermedi. Yeniden deneyin veya başka bir ağ kullanın.
-الخادم يردّ بخطأ	The server answers with an error	Sunucu hata döndürüyor
-وصل التطبيق إلى الخادم، لكن رده غير سليم. أعد المحاولة بعد قليل، وإن تكرر فأرسل نتيجة الفحص إلى من يتابع النظام.	The app reached the server, but its answer is not valid. Try again in a while; if it keeps happening, send this result to whoever looks after the system.	Uygulama sunucuya ulaştı ama yanıt geçersiz. Biraz sonra yeniden deneyin; sürerse sonucu sistemle ilgilenen kişiye gönderin.
+الخادم لا يردّ كما يجب	The server is not answering properly	Sunucu düzgün yanıt vermiyor
+وصل التطبيق إلى الخادم، لكنه لم يردّ رداً سليماً. أعد المحاولة بعد قليل، وإن تكرر فأرسل نتيجة الفحص إلى من يتابع النظام.	The app reached the server but got no valid answer. Try again in a while; if it keeps happening, send this result to whoever looks after the system.	Uygulama sunucuya ulaştı ama geçerli bir yanıt alamadı. Biraz sonra yeniden deneyin; sürerse sonucu sistemle ilgilenen kişiye gönderin.
 تاريخ الهاتف أو ساعته غير صحيح	The phone's date or time is wrong	Telefonun tarihi veya saati yanlış
 اضبط التاريخ والوقت تلقائياً من إعدادات الهاتف، ثم أعد الفحص.	Set the date and time to automatic in the phone's settings, then check again.	Telefon ayarlarında tarih ve saati otomatik yapıp yeniden denetleyin.
 الهاتف يمنع التطبيق من هذه الشبكة	The phone blocks the app on this network	Telefon, uygulamayı bu ağda engelliyor

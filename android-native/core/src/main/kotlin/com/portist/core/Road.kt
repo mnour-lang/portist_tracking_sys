@@ -103,18 +103,19 @@ internal class Road(
 
     /** ما تعطيه خدمة الأسماء الآن، ثم كل العناوين المعروفة */
     fun addresses(): Pair<List<InetAddress>, List<InetAddress>> { val l = given(0); return l to all(l) }
-    /** يجرّب عنواناً واحداً وحده بطلب حقيقي، ويعيد أين توقف */
-    fun probe(a: InetAddress, r: Request): Probe {
+    /** يجرّب عنواناً واحداً وحده بطلب حقيقي، ويعيد أين توقف. وما توقف بعد المصافحة فمن الخادم لا من الشبكة: شهادته وصلت سليمة */
+    fun probe(a: InetAddress, r: Request, seconds: Long = 20): Probe {
         var step = "connect"; val t = System.nanoTime(); fun end(x: Reach, why: String) = Probe(a.hostAddress, x, (System.nanoTime() - t) / 1_000_000, why)
-        val c = only(a, 20, object : EventListener() { override fun secureConnectStart(call: Call) { step = "tls" }; override fun requestHeadersStart(call: Call) { step = "http" } })
+        val c = only(a, seconds, object : EventListener() { override fun secureConnectStart(call: Call) { step = "tls" }; override fun requestHeadersStart(call: Call) { step = "http" } })
         return try { c.newCall(r).execute().use { x ->
             if (x.body.string().trimStart().startsWith("{")) end(Reach.OK, "OK") else end(Reach.ERROR, listOfNotNull("HTTP ${x.code}", x.header("x-vercel-mitigated"), x.header("x-vercel-error"), x.header("server")).joinToString(" "))
         } } catch (e: Exception) {
             val why = generateSequence<Throwable>(e) { it.cause }.take(5).joinToString(" < ") { "${it.javaClass.simpleName}: ${it.message}" }
             end(when {
                 listOf("EPERM", "EACCES", "not permitted", "Permission denied").any { it in why } -> Reach.BLOCKED
+                step == "http" -> Reach.ERROR
                 why.contains("timeout", true) || why.contains("timed out", true) -> Reach.SILENT
-                step == "connect" -> Reach.REFUSED; step == "tls" -> Reach.INSECURE; else -> Reach.ERROR
+                step == "connect" -> Reach.REFUSED; else -> Reach.INSECURE
             }, "$step $why".take(260))
         }
     }

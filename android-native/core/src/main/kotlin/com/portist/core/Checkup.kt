@@ -3,10 +3,11 @@ package com.portist.core
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 
-/** ما حدث مع عنوان واحد من عناوين الخادم. BLOCKED: الهاتف نفسه منع التطبيق. INSECURE: انقطعت المصافحة المشفّرة أو لم تكن الشهادة شهادة الخادم */
+/** ما حدث مع عنوان واحد من عناوين الخادم. ERROR: وصل الطلب إلى الخادم ولم يردّ رداً سليماً. BLOCKED: الهاتف نفسه منع التطبيق. INSECURE: انقطعت المصافحة المشفّرة أو لم تكن الشهادة شهادة الخادم */
 enum class Reach { OK, SILENT, REFUSED, BLOCKED, INSECURE, ERROR }
 class Probe(val address: String, val reach: Reach, val ms: Long, val detail: String)
 
@@ -24,7 +25,7 @@ class Checkup(val host: String, val ok: Boolean, val ms: Long, val given: List<S
         net == NetState.NONE -> "الهاتف غير متصل بالإنترنت" to "شغّل الواي فاي أو بيانات الهاتف، ثم أعد الفحص."
         net == NetState.PORTAL -> "هذه الشبكة تطلب تسجيل الدخول" to "افتح المتصفح وأكمل الدخول إلى الشبكة، ثم أعد الفحص."
         any(Reach.OK) -> "الاتصال بالخادم متقطع" to "ردّ الخادم مرة ولم يردّ أخرى. أعد المحاولة، أو جرّب شبكة أخرى."
-        any(Reach.ERROR) -> "الخادم يردّ بخطأ" to "وصل التطبيق إلى الخادم، لكن رده غير سليم. أعد المحاولة بعد قليل، وإن تكرر فأرسل نتيجة الفحص إلى من يتابع النظام."
+        any(Reach.ERROR) -> "الخادم لا يردّ كما يجب" to "وصل التطبيق إلى الخادم، لكنه لم يردّ رداً سليماً. أعد المحاولة بعد قليل، وإن تكرر فأرسل نتيجة الفحص إلى من يتابع النظام."
         probes.any { "NotYetValid" in it.detail || "CertificateExpired" in it.detail } -> "تاريخ الهاتف أو ساعته غير صحيح" to "اضبط التاريخ والوقت تلقائياً من إعدادات الهاتف، ثم أعد الفحص."
         net == NetState.BLOCKED || any(Reach.BLOCKED) -> "الهاتف يمنع التطبيق من هذه الشبكة" to "افتح إعدادات الهاتف، ثم التطبيقات، ثم Portist، ثم استخدام البيانات، واسمح له بالواي فاي وبيانات الهاتف."
         outside -> "هذه الشبكة لا تصل إلى خادم النظام" to "الإنترنت يعمل عليها، لكن الطريق إلى الخادم مقطوع في الراوتر أو عند مزوّد الإنترنت. استخدم بيانات الهاتف، وأرسل نتيجة الفحص إلى من يتابع النظام."
@@ -40,10 +41,10 @@ class Checkup(val host: String, val ok: Boolean, val ms: Long, val given: List<S
     }
 }
 
-/** طلب عادي كما يرسله التطبيق، ومعه كل عنوان معروف للخادم وحده، وموقع آخر. كلها معاً فلا يطول الانتظار */
-suspend fun Api.checkup(outside: String = Checkup.OUTSIDE): Checkup = withContext(Dispatchers.IO) {
-    val t = System.nanoTime(); val live = async { try { anonymous("usalt", "user" to ""); true } catch (e: ApiException) { e !is NetworkException } to (System.nanoTime() - t) / 1_000_000 }
+/** طلب عادي كما يرسله التطبيق، ومعه كل عنوان معروف للخادم وحده، وموقع آخر. كلها معاً، ولا يطول الانتظار أكثر من seconds */
+suspend fun Api.checkup(outside: String = Checkup.OUTSIDE, seconds: Long = 30): Checkup = withContext(Dispatchers.IO) {
+    val t = System.nanoTime(); val live = async { inTime(seconds, false) { runBlocking { try { anonymous("usalt", "user" to ""); true } catch (e: ApiException) { e !is NetworkException } } } to (System.nanoTime() - t) / 1_000_000 }
     val other = async { inTime(12, false) { road.http.newCall(Request.Builder().url(outside).build()).execute().use { it.code == 204 } } }
-    val (given, all) = road.addresses(); val probes = all.map { a -> async { road.probe(a, ask()) } }.awaitAll()
+    val (given, all) = road.addresses(); val probes = all.map { a -> async { road.probe(a, ask(), minOf(20, seconds)) } }.awaitAll()
     val (ok, ms) = live.await(); Checkup(road.host, ok, ms, given.map { it.hostAddress }, probes, other.await())
 }

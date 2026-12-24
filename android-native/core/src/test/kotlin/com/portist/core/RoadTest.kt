@@ -19,6 +19,7 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.net.UnknownHostException
 import java.util.Collections
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.*
 
@@ -30,15 +31,15 @@ class RoadTest {
     private val open = ArrayList<AutoCloseable>()
     @AfterTest fun shut() = open.asReversed().forEach { runCatching { it.close() } }
 
-    /** خادم على عنوان محلي: يعدّ ما وصله، وعند العمليات في cut يقطع الاتصال بعد تنفيذ الطلب وفي منتصف الرد */
-    private inner class Office(ip: String, cert: HeldCertificate = own, h2: Boolean = true, val cut: Set<String> = emptySet(), val say: String = """{"ok":1}""", val code: Int = 200) {
+    /** خادم على عنوان محلي: يعدّ ما وصله، وعند العمليات في cut يقطع الاتصال بعد تنفيذ الطلب وفي منتصف الرد. mum: يصله الطلب ولا يردّ */
+    private inner class Office(ip: String, cert: HeldCertificate = own, h2: Boolean = true, val cut: Set<String> = emptySet(), val say: String = """{"ok":1}""", val code: Int = 200, val mum: Boolean = false) {
         /** ما وصله من طلبات التطبيق، وasked: كم مرة سُئل هل يردّ */
-        val got: MutableList<String> = Collections.synchronizedList(ArrayList()); val asked = AtomicInteger()
-        init { MockWebServer().also { open += it }.run {
+        val got: MutableList<String> = Collections.synchronizedList(ArrayList()); val asked = AtomicInteger(); private val gate = CountDownLatch(1)
+        init { MockWebServer().also { open += it; open += AutoCloseable(gate::countDown) }.run {
             useHttps(HandshakeCertificates.Builder().heldCertificate(cert).build().sslSocketFactory()); protocols = if (h2) listOf(Protocol.HTTP_2, Protocol.HTTP_1_1) else listOf(Protocol.HTTP_1_1)
             dispatcher = object : Dispatcher() { override fun dispatch(request: RecordedRequest): MockResponse {
                 if (request.method == "GET") return MockResponse.Builder().code(204).build()
-                val a = Regex("\"a\":\"(\\w+)\"").find(request.body!!.utf8())!!.groupValues[1]; if (a == "usalt") asked.incrementAndGet() else got += a
+                val a = Regex("\"a\":\"(\\w+)\"").find(request.body!!.utf8())!!.groupValues[1]; if (a == "usalt") asked.incrementAndGet() else got += a; if (mum) gate.await()
                 return MockResponse.Builder().code(code).body(say).apply { if (a in cut) onResponseBody(SocketEffect.CloseSocket()) }.build()
             } }
             start(InetAddress.getByName(ip), this@RoadTest.port)
@@ -150,6 +151,12 @@ class RoadTest {
         assertTrue(ok.ok && ok.outside, ok.report(emptyList())); assertEquals(listOf(Reach.REFUSED, Reach.OK), ok.probes.map { it.reach }); assertEquals("هذه الشبكة لا تصل إلى بعض عناوين الخادم، فيستخدم التطبيق ما يردّ منها.", ok.verdict(NetState.FINE).second)
     }
 
+    @Test fun `a server that never answers is not blamed on the network`() {
+        val o = Office("127.0.0.1", mum = true); val t = System.currentTimeMillis(); val c = runBlocking { api(names("127.0.0.1")).checkup("https://localhost:$port/", 3) }; val ms = System.currentTimeMillis() - t
+        assertTrue(!c.ok && c.outside && o.asked.get() > 0 && ms < 6_000, "$ms ms\n" + c.report(emptyList())); assertEquals(listOf(Reach.ERROR), c.probes.map { it.reach }, c.report(emptyList()))
+        assertEquals("الخادم لا يردّ كما يجب", c.verdict(NetState.FINE).first)
+    }
+
     @Test fun `the verdict says who has to act`() {
         fun say(net: NetState, outside: Boolean, ok: Boolean, vararg r: Reach, why: String = "") = Checkup("h", ok, 1, listOf("0"), r.mapIndexed { i, x -> Probe("$i", x, 1, why) }, outside).verdict(net)
         val sick = arrayOf(Reach.SILENT, Reach.REFUSED, Reach.INSECURE)
@@ -157,7 +164,7 @@ class RoadTest {
         for ((want, got) in listOf(
             "الاتصال بالخادم يعمل" to say(NetState.NONE, false, true, *sick),
             "الهاتف غير متصل بالإنترنت" to say(NetState.NONE, false, false, *sick), "هذه الشبكة تطلب تسجيل الدخول" to say(NetState.PORTAL, false, false, *sick),
-            "الاتصال بالخادم متقطع" to say(NetState.FINE, true, false, Reach.OK, *sick), "الخادم يردّ بخطأ" to say(NetState.FINE, true, false, Reach.ERROR, *sick),
+            "الاتصال بالخادم متقطع" to say(NetState.FINE, true, false, Reach.OK, *sick), "الخادم لا يردّ كما يجب" to say(NetState.FINE, true, false, Reach.ERROR, *sick),
             "تاريخ الهاتف أو ساعته غير صحيح" to say(NetState.FINE, false, false, Reach.INSECURE, why = "tls SSLHandshakeException: x < CertificateNotYetValidException: Certificate not valid until 2026"),
             "الهاتف يمنع التطبيق من هذه الشبكة" to say(NetState.FINE, true, false, Reach.BLOCKED), "الهاتف يمنع التطبيق من هذه الشبكة" to say(NetState.BLOCKED, false, false, *sick),
             "هذه الشبكة لا تصل إلى خادم النظام" to say(NetState.FINE, true, false, *sick), "هذه الشبكة لا تصل إلى خادم النظام" to say(NetState.DEAD, true, false, *sick),

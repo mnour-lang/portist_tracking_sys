@@ -26,11 +26,14 @@ object Wire {
     fun mend() { up = true; if (door?.isClosed == true) open(port) }
 }
 
-/** موقع غير موقع الشركة، يعرف به فحص الاتصال هل في الشبكة إنترنت */
+/**
+ * موقع غير موقع الشركة، يعرف به فحص الاتصال هل في الشبكة إنترنت.
+ * يردّ بعد قليل كأي شبكة: محرك الاختبار يُكمل المؤثرات على خيط جانبي (وفي الجوال على خيط الواجهة)، فإن وصلت النتيجة أثناء أول رسم للنافذة فاتتها.
+ */
 object Elsewhere {
     @Volatile var up = true
     val url: String by lazy {
-        val web = ServerSocket(0); kotlin.concurrent.thread(isDaemon = true) { while (true) web.accept().use { c -> if (up) { val r = c.getInputStream().bufferedReader(); while (!r.readLine().isNullOrEmpty()) Unit; c.getOutputStream().write("HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n".toByteArray()) } } }
+        val web = ServerSocket(0); kotlin.concurrent.thread(isDaemon = true) { while (true) web.accept().use { c -> Thread.sleep(150); if (up) { val r = c.getInputStream().bufferedReader(); while (!r.readLine().isNullOrEmpty()) Unit; c.getOutputStream().write("HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n".toByteArray()) } } }
         "http://localhost:${web.localPort}/"
     }
 }
