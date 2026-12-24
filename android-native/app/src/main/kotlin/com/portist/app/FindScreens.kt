@@ -6,7 +6,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material.icons.Icons
@@ -18,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -31,7 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/* الوصول السريع من الرئيسية: البحث في كل السجلات، وما يحتاج إجراء، والإصدار السريع، والتحقق من فاتورة مطبوعة */
+/* البحث في كل السجلات، والإصدار السريع، والتحقق من فاتورة مطبوعة */
 
 fun Data.shelf() = Shelf(ships, loads, invoices, receipts, customers.all)
 
@@ -41,33 +39,15 @@ private const val GROUP = 6
     var q by rememberSaveable { mutableStateOf("") }; val focus = remember { FocusRequester() }; val kinds = Record.entries.filter { it.seenBy(u) }; var all by rememberSaveable { mutableStateOf<Record?>(null) }
     val hits by produceState(emptyList<Pair<Record, List<Hit>>>(), q, d) { value = if (norm(q).length < 2) emptyList() else withContext(Dispatchers.Default) { kinds.map { it to d.shelf().find(it, q, 60) }.filter { it.second.isNotEmpty() } } }
     LaunchedEffect(Unit) { focus.requestFocus() }
-    Page("البحث", { nav.popBackStack() }) { p -> LazyColumn(Modifier.fillMaxSize().padding(p).imePadding(), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp)) {
-        item { SearchBox(q, { q = it; all = null }, "رقم أو عميل أو بوليصة أو بضاعة", Modifier.focusRequester(focus)); Spacer(Modifier.height(8.dp)) }
-        if (norm(q).length < 2) item { Empty("ابحث في كل السجلات", "الشحنات والفواتير والوصولات والعملاء وحمولات المستودع. اكتب حرفين على الأقل") } else if (hits.isEmpty()) item { Empty("لا نتائج مطابقة", "جرّب جزءاً من الرقم أو الاسم") }
+    Page("البحث", { nav.popBackStack() }) { p -> LazyColumn(Modifier.fillMaxSize().padding(p).imePadding(), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { SearchBox(q, { q = it; all = null }, "رقم أو عميل أو بوليصة أو بضاعة", Modifier.focusRequester(focus)) }
+        if (norm(q).length < 2) item { Empty("ابحث في كل السجلات", "الشحنات والفواتير والوصولات والعملاء وحمولات المستودع. اكتب حرفين على الأقل", Icons.Outlined.Search) } else if (hits.isEmpty()) item { Empty("لا نتائج مطابقة", "جرّب جزءاً من الرقم أو الاسم") }
         hits.forEach { (k, l) -> val open = all == k
             item(k.key) { Head(PLURAL.getValue(k), action = if (l.size > GROUP && !open) "عرض ${l.size}" else null) { all = k } }
-            items(if (open) l else l.take(GROUP), { "${k.key}:${it.id}" }) { h -> Column(Modifier.fillMaxWidth().clickable { nav.open(k, h.id) }.heightIn(min = 52.dp).padding(4.dp, 8.dp), Arrangement.Center) { Text(h.title, style = MaterialTheme.typography.titleSmall); if (h.sub.isNotEmpty()) Muted(h.sub) } } }
+            item("${k.key}:") { Rows((if (open) l else l.take(GROUP)).map { h -> Item(h.title, h.sub) { nav.open(k, h.id) } }) } }
     } }
 }
 private val PLURAL = mapOf(Record.SHIPMENT to "الشحنات", Record.INVOICE to "الفواتير", Record.RECEIPT to "الوصولات", Record.CUSTOMER to "العملاء", Record.LOAD to "حمولات المستودع")
-
-// ---------- ما يحتاج إجراء ----------
-/** كل بند سطر بعدده، يُفتح ليُظهر سجلاته */
-@Composable fun TodoPanel(list: Map<Todo, List<TodoItem>>, nav: NavController) {
-    var open by rememberSaveable { mutableStateOf<Todo?>(null) }; var all by rememberSaveable { mutableStateOf(false) }
-    Panel(pad = 0) { list.entries.forEachIndexed { i, (t, l) -> val on = open == t
-        if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = LocalSignals.current.line)
-        Row(Modifier.fillMaxWidth().clickable(onClickLabel = tr(if (on) "إخفاء" else "عرض السجلات")) { open = if (on) null else t; all = false }.heightIn(min = 56.dp).padding(16.dp, 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Text(t.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge); Tag("${l.size}", if (t == Todo.OVERDUE || t == Todo.CASH) Tone.WAIT else Tone.PLAIN); Icon(if (on) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (on) Column(Modifier.padding(bottom = 8.dp)) {
-            (if (all) l else l.take(GROUP)).forEach { x -> Column(Modifier.fillMaxWidth().clickable { nav.fix(t, x.id) }.heightIn(min = 48.dp).padding(28.dp, 6.dp, 16.dp, 6.dp), Arrangement.Center) { Text(x.title, style = MaterialTheme.typography.titleSmall); if (x.sub.isNotEmpty()) Muted(x.sub) } }
-            if (!all && l.size > GROUP) TextButton({ all = true }, Modifier.padding(horizontal = 16.dp)) { Text("عرض الكل (${l.size})") }
-        }
-    } }
-}
-/** الشاشة التي يُنجَز فيها المطلوب */
-private fun NavController.fix(t: Todo, id: String) = when (t) { Todo.SETTLE -> go("settle", id); Todo.CASH -> go("cod"); Todo.OVERDUE, Todo.DRAFT -> go("invoice", id); Todo.COSTS -> go("shipfin", id); Todo.UNBILLED, Todo.ARRIVED -> go("ship", id) }
 
 // ---------- الإصدار السريع ----------
 private val ROW = doc("n" to "", "q" to "", "p" to "")
@@ -97,10 +77,10 @@ private val ROW = doc("n" to "", "q" to "", "p" to "")
         } else {
             Pair2 { Field("المبلغ", f.str("amt"), set("amt"), Modifier.weight(1.4f), number = true); Pick("العملة", cur, d.currencies.map { it to it }, set("cur"), Modifier.weight(1f)) }
             Pick("طريقة الدفع", f.str("m"), METHODS, set("m"), Modifier.fillMaxWidth()); Field("وذلك عن", f.str("for"), set("for"))
-            if (f.num("amt") > 0 && f.str("c").isNotBlank()) { val free = r2(f.num("amt") - shares.values.sum()); Notice("", shares.filterValues { it > 0 }.map { (c, v) -> "الفاتورة ${ltr(c)}: ${money(v, cur)}" } + if (free > .004) listOf("رصيد دائن للعميل: ${money(free, cur)}") else emptyList()) }
+            if (f.num("amt") > 0 && f.str("c").isNotBlank()) { val free = r2(f.num("amt") - shares.values.sum()); Panel { shares.filterValues { it > 0 }.forEach { (c, v) -> Line("الفاتورة ${ltr(c)}", money(v, cur)) }; if (free > .004) Line("رصيد دائن للعميل", money(free, cur)) } }
         }
         val last = (if (inv) d.invoices else d.receipts).values.sortedByDescending { it.long("ts") }.take(GROUP)
-        if (last.isNotEmpty()) { Head("آخر ما صدر"); Panel(pad = 0) { last.forEachIndexed { i, x -> if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = LocalSignals.current.line); Row(Modifier.fillMaxWidth().clickable { nav.go(if (inv) "invoice" else "receipt", x.str("code")) }.heightIn(min = 56.dp).padding(16.dp, 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(x.str("rcv").ifEmpty { "بلا اسم" }, style = MaterialTheme.typography.titleSmall); Muted("${ltr(x.str("code"))}  ${ltr(x.str("date"))}") }; Text(money(x.num("t"), curOf(x)), style = MaterialTheme.typography.bodyMedium) } } } }
+        if (last.isNotEmpty()) { Head("آخر ما صدر"); Rows(last.map { x -> Item(x.str("rcv").ifEmpty { "بلا اسم" }, "${ltr(x.str("code"))} · ${ltr(x.str("date"))}", money(x.num("t"), curOf(x))) { nav.go(if (inv) "invoice" else "receipt", x.str("code")) } }) }
     }
 }
 
@@ -120,17 +100,17 @@ private suspend fun scan(ctx: Context, uri: Uri) = withContext(Dispatchers.Defau
     val ctx = LocalContext.current; val busy = remember { mutableStateOf(false) }; var text by rememberSaveable { mutableStateOf("") }; var typed by rememberSaveable { mutableStateOf(false) }; var out by remember { mutableStateOf<Checked?>(null) }; var shot by rememberSaveable { mutableStateOf("") }
     fun read(uri: Uri) = model.act(busy) { out = null; text = scan(ctx, uri); out = model.api.verify(text) }
     val cam = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { if (it && shot.isNotEmpty()) read(Uri.parse(shot)) }; val gal = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(::read) }
-    Page("التحقق من فاتورة", { nav.popBackStack() }, busy = busy.value) { p -> LazyColumn(Modifier.fillMaxSize().padding(p).imePadding(), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Page("التحقق من فاتورة", { nav.popBackStack() }, busy = busy.value) { p -> LazyColumn(Modifier.fillMaxSize().padding(p).imePadding(), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Muted("صوّر رمز QR المطبوع على الفاتورة لتتأكد أن رقمها وتاريخها ومبلغها كما في النظام الآن.") }
-        out?.let { c -> item { val ok = c.seal == Seal.SAME; Panel {
-            Row(verticalAlignment = Alignment.CenterVertically) { Icon(if (ok) Icons.Outlined.VerifiedUser else Icons.Outlined.ErrorOutline, null, tint = if (ok) LocalSignals.current.done else MaterialTheme.colorScheme.error); Spacer(Modifier.width(12.dp)); Text(c.seal.label, style = MaterialTheme.typography.titleMedium) }
-            c.invoice?.let { i -> Spacer(Modifier.height(6.dp)); Line("الفاتورة", ltr(i.str("code"))); Line("العميل", i.str("rcv")); Line("التاريخ على الورقة", ltr(c.date)); if (!ok) Line("التاريخ في النظام", ltr(i.str("date"))); Line("المبلغ على الورقة", ltr(c.total)); if (!ok) Line("المبلغ في النظام", money(i.num("t"), curOf(i))); if (i.str("st") == "void") Tag("الفاتورة ملغاة", Tone.BAD); TextButton({ nav.go("invoice", i.str("code")) }, shape = RectangleShape, contentPadding = PaddingValues(0.dp)) { Text("فتح الفاتورة") } }
+        out?.let { c -> item { val ok = c.seal == Seal.SAME; Panel(foot = c.invoice?.let { i -> listOf(Link("فتح الفاتورة") { nav.go("invoice", i.str("code")) }) }.orEmpty()) {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Mark(if (ok) Icons.Outlined.VerifiedUser else Icons.Outlined.ErrorOutline, tint = if (ok) LocalSignals.current.done else MaterialTheme.colorScheme.error); Text(c.seal.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium) }
+            c.invoice?.let { i -> Spacer(Modifier.height(10.dp)); Line("الفاتورة", ltr(i.str("code"))); Line("العميل", i.str("rcv")); Line("التاريخ على الورقة", ltr(c.date)); if (!ok) Line("التاريخ في النظام", ltr(i.str("date"))); Line("المبلغ على الورقة", ltr(c.total)); if (!ok) Line("المبلغ في النظام", money(i.num("t"), curOf(i))); if (i.str("st") == "void") Tag("الفاتورة ملغاة", Tone.BAD) }
         } } }
         item { Button({
             val dir = File(ctx.cacheDir, "camera").apply { mkdirs(); listFiles()?.forEach { it.delete() } }; val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", File(dir, "${System.currentTimeMillis()}.jpg")); shot = uri.toString()
             try { cam.launch(uri) } catch (e: android.content.ActivityNotFoundException) { model.say("لا يوجد تطبيق كاميرا على هذا الجهاز") }
         }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.QrCodeScanner, null); Spacer(Modifier.width(8.dp)); Text("تصوير الرمز") } }
         item { OutlinedButton({ gal.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("من صورة محفوظة") } }
-        item { if (!typed) TextButton({ typed = true }) { Text("لصق نص الرمز") } else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { Field("نص الرمز", text, { text = it; out = null }); Button({ model.act(busy) { out = model.api.verify(text) } }, Modifier.heightIn(min = 48.dp), enabled = text.isNotBlank() && !busy.value, shape = MaterialTheme.shapes.medium) { Text("تحقق") } } }
+        item { if (!typed) TextButton({ typed = true }) { Text("لصق نص الرمز") } else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { Field("نص الرمز", text, { text = it; out = null }); Button({ model.act(busy) { out = model.api.verify(text) } }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = text.isNotBlank() && !busy.value, shape = MaterialTheme.shapes.medium) { Text("تحقق") } } }
     } }
 }

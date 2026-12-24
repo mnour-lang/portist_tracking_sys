@@ -24,7 +24,7 @@ class OfflineTest : RecordsFlow() {
     /** موظف آخر على جهاز متصل */
     private fun <T> office(f: suspend Portist.() -> T): T = runBlocking { Portist(Api(LocalServer.url) { app.sessions.current!!.token }) { app.sessions.current!!.user }.f() }
     private fun waiting() = runBlocking { Outbox(app).of(app.sessions.current!!.user.id).first() }
-    private fun deliver() { scrollTo("معرض السلام"); r.onAllNodes(hasText("تسليم") and hasClickAction()).onLast().performScrollTo().performClick() }
+    private fun deliver() { clear(); scrollTo("معرض السلام"); r.onAllNodes(hasText("تسليم") and hasClickAction()).onLast().performScrollTo().performClick() }
     private fun tick(b: () -> Boolean) = r.waitUntil(25_000) { b() }
     @After fun mend() = Wire.mend()
 

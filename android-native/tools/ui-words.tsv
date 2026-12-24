@@ -110,7 +110,7 @@
 حفظ ملف CSV	Save a CSV file	CSV dosyası kaydet
 الأرباح	Profits	Kârlar
 الموردون	Suppliers	Tedarikçiler
-رقم الشحنة أو العميل أو البوليصة	Shipment number, customer or bill of lading	Sevkiyat no, müşteri veya konşimento
+رقم أو عميل أو بوليصة	Shipment, customer or B/L	Sevkiyat, müşteri, konşimento
 لا حمولات بعد	No consignments yet	Henüz yük yok
 ناقص سعر صرف	Exchange rate missing	Kur eksik
 لا شحنات بعد	No shipments yet	Henüz sevkiyat yok
@@ -239,11 +239,10 @@
 تعذر حفظ الملف في هذا المكان	Could not save the file in this place	Dosya buraya kaydedilemedi
 تعذر الحفظ. تحقق من مساحة الجهاز	Could not save. Check the device storage	Kaydedilemedi. Cihazın depolama alanını kontrol edin
 البحث	Search	Arama
-رقم أو عميل أو بوليصة أو بضاعة	Number, customer, bill of lading or goods	Numara, müşteri, konşimento veya mal
+رقم أو عميل أو بوليصة أو بضاعة	Number, customer, B/L or goods	No, müşteri, konşimento, mal
 ابحث في كل السجلات	Search all records	Tüm kayıtlarda arayın
 الشحنات والفواتير والوصولات والعملاء وحمولات المستودع. اكتب حرفين على الأقل	Shipments, invoices, receipts, customers and warehouse consignments. Type at least two characters	Sevkiyatlar, faturalar, makbuzlar, müşteriler ve depo yükleri. En az iki harf yazın
 جرّب جزءاً من الرقم أو الاسم	Try part of the number or name	Numaranın veya adın bir bölümünü deneyin
-عرض السجلات	Show records	Kayıtları göster
 فاتورة سريعة	Quick invoice	Hızlı fatura
 وصل سريع	Quick receipt	Hızlı makbuz
 إصدار الفاتورة	Issue invoice	Faturayı kes
@@ -305,12 +304,10 @@
 الهاتف متصل بها، لكنها لا تصل إلى الإنترنت. جرّب شبكة أخرى أو بيانات الهاتف.	The phone is connected to it, but it does not reach the internet. Try another network or mobile data.	Telefon bu ağa bağlı ama ağ internete ulaşmıyor. Başka bir ağ veya mobil veri deneyin.
 لا توجد بيانات محفوظة بعد	No saved data yet	Henüz kayıtlı veri yok
 بحث في كل السجلات	Search all records	Tüm kayıtlarda ara
-تنتظر التسليم	Awaiting delivery	Teslim bekliyor
 الإيرادات والتحصيل والذمم والأرباح	Revenue, collection, receivables and profits	Gelir, tahsilat, alacaklar ve kârlar
 مهامك	Your tasks	Görevleriniz
 وصلت وتنتظر التسليم	Arrived and awaiting delivery	Ulaştı, teslim bekliyor
 لا شحنات نشطة	No active shipments	Aktif sevkiyat yok
-أنشئ شحنة من تبويب الشحنات	Create a shipment from the Shipments tab	Sevkiyatlar sekmesinden sevkiyat oluşturun
 تظهر الشحنات هنا فور إنشائها	Shipments appear here as soon as they are created	Sevkiyatlar oluşturulur oluşturulmaz burada görünür
 محادثات الفريق	Team chats	Ekip sohbetleri
 لا شيء	None	Yok
@@ -401,9 +398,7 @@
 سبب الإشعار	Reason for the note	Dekont nedeni
 حفظ الوصل	Save receipt	Makbuzu kaydet
 عملة أخرى أو توزيع على عدة فواتير	Another currency, or allocation to several invoices	Başka para birimi veya birden çok faturaya dağıtım
-صلاحية واحدة	1 permission	1 yetki
-صلاحيتان	2 permissions	2 yetki
-صلاحيات	Permissions	Yetkiler
+صلاحية واحدة|صلاحيتان|صلاحيات|صلاحية	1 permission|permissions	1 yetki|yetki
 لا توجد بيانات	No data	Veri yok
 اسحب للأسفل للتحديث	Pull down to refresh	Yenilemek için aşağı çekin
 أُضيف المستخدم	User added	Kullanıcı eklendi
@@ -508,7 +503,7 @@
 رسائل غير مقروءة	Unread messages	Okunmamış mesaj
 إشارات إليك في التعليقات	Mentions of you in comments	Yorumlarda sizden söz edildi
 مهام مفتوحة	Open tasks	Açık görev
-رقم العرض أو العميل أو المرجع	Quotation number, customer or reference	Teklif no, müşteri veya referans
+رقم العرض أو العميل أو المرجع	Number, customer or reference	No, müşteri veya referans
 لا توجد عروض أسعار بعد	No quotations yet	Henüz teklif yok
 أنشئ عرضاً ثم حوّله إلى فاتورة عند قبوله	Create a quotation, then convert it to an invoice once accepted	Teklif oluşturun, kabul edilince faturaya dönüştürün
 جرّب رقماً أو حالة أخرى	Try another number or status	Başka bir numara veya durum deneyin
@@ -624,7 +619,7 @@
 الترحيل	Posting	Kesinleştirme
 عرض القائمة	Show the list	Listeyi göster
 عرض لوحة المراحل	Show the stage board	Aşama panosunu göster
-رقم الشحنة أو العميل أو الحاوية	Shipment number, customer or container	Sevkiyat no, müşteri veya konteyner
+رقم أو عميل أو حاوية	Search shipments	Sevkiyatlarda ara
 أنشئ أول شحنة لتبدأ المتابعة	Create the first shipment to start tracking	Takibe başlamak için ilk sevkiyatı oluşturun
 جرّب كلمة أخرى أو مرحلة أخرى	Try another word or another stage	Başka bir kelime veya aşama deneyin
 لا يوجد اتصال الآن. حُفظت على الجوال وتُرسل وحدها عند عودة الشبكة	No connection now. Saved on the phone and sent on its own once the network is back	Şu anda bağlantı yok. Telefona kaydedildi, ağ geri gelince kendiliğinden gönderilir
@@ -704,19 +699,18 @@
 تختفي عند كل من في المحادثة.	It disappears for everyone in the conversation.	Sohbetteki herkes için kaybolur.
 الرقم أو العميل	Number or customer	Numara veya müşteri
 محادثة عامة	General chat	Genel sohbet
-محادثة ثنائية	Private chat	Özel sohbet
 مع زميل	With a colleague	Bir meslektaşla
 لا يوجد زملاء لهم صلاحية الدردشة	No colleagues have the chat permission	Sohbet yetkisi olan meslektaş yok
 إنشاء المجموعة	Create group	Grubu oluştur
 يُولَّد كودها عند الإرسال	Its code is generated when it is sent	Kodu gönderilince üretilir
 لم يقبلها الخادم	Refused by the server	Sunucu kabul etmedi
 الموجود الآن	In stock now	Şu anda mevcut
-كود الحمولة أو العميل أو المستلم	Consignment code, customer or receiver	Yük kodu, müşteri veya alıcı
+كود أو عميل أو مستلم	Search consignments	Yüklerde ara
 المستودع فارغ	The warehouse is empty	Depo boş
 سجّل أول حمولة عند استلامها	Record the first consignment when it arrives	İlk yükü teslim alınca kaydedin
 جرّب كلمة أخرى أو التبويب الآخر	Try another word or the other tab	Başka bir kelime veya diğer sekmeyi deneyin
 المبالغ	Amounts	Tutarlar
-المستلم منه	Received from the customer	Müşteriden alınan
+المستلم منه	Amount received	Müşteriden alınan
 تظهر في رسالة المشاركة حالة المستحق فقط، دون المبالغ	The shared message shows only the payment status, not the amounts	Paylaşılan mesajda yalnızca ödeme durumu görünür, tutarlar görünmez
 عُدّلت الحمولة من جهاز آخر. ارجع وافتحها من جديد ثم أعد التعديل	The consignment was edited from another device. Go back, open it again and repeat your edit	Yük başka bir cihazdan düzenlendi. Geri dönüp yeniden açın ve düzenlemeyi tekrarlayın
 حُفظت المبالغ	Amounts saved	Tutarlar kaydedildi
@@ -783,9 +777,7 @@
 تحصيلات تحتاج متابعة	Collections to follow up	Takip edilecek tahsilatlar
 فواتير متأخرة عن الاستحقاق	Invoices past their due date	Vadesi geçmiş faturalar
 مسودات فواتير لم تُصدر	Draft invoices not issued	Kesilmemiş fatura taslakları
-يوماً واحداً	1 day	1 gün
-يومين	2 days	2 gün
-أيام	days	gün
+يوماً واحداً|يومين|أيام|يوماً	1 day|days	1 gün|gün
 بلا مستلم	No receiver	Alıcısız
 تعذر حجز رقم للإشعار. أعد المحاولة	Could not reserve a number for the note. Try again	Dekont için numara ayrılamadı. Yeniden deneyin
 تعذر حجز رقم للفاتورة. أعد المحاولة	Could not reserve a number for the invoice. Try again	Fatura için numara ayrılamadı. Yeniden deneyin
@@ -1282,6 +1274,22 @@
 اختر المسؤول عن المهمة	Choose the assignee	Görevin sorumlusunu seçin
 لا تملك صلاحية حذف هذه المهمة	You do not have permission to delete this task	Bu görevi silme yetkiniz yok
 محاولات كثيرة — حاول بعد 10 دقائق	Too many attempts — try again in 10 minutes	Çok fazla deneme — 10 dakika sonra yeniden deneyin
+إنشاء جديد	Create new	Yeni oluştur
+لا شيء بانتظارك	Nothing is waiting for you	Sizi bekleyen bir şey yok
+تظهر هنا الفواتير المتأخرة والحمولات بلا فاتورة والتحصيلات ومهامك	Overdue invoices, consignments without an invoice, collections and your tasks appear here	Vadesi geçen faturalar, faturasız yükler, tahsilatlar ve görevleriniz burada görünür
+إغلاق التطبيق؟	Close the app?	Uygulama kapatılsın mı?
+تبقى مسجّلاً، وتصلك الإشعارات كالمعتاد.	You stay signed in and still get your notifications.	Oturumunuz açık kalır, bildirimler gelmeye devam eder.
+تبقى مسجّلاً على هذا الجوال.	You stay signed in on this phone.	Bu telefonda oturumunuz açık kalır.
+لم تسجّل دخولك بعد.	You are not signed in yet.	Henüz giriş yapmadınız.
+على هذا الجوال {}. تبقى محفوظة فيه، وتُرسل وحدها عند عودة الشبكة.	On this phone: {1}. They stay saved on it and are sent on their own when the network is back.	Bu telefonda: {1}. Burada kayıtlı kalır ve ağ geri gelince kendiliğinden gönderilir.
+أنشئ شحنة من علامة + في الشريط العلوي	Create a shipment with the + in the top bar	Üst çubuktaki + ile sevkiyat oluşturun
+{} · حتى {}	{1} · valid until {2}	{1} · geçerlilik {2}
+بلا تاريخ شحن	No shipping date	Sevk tarihi yok
+الشحن {}	Shipped {1}	Sevk {1}
+تاريخ الاستلام {}	Received on {1}	Kabul tarihi {1}
+إشارة واحدة إليك|إشارتان إليك|إشارات إليك|إشارة إليك	1 mention of you|mentions of you	Sizden 1 kez söz edildi|Sizden {1} kez söz edildi
+فاتورة واحدة غير مسددة|فاتورتان غير مسددتين|فواتير غير مسددة|فاتورة غير مسددة	1 unpaid invoice|unpaid invoices	1 ödenmemiş fatura|ödenmemiş fatura
+شحنة نشطة واحدة|شحنتان نشطتان|شحنات نشطة|شحنة نشطة	1 active shipment|active shipments	1 aktif sevkiyat|aktif sevkiyat
 # مهام ينشئها الخادم
 النظام	System	Sistem
 تخليص الشحنة {}	Clear shipment {1}	{1} sevkiyatının gümrüklemesi

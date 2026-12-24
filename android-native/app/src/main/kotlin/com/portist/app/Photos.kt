@@ -78,7 +78,7 @@ object Shrink {
         val f = File(File(papers(ctx), "out"), "${title.replace(Regex("[^\\p{L}\\p{N}_-]+"), "-").trim('-')}-${java.time.Instant.ofEpochMilli(x.ts).atZone(java.time.ZoneId.systemDefault()).toLocalDate()}-${x.id.filter(Char::isLetterOrDigit).takeLast(4)}.jpg"); val s = model.api.photo(x.id, false)
         withContext(Dispatchers.IO) { f.parentFile!!.run { deleteRecursively(); mkdirs() }; f.writeBytes(Base64.decode(s, Base64.DEFAULT)) }; open = null; saver(listOf(f), "image/jpeg")
     }
-    Page("صور ${own(title)}", back, busy = busy.value, bottom = { if (edit) Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 12.dp), Arrangement.spacedBy(10.dp)) {
+    Page("صور ${own(title)}", back, busy = busy.value, bottom = { if (edit) Dock { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Button({
             val dir = File(ctx.cacheDir, "camera").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
             val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", File(dir, "${System.currentTimeMillis()}.jpg")); shot = uri.toString()
@@ -86,14 +86,14 @@ object Shrink {
         }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = idle, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.PhotoCamera, null); Spacer(Modifier.width(8.dp)); Text("التقاط صورة") }
         OutlinedButton({ gal.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = idle, shape = MaterialTheme.shapes.medium) { Text("من المعرض") }
     } } }) { p ->
-        if (mine.isEmpty() && (list?.isEmpty() == true || unsent)) Box(Modifier.padding(p)) { if (u.customer) Empty("لا صور بعد", "تظهر صور بضاعتك هنا فور إضافتها") else Empty("لا صور لهذه الحمولة", "صوّر البضاعة لتوثيق حالتها. لا تظهر الصور في الفواتير، ويراها العميل في حسابه إن كان له حساب دخول") }
+        if (mine.isEmpty() && (list?.isEmpty() == true || unsent)) Box(Modifier.padding(p)) { if (u.customer) Empty("لا صور بعد", "تظهر صور بضاعتك هنا فور إضافتها", Icons.Outlined.PhotoCamera) else Empty("لا صور لهذه الحمولة", "صوّر البضاعة لتوثيق حالتها. لا تظهر الصور في الفواتير، ويراها العميل في حسابه إن كان له حساب دخول", Icons.Outlined.PhotoCamera) }
         LazyVerticalGrid(GridCells.Adaptive(108.dp), Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(mine, { it.id }) { o -> val b by produceState<Bitmap?>(null, o.id) { value = model.outbox.thumb(o.id) }
-                Box(Modifier.aspectRatio(1f).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant).clickable { sent = o }) { b?.let { Image(it.asImageBitmap(), tr("صورة لم تُرسل بعد"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }; Box(Modifier.align(Alignment.BottomStart).padding(6.dp)) { if (o.waiting) Tag("لم تُرسل بعد", Tone.WAIT) else Tag("لم تُقبل", Tone.BAD) } }
+                Box(Modifier.aspectRatio(1f).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceVariant).clickable { sent = o }) { b?.let { Image(it.asImageBitmap(), tr("صورة لم تُرسل بعد"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }; Box(Modifier.align(Alignment.BottomStart).padding(6.dp)) { if (o.waiting) Tag("لم تُرسل بعد", Tone.WAIT) else Tag("لم تُقبل", Tone.BAD) } }
             }
             items(list.orEmpty(), { it.id }) { x ->
             val b by produceState<Bitmap?>(null, x.id) { value = model.image(x.id, true) }
-            Box(Modifier.aspectRatio(1f).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant).clickable(onClickLabel = tr("فتح الصورة")) { open = x }) { b?.let { Image(it.asImageBitmap(), tr(if (x.by.isEmpty()) "صورة البضاعة" else "صورة من ${own(x.by)}"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
+            Box(Modifier.aspectRatio(1f).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceVariant).clickable(onClickLabel = tr("فتح الصورة")) { open = x }) { b?.let { Image(it.asImageBitmap(), tr(if (x.by.isEmpty()) "صورة البضاعة" else "صورة من ${own(x.by)}"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
         } }
     }
     open?.let { x -> Dialog({ open = null }, DialogProperties(usePlatformDefaultWidth = false)) {

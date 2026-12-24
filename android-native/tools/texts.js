@@ -19,7 +19,7 @@ function scan(s) {
       if (s.startsWith('//', i)) { while (i < s.length && s[i] !== '\n') i++; continue }
       if (s.startsWith('/*', i)) { i = s.indexOf('*/', i) + 2; continue }
       if (s[i] === "'") { i += s[i + 1] === '\\' ? (s[i + 2] === 'u' ? 8 : 4) : 3; continue }
-      if (s.startsWith('counted(', i) && !/[A-Za-z]/.test(s[i - 1] || '') && s.slice(i - 4, i) !== 'fun ') { const from = out.length; i += 8; let d = 1; while (d > 0) { if (s[i] === '"') { out.push(str()); continue } if (s[i] === '(') d++; if (s[i] === ')') d--; i++ } const w = out.splice(from); if (w.length === 4) counts.push(w.join('|')); else out.push(...w); continue }
+      if (s.startsWith('counted(', i) && !/[A-Za-z]/.test(s[i - 1] || '') && s.slice(i - 4, i) !== 'fun ') { const from = out.length; i += 8; let d = 1; while (d > 0) { if (s[i] === '"') { out.push(str()); continue } if (s[i] === '(') d++; if (s[i] === ')') d--; i++ } const w = out.splice(from); if (w.length >= 4) counts.push(w.splice(-4).join('|')); out.push(...w); continue }
       if (s[i] === '"') { const at = out.length, t = str(); out.splice(at, 0, t); continue }
       if (s[i] === '{') depth++;
       if (s[i] === '}') { if (end && depth === 0) { i++; return } depth-- }

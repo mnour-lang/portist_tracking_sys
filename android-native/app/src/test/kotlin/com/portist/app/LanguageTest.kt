@@ -18,7 +18,7 @@ class LanguageTest : RecordsFlow() {
         org.junit.Assume.assumeTrue(Said.lang.isEmpty())
         side("اسم الدخول", Rtl); val ar = system(); r.onNodeWithText("اسم الدخول").performTextInput("demo"); tap("English"); side("Username", Ltr); val en = system(); assertNotEquals(ar, en)
         // ما كُتب قبل تبديل اللغة يبقى
-        see("demo"); shot("210-login-en"); r.onNodeWithText("Password").performTextInput("test1234"); r.onNodeWithText("Sign in").performClick(); see("Needs action"); shot("211-home-en")
+        see("demo"); shot("210-login-en"); r.onNodeWithText("Password").performTextInput("test1234"); r.onNodeWithText("Sign in").performClick(); see("Shipments pipeline"); shot("211-home-en")
         tap("More"); find("Settings"); see("Interface and report language"); tap("Türkçe"); side("Arayüz ve rapor dili", Ltr); assertFalse(system() in setOf(ar, en)); shot("212-settings-tr"); back()
         // المستند الجديد يبدأ بلغة الواجهة، والمحفوظ يبقى بلغته
         tap("Mali bilgiler"); icon("Yeni fatura"); see("Yazdırma için ek ayrıntılar"); find("Yazdırma için ek ayrıntılar"); see("Yazdırma dili"); r.onNode(hasText("Yazdırma dili") and hasClickAction()).performScrollTo().assert(hasText("Türkçe")); shot("213-invoice-tr"); back()

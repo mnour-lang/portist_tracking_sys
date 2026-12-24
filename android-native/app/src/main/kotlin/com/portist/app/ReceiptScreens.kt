@@ -1,18 +1,19 @@
 package com.portist.app
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.portist.core.*
@@ -99,20 +100,20 @@ private fun Doc.toShares() = keys.associateWith { obj(it).let { x -> Share(x.str
     val void = r?.let { !validReceipt(it) } ?: false; val stuck = void && r?.let { allocated(it).isNotEmpty() } == true
     fun cancel(reason: String) = model.act(busy) { try { val s = model.api.voidReceipt(code, reason); model.say(s.note ?: "أُلغي الوصل ${ltr(code)}"); r = model.api.receipt(code) } finally { model.sync() } }
     Page(ltr(code), { nav.popBackStack() }, busy = busy.value, loading = load, actions = {
+        if (r != null) IconButton({ nav.go("paper", "receipt", code, "-") }) { Icon(Icons.Outlined.Print, "طباعة ومشاركة") }
         if (r != null) CommentsButton(u, Record.RECEIPT, code, code, nav)
         if (r != null && !void && u.can("rc")) IconButton({ nav.go("receiptedit", "edit:$code") }) { Icon(Icons.Outlined.Edit, "تعديل الوصل") }
-        if (r != null) IconButton({ nav.go("paper", "receipt", code, "-") }) { Icon(Icons.Outlined.Print, "طباعة ومشاركة") }
         if (r != null) MenuButton("خيارات الوصل", listOfNotNull(if (u.can("rc")) Triple("نسخ إلى وصل جديد", false) { nav.go("receiptedit", "copy:$code") } else null, copyLink(model, "receipt", code), if (!void && u.can("rc") && u.can("rc_void")) Triple("إلغاء الوصل", true) { why = "" } else null))
     }) { p -> r?.let { x -> val cur = curOf(x); Column(Modifier.padding(p).verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(10.dp)) {
         if (stuck) { Notice("الإلغاء لم يكتمل", listOf("ما زال أثر هذا الوصل على بعض الفواتير."), true); if (u.can("rc_void")) Button({ cancel(x.str("why")) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("إكمال الإلغاء") } }
-        Panel { Row { Text(if (moneyReceipt(x)) money(x.num("amt"), cur) else "استلام بضاعة", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall); if (void) Tag("ملغى", Tone.BAD) }
-            Line("استلمنا من", x.str("from")); Line("الهاتف", ltr(x.str("phone"))); Line("التاريخ", ltr(x.str("date"))); if (moneyReceipt(x)) Line("الطريقة", METHODS.firstOrNull { it.first == x.str("method") }?.second ?: x.str("method")); Line("المرجع", ltr(x.str("ref"))); Line("عن", x.str("for")); Line("البوليصة", ltr(x.str("bl"))); Line("المستلم من الشركة", x.str("emp")); Line("ملاحظات", x.str("notes")); Line("سبب الإلغاء", x.str("why")) }
+        DeepSum(if (moneyReceipt(x)) "المبلغ" else "نوع الوصل", if (moneyReceipt(x)) money(x.num("amt"), cur) else "استلام بضاعة", name = x.str("from"), facts = listOf("التاريخ" to ltr(x.str("date")), "الطريقة" to if (moneyReceipt(x)) METHODS.firstOrNull { it.first == x.str("method") }?.second ?: x.str("method") else ""), tag = if (void) ({ DeepTag("ملغى", true) }) else null)
+        if (listOf("phone", "ref", "for", "bl", "emp", "notes", "why").any { x.str(it).isNotBlank() }) Panel { Facts("الهاتف" to ltr(x.str("phone")), "المرجع" to ltr(x.str("ref")), "البوليصة" to ltr(x.str("bl")), "المستلم من الشركة" to x.str("emp"), "عن" to x.str("for"), "ملاحظات" to x.str("notes"), "سبب الإلغاء" to x.str("why")) }
         val goods = x.docs("items").filter { it.str("d").isNotBlank() }
-        if (x.str("type") != "money" && goods.isNotEmpty()) Panel { Head("الأصناف المستلمة"); goods.forEach { Line(it.str("d"), listOfNotNull(it.str("q").ifEmpty { null }, it.str("w").ifEmpty { null }?.let { w -> "$w كغ" }, it.str("nt").ifEmpty { if (it.str("c") == "n") "بها ملاحظة" else null }).joinToString("، ").ifEmpty { "سليمة" }) } }
+        if (x.str("type") != "money" && goods.isNotEmpty()) Panel { Title("الأصناف المستلمة", Modifier.padding(bottom = 6.dp)); goods.forEach { Line(it.str("d"), listOfNotNull(it.str("q").ifEmpty { null }, it.str("w").ifEmpty { null }?.let { w -> "$w كغ" }, it.str("nt").ifEmpty { if (it.str("c") == "n") "بها ملاحظة" else null }).joinToString("، ").ifEmpty { "سليمة" }) } }
         val al = x.docs("alApplied"); val free = unallocated(x)
-        if (al.isNotEmpty() || free > .004) Panel { Head("موزّع على الفواتير")
-            al.forEach { e -> Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) { TextButton({ nav.go("invoice", e.str("inv")) }, shape = RectangleShape, contentPadding = PaddingValues(0.dp)) { Text(ltr(e.str("inv"))) }; Spacer(Modifier.weight(1f)); Column(horizontalAlignment = Alignment.End) { Text(money(e.num("amt"), cur)); if (e.str("icu").isNotEmpty()) Muted("سُدّد بها ${money(e.num("cv"), e.str("icu"))}") } } }
-            if (free > .004) Line("رصيد دائن للعميل", money(free, cur)) }
+        if (al.isNotEmpty() || free > .004) Panel(pad = 0) { Title("موزّع على الفواتير", Modifier.padding(16.dp, 14.dp, 16.dp, 6.dp))
+            al.forEach { e -> Row(Modifier.fillMaxWidth().clickable { nav.go("invoice", e.str("inv")) }.heightIn(min = 52.dp).padding(16.dp, 6.dp, 12.dp, 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Text(ltr(e.str("inv")), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); Column(horizontalAlignment = Alignment.End) { Text(money(e.num("amt"), cur), style = MaterialTheme.typography.titleSmall); if (e.str("icu").isNotEmpty()) Muted("سُدّد بها ${money(e.num("cv"), e.str("icu"))}") }; Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(20.dp), MaterialTheme.colorScheme.outline) } }
+            if (free > .004) Column(Modifier.padding(16.dp, 0.dp)) { Line("رصيد دائن للعميل", money(free, cur)) }; Spacer(Modifier.height(8.dp)) }
     } } }
     why?.let { w -> Sheet("إلغاء الوصل ${ltr(code)}", { why = null }, "إلغاء الوصل", !busy.value, { why = null; cancel(w) }) { Muted("يُطرح مبلغه من الفواتير الموزَّع عليها ويبقى مسجلاً بختم «ملغى». لا يمكن التراجع من التطبيق."); Field("سبب الإلغاء", w, { why = it }) } }
 }
@@ -123,17 +124,16 @@ private fun Doc.toShares() = keys.associateWith { obj(it).let { x -> Share(x.str
     val all = remember(d.cod) { d.cod.map { (id, r) -> r.with("id" to id) }.sortedByDescending { it.long("ts") } }; val open = all.filter { cashOpen(it, d.receipts) }; val list = if (f == "open") open else all
     val held = all.filter { codHeld(it) > .004 }.groupBy(::cashHolder).mapValues { (_, l) -> l.groupBy(::curOf).mapValues { r2(it.value.sumOf(::codHeld)) } }
     fun run(done: String, b: suspend () -> String?) = model.act(busy) { try { model.say(b() ?: done) } finally { model.sync() } }
-    Page("تحصيلات التسليم", { nav.popBackStack() }, busy = busy.value) { p -> Refresh(model, d) { LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (held.isNotEmpty()) item { Panel { Muted("مبالغ لم تُورَّد بعد"); held.forEach { (n, m) -> Row(Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("في ذمة ${term(n)}", Modifier.weight(1f)); Text(dueText(m), style = MaterialTheme.typography.titleSmall, color = LocalSignals.current.wait) } } } }
+    Page("تحصيلات التسليم", { nav.popBackStack() }, busy = busy.value) { p -> Refresh(model, d) { LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (held.isNotEmpty()) item { DeepPanel { val s = LocalSignals.current; Text("مبالغ لم تُورَّد بعد", color = s.deepSub, style = MaterialTheme.typography.bodySmall); held.forEach { (n, m) -> Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Text("في ذمة ${term(n)}", Modifier.weight(1f)); Text(dueText(m), style = MaterialTheme.typography.titleLarge) } } } }
         item { Chips(listOf(Triple("open", "للمتابعة", open.size as Int?), Triple("all", "الكل", all.size)), f) { f = it } }
-        items(list, { it.str("id") }) { r -> val cur = curOf(r); val left = codHeld(r); val lost = receiptVoided(r, d.receipts); val none = lacksReceipt(r, d.receipts); Panel {
+        items(list, { it.str("id") }) { r -> val cur = curOf(r); val left = codHeld(r); val lost = receiptVoided(r, d.receipts); val none = lacksReceipt(r, d.receipts); Panel(foot = listOfNotNull(if (d.ships.containsKey(r.str("ship"))) Link("الشحنة ${ltr(r.str("ship"))}") { nav.go("ship", r.str("ship")) } else null, if (!none && u.can("rc", "cust", "audit")) Link("الوصل ${ltr(r.str("rc"))}") { nav.go("receipt", r.str("rc")) } else null)) {
             Row { Text(r.str("cust"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Text(money(r.num("amt"), cur), style = MaterialTheme.typography.titleMedium) }
-            Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) { Muted("${ltr(r.str("dl"))}  ${ltr(r.str("date"))}", Modifier.weight(1f)); Tag(if (left <= .004) "وُرِّد" else if (left < r.num("amt") - .004) "بقي ${money(left, cur)}" else "لم يُورَّد", if (left > .004) Tone.WAIT else Tone.DONE) }
+            Row(Modifier.padding(top = 6.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) { Muted("${ltr(r.str("dl"))}  ${ltr(r.str("date"))}", Modifier.weight(1f)); Tag(if (left <= .004) "وُرِّد" else if (left < r.num("amt") - .004) "بقي ${money(left, cur)}" else "لم يُورَّد", if (left > .004) Tone.WAIT else Tone.DONE) }
             Line("قبضه", cashHolder(r))
             r.docs("rems").forEach { x -> Line("توريد ${ltr(x.str("date"))}", money(x.num("net"), cur) + if (x.num("fee") > 0) "، وأجرة الناقل ${money(x.num("fee"), cur)}" + (if (x.bool("costed")) "" else " لم تُسجَّل تكلفة") else "") }
             if (none) Text(if (lost) "وصل الاستلام ملغى" else "بلا وصل استلام", Modifier.padding(vertical = 4.dp), color = LocalSignals.current.wait, style = MaterialTheme.typography.bodySmall)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { if (d.ships.containsKey(r.str("ship"))) TextButton({ nav.go("ship", r.str("ship")) }, shape = RectangleShape, contentPadding = PaddingValues(0.dp)) { Text("الشحنة ${ltr(r.str("ship"))}") }; Spacer(Modifier.weight(1f)); if (!none && u.can("rc", "cust", "audit")) TextButton({ nav.go("receipt", r.str("rc")) }, shape = RectangleShape, contentPadding = PaddingValues(0.dp)) { Text("الوصل ${ltr(r.str("rc"))}") } }
-            if (left > .004 && u.can("rc")) Button({ take = r.str("id") }, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("استلمت المبلغ") }
+            if (left > .004 && u.can("rc")) Button({ take = r.str("id") }, Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("استلمت المبلغ") }
             if (none && u.can("rc")) OutlinedButton({ run("أُنشئ وصل الاستلام") { model.api.receiptForCash(r.str("id")).let { it.note ?: "أُنشئ الوصل ${ltr(it.no)}" } } }, Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("إنشاء وصل استلام") }
             if (feeWaiting(r) && u.can("cost")) OutlinedButton({ run("سُجّلت الأجرة تكلفة على الشحنة") { model.api.chargeFees(r.str("id")); null } }, Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("تسجيل الأجرة تكلفة") }
         } }

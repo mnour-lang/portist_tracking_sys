@@ -7,10 +7,8 @@ import android.content.res.Configuration
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -68,6 +66,6 @@ fun stored(v: String, words: List<String>) = if (Ui.arabic) v else words.firstOr
 private tailrec fun Context.activity(): Activity? = when (this) { is Activity -> this; is ContextWrapper -> baseContext.activity(); else -> null }
 /** اختيار اللغة: أسماؤها بلغاتها. تُعاد الشاشة نفسها باللغة الجديدة، وتبقى الصفحة المفتوحة وما كُتب فيها */
 @Composable fun LanguageChips(modifier: Modifier = Modifier) { val ctx = LocalContext.current
-    Row(modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { Tongue.ALL.forEach { (k, n) -> FilterChip(k == Ui.lang, { if (k != Ui.lang) { Ui.pick(ctx, k); ctx.activity()?.recreate() } }, { androidx.compose.material3.Text(AnnotatedString(n)) }) } }
+    Row(modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { Tongue.ALL.forEach { (k, n) -> Choice(k == Ui.lang, { androidx.compose.material3.Text(AnnotatedString(n)) }) { if (k != Ui.lang) { Ui.pick(ctx, k); ctx.activity()?.recreate() } } } }
 }
-@Composable fun LanguagePanel() = Panel { Text("لغة الواجهة والتقارير", style = MaterialTheme.typography.titleSmall); Muted("تُحفظ على هذا الجوال، وبها تبدأ المستندات الجديدة"); Spacer(Modifier.height(6.dp)); LanguageChips() }
+@Composable fun LanguagePanel() = Panel { Title("لغة الواجهة والتقارير"); Muted("تُحفظ على هذا الجوال، وبها تبدأ المستندات الجديدة"); Spacer(Modifier.height(6.dp)); LanguageChips() }

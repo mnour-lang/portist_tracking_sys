@@ -24,12 +24,12 @@ import java.time.LocalDate
 @Composable fun AuditScreen(model: AppModel, d: Data, nav: NavController) {
     var parts by remember { mutableStateOf<List<AuditPart>?>(null) }; var old by remember { mutableStateOf(false) }
     val load = loading(model, d.invoices, d.receipts) { val (rc, ok) = model.fullReceipts(); old = !ok; parts = withContext(Dispatchers.Default) { audit(d.invoices, rc) } }
-    Page("فحص التطابق المحاسبي", { nav.popBackStack() }, loading = load) { p -> Refresh(model, d) { LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Page("فحص التطابق المحاسبي", { nav.popBackStack() }, loading = load) { p -> Refresh(model, d) { LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val l = parts ?: return@LazyColumn; val bad = l.sumOf { x -> x.list.count { it.bad } }; val info = l.sumOf { it.list.size } - bad
         item { Muted("يقارن الفواتير بالوصولات وتوزيعها. اضغط أي ملاحظة لفتح مستندها.") }
         if (old) item { Notice("", listOf("تعذر جلب آخر الوصولات، فالنتيجة من آخر نسخة على الجوال. اسحب للأسفل للمحاولة من جديد")) }
-        item { Panel { Text(if (bad > 0) counted(bad, "خلل واحد يحتاج تصحيحاً", "خللان يحتاجان تصحيحاً", "أخطاء تحتاج تصحيحاً", "خطأً يحتاج تصحيحاً") else "لا أخطاء في الحسابات", style = MaterialTheme.typography.titleLarge, color = if (bad > 0) MaterialTheme.colorScheme.error else LocalSignals.current.done)
-            Muted(if (info > 0) counted(info, "وملاحظة واحدة للعلم", "وملاحظتان للعلم", "ملاحظات للعلم", "ملاحظة للعلم") else "ولا ملاحظات") } }
+        item { DeepPanel { Text(if (bad > 0) counted(bad, "خلل واحد يحتاج تصحيحاً", "خللان يحتاجان تصحيحاً", "أخطاء تحتاج تصحيحاً", "خطأً يحتاج تصحيحاً") else "لا أخطاء في الحسابات", style = MaterialTheme.typography.titleLarge, color = if (bad > 0) LocalSignals.current.late else LocalSignals.current.onDeep)
+            Text(if (info > 0) counted(info, "وملاحظة واحدة للعلم", "وملاحظتان للعلم", "ملاحظات للعلم", "ملاحظة للعلم") else "ولا ملاحظات", color = LocalSignals.current.deepSub, style = MaterialTheme.typography.bodySmall) } }
         items(l, { it.title }) { x -> Panel(pad = 12) {
             Row(verticalAlignment = Alignment.CenterVertically) { Text(x.title, Modifier.weight(1f).padding(4.dp), style = MaterialTheme.typography.titleSmall); Tag(if (x.list.isEmpty()) "مطابق" else "${x.list.size}", if (x.list.isEmpty()) Tone.DONE else if (x.list.any { it.bad }) Tone.BAD else Tone.WAIT) }
             if (x.list.isEmpty()) Muted(x.ok, Modifier.padding(4.dp, 0.dp, 4.dp, 4.dp))
@@ -51,11 +51,11 @@ import java.time.LocalDate
         val files = withContext(Dispatchers.Default) { val b = Books(d.invoices, rc, d.ships.values, d.customers, d.icosts); pick.map { it.fileName(today()) to csv(b.rows(it, from, to)) } }
         then(draftFiles(ctx, files)); model.api.logExport(pick)
     }
-    Page("ملفات للمحاسب", back, busy = busy.value, bottom = { Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 12.dp), Arrangement.spacedBy(10.dp)) {
+    Page("ملفات للمحاسب", back, busy = busy.value, bottom = { Dock { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         val ready = on.isNotEmpty() && !busy.value
         Button({ make { f -> if (!send(ctx, f.map { ctx.out(it) }, "text/csv", "", "")) model.say("لا يوجد تطبيق للمشاركة") } }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = ready, shape = MaterialTheme.shapes.medium) { Text(if (busy.value) "جارٍ التجهيز…" else "مشاركة") }
         OutlinedButton({ make { save(it, "text/csv") } }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = ready, shape = MaterialTheme.shapes.medium) { Text("حفظ على الجوال", maxLines = 1) }
-    } } }) { p -> Column(Modifier.padding(p).verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp), Arrangement.spacedBy(14.dp)) {
+    } } }) { p -> Column(Modifier.padding(p).verticalScroll(rememberScrollState()).padding(16.dp, 12.dp, 16.dp, 24.dp), Arrangement.spacedBy(14.dp)) {
         Muted("ملفات CSV تُفتح في Excel، وكل قائمة في ملف مستقل.")
         Panel { kinds.forEach { k -> Toggle(k.label, k.name in on, { v -> on = if (v) on + k.name else on - k.name }, if (k == Export.BALANCES) "الرصيد الحالي، ولا يتأثر بالفترة" else "") } }
         Head("الفترة"); Chips(spans.map { Triple(it.second, it.first, null) }, from to to) { from = it.first; to = it.second }

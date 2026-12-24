@@ -28,7 +28,7 @@ fun Doc.netCur(curs: List<String>) = curs.firstOrNull { it == str("cur") } ?: cu
 /** الشحنات التي تطابق العملة والفترة والبحث، بترتيبها */
 fun Doc.nets(d: Data, fins: List<Pair<Doc, Fin>>): List<Pair<Doc, Fin>> { val cur = netCur(profitCurrencies(d.ships.values, d.costs)); return fins.filter { it.second.cur == cur }.picked(netSpan(), str("q"), oneOf("order", ProfitOrder.NEW), LocalDate.now()) }
 
-/** أزرار أعلى الصفحة: طباعة المعروض، وملف CSV للسجل */
+/** أزرار بجانب خيارات العرض: طباعة المعروض، وملف CSV للسجل */
 @Composable fun CostActions(model: AppModel, d: Data, v: Doc, busy: MutableState<Boolean>, nav: NavController) {
     val ctx = LocalContext.current; val save = rememberSaver(model); val log = v.str("view") == "ledger"
     fun file(then: suspend (List<File>) -> Unit) = model.act(busy) { val s = withContext(Dispatchers.Default) { csv(ledgerRows(d.costs.filtered(v.costFilter(), LocalDate.now()))) }; then(draftFiles(ctx, listOf("costs-${today()}.csv" to s))) }
@@ -37,7 +37,7 @@ fun Doc.nets(d: Data, fins: List<Pair<Doc, Fin>>): List<Pair<Doc, Fin>> { val cu
 }
 
 fun LazyListScope.costCenter(model: AppModel, d: Data, u: User, v: Doc, set: (Doc) -> Unit, busy: MutableState<Boolean>, nav: NavController, fins: List<Pair<Doc, Fin>>) {
-    item { Chips(listOf(Triple("net", "الأرباح", null as Int?), Triple("ledger", "سجل التكاليف", null), Triple("sup", "الموردون", null)), v.str("view")) { set(v.with("view" to it, "sup" to "")) } }
+    item { Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { Chips(listOf(Triple("net", "الأرباح", null as Int?), Triple("ledger", "سجل التكاليف", null), Triple("sup", "الموردون", null)), v.str("view"), false) { set(v.with("view" to it, "sup" to "")) } }; CostActions(model, d, v, busy, nav) } }
     when (v.str("view")) { "net" -> profits(d, u, v, set, nav, fins); "ledger" -> ledger(model, d, v, set, busy, nav); else -> suppliers(model, d, v, set, busy, nav) }
 }
 
@@ -45,34 +45,32 @@ private fun LazyListScope.profits(d: Data, u: User, v: Doc, set: (Doc) -> Unit, 
     val curs = profitCurrencies(d.ships.values, d.costs); val cur = v.netCur(curs); val list = v.nets(d, fins); val cash = d.policy != "inv"
     val lone = invoiceNets(d.costs, d.invoices, cur, cash, v.netSpan(), v.str("q"), LocalDate.now())
     linksEntry(d, u, nav)
-    item { SearchBox(v.str("q"), { set(v.with("q" to it)) }, "رقم الشحنة أو العميل أو البوليصة") }
+    item { SearchBox(v.str("q"), { set(v.with("q" to it)) }, "رقم أو عميل أو بوليصة") }
     if (curs.size > 1) item { Chips(curs.map { Triple(it, it, null as Int?) }, cur) { set(v.with("cur" to it)) } }
     item { Pair2 { Pick("الفترة", v.netSpan().name, Span.entries.map { it.name to it.label }, { set(v.with("days" to it)) }, Modifier.weight(1f)); Pick("الترتيب", v.str("order").ifEmpty { ProfitOrder.NEW.name }, ProfitOrder.entries.map { it.name to it.label }, { set(v.with("order" to it)) }, Modifier.weight(1f)) } }
     if (list.isNotEmpty()) item { NetPanel(list.map { it.second.total }, cur, cash, d) }
     items(list, { "n" + it.first.str("code") }) { (sh, f) -> val t = f.total
-        Panel(onClick = { nav.go("shipfin", sh.str("code")) }) { Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Text(ltr(sh.str("code")), style = MaterialTheme.typography.titleMedium); Muted(cargoOf(sh).map { it.str("cust") }.filter { it.isNotBlank() }.distinct().let { l -> if (l.isEmpty()) "لا حمولات بعد" else l[0] + if (l.size > 1) " +${l.size - 1}" else "" }); Muted("${if (f.cash) "المحصَّل" else "الإيراد"} ${money(t.rev, f.cur)}، التكاليف ${money(t.cost, f.cur)}") }
-            Column(horizontalAlignment = Alignment.End) { Text(if (t.rev == 0.0 && t.cost == 0.0) "—" else money(t.net, f.cur), color = signed(t.net), style = MaterialTheme.typography.titleSmall); t.margin?.let { Muted(ltr("${plain(it)}%")) }; if (f.other.isNotEmpty()) Tag("ناقص سعر صرف", Tone.WAIT) }
-        } } }
+        RecordCard(cargoOf(sh).map { it.str("cust") }.filter { it.isNotBlank() }.distinct().let { l -> if (l.isEmpty()) "لا حمولات بعد" else l[0] + if (l.size > 1) " +${l.size - 1}" else "" }, if (t.rev == 0.0 && t.cost == 0.0) "—" else money(t.net, f.cur), ltr(sh.str("code")), { nav.go("shipfin", sh.str("code")) }, signed(t.net),
+            more = { Muted("${if (f.cash) "المحصَّل" else "الإيراد"} ${money(t.rev, f.cur)}، التكاليف ${money(t.cost, f.cur)}") }) { t.margin?.let { Muted(ltr("${plain(it)}%")) }; if (f.other.isNotEmpty()) Tag("ناقص سعر صرف", Tone.WAIT) }
+    }
     if (lone.isNotEmpty()) {
         item { Head(NO_SHIP) }
-        items(lone, { "i" + it.code }) { x -> Panel(onClick = { nav.go("invoice", x.code) }) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(ltr(x.code), style = MaterialTheme.typography.titleMedium); Muted(x.invoice.str("rcv")); Muted("${if (cash) "المحصَّل" else "الإيراد"} ${money(x.rev, cur)}، التكاليف ${money(x.cost, cur)}") }; Column(horizontalAlignment = Alignment.End) { Text(money(x.net, cur), color = signed(x.net), style = MaterialTheme.typography.titleSmall); if (x.missing) Tag("ناقص سعر صرف", Tone.WAIT) } } } }
+        items(lone, { "i" + it.code }) { x -> RecordCard(x.invoice.str("rcv").ifEmpty { "بلا اسم" }, money(x.net, cur), ltr(x.code), { nav.go("invoice", x.code) }, signed(x.net), more = { Muted("${if (cash) "المحصَّل" else "الإيراد"} ${money(x.rev, cur)}، التكاليف ${money(x.cost, cur)}") }) { if (x.missing) Tag("ناقص سعر صرف", Tone.WAIT) } }
     }
     if (list.isEmpty() && lone.isEmpty()) item { if (d.ships.isEmpty()) Empty("لا شحنات بعد", "تظهر الأرباح هنا بعد تسجيل الشحنات وتكاليفها") else Empty("لا شحنات مطابقة", "غيّر الفترة أو العملة أو كلمة البحث") }
 }
-@Composable private fun NetPanel(l: List<FinTotals>, cur: String, cash: Boolean, d: Data) = Panel {
+@Composable private fun NetPanel(l: List<FinTotals>, cur: String, cash: Boolean, d: Data) {
     fun sum(f: (FinTotals) -> Double) = r2(l.sumOf(f))
     val net = sum { it.net }; val svc = sum { it.svc }; val left = sum { it.unpaidManual }
-    Muted("${if (cash) "الربح المُحقَّق" else "صافي الربح"} من ${counted(l.size, "شحنة واحدة", "شحنتين", "شحنات", "شحنة")}"); Text(money(net, cur), style = MaterialTheme.typography.headlineSmall, color = signed(net)); Spacer(Modifier.height(6.dp))
-    Line("المفوتر", money(sum { it.inv }, cur)); Line("المحصَّل من العملاء", money(sum { it.col }, cur)); Line("التكاليف", money(sum { it.cost }, cur)); if (left > .004) Line("غير مدفوع للموردين", money(left, cur))
-    if (svc > 0) Line("الهامش على إيراد الخدمات", ltr("${plain(Math.round(net / svc * 1000) / 10.0)}%")); if (cash) Line("الربح المتوقع بعد تحصيل المتبقي", money(sum { it.expected }, cur)); Muted(policyHint(d))
+    DeepSum("${if (cash) "الربح المُحقَّق" else "صافي الربح"} من ${counted(l.size, "شحنة واحدة", "شحنتين", "شحنات", "شحنة")}", money(net, cur), policyHint(d), minus = net < 0, facts = listOf("المفوتر" to money(sum { it.inv }, cur), "المحصَّل من العملاء" to money(sum { it.col }, cur), "التكاليف" to money(sum { it.cost }, cur), "غير مدفوع للموردين" to if (left > .004) money(left, cur) else "",
+        "الهامش على إيراد الخدمات" to if (svc > 0) ltr("${plain(Math.round(net / svc * 1000) / 10.0)}%") else "", "الربح المتوقع بعد تحصيل المتبقي" to if (cash) money(sum { it.expected }, cur) else ""))
 }
 
 private fun LazyListScope.ledger(model: AppModel, d: Data, v: Doc, set: (Doc) -> Unit, busy: MutableState<Boolean>, nav: NavController) {
     val f = v.costFilter(); val every = d.costs.filtered(f.copy(paid = null), LocalDate.now()); val l = every.filter { f.paid == null || (costLeft(it.x) <= .004) == f.paid }; val open = every.count { costLeft(it.x) > .004 }
     item { FilterBar(d, v, f, set, listOf(Triple("0", "غير مدفوعة", open), Triple("1", "مدفوعة", every.size - open), Triple("", "الكل", every.size))) }
-    if (l.isNotEmpty() && f.paid == false) item { Panel { Muted("غير مدفوع"); Text(dueText(l.totals().associate { it.cur to it.left }), style = MaterialTheme.typography.titleLarge, color = LocalSignals.current.wait) } }
-    else if (l.isNotEmpty()) item { Panel { l.totals().forEachIndexed { i, t -> if (i > 0) HorizontalDivider(Modifier.padding(vertical = 8.dp)); Line("إجمالي التكاليف", money(t.all, t.cur)); Sum("غير مدفوع", if (t.left > .004) money(t.left, t.cur) else "لا شيء", if (t.left > .004) LocalSignals.current.wait else androidx.compose.ui.graphics.Color.Unspecified) } } }
+    if (l.isNotEmpty() && f.paid == false) item { DeepSum("غير مدفوع", dueText(l.totals().associate { it.cur to it.left })) }
+    else if (l.isNotEmpty()) item { val t = l.totals(); val left = t.filter { it.left > .004 }; DeepSum("إجمالي التكاليف", dueText(t.associate { it.cur to it.all }), facts = listOf("غير مدفوع" to if (left.isEmpty()) "لا شيء" else dueText(left.associate { it.cur to it.left }))) }
     items(l, { it.target + it.x.str("id") }) { CostCard(model, d, it, d.ships[it.target]?.let(::closed) == true, busy, nav, true) }
     if (l.isEmpty()) item { if (d.costs.isEmpty()) Empty("لا تكاليف مسجلة بعد", "أضف أول تكلفة من الزر أدناه") else Empty("لا تكاليف مطابقة", if (f.copy(paid = null).on) "غيّر التصفية أو أزلها" else "كل البنود في التبويب الآخر") }
 }
@@ -80,7 +78,7 @@ private fun LazyListScope.ledger(model: AppModel, d: Data, v: Doc, set: (Doc) ->
 @Composable private fun FilterBar(d: Data, v: Doc, f: CostFilter, set: (Doc) -> Unit, paid: List<Triple<String, String, Int?>>) {
     var open by remember { mutableStateOf(false) }; val on = f.copy(paid = null).on
     Column {
-        Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { Chips(paid, v.str("paid")) { set(v.with("paid" to it)) } }; FilledTonalIconButton({ open = true }, shape = MaterialTheme.shapes.medium) { BadgedBox({ if (on) Badge() }) { Icon(Icons.Outlined.FilterList, "تصفية السجل") } } }
+        Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { Chips(paid, v.str("paid"), false) { set(v.with("paid" to it)) } }; Spacer(Modifier.width(8.dp)); BadgedBox({ if (on) Badge(containerColor = MaterialTheme.colorScheme.error) }) { Tool(Icons.Outlined.FilterList, "تصفية السجل", 48.dp) { open = true } } }
         if (on) Row(verticalAlignment = Alignment.CenterVertically) { Muted(listOf(if (f.target == "inv:") NO_SHIP else ltr(f.target), f.type, own(f.supplier), if (f.span == Span.ALL) "" else f.span.label).filter { it.isNotEmpty() }.joinToString("، "), Modifier.weight(1f)); TextButton({ set(v.without("target", "type", "supplier", "span")) }) { Text("إزالة التصفية") } }
     }
     if (open) {
@@ -99,18 +97,18 @@ private fun LazyListScope.suppliers(model: AppModel, d: Data, v: Doc, set: (Doc)
     fun left(s: Supplier) = s.sums.filter { it.left > .004 }.associate { it.cur to it.left }
     fun title(s: Supplier) = s.name.ifEmpty { "بدون مورد" }
     if (one == null) items(all, { "s" + norm(it.name) }) { s -> val owe = left(s)
-        Panel(onClick = { set(v.with("sup" to "s:${s.name}")) }) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(title(s), style = MaterialTheme.typography.titleSmall); Muted("${counted(s.lines.size, "بند واحد", "بندان", "بنود", "بنداً")}، الإجمالي ${dueText(s.sums.associate { it.cur to it.all })}") }; if (owe.isEmpty()) Tag("مسدّد", Tone.DONE) else Text(dueText(owe), color = LocalSignals.current.wait, style = MaterialTheme.typography.titleSmall) } } }
+        Panel(onClick = { set(v.with("sup" to "s:${s.name}")) }) { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Face(title(s)); Column(Modifier.weight(1f)) { Text(title(s), style = MaterialTheme.typography.titleMedium); Muted("${counted(s.lines.size, "بند واحد", "بندان", "بنود", "بنداً")}، الإجمالي ${dueText(s.sums.associate { it.cur to it.all })}") }; if (owe.isEmpty()) Tag("مسدّد", Tone.DONE) else Text(dueText(owe), color = LocalSignals.current.wait, style = MaterialTheme.typography.titleSmall) } } }
     else {
         item { Head(title(one), action = "كل الموردين") { set(v.with("sup" to "")) } }
-        item { SupplierPanel(model, one, title(one), left(one), busy) }
+        item { Column { SupplierPanel(model, one, title(one), left(one), busy) } }
         items(one.lines.sortedByDescending { it.x.str("date") }, { it.target + it.x.str("id") }) { CostCard(model, d, it, d.ships[it.target]?.let(::closed) == true, busy, nav, true) }
     }
     if (all.isEmpty()) item { Empty("لا موردون بعد", "يظهر المورد هنا عند كتابة اسمه في التكلفة") }
 }
 @Composable private fun SupplierPanel(model: AppModel, s: Supplier, title: String, owe: Map<String, Double>, busy: MutableState<Boolean>) {
     var ask by remember { mutableStateOf(false) }
-    Panel { s.sums.forEach { Line("إجمالي التكاليف", money(it.all, it.cur)) }; Sum("غير مدفوع", if (owe.isEmpty()) "لا شيء" else dueText(owe), if (owe.isEmpty()) androidx.compose.ui.graphics.Color.Unspecified else LocalSignals.current.wait)
-        if (owe.isNotEmpty()) Button({ ask = true }, Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("تسديد الكل") } }
+    DeepSum("غير مدفوع", if (owe.isEmpty()) "لا شيء" else dueText(owe), facts = listOf("إجمالي التكاليف" to dueText(s.sums.associate { it.cur to it.all })))
+    if (owe.isNotEmpty()) Button({ ask = true }, Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("تسديد الكل") }
     if (ask) Confirm("تسديد كل المتبقي؟", "${dueText(owe)} على ${counted(s.open, "بند واحد", "بندين", "بنود", "بنداً")}، ${own(title)}. تُسجَّل دفعة بتاريخ اليوم على كل بند.", "تسديد", false, { ask = false }) {
         model.act(busy) { try { val n = model.api.settleSupplier(s.name, s.lines); model.say(if (n == 0) "كل البنود مسددة من قبل" else "سُدّد ${counted(n, "بند واحد", "بندان", "بنود", "بنداً")}") } finally { model.sync() } }
     }

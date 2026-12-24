@@ -7,7 +7,6 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -22,10 +21,10 @@ fun LazyListScope.linksEntry(d: Data, u: User, nav: NavController) { if (u.can("
 
 @Composable fun LinksScreen(model: AppModel, d: Data, nav: NavController) {
     val busy = remember { mutableStateOf(false) }; var edit by remember { mutableStateOf<LinkCase?>(null) }; val (clear, rest) = d.links.partition { it.cargo != null }
-    Page("ربط الفواتير", { nav.popBackStack() }, busy = busy.value) { p -> LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Page("ربط الفواتير", { nav.popBackStack() }, busy = busy.value) { p -> LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Muted("الفاتورة المربوطة بحمولتها تبقى ضمن ربح الشحنة ولو تغيّر الاسم التجاري للعميل.") }
         if (clear.isNotEmpty()) {
-            item { Panel { Text("${inv(clear.size)} بالاسم فقط", style = MaterialTheme.typography.titleMedium); Muted("كل واحدة تطابق حمولة واحدة بوضوح"); Button({ model.act(busy) { try { val n = model.api.confirmLinks(clear); model.say("ثُبّت ربط ${inv(n)}") } finally { model.sync() } } }, Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("تثبيت الربط للكل") } } }
+            item { Panel { Title("${inv(clear.size)} بالاسم فقط"); Muted("كل واحدة تطابق حمولة واحدة بوضوح"); Button({ model.act(busy) { try { val n = model.api.confirmLinks(clear); model.say("ثُبّت ربط ${inv(n)}") } finally { model.sync() } } }, Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("تثبيت الربط للكل") } } }
             items(clear, { "c" + it.invoice.str("code") }) { CaseCard(it) { edit = it } }
         }
         if (rest.isNotEmpty()) { item { Head("تحتاج تحديد الحمولة") }; items(rest, { it.invoice.str("code") }) { CaseCard(it) { edit = it } } }
@@ -33,10 +32,8 @@ fun LazyListScope.linksEntry(d: Data, u: User, nav: NavController) { if (u.can("
     } }
     edit?.let { x -> LinkSheet(d, x.invoice, { edit = null }) { ship, cargo -> edit = null; model.act(busy) { model.api.linkInvoice(x.invoice.str("code"), ship, cargo); model.say("حُفظ ربط ${ltr(x.invoice.str("code"))}"); model.sync() } } }
 }
-@Composable private fun CaseCard(x: LinkCase, onClick: () -> Unit) = Panel(onClick = onClick) {
-    Row(verticalAlignment = Alignment.CenterVertically) { Text(ltr(x.invoice.str("code")), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Muted(ltr(x.invoice.str("ship"))) }; Text(x.invoice.str("rcv"))
-    Muted(x.cargo?.let { c -> "الحمولة: ${listOf(c.str("cust"), c.str("goods")).filter { it.isNotEmpty() }.joinToString("، ") { own(it) }}" } ?: x.issue.label)
-}
+@Composable private fun CaseCard(x: LinkCase, onClick: () -> Unit) = RecordCard(x.invoice.str("rcv").ifEmpty { "بلا اسم" }, money(x.invoice.num("t"), curOf(x.invoice)), listOf(x.invoice.str("code"), x.invoice.str("ship")).filter { it.isNotEmpty() }.joinToString(" · ") { ltr(it) }, onClick,
+    more = { Text(x.cargo?.let { c -> "الحمولة: ${listOf(c.str("cust"), c.str("goods")).filter { it.isNotEmpty() }.joinToString("، ") { own(it) }}" } ?: x.issue.label, Modifier.padding(top = 4.dp), color = if (x.cargo == null) LocalSignals.current.wait else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium) })
 
 /** اختيار الشحنة ثم الحمولة. الشحنة الفارغة تعني فاتورة بلا شحنة */
 @Composable fun LinkSheet(d: Data, i: Doc, close: () -> Unit, save: (String, String) -> Unit) {

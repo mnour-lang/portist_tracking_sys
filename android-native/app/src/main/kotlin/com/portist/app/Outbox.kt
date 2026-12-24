@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,15 +20,14 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.work.*
 import com.portist.core.*
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.*
-import java.io.File
-import java.io.IOException
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
 
 /**
  * قائمة الإرسال: كل عملية ميدانية تُكتب على الجوال قبل إرسالها، فلا تضيع بانقطاع الشبكة أو إغلاق التطبيق.
@@ -128,12 +128,13 @@ fun waitingText(n: Int) = counted(n, "عملية واحدة بانتظار ال�
 /** ما لم يصل إلى الخادم بعد: سطر واحد يفتح القائمة */
 @Composable fun Waiting(d: Data, nav: NavController) {
     val bad = d.ops.filter { !it.waiting }; val n = d.ops.size - bad.size; if (d.ops.isEmpty()) return
-    Panel(onClick = { nav.go("outbox") }) { Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(if (bad.isEmpty()) Icons.Outlined.CloudUpload else Icons.Outlined.ErrorOutline, null, tint = if (bad.isEmpty()) LocalSignals.current.wait else MaterialTheme.colorScheme.error); Spacer(Modifier.width(14.dp))
+    Panel(onClick = { nav.go("outbox") }, pad = 14) { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Mark(if (bad.isEmpty()) Icons.Outlined.CloudUpload else Icons.Outlined.ErrorOutline, tint = if (bad.isEmpty()) LocalSignals.current.wait else MaterialTheme.colorScheme.error)
         Column(Modifier.weight(1f)) {
             Text(if (bad.isEmpty()) waitingText(n) else counted(bad.size, "عملية واحدة تحتاج مراجعتك", "عمليتان تحتاجان مراجعتك", "عمليات تحتاج مراجعتك", "عملية تحتاج مراجعتك"), style = MaterialTheme.typography.titleSmall)
             Muted(if (bad.isEmpty()) "محفوظة على هذا الجوال، وتُرسل وحدها عند عودة الشبكة" else bad[0].title)
         }
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(20.dp), MaterialTheme.colorScheme.outline)
     } }
 }
 
@@ -141,7 +142,7 @@ fun waitingText(n: Int) = counted(n, "عملية واحدة بانتظار ال�
 @Composable fun OutboxScreen(model: AppModel, d: Data, nav: NavController) {
     val busy = remember { mutableStateOf(false) }; var del by remember { mutableStateOf<FieldOp?>(null) }; val (wait, bad) = d.ops.partition { it.waiting }
     Page("قائمة الإرسال", { nav.popBackStack() }, busy = busy.value) { p ->
-        LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 32.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 32.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (bad.isNotEmpty()) item { Head("تحتاج مراجعتك") }
             items(bad, { it.id }) { o -> Panel {
                 OpHead(o); Text(o.note, Modifier.padding(top = 6.dp), color = if (o.state == FieldOp.State.REFUSED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
@@ -153,7 +154,7 @@ fun waitingText(n: Int) = counted(n, "عملية واحدة بانتظار ال�
             } }
             if (wait.isNotEmpty()) item { Head("بانتظار الشبكة", action = "إرسال الآن") { model.act(busy) { model.outbox.flush(); if (model.outbox.ready().isEmpty()) model.refreshNow() else model.say("لا يوجد اتصال بالخادم. تُرسل وحدها عند عودة الشبكة") } } }
             items(wait, { it.id }) { o -> Panel { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { OpHead(o) }; IconButton({ del = o }, enabled = !busy.value) { Icon(Icons.Outlined.Close, "حذف ${term(o.title)}") } } } }
-            if (d.ops.isEmpty()) item { Empty("وصل كل شيء إلى الخادم", "عند انقطاع الشبكة تُحفظ هنا التسليمات والحمولات الجديدة والصور ونقل المراحل، ثم تُرسل وحدها") }
+            if (d.ops.isEmpty()) item { Empty("وصل كل شيء إلى الخادم", "عند انقطاع الشبكة تُحفظ هنا التسليمات والحمولات الجديدة والصور ونقل المراحل، ثم تُرسل وحدها", Icons.Outlined.CloudDone) }
             else item { Muted("بقية العمليات، كالفواتير والوصولات، تحتاج اتصالاً عند حفظها.") }
         }
     }

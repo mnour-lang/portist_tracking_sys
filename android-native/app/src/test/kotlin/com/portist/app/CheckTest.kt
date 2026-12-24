@@ -4,6 +4,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.NetworkInfo
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import com.portist.core.NetState
 import org.junit.After
@@ -25,8 +26,8 @@ abstract class NetFlow : RecordsFlow() {
     protected fun fine() = phone(NetworkCapabilities.NET_CAPABILITY_INTERNET, NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     protected fun report() = sent().getStringExtra(android.content.Intent.EXTRA_TEXT)!!
     protected fun again() { tap("إعادة الفحص"); r.waitForIdle() }
-    /** سحب النافذة إلى الأسفل */
-    protected fun shut() { r.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss)).performSemanticsAction(SemanticsActions.Dismiss); r.waitUntil(15_000) { r.onAllNodesWithText("إعادة الفحص").fetchSemanticsNodes().isEmpty() } }
+    /** سحب النافذة إلى الأسفل. والرسالة السفلية تُخفى بالفعل نفسه، فتُستثنى */
+    protected fun shut() { r.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss) and SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion)).performSemanticsAction(SemanticsActions.Dismiss); r.waitUntil(15_000) { r.onAllNodesWithText("إعادة الفحص").fetchSemanticsNodes().isEmpty() } }
     /** يحاول الدخول والطريق إلى الخادم مقطوع */
     protected fun tryLogin(who: String) { fine(); Wire.shut(); r.onNodeWithText("اسم الدخول").performTextInput(who); r.onNodeWithText("كلمة السر").performTextInput("test1234"); r.onNodeWithText("دخول").performClick(); see("فحص الاتصال") }
     @After fun mend() { Wire.mend(); Elsewhere.up = true }
@@ -42,7 +43,7 @@ class CheckTest : NetFlow() {
         see("اسم الدخول"); absent("فحص الاتصال"); tryLogin("demo"); see("لا يوجد اتصال بالخادم"); shot("200-login-offline"); tap("فحص الاتصال"); see("هذه الشبكة لا تصل إلى خادم النظام"); see("واي فاي"); see("مزوّد الإنترنت"); shot("201-check-blocked")
         tap("مشاركة النتيجة"); report().let { t -> assertTrue(t, t.startsWith("Portist 1.0.") && "\nnetwork: wifi, fine\n" in t && "\nserver: localhost\nrequest: failed after " in t && "\nother site: OK\n" in t && "\n127.0.0.1: connect ConnectException" in t); assertFalse(t, "demo" in t || "test1234" in t || "tok" in t) }
         // عاد الطريق والنافذة مفتوحة
-        Wire.mend(); again(); see("الاتصال بالخادم يعمل"); shot("202-check-ok"); shut(); absent("فحص الاتصال"); r.onNodeWithText("دخول").performClick(); see("ما يحتاج إجراء")
+        Wire.mend(); again(); see("الاتصال بالخادم يعمل"); shot("202-check-ok"); shut(); absent("فحص الاتصال"); r.onNodeWithText("دخول").performClick(); see("مسار الشحنات")
 
         // بعد الدخول: الزر بجانب «دون اتصال»، ونجاح الفحص يحدّث الصفحة فوراً والنافذة ما زالت مفتوحة
         Wire.shut(); r.runOnUiThread { androidx.lifecycle.ViewModelProvider(r.activity)[AppModel::class.java].refreshNow() }; see("دون اتصال"); clear(); shot("203-offline-note"); tap("فحص الاتصال"); see("هذه الشبكة لا تصل إلى خادم النظام")

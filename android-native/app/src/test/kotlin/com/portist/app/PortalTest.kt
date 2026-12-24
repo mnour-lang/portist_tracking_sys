@@ -26,9 +26,11 @@ class PortalTest : RecordsFlow() {
         // الإشعار: أول فحص بعد فتح التطبيق لا يُشعر، ثم يصل إشعار عند تغيّر المرحلة من الموقع
         val app = r.activity.application as PortistApp; val nm = shadowOf(app.getSystemService(android.app.NotificationManager::class.java)); fun check() = runBlocking { TestListenableWorkerBuilder<InboxWorker>(app).build().doWork() }
         MainActivity.visible = false; assertEquals(ListenableWorker.Result.success(), check()); assertEquals(0, nm.size())
-        val mine = app.sessions.current!!; val boss = runBlocking { app.portist.login("demo", "test1234") }; app.sessions.save(boss); runBlocking { app.portist.moveStage(app.portist.shipments().getValue("SH-0001"), Stage.ARRIVED, today()) }; app.sessions.save(mine)
+        val mine = app.sessions.current!!; val boss = runBlocking { app.portist.login("demo", "test1234") }; app.sessions.save(boss); runBlocking { val sh = app.portist.moveStage(app.portist.shipments().getValue("SH-0001"), Stage.ARRIVED, today()); app.portist.saveCargo(sh, cargoOf(sh).first { it.str("cust") == "مؤسسة الريان للتجارة" }.with("inv" to "PST-0001، PST-0004")) }; app.sessions.save(mine)
         check(); assertEquals(1, nm.size()); assertTrue(nm.allNotifications[0].extras.getString("android.text")!!.let { "SH-0001" in it && tr("وصلت") in it }); nm.setNotificationsEnabled(true); check(); assertEquals(1, nm.size())
         // كلمة السر الجديدة تعمل بعد الخروج
         tap("تسجيل الخروج", true); yes("خروج"); see("اسم الدخول"); r.onNodeWithText("اسم الدخول").performTextInput("rayan"); r.onNodeWithText("كلمة السر").performTextInput("newpass1"); yes("دخول"); see("شحنات جارية"); see("وصلت")
+        // حمولة صدرت لها فاتورتان: رابط لكل فاتورة
+        open("SH-0001"); see("PST-0001"); see("PST-0004"); see("صور البضاعة"); shot("186-two-invoices"); tap("PST-0004", true); see("البنود")
     }
 }
