@@ -110,7 +110,7 @@ fun shots(c: Context) = File(c.cacheDir, "camera")
     fun finish() { done(list.map(Uri::parse)) }
     fun shoot() { if (busy || !s.ready) return; busy = true; bad = false; touch.performHapticFeedback(HapticFeedbackType.LongPress); scope.launch { blink.snapTo(.8f); blink.animateTo(0f, tween(220)) }
         val f = File(shots(ctx).apply { mkdirs() }, "${System.currentTimeMillis()}.jpg"); s.shoot(f) { ok -> busy = false; if (!ok) bad = true else if (single) done(listOf(Uri.fromFile(f))) else list = list + Uri.fromFile(f).toString() } }
-    BackHandler { leave() }; OnBlack()
+    BackHandler { leave() }; OnBlack(true)
 
     val bar: @Composable () -> Unit = { Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) { IconButton(::leave) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "رجوع", tint = white) }; Text(title, Modifier.weight(1f), color = white, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (lens.lamp(ctx)) IconButton({ s.light = !s.light }) { Icon(if (s.light) Icons.Outlined.FlashlightOn else Icons.Outlined.FlashlightOff, if (s.light) "إطفاء الضوء" else "تشغيل الضوء", tint = white) } } }
@@ -131,8 +131,8 @@ fun shots(c: Context) = File(c.cacheDir, "camera")
     del?.let { x -> Confirm("حذف الصورة؟", "لم تُحفظ بعد، فلا يمكن استرجاعها.", "حذف", true, { del = null }) { list = list - x } }
 }
 
-/** صفحة سوداء: أيقونات النظام فوقها فاتحة، والشاشة لا تنطفئ أثناء التصوير */
-@Composable private fun OnBlack() { val v = LocalView.current; val w = LocalContext.current.activity()?.window ?: return
+/** صفحة سوداء: أيقونات النظام فوقها فاتحة. awake: الشاشة لا تنطفئ أثناء التصوير */
+@Composable internal fun OnBlack(awake: Boolean) { val v = LocalView.current; val w = LocalContext.current.activity()?.window ?: return
     DisposableEffect(w) { val c = WindowCompat.getInsetsController(w, v); val a = c.isAppearanceLightStatusBars; val b = c.isAppearanceLightNavigationBars; val on = v.keepScreenOn
-        c.isAppearanceLightStatusBars = false; c.isAppearanceLightNavigationBars = false; v.keepScreenOn = true; onDispose { c.isAppearanceLightStatusBars = a; c.isAppearanceLightNavigationBars = b; v.keepScreenOn = on } }
+        c.isAppearanceLightStatusBars = false; c.isAppearanceLightNavigationBars = false; if (awake) v.keepScreenOn = true; onDispose { c.isAppearanceLightStatusBars = a; c.isAppearanceLightNavigationBars = b; v.keepScreenOn = on } }
 }

@@ -43,7 +43,7 @@ private fun chat(ctx: Context, full: String, text: String, pkg: String) = try { 
     if (!ready) LaunchedEffect(x) { full = model.kept("phones").str(localPhone(x.phone)).ifEmpty { null }; ready = true }
     if (apps.isEmpty()) { LaunchedEffect(x) { model.say("واتساب غير مثبّت على هذا الجهاز"); done() }; return }
     if (!ready) return
-    val n = full; fun go(pkg: String) { if (!chat(ctx, n!!, tr(x.text), pkg)) model.say("تعذر فتح واتساب"); done() }
+    val n = full; fun go(pkg: String) { if (!chat(ctx, n!!, x.text, pkg)) model.say("تعذر فتح واتساب"); done() }
     if (n == null) DialAsk(model, d, u, x, done) { full = it }
     else if (apps.size == 1) LaunchedEffect(x, n) { go(apps[0].first) }
     else AppPick(apps, done, ::go)

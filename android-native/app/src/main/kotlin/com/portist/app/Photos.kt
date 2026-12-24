@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.*
 import android.net.Uri
 import android.util.Base64
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -32,8 +33,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.exifinterface.media.ExifInterface
 import com.portist.core.*
 import kotlinx.coroutines.Dispatchers
@@ -76,10 +75,11 @@ object Shrink {
     suspend fun load() { if (!unsent) list = model.api.photos(ship).filter { it.cid == cid } }
     LaunchedEffect(ship, cid) { model.act(busy) { load() } }; val n = mine.count { it.waiting }; var before by remember { mutableIntStateOf(0) }
     LaunchedEffect(n) { if (n < before) model.act { load() }; before = n }
-    val prep = remember { mutableStateOf(false) }
+    // coming: صور التُقطت ولم تُجهَّز بعد، ولها مكان في القائمة من لحظتها
+    val prep = remember { mutableStateOf(false) }; var coming by remember { mutableIntStateOf(0) }; val grid = rememberLazyGridState()
     // صورة لا تُقرأ لا تمنع حفظ التي بعدها
-    fun upload(uris: List<Uri>) { if (uris.isNotEmpty()) model.act(prep) { var n = 0; var miss: Exception? = null
-        uris.forEach { x -> try { model.outbox.add(FieldOp.photo(u, ship, cid, title), withContext(Dispatchers.IO) { Shrink.run(ctx, x) }); n++ } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { miss = e } }
+    fun upload(uris: List<Uri>) { if (uris.isNotEmpty()) model.act(prep) { var n = 0; var miss: Exception? = null; coming = uris.size
+        uris.forEach { x -> try { model.outbox.add(FieldOp.photo(u, ship, cid, title), withContext(Dispatchers.IO) { Shrink.run(ctx, x) }); n++ } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { miss = e }; coming-- }
         miss?.let { if (n == 0) throw it; model.say("لم تُحفظ كل الصور: $n من ${uris.size} فقط. ${term((it as? ApiException)?.message ?: "تعذر قراءة الصورة")}") } } }
     val cam = rememberCamera(model) { shooting = true }
     // جاء من «حفظ وتصوير البضاعة»: الكاميرا مباشرة، ومن أغلقها بلا صور عاد إلى حيث كان
@@ -91,29 +91,31 @@ object Shrink {
         withContext(Dispatchers.IO) { f.parentFile!!.run { deleteRecursively(); mkdirs() }; f.writeBytes(Base64.decode(s, Base64.DEFAULT)) }; open = null; saver(listOf(f), "image/jpeg")
     }
     if (shooting) { Shots("صور ${own(title)}", false, { shooting = false; if (direct) back() }) { shooting = false; direct = false; upload(it) }; return }
-    Page("صور ${own(title)}", back, busy = busy.value, bottom = { if (edit) Dock { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    val full = open; if (full != null) Album(model, list.orEmpty(), full, !prep.value, { open = null }, ::save, if (edit) ({ del = it }) else null)
+    else Page("صور ${own(title)}", back, busy = busy.value, bottom = { if (edit) Dock { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Button({ direct = false; cam() }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = !prep.value, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.PhotoCamera, null); Spacer(Modifier.width(8.dp)); Text("التقاط صور") }
         OutlinedButton({ gal.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = !prep.value, shape = MaterialTheme.shapes.medium) { Text("من المعرض") }
     } } }) { p ->
-        if (mine.isEmpty() && (list?.isEmpty() == true || unsent)) Box(Modifier.padding(p)) { if (u.customer) Empty("لا صور بعد", "تظهر صور بضاعتك هنا فور إضافتها", Icons.Outlined.PhotoCamera) else Empty("لا صور لهذه الحمولة", "صوّر البضاعة لتوثيق حالتها. لا تظهر الصور في الفواتير، ويراها العميل في حسابه إن كان له حساب دخول", Icons.Outlined.PhotoCamera) }
-        LazyVerticalGrid(GridCells.Adaptive(108.dp), Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (mine.isEmpty() && coming == 0 && (list?.isEmpty() == true || unsent)) Box(Modifier.padding(p)) { if (u.customer) Empty("لا صور بعد", "تظهر صور بضاعتك هنا فور إضافتها", Icons.Outlined.PhotoCamera) else Empty("لا صور لهذه الحمولة", "صوّر البضاعة لتوثيق حالتها. لا تظهر الصور في الفواتير، ويراها العميل في حسابه إن كان له حساب دخول", Icons.Outlined.PhotoCamera) }
+        LazyVerticalGrid(GridCells.Adaptive(108.dp), Modifier.fillMaxSize().padding(p), grid, contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(mine, { it.id }) { o -> val b by produceState<Bitmap?>(null, o.id) { value = model.outbox.thumb(o.id) }
                 Box(Modifier.aspectRatio(1f).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceVariant).clickable { sent = o }) { b?.let { Image(it.asImageBitmap(), tr("صورة لم تُرسل بعد"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }; Box(Modifier.align(Alignment.BottomStart).padding(6.dp)) { if (o.waiting) Tag("لم تُرسل بعد", Tone.WAIT) else Tag("لم تُقبل", Tone.BAD) } }
             }
+            items(coming, { "coming$it" }) { Box(Modifier.aspectRatio(1f).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceVariant).semanticsLabel("جارٍ التجهيز…"), Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) } }
             items(list.orEmpty(), { it.id }) { x ->
             val b by produceState<Bitmap?>(null, x.id) { value = model.image(x.id, true) }
             Box(Modifier.aspectRatio(1f).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceVariant).clickable(onClickLabel = tr("فتح الصورة")) { open = x }) { b?.let { Image(it.asImageBitmap(), tr(if (x.by.isEmpty()) "صورة البضاعة" else "صورة من ${own(x.by)}"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
         } }
     }
-    open?.let { x -> Album(model, list.orEmpty(), x, !prep.value, { open = null }, ::save, if (edit) ({ del = it }) else null) }
     sent?.let { o -> Confirm("صورة لم تصل إلى الخادم", if (o.waiting) "تُرسل وحدها عند عودة الشبكة. إن حذفتها الآن فلن تُرسل." else "لم يقبلها الخادم: ${term(o.note)}", "حذف", true, { sent = null }) { model.act(busy) { model.outbox.discard(o.id) } } }
     del?.let { x -> Confirm("حذف الصورة؟", "تُحذف نهائياً من الخادم.", "حذف", true, { del = null }) { open = null; model.act(busy) { model.api.deletePhoto(x.id); load(); model.say("حُذفت الصورة") } } }
 }
 
 /** الصور كاملة: السحب ينتقل بينها، واللمستان أو الإصبعان للتكبير */
-@Composable private fun Album(model: AppModel, list: List<Photo>, first: Photo, idle: Boolean, close: () -> Unit, save: (Photo) -> Unit, remove: ((Photo) -> Unit)?) = Dialog(close, DialogProperties(usePlatformDefaultWidth = false)) {
-    val page = rememberPagerState(list.indexOfFirst { it.id == first.id }.coerceAtLeast(0)) { list.size }; val x = list.getOrNull(page.currentPage) ?: return@Dialog; var free by remember { mutableStateOf(true) }; val w = Color.White
-    Column(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding()) {
+@Composable private fun Album(model: AppModel, list: List<Photo>, first: Photo, idle: Boolean, close: () -> Unit, save: (Photo) -> Unit, remove: ((Photo) -> Unit)?) {
+    BackHandler(onBack = close); OnBlack(false)
+    val page = rememberPagerState(list.indexOfFirst { it.id == first.id }.coerceAtLeast(0)) { list.size }; val x = list.getOrNull(page.currentPage) ?: return LaunchedEffect(Unit) { close() }; var free by remember { mutableStateOf(true) }; val w = Color.White
+    Box(Modifier.fillMaxSize().background(Color.Black).windowInsetsPadding(WindowInsets.safeDrawing)) { Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) { IconButton(close) { Icon(Icons.Outlined.Close, "إغلاق", tint = w) }; Text("${own(x.by)}  ${clock(x.ts)}", Modifier.weight(1f), color = w); IconButton({ save(x) }, enabled = idle) { Icon(Icons.Outlined.Download, "حفظ على الجوال", tint = w) }; if (remove != null) IconButton({ remove(x) }) { Icon(Icons.Outlined.Delete, "حذف الصورة", tint = w) } }
         HorizontalPager(page, Modifier.weight(1f).fillMaxWidth(), pageSpacing = 16.dp, userScrollEnabled = free, key = { list[it].id }) { i -> val y = list[i]; val here = i == page.settledPage
             val b by produceState<Bitmap?>(null, y.id) { value = model.image(y.id, true); model.image(y.id, false)?.let { value = it } }; var z by remember { mutableFloatStateOf(1f) }; var off by remember { mutableStateOf(Offset.Zero) }; var area by remember { mutableStateOf(IntSize.Zero) }
@@ -124,5 +126,5 @@ object Shrink {
             Box(Modifier.fillMaxSize().clip(androidx.compose.ui.graphics.RectangleShape).onSizeChanged { area = it }.pointerInput(Unit) { detectTapGestures(onDoubleTap = { zoom(if (z > 1f) 1f else 2.5f, Offset.Zero) }) }.transformable(ts, canPan = { z > 1f }), Alignment.Center) { val v = b; if (v == null) CircularProgressIndicator() else Image(v.asImageBitmap(), tr("الصورة ${i + 1} من ${list.size}"), Modifier.fillMaxSize().graphicsLayer { scaleX = z; scaleY = z; translationX = off.x; translationY = off.y }) }
         }
         if (list.size > 1) Text("${page.currentPage + 1} من ${list.size}", Modifier.fillMaxWidth().padding(12.dp), color = w, textAlign = TextAlign.Center)
-    }
+    }; Messages(Modifier.align(Alignment.BottomCenter)) }
 }

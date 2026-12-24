@@ -275,7 +275,8 @@ val LocalChain = compositionLocalOf<Chain?> { null }
 /** عمود يُكتب في حقوله: ما يلي الحقل يبقى ظاهراً فوق لوحة المفاتيح، فلا تُمرَّر الصفحة باليد للوصول إليه */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable private fun Writing(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) { val c = LocalChain.current; val dp = LocalDensity.current.density; val usual = LocalBringIntoViewSpec.current
-    val spec = remember(c, dp, usual) { object : BringIntoViewSpec { override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = usual.calculateScrollDistance(offset, size + (c?.room(dp, containerSize - size) ?: 0f), containerSize) } }
+    val spec = remember(c, dp, usual) { object : BringIntoViewSpec { override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float { val top = (containerSize - size).coerceIn(0f, 16 * dp) // اسم الحقل فوق إطاره
+        return usual.calculateScrollDistance(offset - top, size + top + (c?.room(dp, containerSize - size - top) ?: 0f), containerSize) } } }
     CompositionLocalProvider(LocalBringIntoViewSpec provides spec) { Column(modifier, Arrangement.spacedBy(14.dp)) { CompositionLocalProvider(LocalBringIntoViewSpec provides usual) { content() } } }
 }
 /** حقل في السلسلة. pass: يتجاوزه «التالي» لأن له قيمة جاهزة، ويُكتب فيه بلمسه */

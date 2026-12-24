@@ -113,7 +113,7 @@ class ToChatTest : FasterFlow() {
         tap("واتساب"); chat().let { (n, t) -> assertEquals("905550000002", n); assertTrue(t, "شركة البيان" in t && t.none { it in '\u2066'..'\u2069' }) }; shot("270-customer"); back()
         // رقم بلا رمز دولة: يُختار مرة، ويُكتب كاملاً في سجل العميل دون بقية ما في الخانة
         server { val all = Customers(kv("pst_cust").getValue("pst_cust")); saveCustomer(all.all.getValue("c3").with("phone" to "0533 111 22 33 / 0212 555 44 33"), all) }
-        open("معرض السلام"); r.waitUntil(40_000) { r.onAllNodesWithText("واتساب").fetchSemanticsNodes().isNotEmpty() }; tap("واتساب"); see("رقم واتساب معرض السلام"); see("+905331112233"); shot("271-country"); pick("الدولة", "سوريا ${ltr("+963")}"); see("+9635331112233"); pick("الدولة", "تركيا ${ltr("+90")}"); yes("حفظ وفتح المحادثة"); assertEquals("905331112233", chat().first)
+        open("معرض السلام"); r.waitUntil(40_000) { r.onAllNodesWithText("واتساب").fetchSemanticsNodes().isNotEmpty() }; tap("واتساب"); see("رقم واتساب معرض السلام"); see("+905331112233"); shot("271-country"); pick("الدولة", "${tr("سوريا")} ${ltr("+963")}"); see("+9635331112233"); pick("الدولة", "${tr("تركيا")} ${ltr("+90")}"); yes("حفظ وفتح المحادثة"); assertEquals("905331112233", chat().first)
         assertEquals("+905331112233 / 0212 555 44 33", ask { kv("pst_cust").getValue("pst_cust").getValue("c3").str("phone") }); see("0212 555 44 33"); tap("واتساب"); assertEquals("905331112233", chat().first); back(); back()
         // من بطاقة الحمولة، ومن حمولة في المستودع: الرسالة نفسها التي تُشارك
         tap("الشحنات"); open("SH-0002"); scrollTo("قطع غيار"); r.onAllNodesWithContentDescription("مراسلة شركة البيان على واتساب").onFirst().performScrollTo().performClick(); chat().let { (n, t) -> assertEquals("905550000002", n); assertTrue(t, "قطع غيار" in t && "ماجد" in t) }; shot("272-cargo"); back()
@@ -141,7 +141,7 @@ class NextStepTest : FasterFlow() {
         login(); tap("الشحنات"); open("SH-0002"); deliver("قطع غيار"); type("الطرود المسلَّمة الآن", "5"); yes("تسجيل التسليم"); tap("تسليم رغم ذلك")
         see("سُجّل التسليم"); see("استلم ماجد 5 طرود، والباقي 10"); see("إرسال وصل التسليم"); shot("280-delivered"); yes("طباعة"); see("وصل تسليم"); page(); shot("281-delivery-paper"); back(); see("نقل إلى"); absent("إرسال وصل التسليم")
         // تسليم الباقي مع قبض المبلغ: وصلان، ثم «تم» يعيد إلى الشحنة
-        deliver("قطع غيار"); r.onAllNodes(isToggleable())[0].performScrollTo().performClick(); type("المبلغ", "100"); yes("تسجيل التسليم"); tap("تسليم رغم ذلك"); see("استلم ماجد 10 طرود، ولم يبقَ شيء"); see("أُنشئ وصل الاستلام"); see("إرسال وصل الاستلام"); shot("282-delivered-paid"); yes("تم"); gone("إرسال وصل التسليم"); see("سُلّمت"); back()
+        deliver("قطع غيار"); r.onAllNodes(isToggleable())[0].performScrollTo().performClick(); on("المبلغ"); keys("100"); yes("تسجيل التسليم"); tap("تسليم رغم ذلك"); see("استلم ماجد 10 طرود، ولم يبقَ شيء"); see("أُنشئ وصل الاستلام"); see("إرسال وصل الاستلام"); shot("282-delivered-paid"); yes("تم"); gone("إرسال وصل التسليم"); see("سُلّمت"); back()
         tap("المالية"); tap("PST-0001", true); see("تسجيل دفعة"); clear(); tap("تسجيل دفعة"); see("طريقة الدفع"); type("المبلغ", "850"); yes("حفظ الوصل"); see("حُفظ الوصل"); see("من مؤسسة الريان للتجارة"); see("إرسال الوصل"); shot("283-paid"); yes("تم"); gone("إرسال الوصل"); see("مدفوعة جزئياً")
     }
 }
