@@ -53,7 +53,7 @@ fun Export.fileName(today: String) = "portist-$file-$today.csv"
 
 private val STATE = mapOf("draft" to "Draft", "sent" to "Sent", "partial" to "Partial", "paid" to "Paid", "void" to "Void")
 /** بند تكلفة مع مكانه: رقم الشحنة أو inv:رقم الفاتورة، وعملة ذلك المكان، وحمولات الشحنة */
-class CostAt(val target: String, val base: String, val x: Doc, val cons: List<Doc>)
+class CostAt(val target: String, val base: String, val x: Doc, val cons: List<Doc>) { val invoice get() = target.startsWith("inv:"); val code get() = target.removePrefix("inv:"); val cur get() = x.str("cur").ifEmpty { base } }
 fun costsAt(ships: Collection<Doc>, icosts: Map<String, Doc>, invoices: Map<String, Doc>): List<CostAt> =
     ships.flatMap { h -> costsOf(h).map { CostAt(h.str("code"), curOf(h), it, cargoOf(h)) } } + icosts.filter { it.value.str("inv").isNotEmpty() }.map { (id, x) -> CostAt("inv:" + x.str("inv"), invoices[x.str("inv")]?.let(::curOf) ?: "$", x.with("id" to id), emptyList()) }
 /** اسم صاحب الحمولة التي تُحمَّل عليها التكلفة، أو فارغ إن لم تعد موجودة */

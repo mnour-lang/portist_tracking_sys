@@ -15,17 +15,23 @@ const starts = ['function normNum(', 'const num=', 'const r2=', 'const DEF=', 'f
   // التكاليف والتدقيق
   'const IC_K=', 'const icMap=', 'function icInvCur(', 'function ccLines(', 'function ccEq(',
   // تعديل الأعمدة وأسعار الصرف
-  'function colEv(', 'function fxCompute('];
+  'function colEv(', 'function fxCompute(',
+  // التقارير الداخلية وتصفية مركز التكاليف
+  'const DSTC=', 'const balDue=', 'const dlTxt=', 'function consBal(', 'function shBalDue(', 'function shFinOf(', 'function shFinCell(', 'function shFinTotal(', 'function shOpsReport0(', 'const ALB=', 'function shWarn(', 'function shProfitAll0(', 'function shProfitReport0(',
+  'const CCS=', 'function ccFiltered(', 'function ccTotals(', 'function ccLedgerReport(', 'function ccProfitData(', 'function ccSup('];
 const sync = s => s.replace(/\basync /g, '').replace(/\bawait /g, '');
 const all = Object.values(files).map(l => l.join('\n')).join('\n'), between = (a, b) => { const i = all.indexOf(a), j = all.indexOf(b, i); if (i < 0 || j < 0) throw new Error('لم يُعثر على ' + a); return all.slice(i, j); };
 const code = starts.map(grab).join('\n') + '\n' + sync(grab('async function runAudit(')) + '\nconst ACX=(()=>{' + between(' const inR=d=>{const a=$(', ' const FN={inv:') + 'return D})();';
+const i18 = files['00-i18n.js'].join('\n'), words = i18.slice(0, i18.indexOf('const docBase='));
 const click = "$('colList').addEventListener('click',", colClick = 'const colClick=' + between(click, "$('addCol')").slice(click.length).trim().replace(/\);$/, ';');
 const run = new Function('cases', `
   let DB = {}, ALL = null, IXV = 0, S = { cols: [], rows: [], lang: 'ar' }, CURL = 'ar', V = {};
   const out = {}, el = k => out[k] || (out[k] = { value: '', src: '', style: {}, classList: { add() {}, remove() {} }, getAttribute: () => '' }), $ = el, document = { querySelector: () => el('x') }, rid = k => ({ value: V[k] == null ? '' : V[k], checked: !!V[k] }), rv = k => rid(k).value, R = { items: [] }, SHS = { get: () => DB.pst_ship || {} }, WHS = () => DB.pst_wh || {}, BANKS = [];
-  const SHST = [['ld', 'محمّلة'], ['tr', 'في الطريق'], ['ar', 'وصلت'], ['cu', 'تخليص جمركي'], ['dn', 'سُلّمت'], ['fs', 'تخليص الذمم المالية']], SHN = Object.fromEntries(SHST), SHM = { sea: 'بحري', air: 'جوي', land: 'بري' }, shToday = () => DB.today;
-  const _t = x => x, LS = { get: (k, d) => DB[k] === undefined ? d : DB[k] }, lsInv = () => DB.pst_inv || {}, shAI = lsInv, RCL = () => DB.pst_rc || {}, CU = { get: () => DB.pst_cust || {} };
-  let CKM = { v: -1, m: {} }; const can = () => true, need = can, loadAll = () => ALL, curList = () => Object.values(DB.pst_curr || {});
+  // الترجمة من قاموس الموقع للتقارير وحدها (TR)، وغيرها يُقارن بالعربية
+  let TR = 'ar'; const tr = (() => { const localStorage = { getItem: () => null }; ${words}; return (g, s) => { CURL = g; return _t(s); }; })(), _t = x => TR === 'ar' ? x : tr(TR, x);
+  const SHST = [['ld', 'محمّلة'], ['tr', 'في الطريق'], ['ar', 'وصلت'], ['cu', 'تخليص جمركي'], ['dn', 'سُلّمت'], ['fs', 'تخليص الذمم المالية']].map(([k, a]) => Object.defineProperty([k], 1, { get: () => _t(a), enumerable: true })), named = m => new Proxy(m, { get: (o, k) => typeof o[k] === 'string' ? _t(o[k]) : o[k] }), SHN = named(Object.fromEntries(SHST.map(x => [x[0], x[1]]))), SHM = named({ sea: 'بحري', air: 'جوي', land: 'بري' }), shToday = () => DB.today;
+  const LS = { get: (k, d) => DB[k] === undefined ? d : DB[k] }, lsInv = () => DB.pst_inv || {}, shAI = lsInv, RCL = () => DB.pst_rc || {}, CU = { get: () => DB.pst_cust || {} };
+  let CKM = { v: -1, m: {} }; const can = p => !(DB.deny || []).includes(p), need = can, loadAll = () => ALL, curList = () => Object.values(DB.pst_curr || {});
   const render = () => {}, colPanel = render;
   ${code}
   ${colClick}
@@ -35,7 +41,7 @@ const run = new Function('cases', `
     if (c.kind === 'inv') { S.cols = c.cols; return r2(c.rows.reduce((a, r) => a + c.cols.filter(x => x.v && x.s && x.t !== 'text').reduce((b, x) => b + x.s * val(r, x.id), 0), 0)); }
     if (c.kind === 'cols') return { d: DEF(), q: quickCols() };
     if (c.kind === 'qt') return qtCalc(c.q);
-    S.lang = c.lang || 'ar'; CURL = S.lang === 'en' || S.lang === 'tr' ? S.lang : 'ar'; CRC = { ref: null, v: -1, m: null }; ALL = { I: DB.pst_inv || {}, Rc: DB.pst_rc || {} };
+    TR = c.tr || 'ar'; S.lang = c.lang || TR; CURL = S.lang === 'en' || S.lang === 'tr' ? S.lang : 'ar'; CRC = { ref: null, v: -1, m: null }; ALL = { I: DB.pst_inv || {}, Rc: DB.pst_rc || {} };
     if (c.kind === 'words') return c.v.map(v => wl(v, c.cur));
     if (c.kind === 'hash') return c.v.map(hash);
     if (c.kind === 'account') { const cu = CU.get()[c.id], d = docsOf(cu, ALL), M = sumOf(d); S.sheetFn = null; S.stmt = { c: cu, d: d }; sDraw(); return { inv: d.inv.map(x => x.code), rc: d.rc.map(x => x.code), sum: M, html: el('spaper').innerHTML, led: Object.keys(M).map(k => ledgerOf(d, k)) }; }
@@ -48,6 +54,11 @@ const run = new Function('cases', `
     if (c.kind === 'fx') { R.alx = { X: c.x }; return { cv: rConv('X', c.amt), sv: rcFxSv(c.code, c.amt, c.cur) }; }
     if (c.kind === 'cash') { const inv = codInvs(c.h, c.h.cons[c.i]); return { inv, al: codAlloc(inv, c.amt, c.cur, c.eq) }; }
     if (c.kind === 'dash') { DS.cu = c.cur; DS.per = c.per; const D = dashData(); return { curs: D.curs, cu: D.cu, n: [D.rev, D.revP, D.col, D.colP, D.recv, D.credit, D.odAmt, D.odN, D.shActive, D.late, D.net, D.netRev, D.pay], debt: D.debt.map(x => [x.c.id, x.bal, x.od]), age: D.age.map(x => x[1]), top: D.top.map(x => [x.n, r2(x.v)]), T: D.T.map(t => [t.key, r2(t.rev), r2(t.col)]), sh: D.sh, P: D.P.map(p => [p.h.code, p.net, p.mg]) }; }
+    if (c.kind === 'ops') return shOpsReport0(c.h);
+    if (c.kind === 'profit') return shProfitReport0(c.h);
+    if (c.kind === 'profits') return shProfitAll0();
+    if (c.kind === 'ledger') { CCS.f = c.f; return { html: ccLedgerReport(), list: ccFiltered().map(x => x._h + '/' + x.id), sup: ccSup() }; }
+    if (c.kind === 'picked') { Object.assign(CCS, { cu: c.cur, per: c.per, q: c.q, sort: c.sort }); const D = ccProfitData(); return { cu: CCS.cu, list: D.rows.map(x => x.h.code) }; }
     if (c.kind === 'audit') { runAudit(); return el('auditBody').innerHTML; }
     if (c.kind === 'csv') { el('acx_from').value = c.from; el('acx_to').value = c.to; return Object.fromEntries(Object.keys(ACX).map(k => [k, ACX[k](ALL)])); }
     if (c.kind === 'rates') { const r = fxCompute({ rates: c.rates }); return { rows: r.rows.map(x => [x.c.tok, x.old, x.nw, x.ch]), miss: r.miss }; }

@@ -30,6 +30,7 @@ class Look(val foot: String = "", val stamp: Bitmap? = null)
 
 private const val TEAL = 0xFF2BB5A6.toInt(); private const val TEAL_D = 0xFF0E7A6F.toInt(); private const val CORAL = 0xFFE5485F.toInt(); private const val CORAL_D = 0xFFC93650.toInt()
 private const val INK = 0xFF23363A.toInt(); private const val MUTED = 0xFF566A6E.toInt(); private const val LINE = 0xFFDBE6E6.toInt(); private const val TINT = 0xFFEEF8F7.toInt(); private const val WHITE = Color.WHITE
+private const val GREEN = 0xFF157A48.toInt(); private const val AMBER = 0xFFA86A00.toInt(); private const val RED = 0xFFB02A2A.toInt(); private const val TRACK = 0xFFE3ECED.toInt()
 private fun mm(v: Float) = v * 72f / 25.4f
 private fun mm(v: Int) = mm(v.toFloat())
 /** أرقام الهاتف في سطر عربي تبقى مقروءة من اليسار */
@@ -43,11 +44,11 @@ class PaperDraw(ctx: Context, private val p: Paper, private val look: Look) {
     private val res = ctx.resources; private fun pic(id: Int) = BitmapFactory.decodeResource(res, id, BitmapFactory.Options().apply { inScaled = false })
     private val logo = pic(R.drawable.paper_logo); private val seal = look.stamp ?: pic(R.drawable.stamp)
     private val pages = ArrayList<ArrayList<(Canvas) -> Unit>>(); private var y = top
-    private val marks = ArrayList<(Canvas) -> Unit>()
+    private val marks = ArrayList<(Canvas) -> Unit>(); private var next: Block? = null
     val count get() = pages.size
 
     init {
-        page(); header(); p.blocks.forEach { block(it) }; footer()
+        page(); header(); p.blocks.forEachIndexed { i, b -> next = p.blocks.getOrNull(i + 1); block(b) }; footer()
     }
 
     // ---------- النص ----------
@@ -115,24 +116,29 @@ class PaperDraw(ctx: Context, private val p: Paper, private val look: Look) {
     }
 
     // ---------- الأجزاء ----------
-    private var afterHead = false
+    private var afterHead = false; private var afterBand = false
     private fun block(b: Block) { when (b) {
+        is Steps -> steps(b); is Bars -> bars(b); is Band -> { band(b); afterBand = true; return }
+        is Progress -> put(mm(2.4f), mm(2)) { c, y0 -> c.track(0f, y0, cw, mm(2.4f), b.share, TRACK, TEAL) }
+        is Points -> b.items.forEach { s -> val l = lay(s, paint(9f), cw - mm(4)); put(l.height.toFloat(), mm(1.4f)) { c, y0 -> c.drawCircle(from(mm(1.4f), 0f), y0 + l.getLineBottom(0) / 2f, 1.6f, flat(TEAL)); c.text(l, from(mm(4), l.width.toFloat()), y0) } }
         is Facts -> facts(b); is Cards -> cards(b); is Table -> table(b); is Amount -> money(b); is Banks -> banks(b); is Signs -> signs(b)
-        is Heading -> { val l = lay("${b.t} ${b.tail}".trim(), paint(11f, TEAL_D, true), cw); put(l.height.toFloat(), mm(4), mm(18)) { c, y0 -> c.text(l, mx, y0) }; y += mm(1); afterHead = true; return }
+        is Heading -> { val l = lay("${b.t} ${b.tail}".trim(), paint(11f, TEAL_D, true), cw); put(l.height.toFloat(), mm(4), mm(if (next is Band) 44 else 18)) { c, y0 -> c.text(l, mx, y0) }; y += mm(1); afterHead = true; return }
         is Para -> para(b)
         is Grand -> { val v = lay(b.value, paint(18f, WHITE, true), cw * .5f, At.END); val l = lay(b.label.toString(), paint(11f, WHITE, true), cw * .5f - mm(12)); val bh = max(v.height, l.height) + mm(5)
             put(bh, mm(4)) { c, y0 -> c.box(mx, y0, cw, bh, 6f, if (rtl) fade(mx, cw, CORAL_D, CORAL) else fade(mx, cw, CORAL, CORAL_D)); c.text(l, from(mm(6), l.width.toFloat()), y0 + (bh - l.height) / 2); c.text(v, from(cw - mm(6) - v.width, v.width.toFloat()), y0 + (bh - v.height) / 2) } }
-        is Strip -> { val iw = cw / b.items.size - mm(3); val ls = b.items.map { (a, v) -> lay(duo("$a: ", v), paint(9.5f), iw, At.CENTER) }; val bh = ls.maxOf { it.height } + mm(3); put(bh, mm(2)) { c, y0 -> c.box(mx, y0, cw, bh, 5f, flat(TINT)); ls.forEachIndexed { i, l -> c.text(l, from(cw / ls.size * i + mm(1.5f), iw), y0 + (bh - l.height) / 2) } } }
+        is Strip -> if (b.tone != null) { val red = b.tone == MarkTone.RED; val (a, v) = b.items[0]; val l = lay(a, paint(10f), cw * .4f); val r = lay(v, paint(10.5f, if (red) RED else GREEN, true), cw * .55f, At.END); val bh = max(l.height, r.height) + mm(4)
+            put(bh, mm(3)) { c, y0 -> c.box(mx, y0, cw, bh, 6f, flat(if (red) 0xFFFDF1F1.toInt() else 0xFFEEF9F2.toInt())); c.box(mx, y0, cw, bh, 6f, edge(if (red) 0xFFE7B3B3.toInt() else 0xFFB9DFC9.toInt())); c.text(l, from(mm(4), l.width.toFloat()), y0 + (bh - l.height) / 2); c.text(r, from(cw - mm(4) - r.width, r.width.toFloat()), y0 + (bh - r.height) / 2) }
+        } else { val iw = cw / b.items.size - mm(3); val ls = b.items.map { (a, v) -> lay(duo("$a: ", v), paint(9.5f), iw, At.CENTER) }; val bh = ls.maxOf { it.height } + mm(3); put(bh, mm(2)) { c, y0 -> c.box(mx, y0, cw, bh, 5f, flat(TINT)); ls.forEachIndexed { i, l -> c.text(l, from(cw / ls.size * i + mm(1.5f), iw), y0 + (bh - l.height) / 2) } } }
         is Sums -> { y += mm(2); b.items.forEach { (a, v) -> val sw = mm(78); val l = lay(a, paint(9.5f, MUTED), sw / 2); val r = lay(v, paint(9.5f, INK, true), sw / 2, At.END); put(max(l.height, r.height) + 2f) { c, y0 -> val at = cw - sw; c.text(l, from(at, sw / 2), y0); c.text(r, from(at + sw / 2, sw / 2), y0) } } }
         is Notes -> { val a = lay(b.label.toString(), paint(9.5f, TEAL_D, true), cw - mm(7)); val l = lay(b.s, paint(10f), cw - mm(7), free = true); val bh = a.height + l.height + mm(4.5f); put(bh, mm(3)) { c, y0 -> c.box(mx, y0, cw, bh, 5f, edge(LINE)); c.text(a, mx + mm(3.5f), y0 + mm(1.8f)); c.text(l, mx + mm(3.5f), y0 + mm(2.2f) + a.height) } }
         is Boxes -> { val gap = mm(6); val bw = (cw - gap * (b.items.size - 1)) / b.items.size; val bh = mm(30); val ls = b.items.map { lay(it, paint(9f, MUTED), bw - mm(6)) }; put(bh, mm(3)) { c, y0 -> ls.forEachIndexed { i, l -> val x = from((bw + gap) * i, bw); c.box(x, y0, bw, bh, 6f, edge(LINE)); c.text(l, x + mm(3), y0 + mm(2)) } } }
-    }; afterHead = false }
-    private fun duo(a: String, v: String) = SpannableStringBuilder(a).apply { setSpan(ForegroundColorSpan(MUTED), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); append(v) }
+    }; afterHead = false; afterBand = false }
+    private fun duo(a: String, v: String, ca: Int = MUTED, cv: Int? = null) = SpannableStringBuilder(a).apply { setSpan(ForegroundColorSpan(ca), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); val at = length; append(v); if (cv != null) setSpan(ForegroundColorSpan(cv), at, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
 
     private fun para(b: Para) {
         when (b.style) {
             Style.BOX -> { val l = lay("${b.label} ${b.s}", paint(9.5f, TEAL_D, true), cw - mm(8)); val bh = l.height + mm(4); put(bh, mm(3)) { c, y0 -> c.box(mx, y0, cw, bh, 6f, edge(TEAL).apply { pathEffect = DashPathEffect(floatArrayOf(4f, 3f), 0f) }); c.text(l, mx + mm(4), y0 + mm(2)) } }
-            Style.CENTER -> lay(b.s, paint(10f, MUTED), cw, At.CENTER).let { l -> put(l.height.toFloat(), mm(1.5f)) { c, y0 -> c.text(l, mx, y0) } }
+            Style.CENTER -> lay(b.s, if (b.tone == null) paint(10f, MUTED) else paint(10f, if (b.tone == MarkTone.GREEN) GREEN else AMBER, true), cw, At.CENTER).let { l -> put(l.height.toFloat(), mm(1.5f)) { c, y0 -> c.text(l, mx, y0) } }
             Style.SMALL -> lay(b.s, paint(8.5f, MUTED), cw).let { l -> put(l.height.toFloat(), mm(2.5f)) { c, y0 -> c.text(l, mx, y0) } }
             // الفقرات الطويلة تنقسم بين الصفحات
             Style.BODY -> { y += mm(if (b.label.isEmpty()) .5f else 2f); (if (b.label.isEmpty()) b.s else "${b.label} ${b.s}").split('\n').forEach { s -> val l = lay(s.ifEmpty { " " }, paint(9.5f), cw, free = true); for (i in 0 until l.lineCount) { val a = l.getLineTop(i); val z = l.getLineBottom(i); put((z - a).toFloat()) { c, y0 -> c.save(); c.clipRect(0f, y0, w.toFloat(), y0 + z - a); c.text(l, mx, y0 - a); c.restore() } } } }
@@ -152,44 +158,77 @@ class PaperDraw(ctx: Context, private val p: Paper, private val look: Look) {
     }
     private fun cards(b: Cards) {
         val gap = mm(3); val bw = (cw - gap * (b.items.size - 1)) / b.items.size; val iw = bw - mm(7)
-        val ls = b.items.map { k -> val on = k.shade != Shade.PLAIN; lay("${k.label} ${k.tail}".trim(), paint(8.5f, if (on) WHITE else MUTED), iw) to lay(k.value, fit(k.value, paint(15f, if (on) WHITE else TEAL_D, true), iw), iw) }; val bh = ls.maxOf { it.first.height + it.second.height } + mm(4)
+        val ls = b.items.map { k -> val on = k.shade != Shade.PLAIN; Triple(lay("${k.label} ${k.tail}".trim(), paint(8.5f, if (on) WHITE else MUTED), iw), lay(k.value, fit(k.value, paint(15f, if (on) WHITE else TEAL_D, true), iw), iw), if (k.sub.isEmpty()) null else lay(k.sub, paint(8f, if (on) WHITE else MUTED), iw)) }; val bh = ls.maxOf { it.first.height + it.second.height + (it.third?.height ?: 0) } + mm(4)
         put(bh, mm(3)) { c, y0 -> b.items.forEachIndexed { i, k -> val x = from((bw + gap) * i, bw)
             when (k.shade) { Shade.PLAIN -> { c.box(x, y0, bw, bh, 6f, flat(WHITE)); c.box(x, y0, bw, bh, 6f, edge(LINE)) }; Shade.DUE -> c.box(x, y0, bw, bh, 6f, fade(x, bw, CORAL, CORAL_D)); Shade.TEAL -> c.box(x, y0, bw, bh, 6f, fade(x, bw, TEAL, TEAL_D)) }
-            c.text(ls[i].first, x + mm(3.5f), y0 + mm(2)); c.text(ls[i].second, x + mm(3.5f), y0 + mm(2) + ls[i].first.height) } }
+            c.text(ls[i].first, x + mm(3.5f), y0 + mm(2)); c.text(ls[i].second, x + mm(3.5f), y0 + mm(2) + ls[i].first.height); ls[i].third?.let { c.text(it, x + mm(3.5f), y0 + mm(2) + ls[i].first.height + ls[i].second.height) } } }
     }
     private fun money(b: Amount) {
         val l = lay(b.label.toString(), paint(8.5f, MUTED), cw, At.CENTER); val v = lay(b.value, paint(23f, TEAL_D, true), cw, At.CENTER); val t = if (b.words.isEmpty()) null else lay(b.words, paint(9.5f), cw - mm(10), At.CENTER); val bh = l.height + v.height + (t?.height ?: 0) + mm(5)
         put(bh, mm(3.5f)) { c, y0 -> c.box(mx, y0, cw, bh, 8f, flat(TINT)); c.box(mx, y0, cw, bh, 8f, edge(TEAL, 1.2f)); var yy = y0 + mm(2); c.text(l, mx, yy); yy += l.height; c.text(v, mx, yy); yy += v.height; t?.let { c.text(it, mx + mm(5), yy) } }
     }
 
+    /** شريط يمتلئ من بداية السطر */
+    private fun Canvas.track(at: Float, y0: Float, w: Float, h: Float, share: Double, back: Int, fill: Int) { box(from(at, w), y0, w, h, h / 2, flat(back)); if (share > 0) max(h, w * min(1.0, share).toFloat()).let { box(from(at, it), y0, it, h, h / 2, flat(fill)) } }
+    private fun steps(b: Steps) {
+        val n = b.items.size; val sw = cw / n; val iw = sw - mm(3); val r = mm(4.2f); val off = 0xFFCDDADC.toInt()
+        val ls = b.items.mapIndexed { i, s -> lay(s.label, paint(9.5f, if (i == b.at) TEAL_D else if (i < b.at) INK else MUTED, true), iw, At.CENTER) to lay(s.sub, paint(8.5f, if (s.warm) AMBER else MUTED), iw, At.CENTER) }; val lh = ls.maxOf { it.first.height }
+        put(r * 2 + mm(2) + lh + ls.maxOf { it.second.height }, mm(4)) { c, y0 -> val cy = y0 + r
+            for (i in 1 until n) { val x = from(sw * (i - .5f), sw); c.drawRect(x, cy - mm(.5f), x + sw, cy + mm(.5f), flat(if (i <= b.at) TEAL else off)) }
+            ls.forEachIndexed { i, (a, s) -> val x = from(sw * (i + .5f), 0f)
+                if (i < b.at) { c.drawCircle(x, cy, r, flat(TEAL)); c.drawPath(Path().apply { moveTo(x - r * .42f, cy + r * .04f); lineTo(x - r * .1f, cy + r * .36f); lineTo(x + r * .44f, cy - r * .3f) }, edge(WHITE, mm(.8f)).apply { strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }) }
+                else { if (i == b.at) c.drawCircle(x, cy, r + mm(1.1f), flat(0xFFD3EEEA.toInt())); c.drawCircle(x, cy, r, flat(WHITE)); c.drawCircle(x, cy, r - mm(.5f), edge(if (i == b.at) TEAL else off, mm(1))); if (i == b.at) c.drawCircle(x, cy, mm(1.7f), flat(TEAL)) else lay("${i + 1}", paint(9.5f, MUTED, true), r * 2, At.CENTER).let { c.text(it, x - r, cy - it.height / 2f) } }
+                c.text(a, from(sw * i + mm(1.5f), iw), y0 + r * 2 + mm(1.6f)); c.text(s, from(sw * i + mm(1.5f), iw), y0 + r * 2 + mm(2) + lh) }
+        }
+    }
+    private fun bars(b: Bars) {
+        val most = max(1.0, b.items.maxOfOrNull { it.left + it.done } ?: 0.0); val nw = mm(44); val vw = mm(26); val bw = cw - nw - vw; val h = mm(4.4f)
+        b.items.forEachIndexed { i, k -> val name = lay(duo("${k.label} ", k.count, INK, MUTED), paint(9f), nw - mm(7)); val v = lay(k.value, paint(9f, INK, true), vw, At.END); val rh = max(name.height.toFloat(), h) + mm(1.6f)
+            put(rh, if (i == 0) mm(1.5f) else 0f) { c, y0 -> val cy = y0 + rh / 2; val x = from(nw, bw); val a = (k.left / most * bw).toFloat(); val z = (k.done / most * bw).toFloat(); val gap = if (a > 0 && z > 0) 1.5f else 0f
+                c.drawCircle(from(mm(1.6f), 0f), cy, mm(1.4f), flat(k.color)); c.text(name, from(mm(5), name.width.toFloat()), cy - name.height / 2f); c.box(x, cy - h / 2, bw, h, 3f, flat(TRACK))
+                c.save(); c.clipPath(Path().apply { addRoundRect(RectF(x, cy - h / 2, x + bw, cy + h / 2), 3f, 3f, Path.Direction.CW) }); if (a > 0) from(nw, a).let { c.drawRect(it, cy - h / 2, it + a, cy + h / 2, flat(k.color)) }
+                if (z > 0) { if (gap > 0) from(nw + a, gap).let { c.drawRect(it, cy - h / 2, it + gap, cy + h / 2, flat(WHITE)) }; from(nw + a + gap, z - gap).let { c.drawRect(it, cy - h / 2, it + z - gap, cy + h / 2, flat(k.color).apply { alpha = 90 }) } }; c.restore()
+                c.text(v, from(cw - vw, vw), cy - v.height / 2f) } }
+    }
+    /** ترويسة قسم ملوّنة، ويليها جدولها ملتصقاً بها */
+    private fun band(b: Band) {
+        val pad = mm(4); val bar = mm(32); val tp = paint(12f, WHITE, true); val t = lay(b.title, tp, min(cw * .34f, Layout.getDesiredWidth(b.title, tp) + 2)); val iw = cw - pad * 2 - t.width - bar - mm(10); val l = lay(b.parts.joinToString("   ·   "), paint(8.5f, WHITE), iw); val bh = max(t.height, l.height) + mm(3.6f)
+        put(bh, mm(5), mm(26)) { c, y0 -> c.drawPath(Path().apply { addRoundRect(RectF(mx, y0, mx + cw, y0 + bh), floatArrayOf(6f, 6f, 6f, 6f, 0f, 0f, 0f, 0f), Path.Direction.CW) }, flat(b.color)); c.text(t, from(pad, t.width.toFloat()), y0 + (bh - t.height) / 2); c.text(l, from(pad + t.width + mm(5), iw), y0 + (bh - l.height) / 2); c.track(cw - pad - bar, y0 + (bh - mm(2)) / 2, bar, mm(2), b.share, 0x4DFFFFFF, WHITE) }
+    }
+
     private fun table(b: Table) {
-        val n = b.head.size; val size = if (!b.solid) 8.5f else if (n > 10) 7f else if (n > 8) 8f else 9f; val pad = mm(1.5f)
+        val n = b.w.size; val plain = b.head.isEmpty(); val size = if (!b.solid) (if (plain) 9.5f else 8.5f) else if (n > 10) 7f else if (n > 8) 8f else 9f; val pad = mm(1.5f); val real = b.rows.filter { !it.wide }
         // الأعمدة الرقمية تأخذ ما يكفي أطول رقم فيها من عمود النص العريض
         val width = b.w.map { it / b.w.sum() * cw }.toFloatArray(); val wide = b.w.indices.maxByOrNull { b.w[it] }!!
-        val want = FloatArray(n) { i -> if (i == wide) 0f else (b.rows.map { it.cells[i] }.filter { one(it.s) || it.s.firstOrNull() == '\u2066' }.map { it.s } + listOfNotNull(b.foot.getOrNull(i))).maxOfOrNull { Layout.getDesiredWidth(it, paint(size, INK, true)) + pad * 2 + 1 } ?: 0f }
-        val need = want.indices.sumOf { max(0f, want[it] - width[it]).toDouble() }.toFloat(); val give = min(need, max(0f, width[wide] - cw * .24f)); if (need > 0) { for (i in 0 until n) if (want[i] > width[i]) width[i] += (want[i] - width[i]) * give / need; width[wide] -= give }
+        val want = FloatArray(n) { i -> if (i == wide) 0f else (real.map { it.cells[i] }.filter { one(it.s) || it.s.firstOrNull() == '\u2066' }.map { it.s } + listOfNotNull(b.foot.getOrNull(i))).maxOfOrNull { Layout.getDesiredWidth(it, paint(size, INK, true)) + pad * 2 + 1 } ?: 0f }
+        val need = want.indices.sumOf { max(0f, want[it] - width[it]).toDouble() }.toFloat(); val give = min(need, max(0f, width[wide] - cw * (if (n > 7) .18f else .24f))); if (need > 0) { for (i in 0 until n) if (want[i] > width[i]) width[i] += (want[i] - width[i]) * give / need; width[wide] -= give }
         val xs = FloatArray(n); var acc = 0f; for (i in 0 until n) { xs[i] = from(acc, width[i]); acc += width[i] }
-        fun at(i: Int) = if (i == b.lead || b.solid && i == 0) At.START else At.CENTER
+        fun at(i: Int) = if (i == b.lead || b.solid && i == 0 || i in b.start) At.START else if (plain) At.END else At.CENTER
         fun part(s: String, i: Int, z: Float, color: Int, bold: Boolean, strike: Boolean = false): StaticLayout { val tp = paint(z, color, bold); tp.isStrikeThruText = strike; val iw = width[i] - pad * 2; if (one(s)) fit(s, tp, iw); return lay(s, tp, iw, at(i)) }
 
-        val hd = b.head.mapIndexed { i, t -> part(t.s, i, size, if (b.solid) WHITE else TEAL_D, true) to (if (t.sub.isEmpty()) null else part(ltr(t.sub), i, size * .78f, if (b.solid) WHITE else MUTED, false)) }; val hh = hd.maxOf { it.first.height + (it.second?.height ?: 0) } + mm(if (b.solid) 3.6f else 2.2f)
+        val hd = b.head.mapIndexed { i, t -> part(t.s, i, size, if (b.solid) WHITE else TEAL_D, true) to (if (t.sub.isEmpty()) null else part(ltr(t.sub), i, size * .78f, if (b.solid) WHITE else MUTED, false)) }; val hh = if (plain) 0f else hd.maxOf { it.first.height + (it.second?.height ?: 0) } + mm(if (b.solid) 3.6f else 2.2f)
         val head = { c: Canvas, y0: Float ->
             if (b.solid) { val r = 5f; c.drawPath(Path().apply { addRoundRect(RectF(mx, y0, mx + cw, y0 + hh), floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f), Path.Direction.CW) }, if (rtl) fade(mx, cw, TEAL_D, TEAL) else fade(mx, cw, TEAL, TEAL_D)) }
-            else { c.drawRect(mx, y0, mx + cw, y0 + hh, flat(TINT)); c.drawRect(mx, y0 + hh - 1.4f, mx + cw, y0 + hh, flat(TEAL)) }
+            else if (!plain) { c.drawRect(mx, y0, mx + cw, y0 + hh, flat(TINT)); c.drawRect(mx, y0 + hh - 1.4f, mx + cw, y0 + hh, flat(TEAL)) }
             hd.forEachIndexed { i, (a, s) -> val th = a.height + (s?.height ?: 0); val yy = y0 + (hh - th) / 2; c.text(a, xs[i] + pad, yy); s?.let { c.text(it, xs[i] + pad, yy + a.height) } }
         }
         var first = true
-        fun line(rh: Float, draw: (Canvas, Float) -> Unit) {
-            val gap = if (!first) 0f else if (afterHead) mm(.5f) else mm(3.5f)
-            if (first || y + rh > end) { if (!first || y + gap + hh + rh > end) page(); if (first) y += gap; first = false; val at = y; pages.last() += { c -> head(c, at) }; y += hh }
+        /** keep: ارتفاع ما يجب أن يبقى مع السطر في الصفحة نفسها */
+        fun line(rh: Float, keep: Float = 0f, draw: (Canvas, Float) -> Unit) {
+            val gap = if (!first || afterBand) 0f else if (afterHead) mm(.5f) else mm(3.5f)
+            if (first || y + rh + keep > end) { if (!first || y + gap + hh + rh + keep > end) page(); if (first) y += gap; first = false; val at = y; pages.last() += { c -> head(c, at) }; y += hh }
             val at = y; pages.last() += { c -> draw(c, at) }; y += rh
         }
-        val vp = mm(if (b.solid) 2.8f else 2f)
-        b.rows.forEach { r ->
+        val vp = mm(if (b.solid) 2.8f else 2f); class Laid(val h: Float, val draw: (Canvas, Float) -> Unit)
+        val laid = b.rows.mapIndexed { k, r ->
+            val last = b.rows.getOrNull(k + 1)?.wide != true
+            if (r.wide) { val before = (0 until b.lead).sumOf { width[it].toDouble() }.toFloat(); val l = lay(r.cells[0].s, paint(size * .95f, MUTED), cw - before - pad * 2); val rh = l.height + mm(1.4f)
+                return@mapIndexed Laid(rh) { c, y0 -> c.drawRect(mx, y0, mx + cw, y0 + rh, flat(0xFFF8FCFB.toInt())); c.text(l, from(before + pad, l.width.toFloat()), y0 + mm(.7f)); if (last) c.drawRect(mx, y0 + rh - .6f, mx + cw, y0 + rh, flat(LINE)) } }
             val col = if (r.muted) 0xFF9AA9AC.toInt() else INK
             val ls = r.cells.mapIndexed { i, x -> part(x.s, i, size, if (b.solid && x.bold && !r.muted) TEAL_D else col, x.bold, r.void) to (if (x.sub.isEmpty()) null else part(x.sub, i, size * .86f, if (r.muted) col else MUTED, false)) }; val rh = ls.maxOf { it.first.height + (it.second?.height ?: 0) } + vp
-            line(rh) { c, y0 -> if (b.solid) c.drawRect(xs[n - 1], y0, xs[n - 1] + width[n - 1], y0 + rh, flat(TINT)); c.drawRect(mx, y0 + rh - .6f, mx + cw, y0 + rh, flat(LINE)); ls.forEachIndexed { i, (a, s) -> val th = a.height + (s?.height ?: 0); val yy = y0 + (rh - th) / 2; c.text(a, xs[i] + pad, yy); s?.let { c.text(it, xs[i] + pad, yy + a.height) } } }
+            Laid(rh) { c, y0 -> if (r.tint) c.box(mx, y0, cw, rh, 4f, flat(TINT)); if (b.solid) c.drawRect(xs[n - 1], y0, xs[n - 1] + width[n - 1], y0 + rh, flat(TINT)); if (last) c.drawRect(mx, y0 + rh - .6f, mx + cw, y0 + rh, flat(LINE)); ls.forEachIndexed { i, (a, s) -> val th = a.height + (s?.height ?: 0); val yy = y0 + (rh - th) / 2; c.text(a, xs[i] + pad, yy); s?.let { c.text(it, xs[i] + pad, yy + a.height) } } }
         }
+        laid.forEachIndexed { k, x -> var keep = 0f; var j = k + 1; if (!b.rows[k].wide) while (b.rows.getOrNull(j)?.wide == true) keep += laid[j++].h; line(x.h, keep, x.draw) }
         if (b.foot.isNotEmpty()) { val ls = b.foot.mapIndexed { i, s -> part(s, i, size, INK, true) }; val rh = ls.maxOf { it.height } + vp; line(rh) { c, y0 -> c.box(mx, y0, cw, rh, 4f, flat(TINT)); ls.forEachIndexed { i, l -> c.text(l, xs[i] + pad, y0 + (rh - l.height) / 2) } } }
         if (b.rows.isEmpty() && b.foot.isEmpty()) line(mm(6)) { c, y0 -> c.drawRect(mx, y0 + mm(6) - .6f, mx + cw, y0 + mm(6), flat(LINE)) }
     }

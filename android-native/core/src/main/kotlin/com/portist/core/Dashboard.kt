@@ -35,6 +35,9 @@ fun currenciesUsed(invoices: Collection<Doc>, receipts: Collection<Doc>, ships: 
     return n.entries.sortedByDescending { it.value }.map { it.key }
 }
 
+/** تاريخ الشحنة الذي تُنسب به إلى فترة: يوم الشحن، وإلا أول مرحلة سُجّلت لها، وإلا يوم إنشائها */
+fun openedOn(sh: Doc) = sh.str("sd").ifEmpty { sh.docs("hist").firstOrNull()?.str("date").orEmpty().ifEmpty { sh.long("ts").let { if (it > 0) Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString() else "" } } }.take(10)
+
 /** receipts: الوصولات كاملةً، لأن القائمة لا تحمل نوع الوصل ولا توزيعه */
 fun dashboard(invoices: Collection<Doc>, receipts: Collection<Doc>, ships: Collection<Doc>, customers: Customers, policy: String, cur: String, span: Span, today: LocalDate, costs: Boolean): Dash {
     val ledger = Ledger(invoices.associateBy { it.str("code") }, customers); val range = span.start(today); val from = range?.first.orEmpty(); val now = today.toString()
@@ -68,9 +71,8 @@ fun dashboard(invoices: Collection<Doc>, receipts: Collection<Doc>, ships: Colle
 
     val stages = ships.groupingBy(::stageOf).eachCount(); val profits = ArrayList<ShipProfit>(); var net = 0.0; var rev = 0.0; var owed = 0.0
     if (costs) {
-        fun opened(h: Doc) = h.str("sd").ifEmpty { h.docs("hist").firstOrNull()?.str("date").orEmpty().ifEmpty { h.long("ts").let { if (it > 0) Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString() else "" } } }.take(10)
         for (h in ships) {
-            if (curOf(h) == cur && current(opened(h))) finance(h, ledger, policy, receipts).total.let { t -> if (t.rev != 0.0 || t.cost != 0.0) { net += t.net; rev += t.rev; profits += ShipProfit(h.str("code"), t.net, t.margin) } }
+            if (curOf(h) == cur && current(openedOn(h))) finance(h, ledger, policy, receipts).total.let { t -> if (t.rev != 0.0 || t.cost != 0.0) { net += t.net; rev += t.rev; profits += ShipProfit(h.str("code"), t.net, t.margin) } }
             h.docs("costs").forEach { if (it.str("cur").ifEmpty { curOf(h) } == cur) owed += costLeft(it) }
         }
     }

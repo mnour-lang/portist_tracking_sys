@@ -71,10 +71,14 @@ fun finSetup(sh: Doc): FinSetup {
 class CargoFin(val cargo: Doc, val billed: Boolean, val inv: Double, val col: Double, val rev: Double, val fx: Double) {
     var direct = 0.0; var shared = 0.0; var pt = 0.0; var cost = 0.0; var net = 0.0; var ptR = 0.0; var svc = 0.0; var margin: Double? = null
 }
-data class CostLine(val type: String, val amt: Double, val cur: String, val cid: String, val rba: Double, val paidShare: Double, val missing: Boolean, val auto: Boolean)
+/** x: البند كما سُجّل؛ orig وrate لبند بعملة أخرى حُوّل إلى عملة الشحنة */
+data class CostLine(val type: String, val amt: Double, val cur: String, val cid: String, val rba: Double, val paidShare: Double, val missing: Boolean, val auto: Boolean, val x: Doc = EMPTY, val orig: Double = 0.0, val rate: Double = 0.0) { var load = Load.OUT; var to = "" }
+/** على من يُحمَّل البند: حمولة بعينها، أو كل الحمولات، أو خارج الحساب */
+enum class Load { DIRECT, SHARED, OUT }
 data class FxInvoice(val code: String, val cust: String, val cur: String, val total: Double, val rate: Double, val byAmount: Boolean)
-data class FinTotals(val rev: Double, val inv: Double, val col: Double, val direct: Double, val shared: Double, val pt: Double, val ptR: Double, val svc: Double, val fx: Double, val cost: Double, val net: Double, val margin: Double?, val paid: Double, val unpaid: Double, val unpaidManual: Double, val out: Double)
-class Fin(val cur: String, val alloc: String, val cash: Boolean, val per: List<CargoFin>, val total: FinTotals, val lines: List<CostLine>, val other: List<String>, val fxInvoices: List<FxInvoice>, val autoFreight: Boolean) { val unbilled get() = per.filter { !it.billed }.map { it.cargo.str("cust").ifEmpty { "—" } } }
+data class FinTotals(val rev: Double, val inv: Double, val col: Double, val direct: Double, val shared: Double, val pt: Double, val ptR: Double, val svc: Double, val fx: Double, val cost: Double, val net: Double, val margin: Double?, val paid: Double, val unpaid: Double, val unpaidManual: Double, val out: Double, val expected: Double, val cashNow: Double)
+/** revBy وcostBy: ما بقي بعملة أخرى دون سعر صرف؛ guess: فرق الصرف مقدَّر من جدول العملات */
+class Fin(val cur: String, val alloc: String, val cash: Boolean, val per: List<CargoFin>, val total: FinTotals, val lines: List<CostLine>, val other: List<String>, val fxInvoices: List<FxInvoice>, val autoFreight: Boolean, val revBy: Map<String, Double>, val costBy: Map<String, Double>, val guess: Boolean) { val unbilled get() = per.filter { !it.billed }.map { it.cargo.str("cust").ifEmpty { "—" } } }
 
 private fun margin(net: Double, svc: Double) = if (svc > 0) Math.round(net / svc * 1000) / 10.0 else null
 
@@ -93,9 +97,9 @@ fun finance(sh: Doc, ledger: Ledger, policy: String, receipts: Collection<Doc> =
     }
     val own = List(cons.size) { ArrayList<Pair<String, Double>>() }; val vals = LinkedHashMap<String, V>()
     for ((code, l) in ledger.links(sh)) if (ledger.live(l.invoice)) { vals[code] = convert(code, l.invoice); l.to.forEach { (i, w) -> own[i] += code to w } }
-    val settled = HashMap<String, Pair<Double, Double>>()
+    val settled = HashMap<String, Pair<Double, Double>>(); val guessed = HashSet<String>()
     for (r in receipts) if (!r.bool("void") && r.str("st") != "void") for (e in r.docs("alApplied")) if (e.str("sv").isNotEmpty() && e.str("scu") == cur) {
-        val o = settled[e.str("inv")] ?: (0.0 to 0.0); settled[e.str("inv")] = r2(o.first + e.num("sv")) to r2(o.second + if (e.str("cv").isNotEmpty()) e.num("cv") else e.num("amt"))
+        val o = settled[e.str("inv")] ?: (0.0 to 0.0); settled[e.str("inv")] = r2(o.first + e.num("sv")) to r2(o.second + if (e.str("cv").isNotEmpty()) e.num("cv") else e.num("amt")); if (e.bool("est")) guessed += e.str("inv")
     }
     fun gain(code: String): Double { val v = vals.getValue(code); val s = settled[code]; return if (v.foreign && v.cu == cur && s != null) r2(s.first - s.second * v.rate) else 0.0 }
     val other = LinkedHashSet<String>()
@@ -109,17 +113,18 @@ fun finance(sh: Doc, ledger: Ledger, policy: String, receipts: Collection<Doc> =
         val a = x.num("amt"); if (a == 0.0) continue
         val cu = x.str("cur").ifEmpty { cur }; val rb = if (!x.bool("rb")) 0.0 else if (x.str("rba").isEmpty()) a else x.num("rba"); val share = minOf(1.0, costPaid(x) / a)
         val v = costIn(x, cur)?.let { if (cu == cur) it else r2(it) }
-        lines += if (v == null) CostLine(x.str("type"), a, cu, x.str("cid"), 0.0, share, true, false) else CostLine(x.str("type"), v, cur, x.str("cid"), if (cu == cur) rb else r2(rb * v / a), share, false, false)
+        lines += if (v == null) CostLine(x.str("type"), a, cu, x.str("cid"), 0.0, share, true, false, x) else if (cu == cur) CostLine(x.str("type"), v, cur, x.str("cid"), rb, share, false, false, x)
+            else CostLine(x.str("type"), v, cur, x.str("cid"), r2(rb * v / a), share, false, false, x, a, Math.round((if (x.num("eq") > 0) x.num("eq") / a else x.num("fx")) * 1e6) / 1e6)
     }
     val auto = lines.none { it.type == COST_TYPES[0] } && sh.num("freight") != 0.0
     if (auto) lines += CostLine(COST_TYPES[0], sh.num("freight"), cur, "", 0.0, 0.0, false, true)
     val wt = per.map { when (setup.alloc) { "pk" -> it.cargo.num("pk"); "eq" -> 1.0; "rev" -> it.rev; else -> it.cargo.num("cbm") } }; val ws = if (wt.sum() != 0.0) wt else wt.map { 1.0 }
     for (x in lines) {
         if (x.cur != cur || cons.isEmpty()) continue
-        if (x.auto) { freightShares(sh).forEachIndexed { i, v -> per[i].direct += v }; continue }
+        if (x.auto) { x.load = Load.DIRECT; freightShares(sh).forEachIndexed { i, v -> per[i].direct += v }; continue }
         val to = if (x.cid.isEmpty()) -1 else per.indexOfFirst { it.cargo.str("id") == x.cid }
-        if (to >= 0) { per[to].direct += x.amt; per[to].pt += x.rba }
-        else { val p = distribute(x.amt, ws); val r = if (x.rba != 0.0) distribute(x.rba, ws) else null; per.forEachIndexed { i, c -> c.shared += p[i]; if (r != null) c.pt += r[i] } }
+        if (to >= 0) { x.load = Load.DIRECT; x.to = per[to].cargo.str("cust"); per[to].direct += x.amt; per[to].pt += x.rba }
+        else { x.load = Load.SHARED; val p = distribute(x.amt, ws); val r = if (x.rba != 0.0) distribute(x.rba, ws) else null; per.forEachIndexed { i, c -> c.shared += p[i]; if (r != null) c.pt += r[i] } }
     }
     for (p in per) {
         p.direct = r2(p.direct); p.shared = r2(p.shared); p.cost = r2(p.direct + p.shared); p.pt = r2(p.pt); p.net = r2(p.rev + p.fx - p.cost)
@@ -129,7 +134,10 @@ fun finance(sh: Doc, ledger: Ledger, policy: String, receipts: Collection<Doc> =
     val rev = sum { it.rev }; val inv = sum { it.inv }; val col = sum { it.col }; val direct = sum { it.direct }; val shared = sum { it.shared }; val fx = sum { it.fx }; val svc = sum { it.svc }; val cost = r2(direct + shared); val net = r2(rev + fx - cost)
     val mine = lines.filter { it.cur == cur }; fun paid(x: CostLine) = r2(x.amt * x.paidShare)
     lines.filter { it.cur != cur }.forEach { other += it.cur }
-    return Fin(cur, setup.alloc, cash, per, FinTotals(rev, inv, col, direct, shared, sum { it.pt }, sum { it.ptR }, svc, fx, cost, net, margin(net, svc), r2(mine.sumOf(::paid)), r2(mine.sumOf { it.amt - paid(it) }), r2(mine.filter { !it.auto }.sumOf { it.amt - paid(it) }), r2(inv - col)), lines, other.toList(), fxInv, auto)
+    val revBy = LinkedHashMap<String, Double>(); vals.values.forEach { v -> revBy.merge(v.cu, if (cash) v.pd else v.t) { a, b -> r2(a + b) } }
+    val costBy = LinkedHashMap<String, Double>(); lines.forEach { x -> costBy.merge(x.cur, x.amt) { a, b -> r2(a + b) } }
+    val guess = vals.keys.any { it in guessed && gain(it) != 0.0 }
+    return Fin(cur, setup.alloc, cash, per, FinTotals(rev, inv, col, direct, shared, sum { it.pt }, sum { it.ptR }, svc, fx, cost, net, margin(net, svc), r2(mine.sumOf(::paid)), r2(mine.sumOf { it.amt - paid(it) }), r2(mine.filter { !it.auto }.sumOf { it.amt - paid(it) }), r2(inv - col), sum { r2(it.inv - it.cost) }, r2(col + fx - r2(mine.sumOf(::paid)))), lines, other.toList(), fxInv, auto, revBy, costBy, guess)
 }
 
 // ---------- تخليص الذمم ----------

@@ -21,14 +21,17 @@ class Lang(key: String) {
     fun l(w: Triple<String, String, String>) = t(w).toString()
     /** بلا ترجمة مزدوجة: اللغة الأساسية وحدها */
     fun w(ar: String, en: String, tr: String) = when (key) { "en" -> en; "tr" -> tr; else -> ar }
+    /** كلمة تقرير من قاموس الموقع */
+    fun r(ar: String): String = WORDS[ar]?.let { w(ar, it.first, it.second) } ?: ar
+    fun x(ar: String) = Tx(r(ar))
 }
 private fun w3(a: String, b: String, c: String) = Triple(a, b, c)
 
 class Way(val s: Triple<String, String, String>)
 val PAY_WAYS = linkedMapOf("cash" to Way(w3("نقداً", "Cash", "Nakit")), "transfer" to Way(w3("حوالة بنكية", "Bank transfer", "Havale/EFT")), "cheque" to Way(w3("شيك", "Cheque", "Çek")), "card" to Way(w3("بطاقة", "Card", "Kart")), "sham" to Way(w3("شام كاش", "Sham Cash", "Sham Cash")))
 private val STATUS = mapOf("draft" to w3("مسودة", "Draft", "Taslak"), "sent" to w3("مرسلة", "Sent", "Gönderildi"), "partial" to w3("مدفوعة جزئياً", "Partially paid", "Kısmen ödendi"), "paid" to w3("مدفوعة", "Paid", "Ödendi"), "void" to w3("ملغاة", "Canceled", "İptal"))
-private val STAGES = linkedMapOf("ld" to w3("محمّلة", "Loaded", "Yüklendi"), "tr" to w3("في الطريق", "In transit", "Yolda"), "ar" to w3("وصلت", "Arrived", "Ulaştı"), "cu" to w3("تخليص جمركي", "Customs clearance", "Gümrükleme"), "dn" to w3("سُلّمت", "Delivered", "Teslim edildi"))
-private val MODE = mapOf("sea" to w3("بحري", "Sea", "Deniz"), "air" to w3("جوي", "Air", "Hava"), "land" to w3("بري", "Land", "Kara"))
+internal val STAGES = linkedMapOf("ld" to w3("محمّلة", "Loaded", "Yüklendi"), "tr" to w3("في الطريق", "In transit", "Yolda"), "ar" to w3("وصلت", "Arrived", "Ulaştı"), "cu" to w3("تخليص جمركي", "Customs clearance", "Gümrükleme"), "dn" to w3("سُلّمت", "Delivered", "Teslim edildi"))
+internal val MODE = mapOf("sea" to w3("بحري", "Sea", "Deniz"), "air" to w3("جوي", "Air", "Hava"), "land" to w3("بري", "Land", "Kara"))
 
 // ---------- أجزاء الورقة ----------
 sealed interface Block { fun texts(): List<String> }
@@ -36,19 +39,22 @@ data class Fact(val label: Tx, val value: String, val wide: Int = 1)
 /** بيانات في شبكة؛ box إطار فاتح بعنوان */
 class Facts(val items: List<Fact>, val title: Tx? = null, val cols: Int = 3) : Block { override fun texts() = listOfNotNull(title?.toString()) + items.flatMap { listOf(it.label.toString(), it.value) } }
 enum class Shade { PLAIN, DUE, TEAL }
-data class Card(val label: Tx, val value: String, val shade: Shade = Shade.PLAIN, val tail: String = "")
-class Cards(val items: List<Card>) : Block { override fun texts() = items.flatMap { listOf("${it.label} ${it.tail}", it.value) } }
+/** tail بجانب العنوان، وsub سطر صغير تحت القيمة */
+data class Card(val label: Tx, val value: String, val shade: Shade = Shade.PLAIN, val tail: String = "", val sub: String = "")
+class Cards(val items: List<Card>) : Block { override fun texts() = items.flatMap { listOf("${it.label} ${it.tail}", it.value, it.sub) } }
 data class Cell(val s: String, val sub: String = "", val bold: Boolean = false)
-class Row(val cells: List<Cell>, val muted: Boolean = false, val void: Boolean = false)
-/** w: نسب عرض الأعمدة؛ lead: العمود الذي يُحاذى لبداية السطر؛ solid: ترويسة ملوّنة للفاتورة */
-class Table(val head: List<Tx>, val rows: List<Row>, val w: List<Float>, val foot: List<String> = emptyList(), val lead: Int = 0, val solid: Boolean = false) : Block {
+/** wide: خانة واحدة بعرض الجدول تتبع السطر الذي قبلها؛ tint: سطر نتيجة بخلفية فاتحة */
+class Row(val cells: List<Cell>, val muted: Boolean = false, val void: Boolean = false, val wide: Boolean = false, val tint: Boolean = false)
+/** w: نسب عرض الأعمدة؛ lead: العمود الذي يُحاذى لبداية السطر، وstart أعمدة أخرى مثله؛ solid: ترويسة ملوّنة للفاتورة؛ head فارغ: جدول بلا ترويسة */
+class Table(val head: List<Tx>, val rows: List<Row>, val w: List<Float>, val foot: List<String> = emptyList(), val lead: Int = 0, val solid: Boolean = false, val start: Set<Int> = emptySet()) : Block {
     override fun texts() = head.map { it.toString() } + rows.flatMap { r -> r.cells.flatMap { listOf(it.s, it.sub) } } + foot
 }
 class Heading(val t: Tx, val tail: String = "") : Block { override fun texts() = listOf("$t $tail") }
 enum class Style { BODY, SMALL, CENTER, BOX }
-class Para(val s: String, val label: String = "", val style: Style = Style.BODY) : Block { override fun texts() = listOf(label, s) }
+class Para(val s: String, val label: String = "", val style: Style = Style.BODY, val tone: MarkTone? = null) : Block { override fun texts() = listOf(label, s) }
 class Grand(val label: Tx, val value: String) : Block { override fun texts() = listOf(label.toString(), value) }
-class Strip(val items: List<Pair<String, String>>) : Block { override fun texts() = items.flatMap { listOf(it.first, it.second) } }
+/** tone: إطار أحمر أو أخضر لما ينتظر أو اكتمل */
+class Strip(val items: List<Pair<String, String>>, val tone: MarkTone? = null) : Block { override fun texts() = items.flatMap { listOf(it.first, it.second) } }
 class Sums(val items: List<Pair<String, String>>) : Block { override fun texts() = items.flatMap { listOf(it.first, it.second) } }
 /** مبلغ الوصل كبيراً وتحته كتابةً */
 class Amount(val label: Tx, val value: String, val words: String) : Block { override fun texts() = listOf(label.toString(), value, words) }
@@ -58,6 +64,16 @@ class Banks(val list: List<Int>) : Block { override fun texts() = list.map { BAN
 /** سطر التوقيع: عنوان، ثم خط، ثم الاسم؛ والختم في الوسط، ورمز التحقق */
 class Signs(val from: Tx, val fromName: String, val to: Tx?, val toName: String, val qr: String) : Block { override fun texts() = listOfNotNull(from.toString(), fromName, to?.toString(), toName) }
 class Boxes(val items: List<String>) : Block { override fun texts() = items }
+/** محطات متتابعة. at: رقم الحالية، وما قبلها منتهٍ؛ warm: موعد منتظر يُلفت إليه */
+class Stop(val label: String, val sub: String, val warm: Boolean = false)
+class Steps(val items: List<Stop>, val at: Int) : Block { override fun texts() = items.flatMapIndexed { i, s -> listOf(if (i < at) "✓" else "${i + 1}", s.label, s.sub) } }
+class Progress(val share: Double) : Block { override fun texts() = emptyList<String>() }
+/** مقارنة أفقية: المتبقي باللون والمنجز بدرجته الفاتحة */
+class Bar(val label: String, val count: String, val left: Double, val done: Double, val value: String, val color: Int)
+class Bars(val items: List<Bar>) : Block { override fun texts() = items.flatMap { listOf(it.label, it.count, it.value) } }
+/** ترويسة ملوّنة لقسم، وفيها نسبة إنجازه */
+class Band(val title: String, val parts: List<String>, val share: Double, val color: Int) : Block { override fun texts() = listOf(title) + parts }
+class Points(val items: List<String>) : Block { override fun texts() = items }
 
 enum class MarkTone { GREEN, AMBER, RED }
 class Mark(val s: String, val tone: MarkTone)
@@ -112,8 +128,8 @@ fun amountWords(t: Double, cur: String): String {
     return numberWords(i) + " " + (mapOf("$" to "دولاراً أمريكياً", "€" to "يورو", "₺" to "ليرة تركية")[cur] ?: cur) + (if (c > 0) " و$c/100" else "") + " فقط لا غير"
 }
 
-private fun orDash(s: String) = s.ifBlank { "—" }
-private fun side(s: String) = if (s.isBlank()) "—" else ltr(s)
+internal fun orDash(s: String) = s.ifBlank { "—" }
+internal fun side(s: String) = if (s.isBlank()) "—" else ltr(s)
 fun routeText(sh: Doc, g: Lang): String { val f = sh.str("from").trim(); val t = sh.str("to").trim(); return if (f.isEmpty() && t.isEmpty()) "—" else if (t.isEmpty()) f else orDash(f) + (if (g.rtl) " ← " else " → ") + t }
 
 // ---------- الفاتورة ----------
