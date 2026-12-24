@@ -81,7 +81,8 @@ class Tongue private constructor(val code: String) {
     private fun lower(s: String): String = if (s.length > 1 && s[0].isUpperCase() && s[1].isLowerCase() && NAMES.none { s.startsWith(it) }) s.substring(0, 1).lowercase(java.util.Locale(code)) + s.substring(1) else s
 
     companion object {
-        private val GROUP = Regex("""\{#?}"""); private val SLOT = Regex("""\{(\d)}"""); private val NUMBER = Regex("""-?\d[\d.,]*"""); private val SENTENCE = Regex("""(?<=[.؟!]) """); private val TAIL = Regex("""(.+) \(([^()]+)\)""")
+        // القوس } يُكتب \} دائماً: محرك أندرويد يرفضه دونها ويتوقف التطبيق، ولا يظهر ذلك في اختبارات الحاسوب
+        private val GROUP = Regex("""\{#?\}"""); private val SLOT = Regex("""\{(\d)\}"""); private val NUMBER = Regex("""-?\d[\d.,]*"""); private val SENTENCE = Regex("""(?<=[.؟!]) """); private val TAIL = Regex("""(.+) \(([^()]+)\)""")
         private const val ARROW = " ← "; private const val STOP = ". "
         private val SPLIT = listOf("\n" to "\n", " · " to " · ", STOP to " ", "، " to ", ", "  " to "  ", ": " to ": ", ARROW to " → ", " — " to " — ", " × " to " × ")
         private val COUNTED = Regex("(-?\\d[\\d.,]*) ([^\\d].*)")
