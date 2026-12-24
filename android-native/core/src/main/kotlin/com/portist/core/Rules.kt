@@ -84,7 +84,7 @@ class Ledger(val invoices: Map<String, Doc>, private val customers: Customers) {
     fun links(sh: Doc): Map<String, Link> {
         val cons = cargoOf(sh); val out = LinkedHashMap<String, Link>()
         val typed = LinkedHashMap<String, MutableList<Int>>()
-        cons.forEachIndexed { i, c -> c.str("inv").split(SEP).filter { it in invoices }.forEach { typed.getOrPut(it) { ArrayList() } += i } }
+        cons.forEachIndexed { i, c -> typedInvoices(c).filter { it in invoices }.forEach { typed.getOrPut(it) { ArrayList() } += i } }
         for ((code, l) in typed) out[code] = Link(invoices.getValue(code), l.map { it to 1.0 / l.size })
         cons.forEachIndexed { i, c -> if (c.str("id").isNotEmpty()) byCargo[c.str("id")]?.forEach { d -> out.getOrPut(d.str("code")) { Link(d, listOf(i to 1.0)) } } }
         val named = cons.indices.groupBy { customers.key(cons[it].str("cust")) }
@@ -102,8 +102,10 @@ class Ledger(val invoices: Map<String, Doc>, private val customers: Customers) {
         return m
     }
     fun ofCustomer(c: Doc) = invoices.values.filter { customers.key(it.str("rcv")) == c.str("id") }
-    private companion object { val SEP = Regex("[,،\\s]+") }
 }
+private val SEP = Regex("[,،\\s]+")
+/** أرقام فواتير كُتبت في الحمولة نفسها */
+fun typedInvoices(c: Doc): List<String> = c.str("inv").split(SEP).filter { it.isNotEmpty() }
 
 /** فاتورة وما يخص كل حمولة منها: رقم الحمولة في الشحنة ونسبتها */
 data class Link(val invoice: Doc, val to: List<Pair<Int, Double>>)

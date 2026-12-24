@@ -153,16 +153,13 @@ class Portist(internal val api: Api, private val me: () -> User?) {
 
     // ---------- المستودع ----------
     suspend fun saveLoad(r0: Doc, customers: Customers, all: Map<String, Doc>): Doc {
-        val cust = customers.find(r0.str("cu")) ?: throw ApiException("اختر العميل المرسل من العملاء المسجلين")
+        val cust = customers.find(r0.str("cu")) ?: customers.byCode(r0.str("cu")) ?: throw ApiException("اختر العميل المرسل من العملاء المسجلين")
         if (cust.str("code").isBlank()) throw ApiException("العميل بلا كود. عيّن له كوداً أولاً")
         if (r0.str("rcN").isBlank()) throw ApiException("اكتب اسم المستلم")
         val lines = r0.docs("lines").filter { it.num("n") != 0.0 || it.num("kg") != 0.0 || it.num("l") != 0.0 || it.str("u").isNotBlank() }
         val t = loadTotals(lines)
         if (t.pk <= 0) throw ApiException("أدخل عدد القطع")
-        val pr = r0.num("pr"); val pd = r0.num("pd")
-        if (pr < 0 || pd < 0) throw ApiException("المبالغ لا تكون سالبة")
-        if (pd > 0 && pr <= 0) throw ApiException("اكتب سعر البيع قبل المبلغ المستلم")
-        if (pr > 0 && pd > pr + .005) throw ApiException("المبلغ المستلم أكبر من سعر البيع")
+        checkAmounts(r0.num("pr"), r0.num("pd"))
         val isNew = r0.str("id").isEmpty()
         val code = r0.str("code").ifBlank { api.call("whnext", "cc" to cust.str("code")).str("code") }
         val id = r0.str("id").ifEmpty { newId("c") }

@@ -18,7 +18,9 @@ const starts = ['function normNum(', 'const num=', 'const r2=', 'const DEF=', 'f
   'function colEv(', 'function fxCompute(',
   // التقارير الداخلية وتصفية مركز التكاليف
   'const DSTC=', 'const balDue=', 'const dlTxt=', 'function consBal(', 'function shBalDue(', 'function shFinOf(', 'function shFinCell(', 'function shFinTotal(', 'function shOpsReport0(', 'const ALB=', 'function shWarn(', 'function shProfitAll0(', 'function shProfitReport0(',
-  'const CCS=', 'function ccFiltered(', 'function ccTotals(', 'function ccLedgerReport(', 'function ccProfitData(', 'function ccSup('];
+  // ما يحتاج إجراء، والبحث العام، ومراجعة ربط الفواتير، والأسماء القريبة
+  'function shTodo(', 'const COD_K=', 'function codRcDoc(', 'const codRems=', 'const codHeld=', 'const codList=', 'const codRcVoid=', 'const codNoRc=', 'const codHolder=', 'function gsDo(', 'function lkReview(', 'function lev(', 'function custNear(', 'function shStepDates(', 'const custOf=', 'const rcvList=', 'const rcvFind=', 'function rcvSave(',
+  'const CCS=', 'function ccFiltered(', 'function ccTotals(', 'function ccLedgerReport(', 'function ccProfitData(', 'function ccSup(', 'function icProfit('];
 const sync = s => s.replace(/\basync /g, '').replace(/\bawait /g, '');
 const all = Object.values(files).map(l => l.join('\n')).join('\n'), between = (a, b) => { const i = all.indexOf(a), j = all.indexOf(b, i); if (i < 0 || j < 0) throw new Error('لم يُعثر على ' + a); return all.slice(i, j); };
 const code = starts.map(grab).join('\n') + '\n' + sync(grab('async function runAudit(')) + '\nconst ACX=(()=>{' + between(' const inR=d=>{const a=$(', ' const FN={inv:') + 'return D})();';
@@ -30,9 +32,9 @@ const run = new Function('cases', `
   // الترجمة من قاموس الموقع للتقارير وحدها (TR)، وغيرها يُقارن بالعربية
   let TR = 'ar'; const tr = (() => { const localStorage = { getItem: () => null }; ${words}; return (g, s) => { CURL = g; return _t(s); }; })(), _t = x => TR === 'ar' ? x : tr(TR, x);
   const SHST = [['ld', 'محمّلة'], ['tr', 'في الطريق'], ['ar', 'وصلت'], ['cu', 'تخليص جمركي'], ['dn', 'سُلّمت'], ['fs', 'تخليص الذمم المالية']].map(([k, a]) => Object.defineProperty([k], 1, { get: () => _t(a), enumerable: true })), named = m => new Proxy(m, { get: (o, k) => typeof o[k] === 'string' ? _t(o[k]) : o[k] }), SHN = named(Object.fromEntries(SHST.map(x => [x[0], x[1]]))), SHM = named({ sea: 'بحري', air: 'جوي', land: 'بري' }), shToday = () => DB.today;
-  const LS = { get: (k, d) => DB[k] === undefined ? d : DB[k] }, lsInv = () => DB.pst_inv || {}, shAI = lsInv, RCL = () => DB.pst_rc || {}, CU = { get: () => DB.pst_cust || {} };
+  const LS = { get: (k, d) => DB[k] === undefined ? d : DB[k] }, lsInv = () => DB.pst_inv || {}, shAI = lsInv, RCL = () => DB.pst_rc || {}, CU = { get: () => DB.pst_cust || {}, set: v => { DB.pst_cust = v; CKM.v = -1; } };
   let CKM = { v: -1, m: {} }; const can = p => !(DB.deny || []).includes(p), need = can, loadAll = () => ALL, curList = () => Object.values(DB.pst_curr || {});
-  const render = () => {}, colPanel = render;
+  const render = () => {}, colPanel = render, TODO = {}, CL = { u: () => '' }; let SHTODO_G = [], SHTODO_N = 0, SH = null;
   ${code}
   ${colClick}
   return cases.map(c => { IXV++; DB = c.db || {}; SHIXC = { ref: null, v: -1, m: null }; SHCXC = { ref: null, v: -1, m: null };
@@ -58,7 +60,13 @@ const run = new Function('cases', `
     if (c.kind === 'profit') return shProfitReport0(c.h);
     if (c.kind === 'profits') return shProfitAll0();
     if (c.kind === 'ledger') { CCS.f = c.f; return { html: ccLedgerReport(), list: ccFiltered().map(x => x._h + '/' + x.id), sup: ccSup() }; }
-    if (c.kind === 'picked') { Object.assign(CCS, { cu: c.cur, per: c.per, q: c.q, sort: c.sort }); const D = ccProfitData(); return { cu: CCS.cu, list: D.rows.map(x => x.h.code) }; }
+    if (c.kind === 'picked') { Object.assign(CCS, { cu: c.cur, per: c.per, q: c.q, sort: c.sort }); const D = ccProfitData(); return { cu: CCS.cu, curs: D.curs, list: D.rows.map(x => x.h.code), nets: [...icProfit().matchAll(/<tr><td dir="ltr"><b>(.*?)<\\/tr>/g)].map(m => m[1].replace(/<\\/td>/g, '|').replace(/<[^>]*>/g, '').trim()) }; }
+    if (c.kind === 'todo') { shTodo(Object.values(DB.pst_ship).map(h => Object.assign({}, h, { cons: h.cons || [] }))); return SHTODO_G.map(([t, l]) => [t, l.map(x => x.k)]); }
+    if (c.kind === 'find') { el('gs').value = c.q; el('gsBox').innerHTML = ''; gsDo(); return [...el('gsBox').innerHTML.matchAll(/data-gt="(.*?)" data-gi="(.*?)"/g)].map(m => [m[1], m[2]]); }
+    if (c.kind === 'links2') { const r = lkReview(); return { a: r.A.map(x => [x.code, x.h.cons[x.ci].id]), b: r.B.map(x => [x.code, x.why]) }; }
+    if (c.kind === 'near') return c.v.map(n => custNear(n).map(x => x.id));
+    if (c.kind === 'order') { SH = c.h; return shStepDates(); }
+    if (c.kind === 'recv') { for (const o of c.v) rcvSave(DB.pst_cust[c.id], o); return DB.pst_cust[c.id].recv || []; }
     if (c.kind === 'audit') { runAudit(); return el('auditBody').innerHTML; }
     if (c.kind === 'csv') { el('acx_from').value = c.from; el('acx_to').value = c.to; return Object.fromEntries(Object.keys(ACX).map(k => [k, ACX[k](ALL)])); }
     if (c.kind === 'rates') { const r = fxCompute({ rates: c.rates }); return { rows: r.rows.map(x => [x.c.tok, x.old, x.nw, x.ch]), miss: r.miss }; }

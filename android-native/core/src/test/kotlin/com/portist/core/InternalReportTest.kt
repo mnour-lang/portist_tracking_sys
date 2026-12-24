@@ -57,8 +57,13 @@ class InternalReportTest : WithSite(41) {
             val sup = Regex("data-sup=\"(.*?)\".*?<td class=\"num\">(\\d+)</td>").findAll(s.str("sup")).map { it.groupValues[1] to it.groupValues[2].toInt() }.toList(); assertEquals(sup, suppliersOf(all).map { it.name to it.lines.size }, "موردون $i")
             val rows = ledgerRows(l); assertTrue(rows.all { it.size == 14 }); assertEquals(l.size + 1, rows.size) }
 
-        val pick = List(300) { n -> doc("kind" to "picked", "cur" to pick("$", "€"), "per" to pick(*spans.toTypedArray(), "a"), "q" to pick("", "", "bl77", "النور", "SH-1", "لا شيء"), "sort" to pick("new", "best", "worst"), "db" to books(n)) }
+        val pick = List(300) { n -> doc("kind" to "picked", "cur" to pick("$", "€"), "per" to pick(*spans.toTypedArray(), "a", "a", "a"), "q" to pick("", "", "", "", "", "bl77", "النور", "SH-1", "لا شيء"), "sort" to pick("new", "best", "worst"), "db" to books(n).let { b -> b.with("pst_inv" to JsonObject(b.obj("pst_inv").mapValues { (_, v) -> (v as Doc).let { if (rnd.nextInt(3) > 0) it.with("ship" to "", "cons" to "") else it } }), "pst_icost" to JsonObject(List(5) { k -> "i$k" to doc("id" to "i$k", "inv" to pick(*b.obj("pst_inv").keys.toTypedArray(), "PST-0099"), "type" to COST_TYPES[1], "amt" to plain(amt(400)), "cur" to pick("", "", "$", "€"), "fx" to pick("", "1.3"), "date" to near(), "pays" to pick(emptyList(), listOf(doc("id" to "p", "date" to near(), "amt" to "20")))) }.toMap())) }) }
+        var seen = 0
         site(pick).forEachIndexed { i, s0 -> val s = s0.jsonObject; val c = pick[i]; val db = c.obj("db"); val l = db.rows("pst_ship").values.filter { curOf(it) == s.str("cu") }.map { it to db.fin(it) }
-            assertEquals(s.strs("list"), l.picked(Span.entries[spans.indexOf(c.str("per"))], c.str("q"), ProfitOrder.entries[listOf("new", "best", "worst").indexOf(c.str("sort"))], today).map { it.first.str("code") }, "تصفية $i") }
+            assertEquals(s.strs("list"), l.picked(Span.entries[spans.indexOf(c.str("per"))], c.str("q"), ProfitOrder.entries[listOf("new", "best", "worst").indexOf(c.str("sort"))], today).map { it.first.str("code") }, "تصفية $i")
+            val all = db.costs(); assertEquals(s.strs("curs"), profitCurrencies(db.rows("pst_ship").values, all), "عملات $i")
+            val nets = invoiceNets(all, db.rows("pst_inv"), s.str("cu"), db.str("pst_revpol") == "cash", Span.entries[spans.indexOf(c.str("per"))], c.str("q"), today); seen += nets.size
+            assertEquals(s.strs("nets").map(::bare), nets.map { n -> bare(listOf(n.code, n.invoice.str("rcv").ifEmpty { "—" }, amount(n.inv), if (n.col != 0.0) amount(n.col) else "—", amount(n.cost) + if (n.missing) " !" else "", amount(n.net), if (n.unpaid > .004) amount(n.unpaid) else "—").joinToString("|") + "|") }, "فواتير بلا شحنة $i") }
+        assertTrue(seen > 100, "$seen")
     }
 }

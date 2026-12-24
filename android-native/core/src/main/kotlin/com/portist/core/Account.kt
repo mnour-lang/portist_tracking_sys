@@ -43,6 +43,16 @@ fun accountOf(c: Doc, invoices: Collection<Doc>, receipts: Collection<Doc>, ship
     return Account(c, inv, rc, cargo)
 }
 
+/** حسابات كل العملاء بمرور واحد على السجلات؛ نتيجته نتيجة accountOf لكل عميل */
+fun accountsOf(customers: Customers, invoices: Collection<Doc>, receipts: Collection<Doc>, ships: Collection<Doc>): Map<String, Account> {
+    val codes = HashMap<String, MutableList<String>>(); customers.all.forEach { (id, c) -> norm(c.str("code")).let { if (it.isNotEmpty()) codes.getOrPut(it) { ArrayList() } += id } }
+    val inv = HashMap<String, MutableList<Doc>>(); val rc = HashMap<String, MutableList<Doc>>(); val cargo = HashMap<String, MutableList<CargoAt>>(); val owners = HashMap<String, Set<String>>(); val order = compareBy<Doc> { it.str("date") }
+    invoices.forEach { i -> val ids = setOf(customers.key(i.str("rcv"))) + codes[norm(i.str("cref"))].orEmpty(); owners[i.str("code")] = ids; ids.forEach { inv.getOrPut(it) { ArrayList() } += i } }
+    receipts.forEach { r -> (setOf(customers.key(r.str("rcv"))) + allocated(r).keys.flatMap { owners[it].orEmpty() }).forEach { rc.getOrPut(it) { ArrayList() } += r } }
+    ships.forEach { h -> cargoOf(h).forEach { cargo.getOrPut(customers.key(it.str("cust"))) { ArrayList() } += CargoAt(h, it) } }
+    return customers.all.mapValues { (id, c) -> Account(c, inv[id].orEmpty().sortedWith(order), rc[id].orEmpty().sortedWith(order), cargo[id].orEmpty().sortedByDescending { it.ship.str("date").ifEmpty { it.ship.str("ts") } }) }
+}
+
 /**
  * يجلب وصولات العميل كاملةً. وصل باسم آخر وُزّع على فاتورته يظهر من نقص تغطية «المدفوع» في تلك الفاتورة،
  * فتُفتح الفاتورة وحدها بدل جلب كل وصولات الشركة.

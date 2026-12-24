@@ -74,10 +74,10 @@ fun Books.rows(kind: Export, from: String = "", to: String = ""): List<List<Any?
                 val worth = allocatedValue(d); val far = foreignParts(d).reversed().associate { it.str("inv") to it.str("icu") }
                 listOf(d.str("code"), d.str("date"), d.str("from").ifEmpty { d.str("rcv") }, d.str("method"), d.str("ref"), curOf(d), d.num("t"), if (validReceipt(d)) "Valid" else "Void",
                     allocated(d).entries.joinToString(" | ") { (k, v) -> "$k:${plain(v)}" + (far[k]?.let { "→${plain(worth[k] ?: 0.0)} $it" } ?: "") }, unallocated(d)) }
-        Export.BALANCES -> listOf(listOf("Customer", "Customer Code", "Currency", "Invoiced", "Paid on Invoices", "Unallocated Receipts (credit)", "Balance Due (+) / Credit (-)")) +
+        Export.BALANCES -> accountsOf(customers, invoices.map { (k, d) -> d.with("code" to k) }, receipts.map { (k, d) -> d.with("code" to k) }, emptyList()).let { acc -> listOf(listOf("Customer", "Customer Code", "Currency", "Invoiced", "Paid on Invoices", "Unallocated Receipts (credit)", "Balance Due (+) / Credit (-)")) +
             customers.all.values.sortedWith(compareBy(java.text.Collator.getInstance(java.util.Locale("ar"))) { it.str("name") }).flatMap { c ->
-                balances(accountOf(c, invoices.map { (k, d) -> d.with("code" to k) }, receipts.map { (k, d) -> d.with("code" to k) }, emptyList(), customers)).filter { (_, b) -> Math.abs(b.invoiced) + Math.abs(b.paid) + Math.abs(b.credit) > .004 }
-                    .map { (cu, b) -> listOf(c.str("name"), c.str("code"), cu, r2(b.invoiced), r2(b.paid), r2(b.credit), b.due) } }
+                balances(acc.getValue(c.str("id"))).filter { (_, b) -> Math.abs(b.invoiced) + Math.abs(b.paid) + Math.abs(b.credit) > .004 }
+                    .map { (cu, b) -> listOf(c.str("name"), c.str("code"), cu, r2(b.invoiced), r2(b.paid), r2(b.credit), b.due) } } }
         Export.COSTS -> listOf(listOf("Date", "Shipment", "Type", "Description", "Supplier", "Amount", "Currency", "Equivalent in shipment currency", "Shipment currency", "Allocated to", "On behalf of customer", "Re-billed amount", "Paid (full)", "Paid amount", "Remaining", "Paid date")) +
             costsAt(ships, icosts, invoices).filter { within(it.x.str("date")) }.sortedBy { it.x.str("date") }.map { l -> val x = l.x; val rb = x.bool("rb")
                 listOf(x.str("date"), l.target, x.str("type"), x.str("desc"), x.str("sup"), x.num("amt"), x.str("cur").ifEmpty { l.base }, costIn(x, l.base), l.base, if (x.str("cid").isEmpty()) "Shared" else l.bearer(), if (rb) "yes" else "no",

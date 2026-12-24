@@ -32,23 +32,24 @@ private fun financeTabs(u: User) = listOfNotNull(if (u.can("inv", "rc", "cust", 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun MoneyScreen(model: AppModel, d: Data, u: User, nav: NavController) {
     val tabs = financeTabs(u); var tab by rememberSaveable { mutableStateOf(tabs.firstOrNull()?.first ?: "inv") }; var f by rememberSaveable { mutableStateOf("open") }; var q by rememberSaveable { mutableStateOf("") }; val k = norm(q); val l = d.ledger; val busy = remember { mutableStateOf(false) }
-    var qs by rememberSaveable { mutableStateOf("") }; var view by rememberSaveable { mutableStateOf("net") }; var sup by rememberSaveable { mutableStateOf("") }
+    var qs by rememberSaveable { mutableStateOf("") }; var v by rememberSaveable(stateSaver = DocSaver) { mutableStateOf(COST_VIEW) }
     fun hit(x: Doc) = k.isEmpty() || norm(listOf("code", "rcv", "cref", "ship", "offno").joinToString(" ") { x.str(it) }).contains(k)
-    val foreign = remember(d.ships, d.invoices) { if (!u.can("cost")) emptyList() else d.ships.values.flatMap { sh -> l.links(sh).values.map { it.invoice }.filter { l.live(it) && it.num("pd") > 0 && it.str("cur").ifEmpty { "$" } != sh.str("cur").ifEmpty { "$" } } }.map { it.str("code") }.distinct() }
+    val foreign = remember(d.ships, d.invoices) { if (u.can("cost")) d.foreignPaid(d.ships.values) else emptyList() }
     var rcs by remember { mutableStateOf<List<Doc>>(emptyList()) }; LaunchedEffect(tab, foreign) { if (tab == "cost" && foreign.isNotEmpty()) model.act { rcs = model.api.receiptsFor(foreign) } }
-    val fins = remember(tab == "cost", d.ships, d.invoices, d.customers, d.policy, rcs) { if (tab != "cost") emptyList() else d.ships.values.sortedByDescending { it.str("code") }.map { it to finance(it, l, d.policy, rcs) }.filter { it.second.total.let { t -> t.rev != 0.0 || t.cost != 0.0 || t.inv != 0.0 } } }
+    val fins = remember(tab == "cost", d.ships, d.invoices, d.customers, d.policy, rcs) { if (tab != "cost") emptyList() else d.ships.values.map { it to finance(it, l, d.policy, rcs) } }
     val add: Pair<String, () -> Unit>? = when { tab == "inv" && u.can("inv") -> "فاتورة جديدة" to { nav.go("invoiceedit", "new") }; tab == "rc" && u.can("rc") -> "وصل جديد" to { nav.go("receiptedit", "new") }; tab == "qt" -> "عرض جديد" to { nav.go("quoteedit", "new") }; tab == "cost" -> "إضافة تكلفة" to { nav.go("cost", "any", "new") }; else -> null }
-    Page("المالية", busy = busy.value, fab = { add?.let { (t, go) -> ExtendedFloatingActionButton({ Text(t) }, { Icon(Icons.Outlined.Add, t) }, go) } }) { p -> Column(Modifier.fillMaxSize().padding(p)) {
+    Page("المالية", busy = busy.value, actions = { if (tab == "cost") CostActions(model, d, v, busy, nav) }, fab = { add?.let { (t, go) -> ExtendedFloatingActionButton({ Text(t) }, { Icon(Icons.Outlined.Add, t) }, go) } }) { p -> Column(Modifier.fillMaxSize().padding(p)) {
         if (tabs.size > 1) SecondaryTabRow(tabs.indexOfFirst { it.first == tab }.coerceAtLeast(0), containerColor = MaterialTheme.colorScheme.background) { tabs.forEach { (id, n) -> Tab(id == tab, { tab = id; q = "" }, Modifier.height(48.dp)) { Text(n, style = MaterialTheme.typography.titleSmall) } } }
         Refresh(model, d) { LazyColumn(Modifier.fillMaxSize(), key(tab) { androidx.compose.foundation.lazy.rememberLazyListState() }, contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { SyncNote(d) }
             when (tab) {
                 "qt" -> quotesTab(d, q, { q = it }, qs, { qs = it }, nav)
-                "cost" -> costsTab(model, d, view, { view = it }, sup, { sup = it }, busy, nav, fins)
+                "cost" -> costCenter(model, d, u, v, { v = it }, busy, nav, fins)
                 "rc" -> { val wait = d.cod.values.count { cashOpen(it, d.receipts) }; if (d.cod.isNotEmpty()) item { Entry(Icons.Outlined.Payments, "تحصيلات التسليم", if (wait == 0) "لا شيء للمتابعة" else counted(wait, "تحصيل واحد للمتابعة", "تحصيلان للمتابعة", "تحصيلات للمتابعة", "تحصيلاً للمتابعة"), wait.toLong()) { nav.go("cod") } }; item { SearchBox(q, { q = it }, "رقم الوصل أو العميل") }; val list = d.receipts.values.filter(::hit).sortedByDescending { it.str("code") }; items(list, { it.str("code") }) { ReceiptCard(it) { nav.go("receipt", it.str("code")) } }; if (list.isEmpty()) item { Empty(if (k.isEmpty()) "لا وصولات بعد" else "لا نتائج مطابقة", if (k.isEmpty()) if (u.can("rc")) "أنشئ وصلاً من الزر أدناه" else "تظهر الوصولات هنا فور تسجيلها" else "جرّب رقماً أو اسماً آخر") } }
                 else -> {
                     val open = d.invoices.values.filter { l.remaining(it) > .004 }; val drafts = d.invoices.values.filter { l.status(it) == InvStatus.DRAFT }
                     item { val due = l.due(open); Panel { Muted("المتبقي للتحصيل"); Text(if (due.isEmpty()) "لا شيء" else dueText(due), style = MaterialTheme.typography.headlineSmall) } }
+                    linksEntry(d, u, nav)
                     item { SearchBox(q, { q = it }, "رقم الفاتورة أو العميل") }
                     item { Chips(listOf(Triple("open", "غير مسددة", open.size as Int?), Triple("draft", "مسودات", drafts.size), Triple("all", "الكل", d.invoices.size)), f) { f = it } }
                     val list = (when (f) { "open" -> open; "draft" -> drafts; else -> d.invoices.values }).filter(::hit).sortedWith(compareByDescending<Doc> { it.str("date") }.thenByDescending { it.str("code") }); items(list, { it.str("code") }) { InvoiceCard(it, l) { nav.go("invoice", it.str("code")) } }
@@ -69,7 +70,7 @@ private fun financeTabs(u: User) = listOfNotNull(if (u.can("inv", "rc", "cust", 
         if (edit) IconButton({ if (st == InvStatus.DRAFT) nav.go("invoiceedit", "edit:$code") else ask = "unlock" }) { Icon(Icons.Outlined.Edit, "تعديل الفاتورة") }
         if (i != null) CommentsButton(u, Record.INVOICE, code, code, nav)
         if (i != null) IconButton({ nav.go("paper", "invoice", code, "-") }) { Icon(Icons.Outlined.Print, "طباعة ومشاركة") }
-        if (i != null) MenuButton("خيارات الفاتورة", listOfNotNull(if (u.can("inv") && !note && !lock && st != InvStatus.DRAFT && st != InvStatus.VOID) Triple("إشعار دائن أو مدين", false) { adjust = true } else null, if (u.can("inv") && !note) Triple("نسخ إلى فاتورة جديدة", false) { nav.go("invoiceedit", "copy:$code") } else null,
+        if (i != null) MenuButton("خيارات الفاتورة", listOfNotNull(if (u.can("inv") && !note && !lock && st != InvStatus.DRAFT && st != InvStatus.VOID) Triple("إشعار دائن أو مدين", false) { adjust = true } else null, if (u.can("inv") && !note) Triple("نسخ إلى فاتورة جديدة", false) { nav.go("invoiceedit", "copy:$code") } else null, if (u.can("inv") && !note && !lock && st != InvStatus.VOID) Triple(if (i.str("ship").isEmpty()) "ربط بشحنة" else "تغيير الشحنة المرتبطة", false) { ask = "link" } else null,
             if (u.can("inv_cancel") && !lock && st == InvStatus.DRAFT) Triple("حذف المسودة", true) { ask = "del" } else null, if (u.can("inv_cancel") && !lock && st != InvStatus.DRAFT && st != InvStatus.VOID) Triple(if (note) "إلغاء الإشعار" else "إلغاء الفاتورة", true) { ask = "void" } else null))
     }, bottom = { if (st == InvStatus.DRAFT && u.can("inv")) Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Button({ ask = "issue" }, Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 12.dp).height(52.dp), enabled = !busy.value && i!!.num("t") > 0, shape = MaterialTheme.shapes.medium) { Text("إصدار الفاتورة") } }
         else if (u.can("rc") && rem > .004) Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Button({ pay = true }, Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 12.dp).height(52.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("تسجيل دفعة") } } }) { p ->
@@ -90,6 +91,7 @@ private fun financeTabs(u: User) = listOfNotNull(if (u.can("inv", "rc", "cust", 
         "del" -> Confirm("حذف المسودة؟", "تُحذف الفاتورة ${ltr(code)} نهائياً.", "حذف", true, { ask = "" }) { run("حُذفت المسودة", true) { model.api.deleteDraft(code) } }
         "void" -> Confirm(if (note) "إلغاء الإشعار؟" else "إلغاء الفاتورة؟", "تبقى مسجلة بحالة «ملغاة» ولا تدخل في رصيد العميل. لا يمكن التراجع عن الإلغاء.", if (note) "إلغاء الإشعار" else "إلغاء الفاتورة", true, { ask = "" }) { run(if (note) "أُلغي الإشعار" else "أُلغيت الفاتورة") { model.api.voidInvoice(code) } }
     }
+    if (ask == "link" && i != null) LinkSheet(d, i, { ask = "" }) { ship, cargo -> ask = ""; run("حُفظ ربط الفاتورة") { model.api.linkInvoice(code, ship, cargo) } }
     if (adjust && i != null) {
         var kind by rememberSaveable { mutableStateOf("cr") }; var amt by rememberSaveable { mutableStateOf("") }; var why by rememberSaveable { mutableStateOf("") }; var day by rememberSaveable { mutableStateOf(today()) }; val v = parseNum(amt); val room = d.ledger.creditRoom(i); val over = kind == "cr" && v > room + .004
         Sheet("إشعار على ${ltr(code)}", { adjust = false }, "إصدار الإشعار", v > 0 && !over && why.isNotBlank() && !busy.value, { adjust = false; model.act(busy) { try { val (n, w) = model.api.issueNote(code, kind == "cr", v, why, day); model.say(w ?: "صدر الإشعار ${ltr(n)}"); model.sync(); nav.go("invoice", n) } catch (e: ApiException) { model.sync(); throw e } } }) {
@@ -106,32 +108,5 @@ private fun financeTabs(u: User) = listOfNotNull(if (u.can("inv", "rc", "cust", 
             Button({ pay = false; model.act(busy) { try { val no = model.api.payInvoice(i, v, m, n, d.customers.find(i.str("rcv"))?.str("phone").orEmpty()); model.say(no.note ?: "حُفظ الوصل ${ltr(no.no)}") } finally { model.sync() } } }, Modifier.fillMaxWidth().height(52.dp), enabled = v > 0 && v <= rem + .004, shape = MaterialTheme.shapes.medium) { Text("حفظ الوصل") }
             TextButton({ pay = false; nav.go("receiptedit", "inv:$code") }, Modifier.fillMaxWidth().height(48.dp)) { Text("عملة أخرى أو توزيع على عدة فواتير") }
         }
-    }
-}
-
-@Composable fun CustomersScreen(model: AppModel, d: Data, u: User, nav: NavController) {
-    var q by rememberSaveable { mutableStateOf("") }; val k = norm(q); val list = remember(d.customers, k) { d.customers.all.values.filter { k.isEmpty() || norm(listOf(it.str("name"), it.str("code"), it.str("phone")).plus(it.strs("aliases")).joinToString(" ")).contains(k) }.sortedBy { norm(it.str("name")) } }
-    Page("العملاء", { nav.popBackStack() }, fab = { if (u.can("cust")) ExtendedFloatingActionButton({ Text("عميل جديد") }, { Icon(Icons.Outlined.Add, "عميل جديد") }, { nav.go("customeredit", "new") }) }) { p -> LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { SearchBox(q, { q = it }, "الاسم أو الكود أو الهاتف") }; items(list, { it.str("id") }) { c -> Panel(onClick = { nav.go("customer", c.str("id")) }) { Row(verticalAlignment = Alignment.CenterVertically) { Text(c.str("name"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); Muted(ltr(c.str("code"))) }; if (c.str("phone").isNotEmpty()) Muted(ltr(c.str("phone"))) } }
-        if (list.isEmpty()) item { Empty(if (d.customers.all.isEmpty()) "الدليل فارغ" else "لا نتائج مطابقة", "أضف العميل أو جرّب اسماً آخر") }
-    } }
-}
-
-@Composable fun CustomerScreen(model: AppModel, d: Data, u: User, id: String, nav: NavController) {
-    val c = d.customers.all[id]; val ctx = LocalContext.current; val inv = remember(d.invoices, c) { c?.let(d.ledger::ofCustomer).orEmpty().sortedByDescending { it.str("date") } }; val due = d.ledger.due(inv)
-    Page(c?.str("name") ?: "عميل", { nav.popBackStack() }, actions = { if (c != null) CommentsButton(u, Record.CUSTOMER, id, c.str("name"), nav); if (u.can("cust") && c != null) IconButton({ nav.go("customeredit", id) }) { Icon(Icons.Outlined.Edit, "تعديل العميل") } }) { p -> if (c != null) LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Panel { if (u.can("bal", "cust", "rc")) { Muted("الرصيد المستحق"); Text(if (due.isEmpty()) "لا شيء" else dueText(due), style = MaterialTheme.typography.headlineSmall, color = if (due.isEmpty()) MaterialTheme.colorScheme.onSurface else LocalSignals.current.wait) }; Line("الكود", ltr(c.str("code"))); Line("الهاتف", c.str("phone").let { if (it.isEmpty()) "" else ltr(it) }); Line("العنوان", c.str("addr")); Line("البريد", c.str("email")); Line("الرقم الضريبي", c.str("tax")); Line("ملاحظات", c.str("notes")); Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {
-            if (u.can("rc", "cust", "audit")) Button({ nav.go("paper", "statement", id, "-") }, Modifier.weight(1f).height(48.dp), shape = MaterialTheme.shapes.medium) { Text("كشف حساب") }
-            if (c.str("phone").isNotEmpty()) OutlinedButton({ dial(ctx, c.str("phone")) }, Modifier.weight(1f).height(48.dp), shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.Call, null); Spacer(Modifier.width(8.dp)); Text("اتصال") } }
-            if (u.can("rc")) OutlinedButton({ nav.go("receiptedit", "cust:$id") }, Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp), shape = MaterialTheme.shapes.medium) { Text("وصل استلام") } } }
-        val sh = d.ships.values.filter { s -> cargoOf(s).any { d.customers.key(it.str("cust")) == id } }.sortedByDescending { it.str("code") }.take(10)
-        if (sh.isNotEmpty()) { item { Head("آخر الشحنات") }; items(sh, { "s" + it.str("code") }) { ShipCard(it, d, u) { nav.go("ship", it.str("code")) } } }; if (inv.isNotEmpty()) { item { Head("الفواتير") }; items(inv, { "i" + it.str("code") }) { InvoiceCard(it, d.ledger) { nav.go("invoice", it.str("code")) } } }
-    } }
-}
-
-@Composable fun CustomerEditScreen(model: AppModel, d: Data, id: String, back: () -> Unit) {
-    var c by rememberSaveable(stateSaver = DocSaver) { mutableStateOf(d.customers.all[id] ?: doc("name" to "", "aliases" to emptyList<String>(), "phone" to "", "code" to d.customers.nextCode(), "addr" to "", "email" to "", "tax" to "", "notes" to "")) }; val busy = remember { mutableStateOf(false) }; fun set(k: String): (String) -> Unit = { c = c.with(k to it) }
-    FormPage(if (id == "new") "عميل جديد" else "تعديل العميل", back, "حفظ العميل", busy.value, { model.act(busy) { model.api.saveCustomer(c, Customers(model.api.kv("pst_cust")["pst_cust"]!!)); model.say("حُفظ العميل"); back(); model.refresh() } }, c.str("name").isNotBlank()) {
-        Field("الاسم التجاري", c.str("name"), set("name")); Field("الكود", c.str("code"), set("code")); Field("الهاتف", c.str("phone"), set("phone"), phone = true); Field("العنوان", c.str("addr"), set("addr")); Field("البريد الإلكتروني", c.str("email"), set("email")); Field("الرقم الضريبي", c.str("tax"), set("tax")); Field("ملاحظات", c.str("notes"), set("notes"), lines = 3)
     }
 }

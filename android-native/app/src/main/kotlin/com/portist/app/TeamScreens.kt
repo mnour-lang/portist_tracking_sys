@@ -186,18 +186,10 @@ private fun ends(t: String) = TextFieldValue(t, TextRange(t.length))
 /** اختيار سجل بالبحث: رقم الشحنة أو البوليصة، أو اسم العميل… */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun RecordPicker(d: Data, u: User, close: () -> Unit, pick: (Record, String) -> Unit) = ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(true)) {
-    val kinds = Record.entries.filter { it.seenBy(u) }; var r by rememberSaveable { mutableStateOf(kinds.firstOrNull() ?: Record.SHIPMENT) }; var q by rememberSaveable { mutableStateOf("") }; val k = norm(q)
-    val list = remember(r, k, d) { fun hit(vararg s: String) = k.isEmpty() || norm(s.joinToString(" ")).contains(k)
-        when (r) {
-            Record.SHIPMENT -> d.ships.values.filter { s -> hit(s.str("code"), s.str("bl"), s.str("cont"), cargoOf(s).joinToString(" ") { it.str("cust") }) }.sortedByDescending { it.str("code") }.map { s -> Triple(s.str("code"), ltr(s.str("code")), cargoOf(s).map { it.str("cust") }.distinct().take(2).joinToString("، ")) }
-            Record.LOAD -> d.loads.entries.filter { (_, x) -> hit(x.str("code"), x.str("cu"), x.str("goods")) }.sortedByDescending { it.value.str("date") }.map { (id, x) -> Triple(id, ltr(x.str("code")), x.str("cu")) }
-            Record.INVOICE -> d.invoices.values.filter { hit(it.str("code"), it.str("rcv")) }.sortedByDescending { it.str("code") }.map { Triple(it.str("code"), ltr(it.str("code")), it.str("rcv")) }
-            Record.RECEIPT -> d.receipts.values.filter { hit(it.str("code"), it.str("rcv")) }.sortedByDescending { it.str("code") }.map { Triple(it.str("code"), ltr(it.str("code")), it.str("rcv")) }
-            Record.CUSTOMER -> d.customers.all.entries.filter { (_, c) -> hit(c.str("name"), c.strs("aliases").joinToString(" "), c.str("phone"), c.str("code")) }.sortedBy { it.value.str("name") }.map { (id, c) -> Triple(id, c.str("name"), ltr(c.str("code"))) }
-        }.take(40) }
+    val kinds = Record.entries.filter { it.seenBy(u) }; var r by rememberSaveable { mutableStateOf(kinds.firstOrNull() ?: Record.SHIPMENT) }; var q by rememberSaveable { mutableStateOf("") }; val list = remember(r, norm(q), d) { d.shelf().find(r, q, 40) }
     Column(Modifier.fillMaxHeight(.85f).padding(horizontal = 16.dp).imePadding(), Arrangement.spacedBy(10.dp)) {
         Text("إرفاق سجل", style = MaterialTheme.typography.titleLarge); Chips(kinds.map { Triple(it, it.label, null as Int?) }, r) { r = it }; SearchBox(q, { q = it }, "الرقم أو العميل")
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) { items(list, { "${r.key}${it.first}" }) { (id, name, sub) -> Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { pick(r, id) }.padding(8.dp, 10.dp)) { Text(name, style = MaterialTheme.typography.titleSmall); if (sub.isNotEmpty()) Muted(sub) } }; if (list.isEmpty()) item { Empty("لا نتائج مطابقة", "جرّب رقماً أو اسماً آخر") } }
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) { items(list, { "${r.key}${it.id}" }) { (_, id, name, sub) -> Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { pick(r, id) }.padding(8.dp, 10.dp)) { Text(name, style = MaterialTheme.typography.titleSmall); if (sub.isNotEmpty()) Muted(sub) } }; if (list.isEmpty()) item { Empty("لا نتائج مطابقة", "جرّب رقماً أو اسماً آخر") } }
     }
 }
 

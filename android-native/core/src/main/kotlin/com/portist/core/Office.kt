@@ -45,7 +45,7 @@ suspend fun Portist.saveInvoice(d0: Doc, st: String = d0.str("st").ifEmpty { "dr
     Saved(d, note)
 }
 /** يغيّر حالة الفاتورة أو قفلها على أحدث نسخة منها */
-private suspend fun Portist.patchInvoice(code: String, change: (Doc) -> Doc): Doc = writes.withLock {
+internal suspend fun Portist.patchInvoice(code: String, change: (Doc) -> Doc): Doc = writes.withLock {
     val d = invoice(code); val n = change(d).with("ts" to System.currentTimeMillis())
     val j = api.call("save", "code" to code, "d" to n.without("ver"), "isNew" to false, "bv" to d.long("ver"))
     n.with("ver" to j.long("ver"), "st" to j.str("st").ifEmpty { n.str("st") })
@@ -113,7 +113,7 @@ internal suspend fun Portist.patchFinance(code: String, change: (Doc) -> Doc): D
     throw ApiException("تعذر الحفظ لأن الشحنة تُعدَّل من جهاز آخر. أعد المحاولة")
 }
 /** بنود التكلفة إما داخل الشحنة، أو سجلات مستقلة لفاتورة بلا شحنة (target = "inv:رقمها") */
-private suspend fun Portist.patchCost(target: String, id: String, change: (Doc?) -> Doc?): Doc? {
+internal suspend fun Portist.patchCost(target: String, id: String, change: (Doc?) -> Doc?): Doc? {
     if (target.startsWith("inv:")) {
         val old = kv("pst_icost").getValue("pst_icost")[id]; val n = change(old)
         if (n == null) put(del("pst_icost", id)) else put(op("pst_icost", id, n.with("inv" to target.substring(4))))
@@ -121,7 +121,7 @@ private suspend fun Portist.patchCost(target: String, id: String, change: (Doc?)
     }
     return patchFinance(target) { d -> val l = d.docs("costs"); val old = l.firstOrNull { it.str("id") == id }; val n = change(old); d.with("costs" to if (n == null) l.filter { it.str("id") != id } else if (old == null) l + n else l.map { if (it.str("id") == id) n else it }) }
 }
-private val GONE get() = ApiException("حُذف هذا البند من جهاز آخر")
+internal val GONE get() = ApiException("حُذف هذا البند من جهاز آخر")
 
 /** x: البند كما في النموذج؛ paid: null يُبقي الدفعات كما هي */
 suspend fun Portist.saveCost(target: String, x: Doc, base: String, paid: Boolean?, payDate: String): Doc? {
@@ -151,6 +151,8 @@ suspend fun Portist.unpayCost(target: String, id: String): Doc? = patchCost(targ
 suspend fun Portist.saveAllocation(code: String, alloc: String): Doc = patchSetup(code) { it.copy(alloc = alloc) }
 /** سعر صرف فاتورة بعملة أخرى مقابل عملة الشحنة */
 suspend fun Portist.saveInvoiceRate(ship: String, inv: String, rate: Double): Doc { if (rate <= 0) throw ApiException("اكتب سعر الصرف"); return patchSetup(ship) { it.copy(rates = it.rates.with(inv to plain(rate)), equals = it.equals.without(inv)) } }
+/** أو المعادل نفسه بعملة الشحنة حين يُعرف المبلغ لا السعر */
+suspend fun Portist.saveInvoiceEqual(ship: String, inv: String, equal: Double): Doc { if (equal <= 0) throw ApiException("اكتب المبلغ المعادل"); return patchSetup(ship) { it.copy(equals = it.equals.with(inv to plain(r2(equal))), rates = it.rates.without(inv)) } }
 private suspend fun Portist.patchSetup(code: String, f: (FinSetup) -> FinSetup) = patchFinance(code) { d -> val s = f(finSetup(d)); d.with("fin" to doc("alloc" to s.alloc, "fxi" to s.rates, "fxe" to s.equals)).without("alloc", "fxi", "fxe") }
 
 /** وصولات فواتير العملات الأخرى كاملةً، لأن القائمة لا تحمل فرق الصرف المقبوض */

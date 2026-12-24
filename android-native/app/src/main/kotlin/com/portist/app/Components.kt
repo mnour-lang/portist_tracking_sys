@@ -138,19 +138,19 @@ fun tone(s: InvStatus) = when (s) { InvStatus.SENT, InvStatus.PARTIAL -> Tone.WA
         Field(label, value, set)
         val k = norm(value); val hit = customers.find(value)
         if (k.isNotEmpty() && hit == null) {
-            val near = remember(k, customers) { customers.all.values.filter { norm(listOf(it.str("name"), it.str("code"), it.str("phone")).plus(it.strs("aliases")).joinToString(" ")).contains(k) }.take(5) }
-            near.forEach { c -> Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { set(c.str("name")) }.background(MaterialTheme.colorScheme.surfaceContainer).heightIn(min = 48.dp).padding(12.dp, 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Text(c.str("name")); Muted(ltr(c.str("code"))) } }
-            if (near.isEmpty()) Muted("لا يوجد عميل بهذا الاسم في الدليل")
+            val near = remember(k, customers) { customers.all.values.filter { norm(listOf(it.str("name"), it.str("code"), it.str("phone")).plus(it.strs("aliases")).joinToString(" ")).contains(k) }.take(5) }; val like = remember(k, customers) { if (near.isEmpty()) customers.near(value) else emptyList() }
+            if (near.isEmpty()) Muted(if (like.isEmpty()) "لا يوجد عميل بهذا الاسم في الدليل" else "لا يوجد عميل بهذا الاسم. هل تقصد:")
+            (near + like).forEach { c -> Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { set(c.str("name")) }.background(MaterialTheme.colorScheme.surfaceContainer).heightIn(min = 48.dp).padding(12.dp, 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Text(c.str("name")); Muted(ltr(c.str("code"))) } }
         } else if (hit != null && hit.str("code").isNotEmpty()) Muted("كود العميل ${ltr(hit.str("code"))}")
     }
 }
 
-/** حقل حر يقترح قيماً سابقة أثناء الكتابة؛ options: القيمة وشرحها */
-@Composable fun SuggestField(label: String, value: String, set: (String) -> Unit, options: List<Pair<String, String>>, modifier: Modifier = Modifier, error: String? = null) {
+/** حقل حر يقترح قيماً سابقة أثناء الكتابة؛ options: القيمة وشرحها؛ eager: يقترح قبل الكتابة أيضاً */
+@Composable fun SuggestField(label: String, value: String, set: (String) -> Unit, options: List<Pair<String, String>>, modifier: Modifier = Modifier, error: String? = null, eager: Boolean = false) {
     var on by remember { mutableStateOf(false) }; val k = norm(value)
     Column(modifier, Arrangement.spacedBy(6.dp)) {
         Field(label, value, set, Modifier.onFocusChanged { on = it.isFocused }, error = error)
-        if (on && k.isNotEmpty() && options.none { norm(it.first) == k }) options.asSequence().filter { norm("${it.first} ${it.second}").contains(k) }.take(4).forEach { (v, sub) ->
+        if (on && (eager || k.isNotEmpty()) && options.none { norm(it.first) == k }) options.asSequence().filter { norm("${it.first} ${it.second}").contains(k) }.take(4).forEach { (v, sub) ->
             Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { set(v) }.background(MaterialTheme.colorScheme.surfaceVariant).heightIn(min = 48.dp).padding(12.dp, 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Text(v, Modifier.weight(1f)); if (sub.isNotEmpty()) Muted(sub) }
         }
     }
@@ -164,13 +164,14 @@ fun Modifier.semanticsLabel(t: String) = semantics { contentDescription = t }
 fun counted(n: Int, one: String, two: String, few: String, many: String) = when { n == 1 -> one; n == 2 -> two; n % 100 in 3..10 -> "$n $few"; else -> "$n $many" }
 @Composable fun Pair2(content: @Composable RowScope.() -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(10.dp), content = content)
 @Composable fun Sum(label: String, value: String, color: Color = Color.Unspecified) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Text(value, style = MaterialTheme.typography.titleLarge, color = color) }
-/** نموذج قصير يصعد من أسفل الشاشة */
+/** لوحة تصعد من أسفل الشاشة */
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun Sheet(title: String, close: () -> Unit, save: String, enabled: Boolean, onSave: () -> Unit, content: @Composable ColumnScope.() -> Unit) = ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(true)) {
-    Column(Modifier.imePadding().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding(), Arrangement.spacedBy(14.dp)) {
-        Text(title, style = MaterialTheme.typography.titleLarge); content()
-        Button(onSave, Modifier.fillMaxWidth().height(52.dp), enabled = enabled, shape = MaterialTheme.shapes.medium) { Text(save) }
-    }
+@Composable fun Drawer(title: String, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) = ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(true)) {
+    Column(Modifier.imePadding().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding(), Arrangement.spacedBy(14.dp)) { Text(title, style = MaterialTheme.typography.titleLarge); content() }
+}
+/** نموذج قصير بزر حفظ */
+@Composable fun Sheet(title: String, close: () -> Unit, save: String, enabled: Boolean, onSave: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Drawer(title, close) {
+    content(); Button(onSave, Modifier.fillMaxWidth().height(52.dp), enabled = enabled, shape = MaterialTheme.shapes.medium) { Text(save) }
 }
 /** تنبيه داخل الصفحة: كهرماني للمراجعة، وأحمر لما يمنع المتابعة */
 @Composable fun Notice(title: String, lines: List<String>, bad: Boolean = false) {
@@ -183,8 +184,8 @@ fun counted(n: Int, one: String, two: String, few: String, many: String) = when 
     if (items.isNotEmpty()) Box { IconButton({ open = true }) { Icon(Icons.Outlined.MoreVert, label) }; DropdownMenu(open, { open = false }) { items.forEach { (t, danger, go) -> DropdownMenuItem({ Text(t, color = if (danger) MaterialTheme.colorScheme.error else Color.Unspecified) }, { open = false; go() }) } } }
 }
 
-@Composable fun SearchBox(value: String, set: (String) -> Unit, hint: String) =
-    OutlinedTextField(value, set, Modifier.fillMaxWidth(), placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) }, leadingIcon = { Icon(Icons.Outlined.Search, null) }, singleLine = true, shape = MaterialTheme.shapes.medium,
+@Composable fun SearchBox(value: String, set: (String) -> Unit, hint: String, modifier: Modifier = Modifier) =
+    OutlinedTextField(value, set, modifier.fillMaxWidth(), placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) }, leadingIcon = { Icon(Icons.Outlined.Search, null) }, singleLine = true, shape = MaterialTheme.shapes.medium,
         trailingIcon = { if (value.isNotEmpty()) IconButton({ set("") }) { Icon(Icons.Outlined.Close, "مسح البحث") } },
         colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer, focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer, unfocusedBorderColor = Color.Transparent))
 

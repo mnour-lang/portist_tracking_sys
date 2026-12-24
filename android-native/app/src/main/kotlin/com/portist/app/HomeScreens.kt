@@ -23,6 +23,8 @@ import androidx.compose.ui.text.input.*
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.portist.core.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable fun LoginScreen(model: AppModel) {
     var login by rememberSaveable { mutableStateOf("") }; var pw by remember { mutableStateOf("") }; var show by remember { mutableStateOf(false) }
@@ -50,7 +52,10 @@ import com.portist.core.*
     val transit = ships.filter { stageOf(it) in listOf(Stage.LOADED, Stage.TRANSIT) && !isLate(it, t) }.sortedBy { it.str("eta").ifEmpty { "9" } }
     val stock = d.loads.values.filter { loadedIn(it, d.ships) == null }
     val due = if (u.can("bal", "rc")) d.ledger.due(d.invoices.values) else emptyMap()
-    Page("أهلاً ${u.name}") { p -> Refresh(model, d) {
+    LaunchedEffect(d.ships, d.invoices, d.receipts, d.cod, u) { model.todo = withContext(Dispatchers.Default) { todo(u, d.ships.values, d.ledger, d.cod.values, d.receipts, t) } }
+    // الشحنات الواصلة تظهر بطاقاتها في هذه الصفحة، فلا تتكرر في القائمة
+    val todo = model.todo.filterKeys { it != Todo.ARRIVED }
+    Page("أهلاً ${u.name}", actions = { IconButton({ nav.go("search") }) { Icon(Icons.Outlined.Search, "بحث في كل السجلات") } }) { p -> Refresh(model, d) {
         LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { SyncNote(d) }
             item {
@@ -59,9 +64,13 @@ import com.portist.core.*
                     if (due.isNotEmpty()) { HorizontalDivider(Modifier.padding(vertical = 12.dp), color = LocalSignals.current.line); Muted("المتبقي للتحصيل"); Text(dueText(due), style = MaterialTheme.typography.titleLarge, color = LocalSignals.current.wait) }
                 }
             }
+            if (u.can("inv", "rc")) item { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+                if (u.can("inv")) OutlinedButton({ nav.go("quick", "inv") }, Modifier.weight(1f).height(48.dp), shape = MaterialTheme.shapes.medium) { Text("فاتورة سريعة") }
+                if (u.can("rc")) OutlinedButton({ nav.go("quick", "rc") }, Modifier.weight(1f).height(48.dp), shape = MaterialTheme.shapes.medium) { Text("وصل سريع") } } }
             if (u.can("inv", "bal", "rc", "cost")) item { Entry(Icons.Outlined.Insights, "لوحة المؤشرات", "الإيرادات والتحصيل والذمم والأرباح", 0) { nav.go("dash") } }
             val tk = d.inbox.obj("tk")
             if (tk.long("over") + tk.long("today") > 0) item { Entry(Icons.Outlined.TaskAlt, "مهامك", listOfNotNull("${tk.long("over")} متأخرة".takeIf { tk.long("over") > 0 }, "${tk.long("today")} لليوم".takeIf { tk.long("today") > 0 }).joinToString("، "), 0) { nav.go("tasks") } }
+            if (todo.isNotEmpty()) { item { Head("ما يحتاج إجراء") }; item { TodoPanel(todo, nav) } }
             if (late.isNotEmpty()) { item { Head("متأخرة عن موعد الوصول") }; items(late.size) { ShipCard(late[it], d, u) { nav.go("ship", late[it].str("code")) } } }
             if (waiting.isNotEmpty()) { item { Head("وصلت وتنتظر التسليم") }; items(waiting.size) { ShipCard(waiting[it], d, u) { nav.go("ship", waiting[it].str("code")) } } }
             if (transit.isNotEmpty()) { item { Head("قادمة") }; items(minOf(5, transit.size)) { ShipCard(transit[it], d, u) { nav.go("ship", transit[it].str("code")) } } }
@@ -97,6 +106,7 @@ class Go(val icon: ImageVector, val title: String, val sub: String = "", val bad
         })
         Links("المحاسبة", buildList {
             if (u.can("rc", "deliver", "bal") && d.cod.isNotEmpty()) d.cod.values.count { cashOpen(it, d.receipts) }.let { n -> add(Go(Icons.Outlined.Payments, "تحصيلات التسليم", if (n == 0) "لا شيء للمتابعة" else counted(n, "تحصيل واحد للمتابعة", "تحصيلان للمتابعة", "تحصيلات للمتابعة", "تحصيلاً للمتابعة"), n.toLong()) { nav.go("cod") }) }
+            if (u.can("inv", "rc", "cust", "bal", "cost", "audit")) add(Go(Icons.Outlined.QrCodeScanner, "التحقق من فاتورة مطبوعة", "بتصوير رمز QR") { nav.go("verify") })
             if (u.can("audit")) add(Go(Icons.Outlined.FactCheck, "فحص التطابق المحاسبي", "الفواتير مقابل الوصولات وتوزيعها") { nav.go("audit") })
             if (u.can("backup")) add(Go(Icons.Outlined.TableView, "ملفات للمحاسب", "الفواتير والوصولات والأرصدة والتكاليف في Excel") { nav.go("export") })
         })

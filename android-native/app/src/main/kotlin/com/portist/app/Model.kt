@@ -6,6 +6,9 @@ import android.graphics.BitmapFactory
 import android.util.Base64
 import android.util.LruCache
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.portist.core.*
@@ -24,17 +27,22 @@ data class Data(
     val ledger by lazy { Ledger(invoices, customers) }
     val currencies get() = currency.active
     /** كل بنود التكاليف: داخل الشحنات، وعلى الفواتير التي بلا شحنة */
-    val costs by lazy { ships.values.flatMap { s -> costsOf(s).map { CostRef(s.str("code"), s.str("cur").ifEmpty { "$" }, it) } } + icosts.map { (id, x) -> CostRef("inv:${x.str("inv")}", invoices[x.str("inv")]?.str("cur").orEmpty().ifEmpty { "$" }, x.with("id" to id)) } }
+    val costs: List<CostAt> by lazy { costsAt(ships.values, icosts, invoices) }
     val suppliers by lazy { costs.map { it.x.str("sup").trim() }.filter { it.isNotEmpty() }.distinct() }
+    /** مدن التسليم المستعملة من قبل */
+    val cities by lazy { (ships.values.flatMap(::cargoOf) + loads.values).map { it.str("rcC").trim() }.filter { it.isNotEmpty() }.distinct() }
+    val links by lazy { linkCases(ships, ledger) }
+    /** فواتير قُبض منها بعملة غير عملة شحنتها: تلزم وصولاتها لحساب فرق الصرف */
+    fun foreignPaid(l: Collection<Doc>) = l.flatMap { sh -> ledger.links(sh).values.map { it.invoice }.filter { ledger.live(it) && it.num("pd") > 0 && curOf(it) != curOf(sh) } }.map { it.str("code") }.distinct()
 }
-/** target: رقم الشحنة أو inv:رقم الفاتورة */
-data class CostRef(val target: String, val base: String, val x: Doc) { val invoice get() = target.startsWith("inv:"); val code get() = target.removePrefix("inv:") }
 
 class AppModel(app: Application) : AndroidViewModel(app) {
     private val a = app as PortistApp
     val api get() = a.portist
     private val _user = MutableStateFlow(a.sessions.current?.user)
     val user: StateFlow<User?> = _user
+    /** آخر حساب لقائمة «ما يحتاج إجراء»، كي لا تقفز الصفحة عند العودة إليها */
+    var todo by mutableStateOf<Map<Todo, List<TodoItem>>>(emptyMap())
     private val _data = MutableStateFlow(Data())
     val data: StateFlow<Data> = _data
     private val _msg = Channel<String>(Channel.BUFFERED)
@@ -65,7 +73,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun signIn(login: String, pw: String, busy: MutableState<Boolean>) = act(busy) {
         val s = api.login(login.trim(), pw); a.sessions.save(s); _user.value = s.user; InboxWorker.start(a); refresh(true); a.sendCrash()
     }
-    fun signOut() { a.sessions.clear(); a.cache.clear(); images.evictAll(); sig = ""; rcFull = null; _rates.value = EMPTY; _data.value = Data(); _user.value = null; InboxWorker.stop(a) }
+    fun signOut() { a.sessions.clear(); a.cache.clear(); images.evictAll(); sig = ""; rcFull = null; _rates.value = EMPTY; todo = emptyMap(); _data.value = Data(); _user.value = null; InboxWorker.stop(a) }
 
     /** يحدّث الجلسة المحفوظة بعد تغيير حسابي أو كلمة سري */
     fun keepSession(raw: Doc?, token: String?) { val s = a.sessions.current ?: return; val n = Session(token ?: s.token, raw?.let(User::of) ?: s.user, raw ?: s.raw); a.sessions.save(n); _user.value = n.user }

@@ -44,11 +44,13 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import java.io.File
 
 // ---------- تجهيز المستند ----------
-/** make يبني الورقة بأي لغة من بيانات جُلبت مرة واحدة؛ langs: اللغات المتاحة لها */
-class Sheet0(val lang: String, val langs: List<Pair<String, String>>, val make: (Lang) -> Paper)
+/** make يبني الورقة بأي لغة من بيانات جُلبت مرة واحدة؛ langs: اللغات المتاحة لها؛ gaps: نواقص تظهر على الشاشة ولا تُطبع */
+class Sheet0(val lang: String, val langs: List<Pair<String, String>>, val gaps: List<String> = emptyList(), val make: (Lang) -> Paper)
 
 /** سطر أسفل المستندات والختم كما ضُبطا في الموقع؛ وتبقى آخر نسخة عند انقطاع الاتصال */
 suspend fun AppModel.look(): Look {
@@ -66,6 +68,10 @@ suspend fun AppModel.sheet(kind: String, id: String, sub: String, d: Data): Shee
         "receipt" -> { val r = api.receipt(id).with("code" to id); Sheet0(r.str("lang").ifEmpty { "ar" }, LANGS) { receiptPaper(r, it) } }
         "quote" -> { val q = d.quotes[id] ?: gone(); Sheet0(q.str("lang").ifEmpty { "ar" }, LANGS) { quotePaper(q, it) } }
         "statement" -> { val a = api.account(d.customers.all[id] ?: gone(), d.invoices.values, d.receipts, d.ships.values, d.customers); Sheet0("ar", LANGS) { statementPaper(a, d.ledger, today(), it) } }
+        "ops" -> { val sh = d.ships[id] ?: gone(); val amounts = user.value?.can("bal") == true; Sheet0("ar", one, incomplete(sh).map { (c, l) -> "${c.str("cust")}: ${l.joinToString("، ")}" }) { opsPaper(sh, d.ledger, d.loads, today(), it, amounts) } }
+        "profit" -> { val sh = d.ships[id] ?: gone(); val f = finance(sh, d.ledger, d.policy, api.receiptsFor(d.foreignPaid(listOf(sh)))); Sheet0("ar", one) { profitPaper(sh, f, today(), it) } }
+        "profits" -> { val rc = api.receiptsFor(d.foreignPaid(d.ships.values)); val l = Json.parseToJsonElement(sub).jsonObject.nets(d, d.ships.values.map { it to finance(it, d.ledger, d.policy, rc) }); Sheet0("ar", one) { profitsPaper(l, today(), it) } }
+        "ledger" -> { val l = d.costs.filtered(Json.parseToJsonElement(sub).jsonObject.costFilter(), java.time.LocalDate.now()); Sheet0("ar", one) { ledgerPaper(l, today(), it) } }
         else -> { val sh = d.ships[id] ?: gone(); val c = cargoOf(sh).firstOrNull { it.str("id") == sub.substringBefore('/') } ?: gone(); val no = sub.substringAfter('/', "")
             if (kind == "delivery") { if (c.docs("dl").none { it.str("no") == no }) gone(); Sheet0("ar", one) { deliveryPaper(sh, c, no, it) } } else Sheet0("ar", one) { statusPaper(sh, c, today(), it) } }
     }
@@ -110,7 +116,7 @@ private class PdfPrint(private val f: File, private val pages: Int) : PrintDocum
     fun file(then: suspend (File) -> Unit) { val a = art ?: return; model.act(busy) { val f = try { withContext(Dispatchers.IO) { a.second.pdf(papers(ctx)) } } catch (_: java.io.IOException) { throw ApiException("لا مساحة كافية لتجهيز الملف") }; then(f) } }
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { u -> if (u != null) file { f -> val ok = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openOutputStream(u, "wt")!!.use { o -> f.inputStream().use { it.copyTo(o) } } }.isSuccess }; model.say(if (ok) "حُفظ الملف" else "تعذر حفظ الملف في هذا المكان") } }
     val ready = art != null && !busy.value
-    Page(when (kind) { "invoice" -> if (d.invoices[id]?.str("note").isNullOrEmpty()) "طباعة الفاتورة" else "طباعة الإشعار"; "receipt" -> "طباعة الوصل"; "quote" -> "طباعة عرض السعر"; "statement" -> "كشف حساب"; "delivery" -> "وصل تسليم"; else -> "حالة الشحنة" }, back, busy = busy.value, actions = { src?.let { s -> LangMenu(lang, s.langs) { lang = it } } }, bottom = {
+    Page(when (kind) { "invoice" -> if (d.invoices[id]?.str("note").isNullOrEmpty()) "طباعة الفاتورة" else "طباعة الإشعار"; "receipt" -> "طباعة الوصل"; "quote" -> "طباعة عرض السعر"; "statement" -> "كشف حساب"; "delivery" -> "وصل تسليم"; "ops" -> "تقرير التسليم"; "profit" -> "تقرير الربحية"; "profits" -> "ملخص الأرباح"; "ledger" -> "سجل التكاليف"; else -> "حالة الشحنة" }, back, busy = busy.value, actions = { src?.let { s -> LangMenu(lang, s.langs) { lang = it } } }, bottom = {
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Button({ file { parcel = Parcel0(listOf(ctx.out(it)), "application/pdf", art!!.first.say) } }, Modifier.weight(1f).height(52.dp), enabled = ready, shape = MaterialTheme.shapes.medium) { Text("إرسال عبر واتساب", maxLines = 1) }
             Tool(Icons.Outlined.Share, "مشاركة", ready) { file { if (!send(ctx, listOf(ctx.out(it)), "application/pdf", art!!.first.say, "")) model.say("لا يوجد تطبيق للمشاركة") } }
@@ -121,6 +127,7 @@ private class PdfPrint(private val f: File, private val pages: Int) : PrintDocum
         val a = art
         if (a == null) { if (failed && !busy.value) Column(Modifier.padding(p).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { Empty("تعذر تجهيز المستند", "تحقق من الاتصال ثم أعد المحاولة"); OutlinedButton({ load() }, Modifier.height(48.dp), shape = MaterialTheme.shapes.medium) { Text("إعادة المحاولة") } } else Box(Modifier.padding(p).fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }; return@Page }
         LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            src?.gaps?.let { if (it.isNotEmpty()) item { Notice("بيانات توزيع ناقصة، استكملها قبل التسليم", it) } }
             items((0 until a.second.count).toList()) { i -> val b by picture(a.second, i, 1240)
                 Box(Modifier.fillMaxWidth().aspectRatio(a.second.w / a.second.h.toFloat()).shadow(3.dp, MaterialTheme.shapes.extraSmall).background(Color.White).clickable(onClickLabel = "تكبير الصفحة") { zoom = i }) { b?.let { Image(it.asImageBitmap(), "الصفحة ${i + 1} من ${a.second.count}", Modifier.fillMaxSize()) } } }
         }

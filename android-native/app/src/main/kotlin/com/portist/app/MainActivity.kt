@@ -95,6 +95,10 @@ fun NavController.go(vararg parts: String) {
             composable("quoteedit/{id}") { QuoteEditScreen(model, d, it.arg("id"), nav) }
             composable("shipfin/{c}") { ShipFinScreen(model, d, u, it.arg("c"), nav) }
             composable("cost/{t}/{id}") { CostEditScreen(model, d, it.arg("t"), it.arg("id"), back) }
+            composable("links") { LinksScreen(model, d, nav) }
+            composable("search") { SearchScreen(d, u, nav) }
+            composable("quick/{k}") { QuickScreen(model, d, u, it.arg("k"), nav) }
+            composable("verify") { VerifyScreen(model, nav) }
             composable("settle/{c}") { SettleScreen(model, d, u, it.arg("c"), nav) }
             composable("users") { UsersScreen(model, d, u, nav) }
             composable("user/{id}") { UserEditScreen(model, d, u, it.arg("id"), back) }

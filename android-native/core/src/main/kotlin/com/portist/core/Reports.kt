@@ -175,3 +175,16 @@ fun List<Pair<Doc, Fin>>.picked(span: Span, search: String, order: ProfitOrder, 
     val l = filter { (h, _) -> (from == null || openedOn(h).let { it.isNotEmpty() && it >= from }) && (q.isEmpty() || q in norm((listOf(h.str("code"), h.str("bl"), h.str("cont")) + cargoOf(h).map { it.str("cust") }).joinToString(" "))) }
     return when (order) { ProfitOrder.NEW -> l.sortedByDescending { it.first.str("code") }; ProfitOrder.BEST -> l.sortedByDescending { it.second.total.net }; ProfitOrder.WORST -> l.sortedBy { it.second.total.net } }
 }
+
+/** عملات الشحنات والفواتير التي عليها تكاليف، الأكثر استخداماً أولاً */
+fun profitCurrencies(ships: Collection<Doc>, costs: List<CostAt>): List<String> = (ships.map(::curOf) + costs.filter { it.invoice }.map { it.base }).groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
+
+/** فاتورة بلا شحنة سُجّلت عليها تكاليف مباشرة. missing: بند بعملة أخرى دون سعر صرف فلا يدخل في التكلفة */
+class InvoiceNet(val code: String, val invoice: Doc, val inv: Double, val col: Double, val rev: Double, val cost: Double, val unpaid: Double, val missing: Boolean) { val net = r2(rev - cost) }
+fun invoiceNets(costs: List<CostAt>, invoices: Map<String, Doc>, cur: String, cash: Boolean, span: Span, search: String, today: LocalDate): List<InvoiceNet> {
+    val from = span.start(today)?.first; val q = norm(search)
+    return costs.filter { it.invoice && it.base == cur }.groupBy { it.code }.map { (code, l) ->
+        val i = invoices[code] ?: EMPTY; val eq = l.map { it.x to costIn(it.x, cur) }; val inv = maxOf(i.num("t"), 0.0); val col = minOf(maxOf(i.num("pd"), 0.0), inv)
+        InvoiceNet(code, i, inv, col, if (cash) col else inv, r2(eq.sumOf { it.second ?: 0.0 }), r2(eq.sumOf { (x, e) -> if (x.num("amt") != 0.0) (e ?: 0.0) * costLeft(x) / x.num("amt") else 0.0 }), eq.any { it.second == null })
+    }.filter { (from == null || it.invoice.str("date").let { d -> d.isNotEmpty() && d >= from }) && (q.isEmpty() || q in norm("${it.code} ${it.invoice.str("rcv")}")) }.sortedByDescending { it.code }
+}

@@ -22,11 +22,11 @@ fun Doc.withCustomer(name: String, d: Data): Doc { val c = d.customers.find(name
 private fun JsonMerged(a: Doc, b: Doc): Doc = kotlinx.serialization.json.JsonObject(a + b)
 fun Doc.flags(k: String, n: Int): List<Boolean> = (this[k] as? JsonArray).orEmpty().map { (it as? JsonPrimitive)?.booleanOrNull ?: false }.let { l -> List(n) { l.getOrElse(it) { false } } }
 
-/** key: new أو edit:رقم أو unlock:رقم أو copy:رقم أو cargo:شحنة:حمولة */
+/** key: new أو edit:رقم أو unlock:رقم أو copy:رقم أو cust:عميل أو cargo:شحنة:حمولة */
 @Composable fun InvoiceEditScreen(model: AppModel, d: Data, u: User, key: String, nav: NavController) {
     val part = key.split(":"); val kind = part[0]; val busy = remember { mutableStateOf(false) }
     var f by rememberSaveable(stateSaver = DocSaver) { mutableStateOf(when (kind) {
-        "new" -> blankInvoice(d.currencies.first()); "cargo" -> d.ships[part[1]]?.let { s -> cargoOf(s).firstOrNull { it.str("id") == part.getOrNull(2) }?.let { invoiceForCargo(s, it, d.customers, d.currencies.first()) } } ?: blankInvoice(d.currencies.first()); else -> EMPTY }) }
+        "new" -> blankInvoice(d.currencies.first()); "cust" -> blankInvoice(d.currencies.first()).let { x -> d.customers.all[part[1]]?.let { x.withCustomer(it.str("name"), d) } ?: x }; "cargo" -> d.ships[part[1]]?.let { s -> cargoOf(s).firstOrNull { it.str("id") == part.getOrNull(2) }?.let { invoiceForCargo(s, it, d.customers, d.currencies.first()) } } ?: blankInvoice(d.currencies.first()); else -> EMPTY }) }
     LaunchedEffect(Unit) { if (f.isEmpty()) model.act(busy) { f = when (kind) { "copy" -> copyInvoice(model.api.invoice(part[1])); "unlock" -> model.api.unlockInvoice(part[1]); else -> model.api.invoice(part[1]) } } }
     if (f.isEmpty()) { Page("الفاتورة", { nav.popBackStack() }, busy = busy.value) {}; return }
     val isNew = f.str("code").isEmpty(); val draft = f.str("st").ifEmpty { "draft" } == "draft"; val cols = f.docs("cols"); val rows = f.docs("rows").ifEmpty { listOf(EMPTY) }; val cur = f.str("cur"); val total = invoiceTotal(cols, rows)
@@ -70,13 +70,14 @@ fun Doc.flags(k: String, n: Int): List<Boolean> = (this[k] as? JsonArray).orEmpt
     Panel { Toggle("إظهار الحسابات البنكية", f.bool("sb"), { set(f.with("sb" to it)) }); if (f.bool("sb")) BANKS.forEachIndexed { i, n -> Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(bk[i], { v -> set(f.with("bk" to bk.mapIndexed { k, x -> if (k == i) v else x })) }); Text(n) } } }
 }
 
-/** ربط الفاتورة بحمولة من حمولات العميل نفسه */
+/** الأقرب حمولات العميل نفسه، ولغيرها نموذج يختار أي شحنة */
 @Composable private fun CargoLink(f: Doc, d: Data, set: (Doc) -> Unit) {
-    val key = d.customers.key(f.str("rcv")); val at = f.str("ship")
-    val own = remember(d.ships, key) { if (key.isEmpty()) emptyList() else d.ships.values.sortedByDescending { it.str("code") }.flatMap { s -> cargoOf(s).filter { d.customers.key(it.str("cust")) == key }.map { s to it } }.take(30) }
-    if (own.isEmpty() && at.isEmpty()) return
+    val key = d.customers.key(f.str("rcv")); val at = f.str("ship"); var other by remember { mutableStateOf(false) }; if (d.ships.isEmpty()) return
+    val own = remember(d.ships, key) { if (key.isEmpty()) emptyList() else d.ships.values.filter { !closed(it) }.sortedByDescending { it.str("code") }.flatMap { s -> cargoOf(s).filter { d.customers.key(it.str("cust")) == key }.map { s to it } }.take(30) }
     val opts = listOf("" to "بلا شحنة") + own.map { (s, c) -> "${s.str("code")}/${c.str("id")}" to "${ltr(s.str("code"))}  ${c.str("goods").ifEmpty { "حمولة" }}" }; val now = if (at.isEmpty()) "" else "$at/${f.str("cons")}"
-    Pick("الشحنة المرتبطة", now, if (opts.any { it.first == now }) opts else opts + (now to ltr(at)), { v -> set(f.with("ship" to v.substringBefore("/"), "cons" to v.substringAfter("/", ""))) }, Modifier.fillMaxWidth())
+    val held = d.ships[at]?.let { s -> cargoOf(s).firstOrNull { it.str("id") == f.str("cons") } }
+    Pick("الشحنة المرتبطة", now, (if (opts.any { it.first == now }) opts else opts + (now to listOf(ltr(at), held?.str("cust").orEmpty()).filter { it.isNotEmpty() }.joinToString("  "))) + ("*" to "شحنة أخرى…"), { v -> if (v == "*") other = true else set(f.with("ship" to v.substringBefore("/"), "cons" to v.substringAfter("/", ""))) }, Modifier.fillMaxWidth())
+    if (other) LinkSheet(d, f, { other = false }) { ship, cargo -> other = false; set(f.with("ship" to ship, "cons" to cargo).let { x -> val c = d.ships[ship]?.let { s -> cargoOf(s).firstOrNull { it.str("id") == cargo } }; if (x.str("rcv").isBlank() && c != null) x.withCustomer(c.str("cust"), d) else x }) }
 }
 
 private const val LONG = 14
