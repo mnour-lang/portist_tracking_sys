@@ -106,12 +106,10 @@ private fun financeTabs(u: User) = listOfNotNull(if (u.can("inv", "rc", "cust", 
             Field("سبب الإشعار", why, { why = it })
         }
     }
-    if (pay && i != null) ModalBottomSheet({ pay = false }, sheetState = rememberModalBottomSheetState(true)) {
+    if (pay && i != null) Drawer("دفعة من ${own(i.str("rcv"))}", { pay = false }) {
         var amt by rememberSaveable { mutableStateOf(java.math.BigDecimal.valueOf(rem).stripTrailingZeros().toPlainString()) }; var m by rememberSaveable { mutableStateOf("cash") }; var n by rememberSaveable { mutableStateOf("") }; val v = parseNum(amt)
-        Column(Modifier.imePadding().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding(), Arrangement.spacedBy(14.dp)) {
-            Text("دفعة من ${own(i.str("rcv"))}", style = MaterialTheme.typography.titleLarge); Muted("المتبقي ${money(rem, cur)}. يُنشأ وصل استلام ويُحدَّث المدفوع في الفاتورة."); Field("المبلغ", amt, { amt = it }, number = true, suffix = cur, error = if (v > rem + .004) "أكبر من المتبقي" else null); Pick("طريقة الدفع", m, METHODS, { m = it }, Modifier.fillMaxWidth()); Field("ملاحظات", n, { n = it })
-            Button({ pay = false; model.act(busy) { try { val no = model.api.payInvoice(i, v, m, n, d.customers.find(i.str("rcv"))?.str("phone").orEmpty()); model.say(no.note ?: "حُفظ الوصل ${ltr(no.no)}") } finally { model.sync() } } }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = v > 0 && v <= rem + .004, shape = MaterialTheme.shapes.medium) { Text("حفظ الوصل") }
+            Muted("المتبقي ${money(rem, cur)}. يُنشأ وصل استلام ويُحدَّث المدفوع في الفاتورة."); Field("المبلغ", amt, { amt = it }, number = true, suffix = cur, error = if (v > rem + .004) "أكبر من المتبقي" else null); Pick("طريقة الدفع", m, METHODS, { m = it }, Modifier.fillMaxWidth()); Field("ملاحظات", n, { n = it })
+            Button({ pay = false; model.act(busy) { try { val no = model.api.payInvoice(i, v, m, n, d.customers.find(i.str("rcv"))?.str("phone").orEmpty()); model.after = paidBy(no.no, i.str("rcv"), money(v, cur), no.note) } finally { model.sync() } } }, Modifier.fillMaxWidth().heightIn(min = 52.dp).foot(), enabled = v > 0 && v <= rem + .004, shape = MaterialTheme.shapes.medium) { Text("حفظ الوصل") }
             TextButton({ pay = false; nav.go("receiptedit", "inv:$code") }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("عملة أخرى أو توزيع على عدة فواتير") }
-        }
     }
 }

@@ -56,11 +56,12 @@ private fun Doc.toShares() = keys.associateWith { obj(it).let { x -> Share(x.str
     val ready = r.str("from").isNotBlank() && r.str("date").isNotEmpty() && (!money || amt > 0 && issue == null) && (type == "money" || items.any { it.str("d").isNotBlank() })
 
     if (r.isEmpty()) { Page(if (no.isEmpty()) "وصل استلام" else "تعديل الوصل ${ltr(no)}", { nav.popBackStack() }, busy = busy.value) {}; return }
+    val draft = rememberDraft(model, if (no.isEmpty()) "الوصل لم يُحفظ بعد" else "تعديل الوصل لم يُحفظ بعد", doc("r" to r, "kept" to kept, "own" to own), if (no.isEmpty()) "receipt" else "", r.str("from")) { r = it.obj("r"); kept = it.obj("kept"); own = it.bool("own") }; val chain = rememberChain()
     FormPage(if (no.isEmpty()) "وصل استلام" else "تعديل الوصل ${ltr(no)}", { nav.popBackStack() }, "حفظ الوصل", busy.value, { model.act(busy) {
-        try { val s = model.api.saveReceipt(r, if (money) full().filterValues { parseNum(it.amt) > 0 } else emptyMap(), old.takeIf { it.isNotEmpty() })
-            model.say(s.note ?: "حُفظ الوصل ${ltr(s.no)}"); nav.popBackStack(); if (no.isEmpty()) nav.go("receipt", s.no)
+        try { val s = model.api.saveReceipt(r, if (money) full().filterValues { parseNum(it.amt) > 0 } else emptyMap(), old.takeIf { it.isNotEmpty() }); draft.done()
+            nav.popBackStack(); if (no.isEmpty()) { model.after = paidBy(s.no, r.str("from").trim(), if (money) money(amt, cur) else "", s.note); nav.go("receipt", s.no) } else model.say(s.note ?: "حُفظ الوصل ${ltr(s.no)}")
         } finally { model.sync() }
-    } }, ready, summary = if (money && amt > 0) ({ Column { Sum("الموزَّع", money(sum, cur)); if (issue != null) Text(issue, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) else if (free > .004) Muted("${money(free, cur)} غير موزَّع، يُسجَّل رصيداً دائناً للعميل") } }) else null) {
+    } }, ready, summary = if (money && amt > 0) ({ Column { Sum("الموزَّع", money(sum, cur)); if (issue != null) Text(issue, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) else if (free > .004) Muted("${money(free, cur)} غير موزَّع، يُسجَّل رصيداً دائناً للعميل") } }) else null, draft = draft, chain = chain) {
         Pick("نوع الوصل", type, KINDS, set("type"), Modifier.fillMaxWidth())
         CustomerField("استلمنا من", r.str("from"), set("from"), d.customers)
         if (money) {
@@ -82,9 +83,9 @@ private fun Doc.toShares() = keys.associateWith { obj(it).let { x -> Share(x.str
             }
         } else DateField("التاريخ", r.str("date"), set("date"))
         if (type != "money") {
-            Head("الأصناف المستلمة", action = "إضافة صنف") { r = r.with("items" to items + EMPTY) }
+            Head("الأصناف المستلمة", action = "إضافة صنف") { r = r.with("items" to items + EMPTY); chain.wanted = "item${items.size}" }
             items.forEachIndexed { i, x -> Panel {
-                Row(verticalAlignment = Alignment.CenterVertically) { Field("الصنف", x.str("d"), { item(i, x.with("d" to it)) }, Modifier.weight(1f)); if (items.size > 1) IconButton({ item(i, null) }) { Icon(Icons.Outlined.Delete, "حذف الصنف ${i + 1}") } }
+                Row(verticalAlignment = Alignment.CenterVertically) { Field("الصنف", x.str("d"), { item(i, x.with("d" to it)) }, Modifier.weight(1f), name = "item$i"); if (items.size > 1) IconButton({ item(i, null) }) { Icon(Icons.Outlined.Delete, "حذف الصنف ${i + 1}") } }
                 Spacer(Modifier.height(10.dp)); Pair2 { Field("العدد", x.str("q"), { item(i, x.with("q" to it)) }, Modifier.weight(1f), number = true); Field("الوزن", x.str("w"), { item(i, x.with("w" to it)) }, Modifier.weight(1f), number = true, suffix = "كغ") }
                 Toggle("سليمة", x.str("c") != "n", { item(i, x.with("c" to if (it) "" else "n")) }); if (x.str("c") == "n") Field("ملاحظة الحالة", x.str("nt"), { item(i, x.with("nt" to it)) })
             } }

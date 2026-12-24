@@ -149,5 +149,5 @@ class Go(val icon: ImageVector, val title: String, val sub: String = "", val bad
         })
         OutlinedButton({ out = true }, Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 52.dp), shape = MaterialTheme.shapes.medium) { Icon(Icons.AutoMirrored.Outlined.Logout, null, Modifier.size(20.dp), MaterialTheme.colorScheme.error); Spacer(Modifier.width(8.dp)); Text("تسجيل الخروج", color = MaterialTheme.colorScheme.error) }
     } }
-    if (out) Confirm("تسجيل الخروج؟", (if (d.ops.isEmpty()) "" else "على هذا الجوال ${waitingText(d.ops.size)}. تبقى محفوظة فيه، وتُرسل عند دخولك منه من جديد.\n\n") + "تُمسح نسخة بيانات الشركة من هذا الجوال، وتبقى على الخادم كما هي.", "خروج", true, { out = false }) { model.signOut() }
+    if (out) Confirm("تسجيل الخروج؟", model.drafts.mine(u.id).let { n -> if (n == 0) "" else "على هذا الجوال ${counted(n, "مسودة واحدة لم تكتمل", "مسودتان لم تكتملا", "مسودات لم تكتمل", "مسودة لم تكتمل")}. تجدها عند دخولك منه من جديد.\n\n" } + (if (d.ops.isEmpty()) "" else "على هذا الجوال ${waitingText(d.ops.size)}. تبقى محفوظة فيه، وتُرسل عند دخولك منه من جديد.\n\n") + "تُمسح نسخة بيانات الشركة من هذا الجوال، وتبقى على الخادم كما هي.", "خروج", true, { out = false }) { model.signOut() }
 }

@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -76,13 +77,13 @@ import kotlinx.coroutines.withContext
 }
 
 @Composable fun PasswordScreen(model: AppModel, back: () -> Unit) {
-    var old by remember { mutableStateOf("") }; var a by remember { mutableStateOf("") }; var b by remember { mutableStateOf("") }; val busy = remember { mutableStateOf(false) }
-    FormPage("تغيير كلمة السر", back, "تغيير", busy.value, { model.act(busy) { val t = model.api.changePassword(old, a, model.selfDoc()); if (t.isNotEmpty()) model.keepSession(null, t); model.say("تغيّرت كلمة السر"); back() } }, old.isNotEmpty() && a.length >= 6 && a == b) {
+    var old by remember { mutableStateOf("") }; var a by remember { mutableStateOf("") }; var b by remember { mutableStateOf("") }; val busy = remember { mutableStateOf(false) }; val draft = rememberDraft(model, "كلمة السر لم تتغيّر بعد", doc("o" to old, "a" to a, "b" to b))
+    FormPage("تغيير كلمة السر", back, "تغيير", busy.value, { model.act(busy) { val t = model.api.changePassword(old, a, model.selfDoc()); draft.done(); if (t.isNotEmpty()) model.keepSession(null, t); model.say("تغيّرت كلمة السر"); back() } }, old.isNotEmpty() && a.length >= 6 && a == b, draft = draft) {
         SecretField("كلمة السر الحالية", old) { old = it }; SecretField("كلمة السر الجديدة", a, if (a.isNotEmpty() && a.length < 6) "6 أحرف على الأقل" else null) { a = it }; SecretField("تكرار الجديدة", b, if (b.isNotEmpty() && b != a) "لا تطابق الأولى" else null) { b = it }
     }
 }
-@Composable private fun SecretField(label: String, v: String, error: String? = null, set: (String) -> Unit) = OutlinedTextField(v, set, Modifier.fillMaxWidth().boxed(), label = { Text(label) }, singleLine = true, isError = error != null, supportingText = error?.let { { Text(it) } }, shape = MaterialTheme.shapes.medium, colors = boxes(),
-    visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+@Composable private fun SecretField(label: String, v: String, error: String? = null, set: (String) -> Unit) { val stop = remember { Stop() }.join(v.isEmpty()); OutlinedTextField(v, set, Modifier.fillMaxWidth().boxed().then(stop.mark), label = { Text(label) }, singleLine = true, isError = error != null, supportingText = error?.let { { Text(it) } }, shape = MaterialTheme.shapes.medium, colors = boxes(),
+    visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = stop.action), keyboardActions = stop.keys(LocalFocusManager.current)) }
 
 // ---------- العملات وأسعار الصرف ----------
 /** السعر كما يُقرأ: القوية بالدولار، والضعيفة بعدد وحداتها لكل دولار */

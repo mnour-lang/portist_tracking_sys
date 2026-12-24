@@ -35,11 +35,12 @@ import com.portist.core.*
     val rules = UserRules(d.users, me); val isNew = id == "new"; val old = rememberSaveable(saver = DocSaver) { d.users.firstOrNull { it.str("id") == id } ?: doc("name" to "", "user" to "", "admin" to false, "active" to true, "perms" to listOf("ship", "deliver", "wh", "cm", "tk", "ch")) }
     var x by rememberSaveable(stateSaver = DocSaver) { mutableStateOf(old) }; var pw by rememberSaveable { mutableStateOf("") }; val busy = remember { mutableStateOf(false) }; var del by remember { mutableStateOf(false) }; val ctx = LocalContext.current
     val cust = x.str("role") == "cust"; val perms = x.strs("perms"); val top = rules.top(old); val mine = rules.isMe(old)
+    val draft = rememberDraft(model, "بيانات المستخدم لم تُحفظ بعد", doc("x" to x, "pw" to pw))
     fun save() = model.act(busy) {
-        val tok = model.api.saveUser(x, pw.trim(), rules); if (tok != null) model.keepSession(null, tok)
+        val tok = model.api.saveUser(x, pw.trim(), rules); draft.done(); if (tok != null) model.keepSession(null, tok)
         model.sync(); model.say(if (isNew) "أُضيف المستخدم" else "حُفظت التعديلات"); back()
     }
-    FormPage(if (isNew) "مستخدم جديد" else x.str("name"), back, "حفظ", busy.value, ::save, x.str("name").isNotBlank() && x.str("user").isNotBlank() && (!isNew || pw.length >= 6) && (pw.isEmpty() || pw.trim().length >= 6)) {
+    FormPage(if (isNew) "مستخدم جديد" else x.str("name"), back, "حفظ", busy.value, ::save, x.str("name").isNotBlank() && x.str("user").isNotBlank() && (!isNew || pw.length >= 6) && (pw.isEmpty() || pw.trim().length >= 6), draft = draft) {
         Field("الاسم", x.str("name"), { x = x.with("name" to it) }); Field("اسم الدخول", x.str("user"), { x = x.with("user" to it.trim()) }, enabled = !top)
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Field(if (isNew) "كلمة السر" else "كلمة سر جديدة", pw, { pw = it }, Modifier.weight(1f), error = if (pw.isNotEmpty() && pw.trim().length < 6) "6 أحرف على الأقل" else null); OutlinedButton({ pw = newPassword() }, Modifier.padding(top = 8.dp).heightIn(min = 56.dp), shape = MaterialTheme.shapes.medium) { Text("توليد") } }
         if (pw.length >= 6) TextButton({ copyText(ctx, "${tr("اسم الدخول")}: ${x.str("user")}\n${tr("كلمة السر")}: ${pw.trim()}", true); model.say("نُسخت بيانات الدخول") }) { Icon(Icons.Outlined.ContentCopy, null); Spacer(Modifier.width(8.dp)); Text("نسخ بيانات الدخول") }

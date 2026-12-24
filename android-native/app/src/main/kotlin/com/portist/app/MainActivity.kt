@@ -167,6 +167,7 @@ fun NavController.tab(route: String) = navigate(route) { popUpTo(graph.findStart
             composable("chats") { ChatsScreen(model, u, nav) }
             composable("chat/{id}/{n}") { ChatScreen(model, d, u, it.arg("id"), it.arg("n"), nav) }
         }
+        model.after?.let { AfterSheet(model, it, nav) }
     } }
 }
 

@@ -63,7 +63,7 @@ fun stored(v: String, words: List<String>) = if (Ui.arabic) v else words.firstOr
 }
 @Composable fun Icon(icon: ImageVector, label: String?, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) = androidx.compose.material3.Icon(icon, label?.let(::tr), modifier, tint)
 
-private tailrec fun Context.activity(): Activity? = when (this) { is Activity -> this; is ContextWrapper -> baseContext.activity(); else -> null }
+internal tailrec fun Context.activity(): Activity? = when (this) { is Activity -> this; is ContextWrapper -> baseContext.activity(); else -> null }
 /** اختيار اللغة: أسماؤها بلغاتها. تُعاد الشاشة نفسها باللغة الجديدة، وتبقى الصفحة المفتوحة وما كُتب فيها */
 @Composable fun LanguageChips(modifier: Modifier = Modifier) { val ctx = LocalContext.current
     Row(modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { Tongue.ALL.forEach { (k, n) -> Choice(k == Ui.lang, { androidx.compose.material3.Text(AnnotatedString(n)) }) { if (k != Ui.lang) { Ui.pick(ctx, k); ctx.activity()?.recreate() } } } }

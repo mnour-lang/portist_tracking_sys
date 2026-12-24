@@ -261,7 +261,6 @@
 المبلغ على الورقة	Amount on paper	Kâğıttaki tutar
 المبلغ في النظام	Amount in the system	Sistemdeki tutar
 الفاتورة ملغاة	The invoice is cancelled	Fatura iptal edilmiş
-لا يوجد تطبيق كاميرا على هذا الجهاز	There is no camera app on this device	Bu cihazda kamera uygulaması yok
 تصوير الرمز	Photograph the code	Kodu çek
 من صورة محفوظة	From a saved picture	Kayıtlı resimden
 لصق نص الرمز	Paste the code text	Kod metnini yapıştır
@@ -333,9 +332,6 @@
 إخفاء التفاصيل	Hide details	Ayrıntıları gizle
 تفاصيل إضافية للطباعة	More details for printing	Yazdırma için ek ayrıntılar
 رقم الفاتورة الرسمية	Official invoice number	Resmî fatura no
-مغادرة دون حفظ؟	Leave without saving?	Kaydetmeden çıkılsın mı?
-تُفقد التعديلات التي كتبتها في هذه الفاتورة.	The changes you made to this invoice are lost.	Bu faturada yaptığınız değişiklikler kaybolur.
-مغادرة	Leave	Çık
 لغة الطباعة	Print language	Yazdırma dili
 إظهار الحسابات البنكية	Show bank accounts	Banka hesaplarını göster
 بلا شحنة	No shipment	Sevkiyatsız
@@ -469,6 +465,7 @@
 صورة البضاعة	Photo of the goods	Mal fotoğrafı
 تطبيق آخر	Another app	Başka uygulama
 تعذر قراءة الصورة	Could not read the photo	Fotoğraf okunamadı
+لم تُحفظ كل الصور: {} من {} فقط. {}	Not all photos were saved: only {1} of {2}. {3}	Tüm fotoğraflar kaydedilmedi: {2} fotoğraftan yalnızca {1} tanesi. {3}
 لا صور بعد	No photos yet	Henüz fotoğraf yok
 تظهر صور بضاعتك هنا فور إضافتها	Photos of your goods appear here as soon as they are added	Mallarınızın fotoğrafları eklenir eklenmez burada görünür
 لا صور لهذه الحمولة	This consignment has no photos	Bu yükün fotoğrafı yok
@@ -525,7 +522,6 @@
 حفظ العرض	Save quotation	Teklifi kaydet
 الموضوع أو المرجع	Subject or reference	Konu veya referans
 أكبر من المجموع	More than the total	Toplamdan büyük
-تُفقد التعديلات التي كتبتها في هذا العرض.	The changes you made to this quotation are lost.	Bu teklifte yaptığınız değişiklikler kaybolur.
 استلام مبلغ	Money received	Para tahsilatı
 رقم الشيك	Cheque number	Çek numarası
 رقم الحوالة أو المرجع	Transfer number or reference	Havale no veya referans
@@ -655,7 +651,6 @@
 إضافة عميل جديد؟	Add a new customer?	Yeni müşteri eklensin mi?
 إضافة وحفظ	Add and save	Ekle ve kaydet
 على العميل رصيد غير مسدّد.	The customer has an unpaid balance.	Müşterinin ödenmemiş bakiyesi var.
-. اكتمل تسليم الشحنة	. The shipment is now fully delivered	. Sevkiyatın teslimi tamamlandı
 هوية المستلم أو هاتفه	Receiver's ID or phone	Teslim alanın kimliği veya telefonu
 قُبض مبلغ عند التسليم	Money was collected on delivery	Teslimde para alındı
 يُحفظ المبلغ في «تحصيلات التسليم»، ومنها يُنشئ المحاسب وصل الاستلام.	The amount is saved in “Delivery collections”, where the accountant creates the receipt.	Tutar “Teslimat tahsilatları”na kaydedilir; muhasebeci makbuzu oradan oluşturur.
@@ -975,7 +970,6 @@
 عرض {}	Show {1}	Göster: {1}
 عرض الكل ({})	Show all ({1})	Tümünü göster ({1})
 صدرت الفاتورة {}	Invoice {1} issued	{1} faturası kesildi
-صدر الوصل {}	Receipt {1} issued	{1} makbuzu kesildi
 حذف الصنف {}	Delete item {1}	Kalemi sil: {1}
 المبلغ {}	Amount {1}	Tutar {1}
 الفاتورة {}: {}	Invoice {1}: {2}	Fatura {1}: {2}
@@ -1099,7 +1093,6 @@
 الشحنة لم تصل بعد حسب حالتها «{}».	The shipment has not arrived yet; its status is “{1}”.	Sevkiyat henüz ulaşmadı; durumu “{1}”.
 يبقى على العميل {}.	The customer still owes {1}.	Müşterinin kalan borcu {1}.
 سُجّل التسليم {}	Delivery {1} recorded	{1} teslimatı kaydedildi
- وأُنشئ الوصل {}	 and receipt {1} created	 ve {1} makbuzu oluşturuldu
 المتبقي للتسليم {}	Remaining to deliver {1}	Teslim edilecek kalan {1}
 أكبر من المتبقي ({})	More than what remains ({1})	Kalandan fazla ({1})
 المطلوب {}	Due {1}	Ödenecek {1}
@@ -1340,3 +1333,102 @@
 -للتجارة
 -التجارية
 -العامة
+إرسال الوصل	Send receipt	Makbuzu gönder
+إرسال وصل التسليم	Send delivery receipt	Teslim makbuzunu gönder
+إرسال وصل الاستلام	Send payment receipt	Tahsilat makbuzunu gönder
+استلم {} {}، والباقي {}	{1} received {2}; {3} left	{1} teslim aldı: {2}. Kalan: {3}
+استلم {} {}، ولم يبقَ شيء	{1} received {2}; nothing left	{1} teslim aldı: {2}. Kalan yok
+أُنشئ وصل الاستلام {}	Receipt {1} created	{1} makbuzu oluşturuldu
+اكتمل تسليم الشحنة	The shipment is fully delivered	Sevkiyatın teslimatı tamamlandı
+طرداً واحداً|طردين|طرود|طرداً	1 package|packages	1 koli|koli
+تعذر تشغيل الكاميرا. قد يكون تطبيق آخر يستعملها	The camera could not start. Another app may be using it	Kamera açılamadı. Başka bir uygulama kullanıyor olabilir
+الكاميرا غير مسموحة للتطبيق	The app is not allowed to use the camera	Uygulamanın kamera izni yok
+اسمح بها من صفحة التطبيق في إعدادات الجوال، ضمن «الأذونات». ويمكنك اختيار صور محفوظة من المعرض.	Allow it on the app's page in the phone's settings, under “Permissions”. You can also pick saved photos from the gallery.	Telefon ayarlarındaki uygulama sayfasında “İzinler” bölümünden izin verin. Galeriden kayıtlı fotoğraf da seçebilirsiniz.
+فتح الإعدادات	Open settings	Ayarları aç
+لا توجد كاميرا على هذا الجهاز	This device has no camera	Bu cihazda kamera yok
+التقاط صور	Take photos	Fotoğraf çek
+التقاط صورة	Take photo	Fotoğraf çek
+إطفاء الضوء	Turn the light off	Işığı kapat
+تشغيل الضوء	Turn the light on	Işığı aç
+تعذر التقاط الصورة. أعد المحاولة	The photo could not be taken. Try again	Fotoğraf çekilemedi. Yeniden deneyin
+اجعل الرمز واضحاً وفي وسط الصورة	Keep the code sharp and in the middle	Kodu net ve ortada tutun
+التقط كل الصور ثم اضغط «تم»	Take all the photos, then tap “Done”	Tüm fotoğrafları çekip “Tamam”a dokunun
+الصورة {}	Photo {1}	Fotoğraf {1}
+الصورة {} من {}	Photo {1} of {2}	Fotoğraf {1} / {2}
+تم ({})	Done ({1})	Tamam ({1})
+صورة لم تُحفظ بعد|صورتان لم تُحفظا بعد|صور لم تُحفظ بعد|صورة لم تُحفظ بعد	1 photo is not saved yet|photos are not saved yet	1 fotoğraf henüz kaydedilmedi|fotoğraf henüz kaydedilmedi
+التقطت صوراً ولم تضغط «تم».	You took photos and did not tap “Done”.	Fotoğraf çektiniz ama “Tamam”a dokunmadınız.
+حفظ الصور	Save the photos	Fotoğrafları kaydet
+متابعة التصوير	Keep taking photos	Çekmeye devam et
+تجاهل الصور	Discard the photos	Fotoğrafları at
+لم تُحفظ بعد، فلا يمكن استرجاعها.	It is not saved yet, so it cannot be recovered.	Henüz kaydedilmedi, geri getirilemez.
+واتساب غير مثبّت على هذا الجهاز	WhatsApp is not installed on this device	WhatsApp bu cihazda yüklü değil
+تعذر فتح واتساب	WhatsApp could not be opened	WhatsApp açılamadı
+مراسلة {} على واتساب	Message {1} on WhatsApp	WhatsApp'tan yaz: {1}
+رقم واتساب {}	WhatsApp number of {1}	WhatsApp numarası: {1}
+حفظ وفتح المحادثة	Save and open the chat	Kaydet ve sohbeti aç
+الرقم المحفوظ {} بلا رمز الدولة، وواتساب يطلبه. تختاره مرة واحدة فقط.	The saved number {1} has no country code, and WhatsApp needs it. You choose it only once.	Kayıtlı {1} numarasında ülke kodu yok, WhatsApp bunu istiyor. Yalnızca bir kez seçersiniz.
+الدولة	Country	Ülke
+رمز آخر	Another code	Başka kod
+رمز الدولة	Country code	Ülke kodu
+يفتح المحادثة مع	Opens the chat with	Şu numarayla sohbet açılır
+يُحفظ الرقم كاملاً في سجل العميل	The full number is saved in the customer's record	Tam numara müşteri kaydına yazılır
+يُحفظ على هذا الجوال فقط	Saved on this phone only	Yalnızca bu telefonda saklanır
+الحمولة لم تُحفظ بعد	The consignment is not saved yet	Yük henüz kaydedilmedi
+الشحنة لم تُحفظ بعد	The shipment is not saved yet	Sevkiyat henüz kaydedilmedi
+التسليم لم يُسجَّل بعد	The delivery is not recorded yet	Teslimat henüz kaydedilmedi
+بيانات العميل لم تُحفظ بعد	The customer's details are not saved yet	Müşteri bilgileri henüz kaydedilmedi
+الفاتورة لم تُحفظ بعد	The invoice is not saved yet	Fatura henüz kaydedilmedi
+تعديل الفاتورة لم يُحفظ بعد	The invoice changes are not saved yet	Faturadaki değişiklikler henüz kaydedilmedi
+الفاتورة لم تصدر بعد	The invoice is not issued yet	Fatura henüz kesilmedi
+الوصل لم يصدر بعد	The receipt is not issued yet	Makbuz henüz kesilmedi
+الوصل لم يُحفظ بعد	The receipt is not saved yet	Makbuz henüz kaydedilmedi
+تعديل الوصل لم يُحفظ بعد	The receipt changes are not saved yet	Makbuzdaki değişiklikler henüz kaydedilmedi
+عرض السعر لم يُحفظ بعد	The quotation is not saved yet	Teklif henüz kaydedilmedi
+التكلفة لم تُحفظ بعد	The cost is not saved yet	Maliyet henüz kaydedilmedi
+المهمة لم تُحفظ بعد	The task is not saved yet	Görev henüz kaydedilmedi
+القواعد لم تُحفظ بعد	The rules are not saved yet	Kurallar henüz kaydedilmedi
+بيانات المستخدم لم تُحفظ بعد	The user's details are not saved yet	Kullanıcı bilgileri henüz kaydedilmedi
+كلمة السر لم تتغيّر بعد	The password is not changed yet	Şifre henüz değişmedi
+كتبت بيانات ولم تضغط حفظ. المسودة تبقى على هذا الجوال، وتجدها عند فتح النموذج من جديد.	You entered data and did not tap Save. The draft stays on this phone and is there when you open the form again.	Bilgi girdiniz ama Kaydet'e dokunmadınız. Taslak bu telefonda kalır; formu yeniden açınca bulursunuz.
+عدّلت بيانات ولم تضغط حفظ.	You changed data and did not tap Save.	Bilgileri değiştirdiniz ama Kaydet'e dokunmadınız.
+متابعة الكتابة	Keep writing	Yazmaya devam et
+تجاهل ما كُتب	Discard what was written	Yazılanları at
+حُفظت المسودة على هذا الجوال	Draft saved on this phone	Taslak bu telefona kaydedildi
+مسودة لم تكتمل، {}	Unfinished draft, {1}	Yarım kalan taslak, {1}
+متابعة	Continue	Devam et
+يضيع ما كُتب فيها، ولم يصل إلى الخادم.	What was written in it is lost; it never reached the server.	İçinde yazılanlar kaybolur; sunucuya hiç ulaşmadı.
+مسودة واحدة لم تكتمل|مسودتان لم تكتملا|مسودات لم تكتمل|مسودة لم تكتمل	1 unfinished draft|unfinished drafts	Yarım kalan 1 taslak|yarım kalan taslak
+حفظ واستلام أخرى	Save and receive another	Kaydet ve yenisini al
+نسخ السطر	Copy line	Satırı kopyala
+سطر جديد	New line	Yeni satır
+مرحباً	Hello	Merhaba
+تركيا	Türkiye	Türkiye
+سوريا	Syria	Suriye
+الصين	China	Çin
+العراق	Iraq	Irak
+الأردن	Jordan	Ürdün
+لبنان	Lebanon	Lübnan
+السعودية	Saudi Arabia	Suudi Arabistan
+الإمارات	UAE	BAE
+الكويت	Kuwait	Kuveyt
+قطر	Qatar	Katar
+البحرين	Bahrain	Bahreyn
+عُمان	Oman	Umman
+اليمن	Yemen	Yemen
+فلسطين	Palestine	Filistin
+مصر	Egypt	Mısır
+ليبيا	Libya	Libya
+تونس	Tunisia	Tunus
+الجزائر	Algeria	Cezayir
+المغرب	Morocco	Fas
+السودان	Sudan	Sudan
+ألمانيا	Germany	Almanya
+بريطانيا	United Kingdom	Birleşik Krallık
+روسيا	Russia	Rusya
+أوكرانيا	Ukraine	Ukrayna
+جورجيا	Georgia	Gürcistan
+أذربيجان	Azerbaijan	Azerbaycan
+إيران	Iran	İran
+أمريكا وكندا	USA and Canada	ABD ve Kanada
+على هذا الجوال {}. تجدها عند دخولك منه من جديد.\n\n	On this phone: {1}. You will find them when you sign in here again.\n\n	Bu telefonda: {1}. Buradan yeniden girdiğinizde bulursunuz.\n\n

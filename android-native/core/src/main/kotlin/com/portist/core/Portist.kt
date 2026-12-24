@@ -146,6 +146,11 @@ class Portist(internal val api: Api, private val me: () -> User?) {
     }
 
     // ---------- العملاء ----------
+    /** يكمل رقم العميل برمز دولته ولا يمس بقية سجله. رقم غيّره غيرنا في هذه الأثناء يبقى كما كتبه */
+    suspend fun setPhone(id: String, old: String, full: String) {
+        val c = kv("pst_cust")["pst_cust"]!![id] ?: return; if (c.str("phone") != old) return
+        put(doc("k" to "pst_cust", "id" to id, "v" to c.with("phone" to withPhone(old, full)))); log("تعديل عميل", c.str("name"))
+    }
     suspend fun saveCustomer(c0: Doc, existing: Customers): Doc {
         val name = c0.str("name").trim(); val id = c0.str("id")
         if (name.isEmpty()) throw ApiException("اسم العميل مطلوب")
