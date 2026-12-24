@@ -1392,6 +1392,8 @@
 كلمة السر لم تتغيّر بعد	The password is not changed yet	Şifre henüz değişmedi
 كتبت بيانات ولم تضغط حفظ. المسودة تبقى على هذا الجوال، وتجدها عند فتح النموذج من جديد.	You entered data and did not tap Save. The draft stays on this phone and is there when you open the form again.	Bilgi girdiniz ama Kaydet'e dokunmadınız. Taslak bu telefonda kalır; formu yeniden açınca bulursunuz.
 عدّلت بيانات ولم تضغط حفظ.	You changed data and did not tap Save.	Bilgileri değiştirdiniz ama Kaydet'e dokunmadınız.
+ما كتبته لم يُحفظ بعد	What you typed is not saved yet	Yazdıklarınız henüz kaydedilmedi
+كتبت بيانات ولم تضغط «{}».	You entered data and did not tap “{1}”.	Bilgi girdiniz ama “{1}” düğmesine dokunmadınız.
 متابعة الكتابة	Keep writing	Yazmaya devam et
 تجاهل ما كُتب	Discard what was written	Yazılanları at
 حُفظت المسودة على هذا الجوال	Draft saved on this phone	Taslak bu telefona kaydedildi

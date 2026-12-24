@@ -41,7 +41,7 @@ fun LazyListScope.linksEntry(d: Data, u: User, nav: NavController) { if (u.can("
     fun mine(s: Doc) = cargoOf(s).filter { key.isNotEmpty() && d.customers.key(it.str("cust")) == key }
     val opts = remember(d.ships) { d.ships.values.filter { !closed(it) }.sortedWith(compareByDescending<Doc> { mine(it).isNotEmpty() }.thenByDescending { it.str("code") }).map { s -> s.str("code") to cargoOf(s).map { it.str("cust") }.distinct().joinToString("، ") } }
     val cons = sh?.let(::cargoOf).orEmpty(); val now = if (cons.any { it.str("id") == cargo }) cargo else ""
-    Sheet("ربط ${if (i.str("code").isEmpty()) "الفاتورة" else ltr(i.str("code"))} بشحنة", close, "حفظ الربط", code.isEmpty() || sh != null, { save(if (sh == null) "" else code, now) }) {
+    Sheet("ربط ${if (i.str("code").isEmpty()) "الفاتورة" else ltr(i.str("code"))} بشحنة", close, "حفظ الربط", code.isEmpty() || sh != null, { save(if (sh == null) "" else code, now) }, ask = false) {
         SuggestField("رقم الشحنة", text, { t -> text = t; cargo = d.ships[t.trim().uppercase()]?.let(::mine)?.singleOrNull()?.str("id").orEmpty() }, opts, error = if (code.isNotEmpty() && sh == null) "اختر من الاقتراحات" else null)
         if (sh != null) { Pick("الحمولة", now, listOf("" to "غير محددة (مطابقة بالاسم)") + cons.map { it.str("id") to listOf(it.str("cust"), it.str("goods")).filter { x -> x.isNotEmpty() }.joinToString("، ") { x -> own(x) } }, { cargo = it }, Modifier.fillMaxWidth()); if (now.isEmpty()) Muted("الربط بالاسم وحده يضيع إن تغيّر الاسم التجاري. اختر الحمولة لتثبيته") }
         else if (code.isEmpty()) Muted("بلا رقم تبقى الفاتورة خارج ربح الشحنات، وتُسجَّل عليها التكاليف مباشرة")

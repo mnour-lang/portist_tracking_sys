@@ -1688,6 +1688,7 @@
 قيمة ثابتة	Fixed value	Sabit değer
 قُبض مبلغ عند التسليم	Money was collected on delivery	Teslimde para alındı
 كامل المتبقي	All that remains	Kalanın tamamı
+كتبت بيانات ولم تضغط «{}».	You entered data and did not tap “{1}”.	Bilgi girdiniz ama “{1}” düğmesine dokunmadınız.
 كتبت بيانات ولم تضغط حفظ. المسودة تبقى على هذا الجوال، وتجدها عند فتح النموذج من جديد.	You entered data and did not tap Save. The draft stays on this phone and is there when you open the form again.	Bilgi girdiniz ama Kaydet'e dokunmadınız. Taslak bu telefonda kalır; formu yeniden açınca bulursunuz.
 كرتون	Carton	Koli
 كشف الحركة	Movement statement	Hareket dökümü
@@ -1870,6 +1871,7 @@
 م³	m³	m³
 ما بقي للتحصيل أو السداد	Still to collect or pay	Tahsil veya ödeme bekleyen
 ما زال أثر هذا الوصل على بعض الفواتير.	This receipt still affects some invoices.	Bu makbuzun bazı faturalarda etkisi sürüyor.
+ما كتبته لم يُحفظ بعد	What you typed is not saved yet	Yazdıklarınız henüz kaydedilmedi
 ما لم يُضف	What was not added	Eklenmeyenler
 ما يحتاج إجراء	Needs action	İşlem gerektirenler
 مبالغ بعملة {} بلا سعر صرف، وهي غير محتسبة في الربح	Amounts in {1} without an exchange rate, not counted in the profit	Kuru olmayan {1} tutarlar kâra dahil edilmedi

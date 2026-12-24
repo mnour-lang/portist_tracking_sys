@@ -83,7 +83,7 @@ private fun LazyListScope.ledger(model: AppModel, d: Data, v: Doc, set: (Doc) ->
     }
     if (open) {
         var x by remember { mutableStateOf(v) }; var ship by remember { mutableStateOf(if (f.target == "inv:") tr(NO_SHIP) else f.target) }; val code = ship.trim().uppercase(); val to = when { code.isEmpty() -> ""; ship.trim() == tr(NO_SHIP) -> "inv:"; code in d.ships -> code; else -> null }
-        Sheet("تصفية السجل", { open = false }, "عرض النتائج", to != null, { open = false; set(x.with("target" to to)) }) {
+        Sheet("تصفية السجل", { open = false }, "عرض النتائج", to != null, { open = false; set(x.with("target" to to)) }, ask = false) {
             SuggestField("الشحنة", ship, { ship = it }, listOf(tr(NO_SHIP) to "") + d.ships.values.sortedByDescending { it.str("code") }.map { it.str("code") to route(it) }, error = if (to == null) "اختر من الاقتراحات" else null)
             Pick("البند", x.str("type"), listOf("" to "كل البنود") + COST_TYPES.map { it to it }, { x = x.with("type" to it) }, Modifier.fillMaxWidth())
             SuggestField("المورد", x.str("supplier"), { x = x.with("supplier" to it) }, d.suppliers.map { it to "" })

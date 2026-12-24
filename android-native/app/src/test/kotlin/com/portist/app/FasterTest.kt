@@ -98,6 +98,27 @@ class LeaveTest : FasterFlow() {
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+class LeaveSheetTest : FasterFlow() {
+    /** زر الرجوع في اللوحة القصيرة، ولها نافذة وحدها فوق الصفحة */
+    private fun backOut() { r.runOnUiThread { (org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.activity.ComponentDialog).onBackPressedDispatcher.onBackPressed() }; r.waitForIdle() }
+    /** لمسة خارجها، أعلى الشاشة */
+    private fun outside() { r.onNode(SemanticsMatcher.expectValue(SemanticsProperties.TraversalIndex, 1f) and hasClickAction()).performTouchInput { click(androidx.compose.ui.geometry.Offset(centerX, 60f)) }; r.waitForIdle() }
+    private fun pay() { tap("تسجيل دفعة"); see("طريقة الدفع") }
+    @Test fun shortFormsAskToo() {
+        login(); tap("المالية"); tap("PST-0001", true); see("تسجيل دفعة"); clear()
+        // لم يُكتب فيها شيء: تُغلق دون سؤال
+        pay(); backOut(); gone("طريقة الدفع"); absent("ما كتبته لم يُحفظ بعد"); pay(); outside(); gone("طريقة الدفع"); absent("ما كتبته لم يُحفظ بعد"); see("تسجيل دفعة")
+        // كُتب فيها: السؤال أولاً، ومن يتابع يجد ما كتبه
+        pay(); type("ملاحظات", "نقداً في المكتب"); backOut(); see("ما كتبته لم يُحفظ بعد"); shot("299-leave-sheet"); yes("متابعة الكتابة"); gone("ما كتبته لم يُحفظ بعد"); box("ملاحظات").assert(hasText("نقداً في المكتب")).assertIsDisplayed()
+        outside(); see("ما كتبته لم يُحفظ بعد"); yes("متابعة الكتابة"); gone("ما كتبته لم يُحفظ بعد"); box("ملاحظات").assert(hasText("نقداً في المكتب")).assertIsDisplayed(); shot("29a-back-in-sheet")
+        outside(); see("ما كتبته لم يُحفظ بعد"); yes("تجاهل ما كُتب"); gone("طريقة الدفع"); see("تسجيل دفعة")
+        // والحفظ لا يسأل
+        pay(); type("المبلغ", "10"); type("ملاحظات", "نقداً"); yes("حفظ الوصل"); see("حُفظ الوصل"); absent("ما كتبته لم يُحفظ بعد"); absent("طريقة الدفع")
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class UnsentTest : FasterFlow() {
     @Test fun messagesWaitForTheirWriter() {
         login(); tap("المزيد"); tap("الدردشة"); tap("عام", true); await(hasContentDescription("إرسال")); r.onNode(hasSetTextAction()).performTextInput("نسيت أن أقول"); back(); see("عام"); tap("عام", true); await(hasContentDescription("إرسال")); r.onNode(hasSetTextAction()).assert(hasText("نسيت أن أقول")); shot("269-unsent")

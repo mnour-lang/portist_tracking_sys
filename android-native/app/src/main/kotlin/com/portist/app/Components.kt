@@ -248,6 +248,8 @@ private val ROOM = PaddingValues(16.dp, 8.dp)
 class Chain(private val rtl: Boolean) {
     private val all = ArrayList<Stop>()
     var last by mutableStateOf<Stop?>(null); private set
+    /** كُتب في أحد حقولها منذ فُتحت */
+    internal var typed = false
     /** اسم حقل يُكتب فيه فور ظهوره، كأول حقل في سطر أُضيف الآن */
     var wanted by mutableStateOf("")
     private fun order(): List<Stop> {
@@ -286,6 +288,7 @@ class Stop {
     internal fun enter() { if (at?.isAttached == true) { arrive(); focus.requestFocus() } }
     /** اختير اقتراح فملأ ما تحته: الكتابة تكمل في أول حقل بقي فارغاً */
     internal fun fill() { chain?.after(this, true)?.enter() }
+    internal fun typed() { chain?.typed = true }
     val mark: Modifier = Modifier.onPlaced { at = it; chain?.settle() }.onFocusChanged { if (it.hasFocus) chain?.here = this }.focusRequester(focus)
     val action get() = if (end) ImeAction.Done else ImeAction.Next
     fun keys(f: FocusManager) = KeyboardActions(onNext = { val n = chain?.after(this@Stop); if (n != null) n.enter() else f.clearFocus() }, onDone = { defaultKeyboardAction(ImeAction.Done); f.clearFocus() })
@@ -301,7 +304,7 @@ class Stop {
     var now by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }; val text = now.copy(text = value); var said by remember(value) { mutableStateOf(value) }
     SideEffect { if (text.selection != now.selection || text.composition != now.composition) now = text }
     stop.join(value.isEmpty(), enabled, pass, name) { now = TextFieldValue(value, if (number || rate) TextRange(0, value.length) else TextRange(value.length)) }
-    OutlinedTextField(text, { n -> now = n; if (said != n.text) { said = n.text; set(if (number || rate) typed(n.text, rate) else n.text) } }, modifier.fillMaxWidth().boxed(enabled).then(stop.mark), enabled = enabled, label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = lines == 1, minLines = lines, isError = error != null,
+    OutlinedTextField(text, { n -> now = n; if (said != n.text) { said = n.text; stop.typed(); set(if (number || rate) typed(n.text, rate) else n.text) } }, modifier.fillMaxWidth().boxed(enabled).then(stop.mark), enabled = enabled, label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = lines == 1, minLines = lines, isError = error != null,
         textStyle = LocalTextStyle.current.let { t -> if (value.isNotEmpty() && value.all { it.isDigit() || it in "+-. ()" }) t.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr, textAlign = if (Ui.arabic) TextAlign.Right else TextAlign.Left) else t },
         supportingText = error?.let { { Text(it) } }, suffix = suffix?.let { { Text(it) } }, shape = MaterialTheme.shapes.medium, colors = boxes(),
         keyboardOptions = KeyboardOptions(keyboardType = if (number || rate) KeyboardType.Decimal else if (phone) KeyboardType.Phone else KeyboardType.Text, imeAction = if (lines > 1) ImeAction.Default else stop.action), keyboardActions = stop.keys(LocalFocusManager.current))
@@ -369,13 +372,23 @@ fun Modifier.semanticsLabel(t: String) = tr(t).let { s -> semantics { contentDes
 /** العدد مع معدوده: فاتورة واحدة، فاتورتان، 3 فواتير، 11 فاتورة */
 @Composable fun Pair2(content: @Composable RowScope.() -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(10.dp), content = content)
 @Composable fun Sum(label: String, value: String, color: Color = Color.Unspecified) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Text(value, style = MaterialTheme.typography.titleLarge, color = color) }
-/** لوحة تصعد من أسفل الشاشة */
+/** لوحة تصعد من أسفل الشاشة. save: اسم زرها الذي يحفظ ما يُكتب فيها، فيُسأل قبل ضياعه. فارغ: ليس فيها ما يضيع */
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun Drawer(title: String, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) = ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(true)) {
-    CompositionLocalProvider(LocalChain provides rememberChain()) { Writing(Modifier.imePadding().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding()) { Text(title, style = MaterialTheme.typography.titleLarge); content() } }
+@Composable fun Drawer(title: String, close: () -> Unit, save: String = "", content: @Composable ColumnScope.() -> Unit) {
+    val chain = rememberChain(); val state = rememberModalBottomSheetState(true); val scope = rememberCoroutineScope(); var ask by remember { mutableStateOf(false) }
+    // إغلاق لم يُقبل لأن الحفظ جارٍ: تعود اللوحة بدل أن تبقى مخفية فوق الصفحة
+    fun end() { close(); scope.launch { state.show() } }
+    // تنزل اللوحة ثم يظهر السؤال وحده، ومن يتابع الكتابة تعود إليه بما فيها
+    fun leave() { if (save.isNotEmpty() && chain.typed) ask = true else end() }
+    // الرجوع من المكتبة يصغّر اللوحة قبل إخفائها ولا يعيد حجمها، فيُعالج هنا
+    ModalBottomSheet(::leave, sheetState = state, properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false)) {
+        BackHandler { scope.launch { state.hide(); leave() } }
+        CompositionLocalProvider(LocalChain provides chain) { Writing(Modifier.imePadding().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding()) { Text(title, style = MaterialTheme.typography.titleLarge); content() } }
+    }
+    if (ask) Question("ما كتبته لم يُحفظ بعد", "كتبت بيانات ولم تضغط «${term(save)}».", null, "متابعة الكتابة", "تجاهل ما كُتب", {}, { ask = false; scope.launch { state.show() } }, { ask = false; end() })
 }
-/** نموذج قصير بزر حفظ */
-@Composable fun Sheet(title: String, close: () -> Unit, save: String, enabled: Boolean, onSave: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Drawer(title, close) {
+/** نموذج قصير بزر حفظ. ask: يُسأل قبل ضياع ما كُتب، ولا داعي له في البحث والتصفية */
+@Composable fun Sheet(title: String, close: () -> Unit, save: String, enabled: Boolean, onSave: () -> Unit, ask: Boolean = true, content: @Composable ColumnScope.() -> Unit) = Drawer(title, close, if (ask) save else "") {
     content(); Button(onSave, Modifier.fillMaxWidth().heightIn(min = 52.dp).foot(), enabled = enabled, shape = MaterialTheme.shapes.medium) { Text(save) }
 }
 /** تنبيه داخل الصفحة: كهرماني للمراجعة، وأحمر لما يمنع المتابعة، وأخضر لما تمّ */
