@@ -97,7 +97,7 @@ class BarTest : Flow() {
         login(); r.onAllNodesWithText("ما يحتاج إجراء").assertCountEquals(0); r.onAllNodesWithText("فواتير متأخرة عن الاستحقاق").assertCountEquals(0)
         icon("ما يحتاج إجراء"); see("فواتير متأخرة عن الاستحقاق"); see("مهامك"); shot("70-todo"); scrollTo("تكاليف غير مدفوعة للموردين"); scrollTo("فواتير متأخرة عن الاستحقاق"); r.onAllNodes(hasText("PST-", true) and hasClickAction()).onFirst().performClick(); see("الإجمالي"); back(); see("فواتير متأخرة عن الاستحقاق"); back()
         icon("إنشاء جديد"); see("استلام حمولة"); shot("71-create"); tap("عميل جديد"); see("حفظ"); back(); see("مسار الشحنات")
-        icon("بحث في كل السجلات"); see("ابحث في كل السجلات"); back(); r.onAllNodes(hasText("وصلت") and hasClickAction()).onFirst().performClick(); see("SH-0002"); r.onAllNodesWithText("SH-0003", true).assertCountEquals(0); shot("72-ships-arrived")
+        icon("بحث في كل السجلات"); see("ابحث في كل السجلات"); back(); r.onAllNodes(hasText("وصلت") and hasClickAction()).onFirst().performClick(); see("SH-0002"); r.onAllNodesWithText("SH-0003", true).assertCountEquals(0); r.onNode(isSelected() and hasText("وصلت")).assertIsDisplayed(); shot("72-ships-arrived")
         icon("الدردشة"); see("عام"); back(); see("SH-0002"); back(); see("مسار الشحنات")
         back(); see("إغلاق التطبيق؟"); shot("73-leave"); assertFalse(r.activity.isFinishing); yes("تراجع"); r.waitForIdle(); assertFalse(r.activity.isFinishing); see("مسار الشحنات")
         back(); see("إغلاق التطبيق؟"); yes("إغلاق"); r.waitUntil(15_000) { r.activity.isFinishing }

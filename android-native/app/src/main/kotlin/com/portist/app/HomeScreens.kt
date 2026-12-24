@@ -23,12 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.*
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.portist.core.*
@@ -96,9 +93,8 @@ private val STOPS = listOf(Stage.LOADED, Stage.TRANSIT, Stage.ARRIVED, Stage.CUS
         if (late > 0) Row(Modifier.clip(MaterialTheme.shapes.small).clickable { open(LATE) }.heightIn(min = 48.dp).padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Box(Modifier.size(8.dp).background(s.late, CircleShape)); Text("$late متأخرة", color = s.late, style = MaterialTheme.typography.titleSmall) }
     }
     // أسماء المحطات بخط واحد: أكبر مقاس يتسع لأطولها، فلا تنكسر كلمة مهما كانت اللغة وحجم خط الجوال
-    val names = STOPS.map { x -> tr(x.label).let { if (it.length > 10) it.replaceFirst(' ', '\n') else it } }; val small = MaterialTheme.typography.labelSmall; val pen = rememberTextMeasurer(); val gap = with(LocalDensity.current) { 6.dp.roundToPx() }
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(6.dp, 0.dp, 6.dp, 12.dp)) { val room = constraints.maxWidth / STOPS.size - gap; val wide = remember(names, small) { names.maxOf { pen.measure(it, small).size.width } }
-    val fit = if (wide > room) small.copy(fontSize = small.fontSize * (room.toFloat() / wide), letterSpacing = 0.sp) else small
+    val names = STOPS.map { x -> tr(x.label).let { if (it.length > 10) it.replaceFirst(' ', '\n') else it } }
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(6.dp, 0.dp, 6.dp, 12.dp)) { val fit = fitted(names, MaterialTheme.typography.labelSmall, share(STOPS.size, 6.dp))
     Row { STOPS.forEachIndexed { i, st -> val n = by[st] ?: 0
         Column(Modifier.weight(1f).clip(MaterialTheme.shapes.small).clickable { open(st.key) }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("$n", color = if (n == 0) s.deepSub else s.onDeep, style = MaterialTheme.typography.headlineMedium)

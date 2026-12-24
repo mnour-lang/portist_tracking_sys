@@ -38,6 +38,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -45,9 +46,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.portist.core.*
@@ -161,10 +164,10 @@ class Item(val title: String, val sub: String, val end: String = "", val open: (
         if (x.end.isEmpty()) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(20.dp), MaterialTheme.colorScheme.outline) else Text(x.end, style = MaterialTheme.typography.titleSmall)
     } } }
 /** أفعال السجل السريعة: أيقونة كبيرة واسمها تحتها */
-@Composable fun Actions(vararg all: Triple<ImageVector, String, () -> Unit>?) { val l = all.filterNotNull(); if (l.isNotEmpty()) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) { l.forEach { (icon, name, go) ->
+@Composable fun Actions(vararg all: Triple<ImageVector, String, () -> Unit>?) { val l = all.filterNotNull(); if (l.isNotEmpty()) BoxWithConstraints { val fit = fitted(l.flatMap { tr(it.second).split(' ') }, MaterialTheme.typography.labelMedium, share(l.size, 18.dp)); Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) { l.forEach { (icon, name, go) ->
     Column(Modifier.weight(1f).fillMaxHeight().clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainer).border(1.dp, LocalSignals.current.line, MaterialTheme.shapes.medium).clickable(role = Role.Button, onClick = go).heightIn(min = 72.dp).padding(4.dp, 12.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
-        Icon(icon, null, Modifier.size(24.dp), MaterialTheme.colorScheme.primary); Text(name, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2)
-    } } } }
+        Icon(icon, null, Modifier.size(24.dp), MaterialTheme.colorScheme.primary); Text(name, style = fit, textAlign = TextAlign.Center, maxLines = 3)
+    } } } } }
 
 enum class Tone { PLAIN, WAIT, DONE, BAD }
 @Composable fun Tag(text: String, tone: Tone = Tone.PLAIN) {
@@ -318,19 +321,31 @@ fun copyText(ctx: Context, text: String, secret: Boolean = false) {
 }
 
 @Composable fun SearchBox(value: String, set: (String) -> Unit, hint: String, modifier: Modifier = Modifier) =
-    OutlinedTextField(value, set, modifier.fillMaxWidth(), placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) }, leadingIcon = { Icon(Icons.Outlined.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }, singleLine = true, shape = MaterialTheme.shapes.medium,
+    OutlinedTextField(value, set, modifier.fillMaxWidth(), placeholder = { Figure(hint, MaterialTheme.typography.bodyLarge) }, leadingIcon = { Icon(Icons.Outlined.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }, singleLine = true, shape = MaterialTheme.shapes.medium,
         trailingIcon = { if (value.isNotEmpty()) IconButton({ set("") }) { Icon(Icons.Outlined.Close, "مسح البحث") } },
         colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer, focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer, unfocusedBorderColor = LocalSignals.current.line))
 
 /** زر بأيقونة بجانب مربع البحث وبارتفاعه، أو بجانب خيارات */
 @Composable fun Tool(icon: ImageVector, label: String, size: Dp = 56.dp, on: Boolean = true, onClick: () -> Unit) = Box(Modifier.size(size).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainer).border(1.dp, LocalSignals.current.line, MaterialTheme.shapes.medium).clickable(on, role = Role.Button, onClick = onClick), Alignment.Center) { Icon(icon, label, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (on) 1f else .4f)) }
 
+/** أسماء متجاورة بمقاس واحد: أكبر مقاس يتسع لأطولها، فلا تنكسر كلمة ولا تُقصّ مهما كانت اللغة وحجم خط الجوال. room: المتاح لكل اسم بالبكسل */
+@Composable fun fitted(names: List<String>, style: TextStyle, room: Int): TextStyle { val pen = rememberTextMeasurer(); val wide = remember(names, style, pen) { names.maxOf { pen.measure(it, style, softWrap = false).size.width } }
+    return if (wide > room && room > 0) style.copy(fontSize = style.fontSize * (room.toFloat() / wide), letterSpacing = 0.sp) else style }
+/** المتاح لكل اسم إن قُسم العرض عليها بالتساوي وبينها gap */
+@Composable fun BoxWithConstraintsScope.share(n: Int, gap: Dp) = constraints.maxWidth / n - with(LocalDensity.current) { gap.roundToPx() }
+
 /** رقم أو كود في مكان ضيق: يصغر خطه حتى يتسع له السطر، فلا ينكسر في وسطه */
 @Composable fun Figure(text: String, style: TextStyle = MaterialTheme.typography.titleLarge, color: Color = LocalContentColor.current) = BasicText(show(text).text, style = style.copy(color = color), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(10.sp, style.fontSize, 1.sp))
 
-/** wide: الصف يمتد إلى حافتي الشاشة. ولا يمتد إن جاوره زر */
-@Composable fun <T> Chips(items: List<Triple<T, String, Int?>>, sel: T, wide: Boolean = true, set: (T) -> Unit) = Row((if (wide) Modifier.bleed() else Modifier).fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = if (wide) EDGE else 0.dp), Arrangement.spacedBy(8.dp)) {
-    items.forEach { (k, l, n) -> Choice(k == sel, { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Text(l); if (n != null) Text("$n") } }) { set(k) } }
+/** wide: الصف يمتد إلى حافتي الشاشة. ولا يمتد إن جاوره زر. وإن كان المختار خارج الشاشة يتحرك الصف حتى يظهر */
+@Composable fun <T> Chips(items: List<Triple<T, String, Int?>>, sel: T, wide: Boolean = true, set: (T) -> Unit) { val scroll = rememberScrollState(); val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl; val edge = with(LocalDensity.current) { EDGE.roundToPx() }; val pad = if (wide) edge else 0
+    // بداية المختار ونهايته من أول الصف
+    var on by remember { mutableStateOf(0 to 0) }
+    LaunchedEffect(on, scroll.viewportSize) { val (a, b) = on; val room = scroll.viewportSize; if (b > a && room > 0) { if (a - edge < scroll.value) scroll.animateScrollTo((a - edge).coerceAtLeast(0)) else if (b + edge > scroll.value + room) scroll.animateScrollTo(b + edge - room) } }
+    Row((if (wide) Modifier.bleed() else Modifier).fillMaxWidth().horizontalScroll(scroll).padding(horizontal = if (wide) EDGE else 0.dp), Arrangement.spacedBy(8.dp)) { items.forEach { (k, l, n) ->
+        Box(if (k != sel) Modifier else Modifier.onPlaced { c -> val x = c.positionInParent().x.toInt(); val w = c.size.width; val a = pad + if (rtl) (c.parentLayoutCoordinates?.size?.width ?: 0) - x - w else x; on = a to a + w }) {
+            Choice(k == sel, { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Text(l); if (n != null) Text("$n") } }) { set(k) } }
+    } }
 }
 private val EDGE = 16.dp
 /** صف يُسحب جانبياً يمتد إلى حافتي الشاشة، ويبدأ من هامشها */

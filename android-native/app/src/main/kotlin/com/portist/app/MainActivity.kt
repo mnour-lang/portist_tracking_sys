@@ -94,11 +94,12 @@ fun NavController.tab(route: String) = navigate(route) { popUpTo(graph.findStart
     val here = nav.currentBackStackEntryAsState().value?.destination?.route
     if (here in tabs.map { it.route } && !WindowInsets.isImeVisible) Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Column {
         HorizontalDivider(color = LocalSignals.current.line)
-        Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(horizontal = 4.dp).selectableGroup()) { tabs.forEach { t -> val on = here == t.route; val c = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        BoxWithConstraints(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(horizontal = 4.dp)) { val fit = fitted(tabs.map { tr(it.label) }, MaterialTheme.typography.labelSmall, share(tabs.size, 6.dp))
+        Row(Modifier.fillMaxWidth().selectableGroup()) { tabs.forEach { t -> val on = here == t.route; val c = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
             Column(Modifier.weight(1f).clip(MaterialTheme.shapes.medium).selectable(on, role = Role.Tab) { nav.tab(t.route) }.heightIn(min = 64.dp).padding(vertical = 6.dp), Arrangement.spacedBy(2.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                 Box(Modifier.size(56.dp, 30.dp).background(if (on) MaterialTheme.colorScheme.primaryContainer else Color.Transparent, CircleShape), Alignment.Center) { Icon(if (on) t.on else t.icon, null, tint = c) }
-                Text(t.label, color = c, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            } } }
+                Text(t.label, color = c, style = fit, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } } } }
     } }
 }
 
