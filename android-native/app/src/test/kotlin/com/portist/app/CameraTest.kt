@@ -33,6 +33,9 @@ class CameraTest : FasterFlow() {
         val x = ask { photos("SH-0003") }[0]; val pic = ask { photo(x.id, false) to photo(x.id, true) }; val op = FieldOp.photo(app.sessions.current!!.user!!, "SH-0003", x.cid, "معرض السلام")
         runBlocking { val sent = async(start = CoroutineStart.UNDISPATCHED) { app.outbox.sent.first { it.id == op.id } }; app.outbox.add(op, pic); withTimeout(20_000) { sent.await() } }
         r.waitUntil(25_000) { r.onAllNodesWithContentDescription("صورة من سامر").fetchSemanticsNodes().size == 4 }
+        // حذف زميل صورتين أثناء الرفع: لا يبقى مكان ينتظر ما لن يأتي
+        ask { photos("SH-0003").take(2).forEach { deletePhoto(it.id) } }; tap("التقاط صور"); shoot(1); tap("تم (1)"); r.waitUntil(25_000) { r.onAllNodesWithContentDescription("صورة من سامر").fetchSemanticsNodes().size == 3 }
+        r.waitUntil(10_000) { r.onAllNodesWithContentDescription("جارٍ التجهيز…").fetchSemanticsNodes().isEmpty() }
     }
 }
 

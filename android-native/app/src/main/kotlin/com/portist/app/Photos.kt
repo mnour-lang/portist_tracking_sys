@@ -39,6 +39,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -79,7 +80,11 @@ object Shrink {
     LaunchedEffect(ship, cid) { if (!unsent) model.act(busy) { load() } }
     // due: كم صورة ستظهر في النهاية. ما لم يصل منها له مكانه من لحظة التقاطه، فلا تقفز القائمة أثناء التجهيز والإرسال
     val prep = remember { mutableStateOf(false) }; var due by remember { mutableIntStateOf(0) }; val coming = (due - mine.size - list.orEmpty().size).coerceAtLeast(0); val grid = rememberLazyGridState()
-    LaunchedEffect(ship, cid) { model.outbox.sent.filter { it.on(ship, cid) || it.id == cid }.conflate().collect { repeat(3) { i -> try { load(); return@collect } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: ApiException) { delay(1000L shl i) } }; due = 0 } }
+    LaunchedEffect(ship, cid) { model.outbox.sent.filter { it.on(ship, cid) || it.id == cid }.conflate().collect {
+        for (i in 0..2) try { load(); break } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: ApiException) { delay(1000L shl i) }
+        // وصل كل ما صُوّر: لا مكان ينتظر، ولو حذف زميل صورة أثناء الإرسال
+        if (!prep.value && model.outbox.of(u.id).first().none { it.kind == FieldOp.Kind.PHOTO && it.on(ship, cid) }) due = 0
+    } }
     // صورة لا تُقرأ لا تمنع حفظ التي بعدها
     fun upload(uris: List<Uri>) { if (uris.isNotEmpty()) model.act(prep) { var n = 0; var miss: Exception? = null; due = mine.size + list.orEmpty().size + uris.size
         uris.forEach { x -> try { model.outbox.add(FieldOp.photo(u, ship, cid, title), withContext(Dispatchers.IO) { Shrink.run(ctx, x) }); n++ } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { miss = e; due-- } }
