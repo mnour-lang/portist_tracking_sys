@@ -36,6 +36,9 @@ import androidx.compose.ui.unit.dp
 import androidx.exifinterface.media.ExifInterface
 import com.portist.core.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -72,14 +75,14 @@ object Shrink {
     var shooting by rememberSaveable { mutableStateOf(false) }; var direct by rememberSaveable { mutableStateOf(false) }; val edit = if (ship == "WH") u.can("wh") else u.can("ship", "deliver", "wh")
     // ما لم يصل إلى الخادم: صور صُوّرت دون شبكة، وقد تكون الحمولة نفسها لم تصل بعد
     val mine = d.ops.filter { it.kind == FieldOp.Kind.PHOTO && it.on(ship, cid) }; val unsent = d.ops.any { it.kind == FieldOp.Kind.LOAD && it.id == cid }
-    suspend fun load() { if (!unsent) list = model.api.photos(ship).filter { it.cid == cid } }
-    LaunchedEffect(ship, cid) { model.act(busy) { load() } }; val n = mine.count { it.waiting }; var before by remember { mutableIntStateOf(0) }
-    LaunchedEffect(n) { if (n < before) model.act { load() }; before = n }
-    // coming: صور التُقطت ولم تُجهَّز بعد، ولها مكان في القائمة من لحظتها
-    val prep = remember { mutableStateOf(false) }; var coming by remember { mutableIntStateOf(0) }; val grid = rememberLazyGridState()
+    suspend fun load() { list = model.api.photos(ship).filter { it.cid == cid } }
+    LaunchedEffect(ship, cid) { if (!unsent) model.act(busy) { load() } }
+    // due: كم صورة ستظهر في النهاية. ما لم يصل منها له مكانه من لحظة التقاطه، فلا تقفز القائمة أثناء التجهيز والإرسال
+    val prep = remember { mutableStateOf(false) }; var due by remember { mutableIntStateOf(0) }; val coming = (due - mine.size - list.orEmpty().size).coerceAtLeast(0); val grid = rememberLazyGridState()
+    LaunchedEffect(ship, cid) { model.outbox.sent.filter { it.on(ship, cid) || it.id == cid }.conflate().collect { repeat(3) { i -> try { load(); return@collect } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: ApiException) { delay(1000L shl i) } }; due = 0 } }
     // صورة لا تُقرأ لا تمنع حفظ التي بعدها
-    fun upload(uris: List<Uri>) { if (uris.isNotEmpty()) model.act(prep) { var n = 0; var miss: Exception? = null; coming = uris.size
-        uris.forEach { x -> try { model.outbox.add(FieldOp.photo(u, ship, cid, title), withContext(Dispatchers.IO) { Shrink.run(ctx, x) }); n++ } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { miss = e }; coming-- }
+    fun upload(uris: List<Uri>) { if (uris.isNotEmpty()) model.act(prep) { var n = 0; var miss: Exception? = null; due = mine.size + list.orEmpty().size + uris.size
+        uris.forEach { x -> try { model.outbox.add(FieldOp.photo(u, ship, cid, title), withContext(Dispatchers.IO) { Shrink.run(ctx, x) }); n++ } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { miss = e; due-- } }
         miss?.let { if (n == 0) throw it; model.say("لم تُحفظ كل الصور: $n من ${uris.size} فقط. ${term((it as? ApiException)?.message ?: "تعذر قراءة الصورة")}") } } }
     val cam = rememberCamera(model) { shooting = true }
     // جاء من «حفظ وتصوير البضاعة»: الكاميرا مباشرة، ومن أغلقها بلا صور عاد إلى حيث كان
@@ -107,8 +110,8 @@ object Shrink {
             Box(Modifier.aspectRatio(1f).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceVariant).clickable(onClickLabel = tr("فتح الصورة")) { open = x }) { b?.let { Image(it.asImageBitmap(), tr(if (x.by.isEmpty()) "صورة البضاعة" else "صورة من ${own(x.by)}"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
         } }
     }
-    sent?.let { o -> Confirm("صورة لم تصل إلى الخادم", if (o.waiting) "تُرسل وحدها عند عودة الشبكة. إن حذفتها الآن فلن تُرسل." else "لم يقبلها الخادم: ${term(o.note)}", "حذف", true, { sent = null }) { model.act(busy) { model.outbox.discard(o.id) } } }
-    del?.let { x -> Confirm("حذف الصورة؟", "تُحذف نهائياً من الخادم.", "حذف", true, { del = null }) { open = null; model.act(busy) { model.api.deletePhoto(x.id); load(); model.say("حُذفت الصورة") } } }
+    sent?.let { o -> Confirm("صورة لم تصل إلى الخادم", if (o.waiting) "تُرسل وحدها عند عودة الشبكة. إن حذفتها الآن فلن تُرسل." else "لم يقبلها الخادم: ${term(o.note)}", "حذف", true, { sent = null }) { due = 0; model.act(busy) { model.outbox.discard(o.id) } } }
+    del?.let { x -> Confirm("حذف الصورة؟", "تُحذف نهائياً من الخادم.", "حذف", true, { del = null }) { open = null; due = 0; model.act(busy) { model.api.deletePhoto(x.id); load(); model.say("حُذفت الصورة") } } }
 }
 
 /** الصور كاملة: السحب ينتقل بينها، واللمستان أو الإصبعان للتكبير */

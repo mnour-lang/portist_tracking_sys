@@ -4,6 +4,8 @@ import android.Manifest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import com.portist.core.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,6 +29,10 @@ class CameraTest : FasterFlow() {
         page.performTouchInput { if (Said.lang.isEmpty()) swipeRight() else swipeLeft() }; see("2 من 4"); await(hasContentDescription("الصورة 2 من 4")); shot("295-next"); val first = ask { photos("SH-0003") }.map { it.id }.toSet(); icon("حذف الصورة"); see("تُحذف نهائياً من الخادم"); yes("حذف"); see("حُذفت الصورة"); r.waitUntil(25_000) { r.onAllNodesWithContentDescription("صورة من سامر").fetchSemanticsNodes().size == 3 }; assertEquals(3, (first intersect ask { photos("SH-0003") }.map { it.id }.toSet()).size)
         // تجاهل ما التُقط لا يرسل شيئاً
         gone("حُذفت الصورة"); r.onAllNodesWithContentDescription("صورة من سامر").onFirst().performClick(); see("1 من 3"); back(); see("التقاط صور"); absent("1 من 3"); tap("التقاط صور"); shoot(2); back(); see("صورتان لم تُحفظا بعد"); yes("تجاهل الصور"); see("التقاط صور"); assertEquals(3, ask { photos("SH-0003") }.size)
+        // صورة أُضيفت وأُرسلت بين رسمتين، فلم يتغير عدد المنتظر: تظهر دون فتح الصفحة من جديد
+        val x = ask { photos("SH-0003") }[0]; val pic = ask { photo(x.id, false) to photo(x.id, true) }; val op = FieldOp.photo(app.sessions.current!!.user!!, "SH-0003", x.cid, "معرض السلام")
+        runBlocking { val sent = async(start = CoroutineStart.UNDISPATCHED) { app.outbox.sent.first { it.id == op.id } }; app.outbox.add(op, pic); withTimeout(20_000) { sent.await() } }
+        r.waitUntil(25_000) { r.onAllNodesWithContentDescription("صورة من سامر").fetchSemanticsNodes().size == 4 }
     }
 }
 
