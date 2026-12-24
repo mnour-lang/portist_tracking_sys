@@ -126,7 +126,7 @@
 آخر الشحنات	Latest shipments	Son sevkiyatlar
 آخر تحديث {}	Last update {1}	Son güncelleme {1}
 آخر تحديث من هذا الجوال {}	Last updated from this phone {1}	Bu telefondan son güncelleme {1}
-آخر ما صدر	Recently issued	Son düzenlenenler
+آخر ما صدر	Recently issued	Son kesilenler
 آخر مزامنة {}	Last sync {1}	Son eşitleme {1}
 أثره في الإجمالي	Effect on the total	Toplama etkisi
 أثناء فتح التطبيق على هذا الجوال، ولا يمسّ العملات الثابتة	While the app is open on this phone; fixed currencies are not touched	Uygulama bu telefonda açıkken; sabit kurlara dokunulmaz
@@ -144,7 +144,7 @@
 أدخل عدد القطع	Enter the number of pieces	Parça sayısını girin
 أرصدة العملاء	Customer balances	Müşteri bakiyeleri
 أرصدة دائنة {}	Credit balances {1}	Alacak bakiyeleri {1}
-أرقام فواتير تخص هذه الحمولة وصدرت باسم آخر، تفصل بينها فاصلة	Numbers of invoices for this consignment issued under another name, separated by commas	Bu yüke ait olup başka adla düzenlenen fatura numaraları, virgülle ayrılmış
+أرقام فواتير تخص هذه الحمولة وصدرت باسم آخر، تفصل بينها فاصلة	Numbers of invoices for this consignment issued under another name, separated by commas	Bu yüke ait olup başka adla kesilen fatura numaraları, virgülle ayrılmış
 أسعار الصرف المستخدمة للفواتير	Exchange rates used for invoices	Faturalar için kullanılan kurlar
 أسعار يوم {}	Rates of {1}	{1} kurları
 أسندها	Assigned by	Atayan
@@ -231,12 +231,12 @@
 إشعار على {}	Note on {1}	{1} için dekont
 إشعار مدين	Debit note	Borç dekontu
 إشعارات دائنة	Credit notes	Alacak dekontları
-إصدار	Issue	Düzenle
-إصدار الإشعار	Issue note	Dekontu düzenle
+إصدار	Issue	Kes
+إصدار الإشعار	Issue note	Dekontu kes
 إصدار التطبيق {}	App version {1}	Uygulama sürümü {1}
-إصدار الفاتورة	Issue invoice	Faturayı düzenle
-إصدار الفاتورة؟	Issue the invoice?	Fatura düzenlensin mi?
-إصدار الوصل	Issue receipt	Makbuzu düzenle
+إصدار الفاتورة	Issue invoice	Faturayı kes
+إصدار الفاتورة؟	Issue the invoice?	Fatura kesilsin mi?
+إصدار الوصل	Issue receipt	Makbuzu kes
 إضافة	Add	Ekle
 إضافة المحدد	Add selected	Seçilenleri ekle
 إضافة المحدد ({})	Add selected ({1})	Seçilenleri ekle ({1})
@@ -423,12 +423,12 @@
 الإجماليات	Totals	Toplamlar
 الإدارة	Administration	Yönetim
 الإشعارات	Notes	Dekontlar
-الإشعارات للفواتير الصادرة فقط	Notes can only be issued against issued invoices	Dekontlar yalnızca düzenlenmiş faturalar için verilir
+الإشعارات للفواتير الصادرة فقط	Notes can only be issued against issued invoices	Dekontlar yalnızca kesilmiş faturalar için verilir
 الإعدادات	Settings	Ayarlar
 الإلغاء لم يكتمل	Cancellation did not finish	İptal tamamlanmadı
 الإنجليزية	English	İngilizce
 الإيراد	Revenue	Gelir
-الإيراد يُحسب عند إصدار الفاتورة	Revenue counts when the invoice is issued	Gelir, fatura düzenlendiğinde sayılır
+الإيراد يُحسب عند إصدار الفاتورة	Revenue counts when the invoice is issued	Gelir, fatura kesildiğinde sayılır
 الإيراد يُحسب عند قبض المبلغ	Revenue counts when the money is received	Gelir, para alındığında sayılır
 الإيرادات	Revenues	Gelirler
 الإيرادات والتحصيل	Revenue and collection	Gelir ve tahsilat
@@ -549,7 +549,7 @@
 الشحنة مُرحَّلة من قبل	The shipment is already posted	Sevkiyat zaten kesinleştirilmiş
 الشحنة مُرحَّلة والحمولات مقفلة	The shipment is posted and its consignments are locked	Sevkiyat kesinleştirildi ve yükleri kilitli
 الشحنة مُرحَّلة — ألغِ الترحيل أولاً	The shipment is posted — unpost it first	Sevkiyat kesinleştirilmiş — önce kesinleştirmeyi geri alın
-الشحنة مُرحَّلة — القيم المالية مثبتة، ويعيد فتحها المدير	Shipment posted — values are frozen; an administrator can reopen it	Sevkiyat kaydedildi — değerler sabit; yönetici yeniden açabilir
+الشحنة مُرحَّلة — القيم المالية مثبتة، ويعيد فتحها المدير	Shipment posted — values are frozen; an administrator can reopen it	Sevkiyat kesinleştirildi — değerler sabit; yönetici yeniden açabilir
 الشحنة مُرحَّلة: القيم مثبتة، ويبقى سداد الموردين متاحاً.	The shipment is posted: values are frozen, and supplier payments remain available.	Sevkiyat kesinleştirildi: değerler sabit, tedarikçi ödemeleri açık kalır.
 الشروط	Terms	Şartlar
 الشهر الماضي	Last month	Geçen ay
@@ -598,8 +598,8 @@
 الفاتورة {}: {}	Invoice {1}: {2}	Fatura {1}: {2}
 الفاتورة الأصلية {}	Original invoice {1}	Asıl fatura {1}
 الفاتورة المربوطة بحمولتها تبقى ضمن ربح الشحنة ولو تغيّر الاسم التجاري للعميل.	An invoice linked to its consignment stays in the shipment's profit even if the customer's trade name changes.	Yüküne bağlı fatura, müşterinin ticari adı değişse bile sevkiyatın kârında kalır.
-الفاتورة صادرة من قبل	The invoice is already issued	Fatura zaten düzenlenmiş
-الفاتورة صادرة. يُسجَّل فك القفل باسمك وتاريخه.	The invoice is issued. Unlocking is recorded with your name and the date.	Fatura düzenlenmiş. Kilidin açılması adınız ve tarihle kaydedilir.
+الفاتورة صادرة من قبل	The invoice is already issued	Fatura zaten kesilmiş
+الفاتورة صادرة. يُسجَّل فك القفل باسمك وتاريخه.	The invoice is issued. Unlocking is recorded with your name and the date.	Fatura kesilmiş. Kilidin açılması adınız ve tarihle kaydedilir.
 الفاتورة غير موجودة	Invoice not found	Fatura bulunamadı
 الفاتورة مطابقة للمحفوظة في النظام	The invoice matches the one saved in the system	Fatura sistemde kayıtlı olanla aynı
 الفاتورة ملغاة	The invoice is cancelled	Fatura iptal edilmiş
@@ -607,7 +607,7 @@
 الفواتير	Invoices	Faturalar
 الفواتير مقابل الوصولات وتوزيعها	Invoices against receipts and their allocations	Faturalar, makbuzlar ve dağıtımları
 الفواتير والوصولات والأرصدة والتكاليف في Excel	Invoices, receipts, balances and costs in Excel	Excel'de faturalar, makbuzlar, bakiyeler ve maliyetler
-الفواتير: إنشاء وحفظ وإصدار	Invoices: create, save and issue	Faturalar: oluştur, kaydet ve düzenle
+الفواتير: إنشاء وحفظ وإصدار	Invoices: create, save and issue	Faturalar: oluştur, kaydet ve kes
 القادمة	Upcoming	Yaklaşan
 القطع	Pieces	Parçalar
 القوالب المحفوظة	Saved templates	Kayıtlı şablonlar
@@ -762,7 +762,7 @@
 انتهت الجلسة. سجّل الدخول من جديد	Your session has ended. Sign in again	Oturum sona erdi. Yeniden giriş yapın
 انقطع الاتصال أثناء الحفظ، وربما حُفظ الوصل {}. تحقق من قائمة الوصولات قبل إعادة المحاولة	The connection dropped while saving, and receipt {1} may have been saved. Check the receipt list before trying again	Kaydederken bağlantı kesildi, {1} makbuzu kaydedilmiş olabilir. Yeniden denemeden önce makbuz listesini kontrol edin
 انقطع الاتصال أثناء الحفظ، وربما حُفظت الفاتورة {}. تحقق من قائمة الفواتير قبل إعادة المحاولة	The connection dropped while saving, and invoice {1} may have been saved. Check the invoice list before trying again	Kaydederken bağlantı kesildi, {1} faturası kaydedilmiş olabilir. Yeniden denemeden önce fatura listesini kontrol edin
-انقطع الاتصال أثناء الحفظ، وربما صدر الإشعار {}. تحقق من قائمة الفواتير قبل إعادة المحاولة	The connection dropped while saving, and note {1} may have been issued. Check the invoice list before trying again	Kaydederken bağlantı kesildi, {1} dekontu düzenlenmiş olabilir. Yeniden denemeden önce fatura listesini kontrol edin
+انقطع الاتصال أثناء الحفظ، وربما صدر الإشعار {}. تحقق من قائمة الفواتير قبل إعادة المحاولة	The connection dropped while saving, and note {1} may have been issued. Check the invoice list before trying again	Kaydederken bağlantı kesildi, {1} dekontu kesilmiş olabilir. Yeniden denemeden önce fatura listesini kontrol edin
 انقطع الاتصال بعد إضافة {} من {}. استورد الملف نفسه مرة أخرى ليكمل الباقي، ولن يتكرر شيء	The connection dropped after adding {1} of {2}. Import the same file again to finish the rest; nothing is repeated	{2} içinden {1} eklendikten sonra bağlantı kesildi. Kalanı tamamlamak için aynı dosyayı yeniden içe aktarın; hiçbir şey tekrarlanmaz
 انقطع الاتصال قبل التأكد من تحديثها. راجع المدفوع فيها	The connection dropped before the update was confirmed. Check its paid amount	Güncelleme doğrulanmadan bağlantı kesildi. Ödenen tutarını kontrol edin
 بالإنجليزية	In English	İngilizce
@@ -770,7 +770,7 @@
 بالتساوي	Equally	Eşit
 باليت	Pallet	Palet
 بانتظار الإرسال	Waiting to be sent	Gönderilmeyi bekliyor
-بانتظار الترحيل	Awaiting posting	Kayda geçirilmeyi bekliyor
+بانتظار الترحيل	Awaiting posting	Kesinleştirme bekliyor
 بانتظار الشبكة	Waiting for the network	Ağ bekleniyor
 بتاريخ {}	On {1}	Tarih: {1}
 بتاريخ {}، {}	On {1}, {2}	Tarih: {1}, {2}
@@ -779,7 +779,7 @@
 بحري	Sea	Deniz
 بدون مورد	No supplier	Tedarikçisiz
 بدون وصل	No receipt	Makbuz yok
-بذمته {} من {}، {}	Holds {1} of {2}, {3}	{2} içinden {1} üzerinde, {3}
+بذمته {} من {}، {}	Holds {1} collected from {2}, {3}	{2} tahsilatından {1} kendisinde, {3}
 برميل	Barrel	Varil
 بري	Land	Kara
 بضائعك ({})	Your goods ({1})	Mallarınız ({1})
@@ -838,7 +838,7 @@
 تتغير أرباح كل الشحنات المعروضة لكل المستخدمين في الموقع والتطبيق: يُحسب الإيراد {}. القيم المثبتة بالترحيل لا تتغير.	The profits of all shipments change for every user on the website and the app: revenue counts {1}. Values frozen by posting do not change.	Tüm sevkiyatların kârı, web sitesi ve uygulamadaki her kullanıcı için değişir; gelirin sayılması: {1}. Kesinleştirmeyle sabitlenen değerler değişmez.
 تثبيت	Pin	Sabitle
 تثبيت الربط للكل	Lock links for all	Tümünün bağlantısını sabitle
-تثبيت القيم وترحيل الشحنة	Freeze values and post shipment	Değerleri sabitle ve kaydet
+تثبيت القيم وترحيل الشحنة	Freeze values and post shipment	Değerleri sabitle ve kesinleştir
 تثبيت ربط الفواتير بالحمولات	Lock invoice-consignment links	Fatura-yük bağlantılarını sabitle
 تجاوزت الفاتورة تاريخ الاستحقاق ({}) والمتبقي {}	The invoice passed its due date ({1}); {2} remaining	Faturanın vadesi geçti ({1}); kalan {2}
 تحتاج تحديد الحمولة	Consignment must be chosen	Yük seçilmeli
@@ -924,7 +924,7 @@
 تظهر الوصولات هنا فور تسجيلها	Receipts appear here as soon as they are recorded	Makbuzlar kaydedilince burada görünür
 تظهر شحناتك هنا فور تسجيلها، ومعها موعد وصولها وصور بضاعتك	Your shipments appear here as soon as they are recorded, with their arrival date and photos of your goods	Sevkiyatlarınız kaydedilir kaydedilmez, varış tarihi ve mallarınızın fotoğraflarıyla burada görünür
 تظهر صور بضاعتك هنا فور إضافتها	Photos of your goods appear here as soon as they are added	Mallarınızın fotoğrafları eklenir eklenmez burada görünür
-تظهر فواتيرك ووصولاتك هنا فور إصدارها	Your invoices and receipts appear here as soon as they are issued	Faturalarınız ve makbuzlarınız düzenlenir düzenlenmez burada görünür
+تظهر فواتيرك ووصولاتك هنا فور إصدارها	Your invoices and receipts appear here as soon as they are issued	Faturalarınız ve makbuzlarınız kesilir kesilmez burada görünür
 تظهر في القوائم	Appears in lists	Listelerde görünür
 تظهر في رسالة المشاركة حالة المستحق فقط، دون المبالغ	The shared message shows only the payment status, not the amounts	Paylaşılan mesajda yalnızca ödeme durumu görünür, tutarlar görünmez
 تعادل {}	Equals {1}	Karşılığı {1}
@@ -1045,7 +1045,7 @@
 تُحذف الحمولة من الشحنة.	The consignment is deleted from the shipment.	Yük sevkiyattan silinir.
 تُحذف الشحنة وحمولاتها وصورها نهائياً.	The shipment, its consignments and photos are permanently deleted.	Sevkiyat, yükleri ve fotoğrafları kalıcı olarak silinir.
 تُحذف الفاتورة {} نهائياً.	Invoice {1} is permanently deleted.	{1} faturası kalıcı olarak silinir.
-تُحذف المسودات فقط. الفاتورة الصادرة تُلغى	Only drafts can be deleted. An issued invoice is cancelled	Yalnızca taslaklar silinir. Düzenlenmiş fatura iptal edilir
+تُحذف المسودات فقط. الفاتورة الصادرة تُلغى	Only drafts can be deleted. An issued invoice is cancelled	Yalnızca taslaklar silinir. Kesilmiş fatura iptal edilir
 تُحذف رسائل الأخطاء وحدها، ولا تتأثر بيانات العمل.	Only the error messages are deleted; your work data is not affected.	Yalnızca hata mesajları silinir; iş verileriniz etkilenmez.
 تُحذف صورة الختم الحالية، ويعود ختم الشركة الأصلي إلى كل المستندات.	The current stamp picture is deleted and the company's original stamp returns to all documents.	Mevcut kaşe resmi silinir ve şirketin orijinal kaşesi tüm belgelere geri döner.
 تُحذف كل الدفعات المسجلة على هذا البند ويعود غير مدفوع.	All payments recorded on this item are deleted and it becomes unpaid again.	Bu kalemdeki tüm ödemeler silinir ve kalem yeniden ödenmemiş olur.
@@ -1184,12 +1184,12 @@
 حفظ كمسودة	Save as draft	Taslak olarak kaydet
 حفظ ملف CSV	Save a CSV file	CSV dosyası kaydet
 حفظ ملف على الجوال	Save a file to the phone	Telefona dosya kaydet
-حفظ وإصدار	Save and issue	Kaydet ve düzenle
+حفظ وإصدار	Save and issue	Kaydet ve kes
 حفظ وتشغيل الآن	Save and run now	Kaydet ve şimdi çalıştır
 حفظ وتصوير البضاعة	Save and photograph the goods	Kaydet ve malı fotoğrafla
 حفظ وصل	Save a receipt	Makbuz kaydet
 حمولات المستودع	Warehouse consignments	Depo yükleri
-حمولات بلا فاتورة صادرة	Consignments without an issued invoice	Düzenlenmiş faturası olmayan yükler
+حمولات بلا فاتورة صادرة	Consignments without an issued invoice	Faturası kesilmemiş yükler
 حمولات بلا فاتورة: {}	Consignments without an invoice: {1}	Faturasız yükler: {1}
 حمولات لم تُفوتَر بعد (إيرادها صفر وتكلفتها محسوبة)	Consignments not yet invoiced (zero revenue, cost still counted)	Henüz faturalanmamış yükler (gelir sıfır, maliyet hesaplandı)
 حمولات لم تُفوتَر، تكلفتها محسوبة وإيرادها صفر: {}	Consignments not invoiced: their cost counts and their revenue is zero: {1}	Faturalanmamış yükler; maliyeti sayılır, geliri sıfır: {1}
@@ -1328,7 +1328,7 @@
 رقم العرض مستخدم لعرض آخر	Quotation number is used by another quotation	Teklif numarası başka bir teklifte kullanılıyor
 رقم الفاتورة	Invoice No	Fatura No
 رقم الفاتورة أو العميل	Invoice number or customer	Fatura no veya müşteri
-رقم الفاتورة الرسمية	Official invoice number	Resmî fatura numarası
+رقم الفاتورة الرسمية	Official invoice number	Resmî fatura no
 رقم الوصل	Receipt number	Makbuz numarası
 رقم الوصل أو العميل	Receipt number or customer	Makbuz no veya müşteri
 رمز الإعداد غير صحيح	Setup key is incorrect	Kurulum anahtarı yanlış
@@ -1371,7 +1371,7 @@
 شام كاش	Sham Cash	Sham Cash
 شحن بضاعة — {}	Shipping of goods — {1}	Mal nakliyesi — {1}
 شحن وجمارك	Shipping and customs	Nakliye ve gümrük
-شحنات بانتظار تخليص الذمم والترحيل	Shipments awaiting settlement and posting	Mutabakat ve kayıt bekleyen sevkiyatlar
+شحنات بانتظار تخليص الذمم والترحيل	Shipments awaiting settlement and posting	Mutabakat ve kesinleştirme bekleyen sevkiyatlar
 شحنات بعملة	Shipments in currency	Para birimi:
 شحنات جارية	Ongoing shipments	Devam eden sevkiyatlar
 شحنات وصلت ولم تُسلَّم	Shipments that arrived and were not delivered	Ulaşan ve teslim edilmeyen sevkiyatlar
@@ -1389,10 +1389,10 @@
 صافي النقد حتى الآن	Net cash so far	Şimdiye kadar net nakit
 صافي ربح الشحنات	Net profit of shipments	Sevkiyatların net kârı
 صالح حتى	Valid until	Geçerlilik
-صدر الإشعار {}	Note {1} issued	{1} dekontu düzenlendi
-صدر الإشعار {}، {}	Note {1} issued, {2}	{1} dekontu düzenlendi, {2}
-صدر الوصل {}	Receipt {1} issued	{1} makbuzu düzenlendi
-صدرت الفاتورة {}	Invoice {1} issued	{1} faturası düzenlendi
+صدر الإشعار {}	Note {1} issued	{1} dekontu kesildi
+صدر الإشعار {}، {}	Note {1} issued, {2}	{1} dekontu kesildi, {2}
+صدر الوصل {}	Receipt {1} issued	{1} makbuzu kesildi
+صدرت الفاتورة {}	Invoice {1} issued	{1} faturası kesildi
 صفر	Zero	Sıfır
 صلاحيات	Permissions	Yetkiler
 صلاحية	Permission	Yetki
@@ -1481,7 +1481,7 @@
 عميلان بلا كود	2 customers without a code	Kodsuz 2 müşteri
 عميلين	2 customers	2 müşteri
 عن	Being	Açıklama
-عند إصدار الفاتورة	On invoice issue	Fatura düzenlendiğinde
+عند إصدار الفاتورة	On invoice issue	Fatura kesildiğinde
 عند انقطاع الشبكة تُحفظ هنا التسليمات والحمولات الجديدة والصور ونقل المراحل، ثم تُرسل وحدها	When the network drops, deliveries, new consignments, photos and stage changes are kept here, then sent on their own	Ağ kesilince teslimatlar, yeni yükler, fotoğraflar ve aşama değişiklikleri burada saklanır, sonra kendiliğinden gönderilir
 عند قبض المبلغ	On receipt of payment	Ödeme alındığında
 عنوان المرسل	Sender address	Gönderen adresi
@@ -1530,14 +1530,14 @@
 فروق عملة محققة عند القبض	Realized FX gain/loss on collection	Tahsilatta gerçekleşen kur farkı
 فك القفل والتعديل	Unlock and edit	Kilidi aç ve düzenle
 فك قفل الفاتورة؟	Unlock the invoice?	Faturanın kilidi açılsın mı?
-فك قفل الفواتير الصادرة	Unlock issued invoices	Düzenlenmiş faturaların kilidini aç
+فك قفل الفواتير الصادرة	Unlock issued invoices	Kesilmiş faturaların kilidini aç
 فك قفل فاتورة	Unlock an invoice	Fatura kilidini aç
 فواتير بدون شحنة	Invoices without shipment	Sevkiyatsız faturalar
 فواتير بعملة أخرى	Invoices in another currency	Başka para birimindeki faturalar
 فواتير صادرة	Issued invoices	Kesilen faturalar
 فواتير متأخرة عن الاستحقاق	Invoices past their due date	Vadesi geçmiş faturalar
 فواتير مرتبطة	Linked invoices	Bağlı faturalar
-فواتير مسودة. أصدرها أو احذفها: {}	Draft invoices. Issue or delete them: {1}	Taslak faturalar. Düzenleyin veya silin: {1}
+فواتير مسودة. أصدرها أو احذفها: {}	Draft invoices. Issue or delete them: {1}	Taslak faturalar. Kesin veya silin: {1}
 فواتير مفقودة من التسلسل	Invoices missing from the sequence	Sıradan eksik faturalar
 في الشحنة حمولات من المستودع. احذفها من الشحنة أولاً لتعود إليه	The shipment has consignments from the warehouse. Delete them from the shipment first so they return to it	Sevkiyatta depodan gelen yükler var. Depoya dönmeleri için önce sevkiyattan silin
 في الطريق	In transit	Yolda
@@ -1640,7 +1640,7 @@
 لا توجد عروض أسعار بعد	No quotations yet	Henüz teklif yok
 لا توجد في النظام فاتورة بهذا الرقم	The system has no invoice with this number	Sistemde bu numarada fatura yok
 لا توجد نسخ بعد	No backups yet	Henüz yedek yok
-لا تُصدر فاتورة إجماليها صفر	An invoice with a zero total cannot be issued	Toplamı sıfır olan fatura düzenlenemez
+لا تُصدر فاتورة إجماليها صفر	An invoice with a zero total cannot be issued	Toplamı sıfır olan fatura kesilemez
 لا حركة بعد	No activity yet	Henüz hareket yok
 لا حمولات	No consignments	Yük yok
 لا حمولات بعد	No consignments yet	Henüz yük yok
@@ -1659,7 +1659,7 @@
 لا شحنات مطابقة	No matching shipments	Eşleşen sevkiyat yok
 لا شحنات نشطة	No active shipments	Aktif sevkiyat yok
 لا شحنة في مرحلة التحميل	No shipment is in the loading stage	Yükleme aşamasında sevkiyat yok
-لا شيء	Nothing	Hiçbir şey
+لا شيء	None	Yok
 لا شيء للمتابعة	Nothing to follow up	Takip edilecek bir şey yok
 لا شيء للمراجعة	Nothing to review	İncelenecek bir şey yok
 لا صور بعد	No photos yet	Henüz fotoğraf yok
@@ -1707,7 +1707,7 @@
 لغة الواجهة والتقارير	Interface and report language	Arayüz ve rapor dili
 لفة	Roll	Rulo
 للمتابعة	To follow up	Takipte
-للمراجعة، ولا يمنع الترحيل	For review; does not block posting	İnceleme için; kaydı engellemez
+للمراجعة، ولا يمنع الترحيل	For review; does not block posting	İnceleme için; kesinleştirmeyi engellemez
 لم تتم بعد	Not done yet	Henüz yapılmadı
 لم تكتمل الوصولات، فقد تنقص أرقام التحصيل والأرصدة. اسحب للأسفل للتحديث.	Receipts are not complete, so collection and balance figures may be short. Pull down to refresh.	Makbuzlar tamamlanmadı; tahsilat ve bakiye rakamları eksik olabilir. Yenilemek için aşağı çekin.
 لم تُحدَّث الفاتورة {}: {}	Invoice {1} was not updated: {2}	{1} faturası güncellenemedi: {2}
@@ -1817,7 +1817,7 @@
 مسدّد	Paid	Ödendi
 مسدّدة	Settled	Kapandı
 مسودات	Drafts	Taslaklar
-مسودات فواتير لم تُصدر	Draft invoices not issued	Düzenlenmemiş fatura taslakları
+مسودات فواتير لم تُصدر	Draft invoices not issued	Kesilmemiş fatura taslakları
 مسودة	Draft	Taslak
 مسودة، لا تدخل في الرصيد	Draft, not counted in the balance	Taslak, bakiyeye dahil değil
 مشاركة	Share	Paylaş
@@ -1985,7 +1985,7 @@
 يبقى بذمته {}	{1} stays with them	Üzerinde {1} kalır
 يبقى على العميل {}.	The customer still owes {1}.	Müşterinin kalan borcu {1}.
 يتابع شحناته فقط، من الموقع أو من التطبيق	Follows only their own shipments, from the website or the app	Yalnızca kendi sevkiyatlarını izler; web sitesinden veya uygulamadan
-يجب معالجته قبل الترحيل	Fix before posting	Kayıttan önce düzeltilmeli
+يجب معالجته قبل الترحيل	Fix before posting	Kesinleştirmeden önce düzeltilmeli
 يحدده المدير الأعلى فقط	Only the super admin can set this	Bunu yalnızca süper yönetici belirler
 يختفي عند كل الفريق.	It disappears for the whole team.	Tüm ekip için kaybolur.
 يخفض ما على العميل، والحد الأقصى {}	Reduces what the customer owes; the maximum is {1}	Müşterinin borcunu azaltır; en fazla {1}

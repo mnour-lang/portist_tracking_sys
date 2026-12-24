@@ -81,7 +81,7 @@ private fun LazyListScope.ledger(model: AppModel, d: Data, v: Doc, set: (Doc) ->
     var open by remember { mutableStateOf(false) }; val on = f.copy(paid = null).on
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { Chips(paid, v.str("paid")) { set(v.with("paid" to it)) } }; FilledTonalIconButton({ open = true }, shape = MaterialTheme.shapes.medium) { BadgedBox({ if (on) Badge() }) { Icon(Icons.Outlined.FilterList, "تصفية السجل") } } }
-        if (on) Row(verticalAlignment = Alignment.CenterVertically) { Muted(listOf(if (f.target == "inv:") NO_SHIP else ltr(f.target), f.type, f.supplier, if (f.span == Span.ALL) "" else f.span.label).filter { it.isNotEmpty() }.joinToString("، "), Modifier.weight(1f)); TextButton({ set(v.without("target", "type", "supplier", "span")) }) { Text("إزالة التصفية") } }
+        if (on) Row(verticalAlignment = Alignment.CenterVertically) { Muted(listOf(if (f.target == "inv:") NO_SHIP else ltr(f.target), f.type, own(f.supplier), if (f.span == Span.ALL) "" else f.span.label).filter { it.isNotEmpty() }.joinToString("، "), Modifier.weight(1f)); TextButton({ set(v.without("target", "type", "supplier", "span")) }) { Text("إزالة التصفية") } }
     }
     if (open) {
         var x by remember { mutableStateOf(v) }; var ship by remember { mutableStateOf(if (f.target == "inv:") tr(NO_SHIP) else f.target) }; val code = ship.trim().uppercase(); val to = when { code.isEmpty() -> ""; ship.trim() == tr(NO_SHIP) -> "inv:"; code in d.ships -> code; else -> null }

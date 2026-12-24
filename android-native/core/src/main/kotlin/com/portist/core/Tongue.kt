@@ -118,3 +118,27 @@ class Tongue private constructor(val code: String) {
 fun own(s: String): String = if (s.isBlank() || Tongue.docLang == "ar") s else "\u2068$s\u2069"
 /** كلمة قد تكون من كلمات التطبيق وقد يكون كتبها أحد (اسم عمود، نوع تكلفة، «الناقل») داخل جملة */
 fun term(s: String): String = if (Tongue.docLang == "ar") s else own(Tongue.of(Tongue.docLang).tr(s))
+
+/*
+ * الرسم في فقرة تُقرأ من اليسار (الإنجليزية والتركية): أندرويد يخطئ ترتيب الأجزاء من السطر الثاني فصاعداً إن عُزل بينها رمز أو مبلغ،
+ * أو كان في النص العربي رقم، لأن AndroidBidi.directions يقرأ مستويات أول الفقرة بدل أول السطر. الفقرة التي تُقرأ من اليمين سليمة. يختبره LineOrderTest.
+ */
+/** علامتا اتجاه محل عزل الرموز والمبالغ: الترتيب نفسه بلا ذلك الخطأ. الطول لا يتغير */
+fun fromLeft(s: String): String {
+    if ('\u2066' !in s) return s
+    val b = StringBuilder(s); var deep = 0; var open = false
+    for (i in b.indices) when (b[i]) {
+        '\u2066' -> if (deep == 0 && !open) { b.setCharAt(i, '\u200E'); open = true } else deep++
+        '\u2067', '\u2068' -> deep++
+        '\u2069' -> if (deep > 0) deep-- else if (open) { b.setCharAt(i, '\u200E'); open = false }
+    }
+    return b.toString()
+}
+/** ما كتبه الناس وحده، لا كلام من التطبيق معه: بلا عزل، ليأخذ اتجاه فقرته من كلامه. وإلا null */
+fun alone(s: String): String? {
+    if ('\u2068' !in s) return null
+    return s.split('\n').map { l ->
+        var deep = 0; val whole = l.length > 2 && l[0] == '\u2068' && l.indexOfFirst { c -> if (c in '\u2066'..'\u2068') deep++ else if (c == '\u2069') deep--; deep == 0 } == l.length - 1
+        if (whole) l.substring(1, l.length - 1) else if (l.any { it.isLetter() || it in '\u2066'..'\u2069' }) return null else l
+    }.joinToString("\n")
+}

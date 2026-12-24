@@ -20,9 +20,12 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.portist.core.Tongue
+import com.portist.core.alone
+import com.portist.core.fromLeft
 import java.util.Locale
 
 /** لغة الواجهة: تُحفظ على هذا الجوال وحده كما يحفظها الموقع في المتصفح، وتبقى بعد تسجيل الخروج. وهي لغة المستندات الجديدة مبدئياً */
@@ -42,13 +45,24 @@ object Ui {
 /** النص بلغة الواجهة؛ والبيانات التي لا ترجمة لها تبقى كما هي */
 fun tr(s: String): String = if (Ui.arabic) s else Tongue.of(Ui.lang).tr(s)
 
+/** المبلغ ورمز عملته قطعة واحدة لا تنكسر بين سطرين. للعرض فقط */
+internal fun glue(s: String): String { if ('\u2066' !in s) return s
+    val b = StringBuilder(s); var from = -1; for (i in b.indices) if (b[i] == '\u2066') from = i else if (b[i] == '\u2069' && from >= 0) { if (i - from <= 24) for (k in from until i) if (b[k] == ' ') b.setCharAt(k, '\u00A0'); from = -1 }; return b.toString()
+}
+
+/** النص كما يُعطى لأندرويد ليرسمه. alone: كلام كتبه الناس وحده، فاتجاه فقرته منه ومكانه كما هو */
+internal class Shown(val text: String, val alone: Boolean = false)
+internal fun show(s: String): Shown { val t = glue(tr(s)); if (Ui.arabic) return Shown(t); val a = alone(t); return if (a == null) Shown(fromLeft(t)) else Shown(a, true) }
+
 /** حقل حر له كلمات مقترحة: تُعرض الكلمة بلغة الواجهة، وتُحفظ بالعربية فيقرؤها كل مستخدم بلغته */
 fun shown(v: String, words: List<String>) = if (v in words) tr(v) else v
 fun stored(v: String, words: List<String>) = if (Ui.arabic) v else words.firstOrNull { tr(it).equals(v.trim(), true) } ?: v
 
 // بديلا Text وIcon في material3 لكل شاشات التطبيق: يترجمان ما يُعرض. ما يكتبه الناس بعضهم لبعض (المحادثة والتعليقات) يُمرَّر AnnotatedString فلا يُترجم
-@Composable fun Text(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, fontWeight: FontWeight? = null, textAlign: TextAlign? = null, overflow: TextOverflow = TextOverflow.Clip, maxLines: Int = Int.MAX_VALUE, style: TextStyle = LocalTextStyle.current) =
-    androidx.compose.material3.Text(tr(text), modifier, color, fontWeight = fontWeight, textAlign = textAlign, overflow = overflow, maxLines = maxLines, style = style)
+@Composable fun Text(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, fontWeight: FontWeight? = null, textAlign: TextAlign? = null, overflow: TextOverflow = TextOverflow.Clip, maxLines: Int = Int.MAX_VALUE, style: TextStyle = LocalTextStyle.current) { val x = show(text)
+    val side = if (!x.alone) textAlign else when (val a = textAlign ?: style.textAlign) { TextAlign.End -> TextAlign.Right; TextAlign.Start, TextAlign.Unspecified -> TextAlign.Left; else -> a }
+    androidx.compose.material3.Text(x.text, modifier, color, fontWeight = fontWeight, textAlign = side, overflow = overflow, maxLines = maxLines, style = if (x.alone) style.copy(textDirection = TextDirection.Content) else style)
+}
 @Composable fun Icon(icon: ImageVector, label: String?, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) = androidx.compose.material3.Icon(icon, label?.let(::tr), modifier, tint)
 
 private tailrec fun Context.activity(): Activity? = when (this) { is Activity -> this; is ContextWrapper -> baseContext.activity(); else -> null }

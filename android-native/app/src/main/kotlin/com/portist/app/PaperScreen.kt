@@ -69,7 +69,7 @@ suspend fun AppModel.sheet(kind: String, id: String, sub: String, d: Data): Shee
         "receipt" -> { val r = api.receipt(id).with("code" to id); Sheet0(r.str("lang").ifEmpty { Ui.lang }, LANGS) { receiptPaper(r, it) } }
         "quote" -> { val q = d.quotes[id] ?: gone(); Sheet0(q.str("lang").ifEmpty { Ui.lang }, LANGS) { quotePaper(q, it) } }
         "statement" -> { val a = api.account(d.customers.all[id] ?: gone(), d.invoices.values, d.receipts, d.ships.values, d.customers); Sheet0(Ui.lang, LANGS) { statementPaper(a, d.ledger, today(), it) } }
-        "ops" -> { val sh = d.ships[id] ?: gone(); val amounts = user.value?.can("bal") == true; Sheet0(Ui.lang, one, incomplete(sh).map { (c, l) -> "${c.str("cust")}: ${l.joinToString("، ")}" }) { opsPaper(sh, d.ledger, d.loads, today(), it, amounts) } }
+        "ops" -> { val sh = d.ships[id] ?: gone(); val amounts = user.value?.can("bal") == true; Sheet0(Ui.lang, one, incomplete(sh).map { (c, l) -> "${own(c.str("cust"))}: ${l.joinToString("، ")}" }) { opsPaper(sh, d.ledger, d.loads, today(), it, amounts) } }
         "profit" -> { val sh = d.ships[id] ?: gone(); val f = finance(sh, d.ledger, d.policy, api.receiptsFor(d.foreignPaid(listOf(sh)))); Sheet0(Ui.lang, one) { profitPaper(sh, f, today(), it) } }
         "profits" -> { val rc = api.receiptsFor(d.foreignPaid(d.ships.values)); val l = Json.parseToJsonElement(sub).jsonObject.nets(d, d.ships.values.map { it to finance(it, d.ledger, d.policy, rc) }); Sheet0(Ui.lang, one) { profitsPaper(l, today(), it) } }
         "ledger" -> { val l = d.costs.filtered(Json.parseToJsonElement(sub).jsonObject.costFilter(), java.time.LocalDate.now()); Sheet0(Ui.lang, one) { ledgerPaper(l, today(), it) } }
@@ -171,7 +171,7 @@ private suspend fun AppModel.photoFiles(ctx: Context, list: List<Photo>, name: S
     fun go(then: (Parcel0) -> Unit) = model.act(busy) { val l = if (with) list.orEmpty() else emptyList(); then(Parcel0(if (l.isEmpty()) emptyList() else model.photoFiles(ctx, l, x.name), "image/jpeg", x.text)) }
     parcel?.let { ToWhatsApp(model, it) { parcel = null; close() }; return }
     ModalBottomSheet({ if (!busy.value) close() }, sheetState = rememberModalBottomSheetState(true)) { Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding(), Arrangement.spacedBy(14.dp)) {
-        Text("مشاركة معلومات الحمولة", style = MaterialTheme.typography.titleLarge); Panel { Text(AnnotatedString(x.text), style = MaterialTheme.typography.bodyMedium) }
+        Text("مشاركة معلومات الحمولة", style = MaterialTheme.typography.titleLarge); Panel { Text(AnnotatedString(x.text), style = MaterialTheme.typography.bodyMedium.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content)) }
         val l = list
         if (l == null) Row(Modifier.height(48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp); Muted("جارٍ البحث عن صور الحمولة…") }
         else if (l.isEmpty()) Muted(if (fail) "تعذر جلب الصور. تُرسل المعلومات وحدها" else "لا صور لهذه الحمولة. تُرسل المعلومات وحدها")

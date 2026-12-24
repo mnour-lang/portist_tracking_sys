@@ -119,7 +119,7 @@ class InboxWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
         const val CHANNEL = "inbox"
         fun notify(app: PortistApp, id: Int, title: String, text: String) {
             val pi = android.app.PendingIntent.getActivity(app, 0, android.content.Intent(app, MainActivity::class.java), android.app.PendingIntent.FLAG_IMMUTABLE)
-            val n = androidx.core.app.NotificationCompat.Builder(app, CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle(tr(title)).setContentText(tr(text)).setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(tr(text))).setContentIntent(pi).setAutoCancel(true).build()
+            val n = androidx.core.app.NotificationCompat.Builder(app, CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle(show(title).text).setContentText(show(text).text).setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(show(text).text)).setContentIntent(pi).setAutoCancel(true).build()
             val nm = app.getSystemService(NotificationManager::class.java); if (nm.areNotificationsEnabled()) nm.notify(id, n)
         }
         private fun prefs(c: Context) = c.getSharedPreferences("inbox", Context.MODE_PRIVATE)

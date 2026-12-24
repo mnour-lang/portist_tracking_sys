@@ -133,7 +133,18 @@
 تسديد كل المتبقي؟	Pay all that remains?	Kalanın tümü ödensin mi?
 تسديد	Pay	Öde
 كل البنود مسددة من قبل	All items are already paid	Tüm kalemler zaten ödendi
-الإيراد يُحسب عند إصدار الفاتورة	Revenue counts when the invoice is issued	Gelir, fatura düzenlendiğinde sayılır
+الإيراد يُحسب عند إصدار الفاتورة	Revenue counts when the invoice is issued	Gelir, fatura kesildiğinde sayılır
+يجب معالجته قبل الترحيل	Fix before posting	Kesinleştirmeden önce düzeltilmeli
+للمراجعة، ولا يمنع الترحيل	For review; does not block posting	İnceleme için; kesinleştirmeyi engellemez
+شحنات بانتظار تخليص الذمم والترحيل	Shipments awaiting settlement and posting	Mutabakat ve kesinleştirme bekleyen sevkiyatlar
+تثبيت القيم وترحيل الشحنة	Freeze values and post shipment	Değerleri sabitle ve kesinleştir
+بانتظار الترحيل	Awaiting posting	Kesinleştirme bekliyor
+الشحنة مُرحَّلة — القيم المالية مثبتة، ويعيد فتحها المدير	Shipment posted — values are frozen; an administrator can reopen it	Sevkiyat kesinleştirildi — değerler sabit; yönetici yeniden açabilir
+عند إصدار الفاتورة	On invoice issue	Fatura kesildiğinde
+الإشعارات للفواتير الصادرة فقط	Notes can only be issued against issued invoices	Dekontlar yalnızca kesilmiş faturalar için verilir
+الفواتير: إنشاء وحفظ وإصدار	Invoices: create, save and issue	Faturalar: oluştur, kaydet ve kes
+حمولات بلا فاتورة صادرة	Consignments without an issued invoice	Faturası kesilmemiş yükler
+فك قفل الفواتير الصادرة	Unlock issued invoices	Kesilmiş faturaların kilidini aç
 الإيراد يُحسب عند قبض المبلغ	Revenue counts when the money is received	Gelir, para alındığında sayılır
 تخليص الذمم والترحيل	Settle and post	Mutabakat ve kesinleştirme
 سُلّمت بالكامل. راجع القيم ثم ثبّتها	Fully delivered. Review the figures, then freeze them	Tamamı teslim edildi. Değerleri kontrol edip sabitleyin
@@ -235,13 +246,14 @@
 عرض السجلات	Show records	Kayıtları göster
 فاتورة سريعة	Quick invoice	Hızlı fatura
 وصل سريع	Quick receipt	Hızlı makbuz
-إصدار الفاتورة	Issue invoice	Faturayı düzenle
-إصدار الوصل	Issue receipt	Makbuzu düzenle
+إصدار الفاتورة	Issue invoice	Faturayı kes
+إصدار الفاتورة؟	Issue the invoice?	Fatura kesilsin mi?
+إصدار الوصل	Issue receipt	Makbuzu kes
 الصنف أو الخدمة	Item or service	Kalem veya hizmet
 الكمية (1)	Quantity (1)	Miktar (1)
 السعر	Price	Fiyat
 تصدر الفاتورة فوراً. للمسودة أو الأعمدة الإضافية استعمل «فاتورة جديدة».	The invoice is issued immediately. For a draft or extra columns use “New invoice”.	Fatura hemen kesilir. Taslak veya ek sütunlar için “Yeni fatura”yı kullanın.
-آخر ما صدر	Recently issued	Son düzenlenenler
+آخر ما صدر	Recently issued	Son kesilenler
 لم يُعثر على رمز واضح في الصورة. قرّب الكاميرا من الرمز وصوّره من جديد	No clear code was found in the photo. Move the camera closer and take it again	Fotoğrafta net bir kod bulunamadı. Kamerayı yaklaştırıp yeniden çekin
 التحقق من فاتورة	Verify an invoice	Fatura doğrulama
 صوّر رمز QR المطبوع على الفاتورة لتتأكد أن رقمها وتاريخها ومبلغها كما في النظام الآن.	Photograph the QR code printed on the invoice to make sure its number, date and amount match the system now.	Faturadaki QR kodunu çekin; numarası, tarihi ve tutarının sistemdekiyle aynı olduğundan emin olun.
@@ -270,6 +282,7 @@
 أنشئ شحنة من تبويب الشحنات	Create a shipment from the Shipments tab	Sevkiyatlar sekmesinden sevkiyat oluşturun
 تظهر الشحنات هنا فور إنشائها	Shipments appear here as soon as they are created	Sevkiyatlar oluşturulur oluşturulmaz burada görünür
 محادثات الفريق	Team chats	Ekip sohbetleri
+لا شيء	None	Yok
 لا شيء للمتابعة	Nothing to follow up	Takip edilecek bir şey yok
 التحقق من فاتورة مطبوعة	Verify a printed invoice	Basılı faturayı doğrula
 بتصوير رمز QR	By photographing the QR code	QR kodunu çekerek
@@ -286,10 +299,10 @@
 تسجيل الخروج؟	Log out?	Çıkış yapılsın mı?
 تُمسح نسخة بيانات الشركة من هذا الجوال، وتبقى على الخادم كما هي.	The copy of company data on this phone is erased; it stays on the server as it is.	Bu telefondaki şirket verileri silinir; sunucuda olduğu gibi kalır.
 حُفظ التعديل	Edit saved	Düzenleme kaydedildi
-حفظ وإصدار	Save and issue	Kaydet ve düzenle
+حفظ وإصدار	Save and issue	Kaydet ve kes
 إخفاء التفاصيل	Hide details	Ayrıntıları gizle
 تفاصيل إضافية للطباعة	More details for printing	Yazdırma için ek ayrıntılar
-رقم الفاتورة الرسمية	Official invoice number	Resmî fatura numarası
+رقم الفاتورة الرسمية	Official invoice number	Resmî fatura no
 مغادرة دون حفظ؟	Leave without saving?	Kaydetmeden çıkılsın mı?
 تُفقد التعديلات التي كتبتها في هذه الفاتورة.	The changes you made to this invoice are lost.	Bu faturada yaptığınız değişiklikler kaybolur.
 مغادرة	Leave	Çık
@@ -339,9 +352,10 @@
 إشعارات دائنة	Credit notes	Alacak dekontları
 الإشعارات	Notes	Dekontlar
 تدخل في رصيد العميل وتُقفل، ويحتاج تعديلها بعد ذلك إلى صلاحية فك القفل.	It enters the customer's balance and is locked; editing it afterwards needs the unlock permission.	Müşterinin bakiyesine girer ve kilitlenir; sonradan düzenlemek için kilit açma yetkisi gerekir.
-إصدار	Issue	Düzenle
+إصدار	Issue	Kes
+إصدار الإشعار	Issue note	Dekontu kes
 فك قفل الفاتورة؟	Unlock the invoice?	Faturanın kilidi açılsın mı?
-الفاتورة صادرة. يُسجَّل فك القفل باسمك وتاريخه.	The invoice is issued. Unlocking is recorded with your name and the date.	Fatura düzenlenmiş. Kilidin açılması adınız ve tarihle kaydedilir.
+الفاتورة صادرة. يُسجَّل فك القفل باسمك وتاريخه.	The invoice is issued. Unlocking is recorded with your name and the date.	Fatura kesilmiş. Kilidin açılması adınız ve tarihle kaydedilir.
 فك القفل والتعديل	Unlock and edit	Kilidi aç ve düzenle
 حذف المسودة؟	Delete the draft?	Taslak silinsin mi?
 حُذفت المسودة	Draft deleted	Taslak silindi
@@ -455,7 +469,7 @@
 حدّث الصفحة السابقة ثم أعد المحاولة	Refresh the previous page and try again	Önceki sayfayı yenileyip tekrar deneyin
 استلام جزئي	Partly received	Kısmen teslim alındı
 المتبقي عليك	Your remaining balance	Kalan borcunuz
-تظهر فواتيرك ووصولاتك هنا فور إصدارها	Your invoices and receipts appear here as soon as they are issued	Faturalarınız ve makbuzlarınız düzenlenir düzenlenmez burada görünür
+تظهر فواتيرك ووصولاتك هنا فور إصدارها	Your invoices and receipts appear here as soon as they are issued	Faturalarınız ve makbuzlarınız kesilir kesilmez burada görünür
 لم يتم بعد	Not done yet	Henüz yapılmadı
 يصلك إشعار على الجوال عند انتقال شحنتك إلى مرحلة جديدة	You get a notification on the phone when your shipment moves to a new stage	Sevkiyatınız yeni bir aşamaya geçince telefonunuza bildirim gelir
 تُمسح البيانات المحفوظة على هذا الجوال، وتبقى بياناتك على الخادم كما هي.	The data saved on this phone is erased; your data stays on the server as it is.	Bu telefonda kayıtlı veriler silinir; verileriniz sunucuda olduğu gibi kalır.
@@ -609,7 +623,7 @@
 حصة الحمولة من أجرة الشحن	The consignment's share of the freight	Yükün navlun payı
 مكتوبة يدوياً، وتلغي الحساب من الحجم	Entered by hand; replaces the calculation by volume	Elle yazıldı; hacme göre hesabın yerine geçer
 اتركها فارغة لتُحسب من الحجم	Leave it empty to calculate by volume	Hacme göre hesaplansın diye boş bırakın
-أرقام فواتير تخص هذه الحمولة وصدرت باسم آخر، تفصل بينها فاصلة	Numbers of invoices for this consignment issued under another name, separated by commas	Bu yüke ait olup başka adla düzenlenen fatura numaraları, virgülle ayrılmış
+أرقام فواتير تخص هذه الحمولة وصدرت باسم آخر، تفصل بينها فاصلة	Numbers of invoices for this consignment issued under another name, separated by commas	Bu yüke ait olup başka adla kesilen fatura numaraları, virgülle ayrılmış
 إضافة عميل جديد؟	Add a new customer?	Yeni müşteri eklensin mi?
 إضافة وحفظ	Add and save	Ekle ve kaydet
 على العميل رصيد غير مسدّد.	The customer has an unpaid balance.	Müşterinin ödenmemiş bakiyesi var.
@@ -730,27 +744,27 @@
 جنيه مصري	Egyptian pound	Mısır lirası
 دينار أردني	Jordanian dinar	Ürdün dinarı
 يوان صيني	Chinese yuan	Çin yuanı
-فواتير مسودة. أصدرها أو احذفها: 	Draft invoices. Issue or delete them: 	Taslak faturalar. Düzenleyin veya silin: 
+فواتير مسودة. أصدرها أو احذفها: 	Draft invoices. Issue or delete them: 	Taslak faturalar. Kesin veya silin: 
 تكلفة بعملة أخرى بلا سعر صرف. عدّلها وأدخل السعر	A cost in another currency without a rate. Edit it and enter the rate	Kuru olmayan başka para biriminde maliyet. Düzenleyip kuru girin
 فاتورة بعملة أخرى بلا سعر صرف: 	An invoice in another currency without a rate: 	Kuru olmayan başka para biriminde fatura: 
 تحصيلات لم تُورَّد: 	Collections not handed over: 	Teslim edilmemiş tahsilatlar: 
 الموظف	The employee	Personel
 تحصيلات تحتاج متابعة	Collections to follow up	Takip edilecek tahsilatlar
 فواتير متأخرة عن الاستحقاق	Invoices past their due date	Vadesi geçmiş faturalar
-مسودات فواتير لم تُصدر	Draft invoices not issued	Düzenlenmemiş fatura taslakları
+مسودات فواتير لم تُصدر	Draft invoices not issued	Kesilmemiş fatura taslakları
 يوماً واحداً	1 day	1 gün
 يومين	2 days	2 gün
 أيام	days	gün
 بلا مستلم	No receiver	Alıcısız
 تعذر حجز رقم للإشعار. أعد المحاولة	Could not reserve a number for the note. Try again	Dekont için numara ayrılamadı. Yeniden deneyin
 تعذر حجز رقم للفاتورة. أعد المحاولة	Could not reserve a number for the invoice. Try again	Fatura için numara ayrılamadı. Yeniden deneyin
-الفاتورة صادرة من قبل	The invoice is already issued	Fatura zaten düzenlenmiş
-لا تُصدر فاتورة إجماليها صفر	An invoice with a zero total cannot be issued	Toplamı sıfır olan fatura düzenlenemez
+الفاتورة صادرة من قبل	The invoice is already issued	Fatura zaten kesilmiş
+لا تُصدر فاتورة إجماليها صفر	An invoice with a zero total cannot be issued	Toplamı sıfır olan fatura kesilemez
 لا تملك صلاحية فك قفل الفواتير	You do not have permission to unlock invoices	Fatura kilidini açma yetkiniz yok
 على هذه الفاتورة إشعارات. ألغِ الإشعارات أولاً	This invoice has notes. Cancel the notes first	Bu faturanın dekontları var. Önce dekontları iptal edin
 على الفاتورة دفعات. أزل توزيع وصولاتها عنها أولاً	The invoice has payments. Remove its receipt allocations first	Faturada ödemeler var. Önce makbuz dağıtımlarını kaldırın
 المسودة تُحذف ولا تُلغى	A draft is deleted, not cancelled	Taslak iptal edilmez, silinir
-تُحذف المسودات فقط. الفاتورة الصادرة تُلغى	Only drafts can be deleted. An issued invoice is cancelled	Yalnızca taslaklar silinir. Düzenlenmiş fatura iptal edilir
+تُحذف المسودات فقط. الفاتورة الصادرة تُلغى	Only drafts can be deleted. An issued invoice is cancelled	Yalnızca taslaklar silinir. Kesilmiş fatura iptal edilir
 حذف مسودة	Delete a draft	Taslak sil
 حُذف هذا العرض من جهاز آخر	This quotation was deleted from another device	Bu teklif başka bir cihazdan silindi
 عُدّل هذا العرض من جهاز آخر. افتحه من جديد ثم أعد التعديل	This quotation was edited from another device. Open it again and repeat your edit	Bu teklif başka bir cihazdan düzenlendi. Yeniden açıp düzenlemeyi tekrarlayın
@@ -935,8 +949,8 @@
 {} في التنزيلات، مجلد Portist	{1} in Downloads, folder Portist	{1}: İndirilenler, Portist klasörü
 عرض {}	Show {1}	Göster: {1}
 عرض الكل ({})	Show all ({1})	Tümünü göster ({1})
-صدرت الفاتورة {}	Invoice {1} issued	{1} faturası düzenlendi
-صدر الوصل {}	Receipt {1} issued	{1} makbuzu düzenlendi
+صدرت الفاتورة {}	Invoice {1} issued	{1} faturası kesildi
+صدر الوصل {}	Receipt {1} issued	{1} makbuzu kesildi
 حذف الصنف {}	Delete item {1}	Kalemi sil: {1}
 المبلغ {}	Amount {1}	Tutar {1}
 الفاتورة {}: {}	Invoice {1}: {2}	Fatura {1}: {2}
@@ -966,7 +980,7 @@
 فتح الشحنة {}	Open shipment {1}	{1} sevkiyatını aç
 تُحذف الفاتورة {} نهائياً.	Invoice {1} is permanently deleted.	{1} faturası kalıcı olarak silinir.
 إشعار على {}	Note on {1}	{1} için dekont
-صدر الإشعار {}	Note {1} issued	{1} dekontu düzenlendi
+صدر الإشعار {}	Note {1} issued	{1} dekontu kesildi
 يخفض ما على العميل، والحد الأقصى {}	Reduces what the customer owes; the maximum is {1}	Müşterinin borcunu azaltır; en fazla {1}
 أكبر من {}	More than {1}	{1} tutarından büyük
 دفعة إلى {}	Payment to {1}	Ödeme yapılan: {1}
@@ -1017,7 +1031,7 @@
 الوصل {}	Receipt {1}	Makbuz {1}
 أُنشئ الوصل {}	Receipt {1} created	{1} makbuzu oluşturuldu
 استلام من {}	Collect from {1}	Teslim alınacak kişi: {1}
-بذمته {} من {}، {}	Holds {1} of {2}, {3}	{2} içinden {1} üzerinde, {3}
+بذمته {} من {}، {}	Holds {1} collected from {2}, {3}	{2} tahsilatından {1} kendisinde, {3}
 المجموع أكبر من {}	The total is more than {1}	Toplam {1} tutarından büyük
 يبقى بذمته {}	{1} stays with them	Üzerinde {1} kalır
 لحسابك {}	For account {1}	{1} hesabı için
@@ -1097,8 +1111,8 @@
 {}، {} بانتظار التسليم	{1}, {2} awaiting delivery	{1}, {2} teslim bekliyor
 المتبقي للموردين {}	Remaining to suppliers {1}	Tedarikçilere kalan {1}
 المبلغ أكبر من قيمة الفاتورة بعد الإشعارات السابقة، وهي {}	The amount is more than the invoice value after earlier notes, which is {1}	Tutar, önceki dekontlardan sonraki fatura değerinden büyük: {1}
-انقطع الاتصال أثناء الحفظ، وربما صدر الإشعار {}. تحقق من قائمة الفواتير قبل إعادة المحاولة	The connection dropped while saving, and note {1} may have been issued. Check the invoice list before trying again	Kaydederken bağlantı kesildi, {1} dekontu düzenlenmiş olabilir. Yeniden denemeden önce fatura listesini kontrol edin
-صدر الإشعار {}، {}	Note {1} issued, {2}	{1} dekontu düzenlendi, {2}
+انقطع الاتصال أثناء الحفظ، وربما صدر الإشعار {}. تحقق من قائمة الفواتير قبل إعادة المحاولة	The connection dropped while saving, and note {1} may have been issued. Check the invoice list before trying again	Kaydederken bağlantı kesildi, {1} dekontu kesilmiş olabilir. Yeniden denemeden önce fatura listesini kontrol edin
+صدر الإشعار {}، {}	Note {1} issued, {2}	{1} dekontu kesildi, {2}
 ولم تُحدَّث حالة الفاتورة {}: {}	and the status of invoice {1} was not updated: {2}	{1} faturasının durumu güncellenemedi: {2}
 الكود {} مسجّل للعميل «{}». اختره من الدليل أو امسح الكود	Code {1} belongs to customer “{2}”. Choose them from the directory or clear the code	{1} kodu “{2}” müşterisine kayıtlı. Rehberden seçin veya kodu silin
 انقطع الاتصال أثناء الحفظ، وربما حُفظت الفاتورة {}. تحقق من قائمة الفواتير قبل إعادة المحاولة	The connection dropped while saving, and invoice {1} may have been saved. Check the invoice list before trying again	Kaydederken bağlantı kesildi, {1} faturası kaydedilmiş olabilir. Yeniden denemeden önce fatura listesini kontrol edin

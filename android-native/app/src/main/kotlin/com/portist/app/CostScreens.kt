@@ -67,7 +67,7 @@ fun policyHint(d: Data) = if (d.policy == "inv") "الإيراد يُحسب عن
     val to = c.bearer().ifEmpty { null }; var drop by remember { mutableStateOf<Doc?>(null) }
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Text(x.str("type"), style = MaterialTheme.typography.titleSmall); listOf(if (showTarget) ltr(c.code) else "", x.str("desc"), x.str("sup"), to?.let { "على ${own(it)}" }.orEmpty()).filter { it.isNotEmpty() }.joinToString("، ").let { if (it.isNotEmpty()) Muted(it) } }
+            Column(Modifier.weight(1f)) { Text(x.str("type"), style = MaterialTheme.typography.titleSmall); listOf(if (showTarget) ltr(c.code) else "", term(x.str("desc")), own(x.str("sup")), to?.let { "على ${own(it)}" }.orEmpty()).filter { it.isNotEmpty() }.joinToString("، ").let { if (it.isNotEmpty()) Muted(it) } }
             Text(money(x.num("amt"), cur), style = MaterialTheme.typography.titleSmall)
             MenuButton("خيارات التكلفة", listOfNotNull(if (left > .004) Triple("تسجيل دفعة", false) { ask = "pay" } else null, if (paid > 0) Triple("إلغاء التسديد", false) { ask = "unpay" } else null, if (!lock) Triple("تعديل", false) { nav.go("cost", c.target, id) } else null, if (!lock) Triple("حذف", true) { ask = "del" } else null))
         }
@@ -90,7 +90,7 @@ fun policyHint(d: Data) = if (d.policy == "inv") "الإيراد يُحسب عن
 @Composable fun CostEditScreen(model: AppModel, d: Data, target0: String, id: String, back: () -> Unit) {
     val old = rememberSaveable(saver = DocSaver) { d.costs.firstOrNull { it.target == target0 && it.x.str("id") == id }?.x ?: EMPTY }; val busy = remember { mutableStateOf(false) }
     val links = remember(d.ships, d.invoices) { d.ships.values.flatMap { d.ledger.links(it).keys }.toSet() }
-    val targets = remember(d.ships, d.invoices) { d.ships.values.filter { !closed(it) }.sortedByDescending { it.str("code") }.map { it.str("code") to cargoOf(it).map { c -> c.str("cust") }.distinct().joinToString("، ") } + d.invoices.values.filter { d.ledger.live(it) && it.str("note").isEmpty() && it.str("code") !in links }.sortedByDescending { it.str("code") }.map { it.str("code") to it.str("rcv") } }
+    val targets = remember(d.ships, d.invoices) { d.ships.values.filter { !closed(it) }.sortedByDescending { it.str("code") }.map { it.str("code") to cargoOf(it).map { c -> c.str("cust") }.distinct().joinToString("، ") { c -> own(c) } } + d.invoices.values.filter { d.ledger.live(it) && it.str("note").isEmpty() && it.str("code") !in links }.sortedByDescending { it.str("code") }.map { it.str("code") to it.str("rcv") } }
     var pick by rememberSaveable { mutableStateOf("") }; val code = pick.trim().uppercase(); val target = if (target0 != "any") target0 else if (code in d.ships) code else if (targets.any { it.first == code }) "inv:$code" else ""
     val sh = d.ships[target]; val base = (sh ?: d.invoices[target.removePrefix("inv:")])?.str("cur").orEmpty().ifEmpty { "$" }
     var x by rememberSaveable(stateSaver = DocSaver) { mutableStateOf(if (old.isEmpty()) doc("nid" to newId("k"), "type" to "", "amt" to "", "cur" to "", "date" to today(), "cid" to "") else old) }; val was = old.bool("pd"); var paid by rememberSaveable { mutableStateOf(was) }; var payDate by rememberSaveable { mutableStateOf(old.str("pdDate").ifEmpty { today() }) }

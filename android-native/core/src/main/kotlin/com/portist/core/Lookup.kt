@@ -16,9 +16,9 @@ fun todo(u: User, ships: Collection<Doc>, ledger: Ledger, cash: Collection<Doc>,
     fun sum(m: Map<String, Double>) = m.entries.joinToString("، ") { money(it.value, it.key) }
     val open = ships.filter { rawStage(it) != "dn" }; val inv = ledger.invoices.values
     return linkedMapOf(
-        Todo.SETTLE to if (!u.can("post")) emptyList() else ships.filter { stageOf(it) == Stage.SETTLING }.map { TodoItem(it.str("code"), ltr(it.str("code")), cargoOf(it).map { c -> c.str("cust") }.distinct().joinToString("، ")) },
+        Todo.SETTLE to if (!u.can("post")) emptyList() else ships.filter { stageOf(it) == Stage.SETTLING }.map { TodoItem(it.str("code"), ltr(it.str("code")), cargoOf(it).map { c -> c.str("cust") }.distinct().joinToString("، ") { c -> own(c) }) },
         Todo.CASH to if (!u.can("rc", "deliver", "bal")) emptyList() else cash.filter { codHeld(it) > .004 || lacksReceipt(it, receipts) }.map { r ->
-            val held = codHeld(r); TodoItem(r.str("id"), "${term(cashHolder(r))}: ${money(if (held > .004) held else r.num("amt"), r.str("cur"))}", listOf(r.str("cust"), ltr(r.str("ship")), if (lacksReceipt(r, receipts)) "بلا وصل استلام" else "").filter { it.isNotEmpty() }.joinToString("، ")) },
+            val held = codHeld(r); TodoItem(r.str("id"), "${term(cashHolder(r))}: ${money(if (held > .004) held else r.num("amt"), r.str("cur"))}", listOf(own(r.str("cust")), ltr(r.str("ship")), if (lacksReceipt(r, receipts)) "بلا وصل استلام" else "").filter { it.isNotEmpty() }.joinToString("، ")) },
         Todo.UNBILLED to if (!u.can("inv")) emptyList() else open.flatMap { h -> cargoOf(h).filter { c -> c.str("cust").isNotBlank() && ledger.ofCargo(h, c).none(ledger::live) }.map { c -> TodoItem(h.str("code"), c.str("cust"), listOfNotNull(c.str("pk").takeIf { it.isNotEmpty() }?.let { packsText(parseNum(it)) }, ltr(h.str("code"))).joinToString("، ")) } },
         Todo.OVERDUE to if (!u.can("inv") || !u.can("bal")) emptyList() else inv.filter { it.str("due").isNotEmpty() && it.str("due") < today && ledger.remaining(it) > .004 && it.str("st") in setOf("sent", "partial") }.sortedBy { it.str("due") }.map {
             TodoItem(it.str("code"), "${ltr(it.str("code"))} ${own(it.str("rcv"))}".trim(), "المتبقي ${money(ledger.remaining(it), curOf(it))}، متأخرة ${counted(lateDays(it.str("due"), today).toInt(), "يوماً واحداً", "يومين", "أيام", "يوماً")}") },
@@ -37,10 +37,10 @@ class Shelf(val ships: Map<String, Doc>, val loads: Map<String, Doc>, val invoic
 fun Shelf.find(kind: Record, q: String, max: Int): List<Hit> {
     val k = norm(q)
     fun hit(vararg s: String) = k.isEmpty() || norm(s.joinToString(" ")).contains(k)
-    fun paid(x: Doc) = listOf(x.str("rcv"), money(x.num("t"), curOf(x))).filter { it.isNotEmpty() }.joinToString("، ")
+    fun paid(x: Doc) = listOf(own(x.str("rcv")), money(x.num("t"), curOf(x))).filter { it.isNotEmpty() }.joinToString("، ")
     return when (kind) {
         Record.SHIPMENT -> ships.values.filter { s -> hit(s.str("code"), s.str("bl"), s.str("cont"), s.str("car"), s.str("from"), s.str("to"), cargoOf(s).joinToString(" ") { "${it.str("cust")} ${it.str("goods")} ${it.str("wcode")}" }) }.sortedByDescending { it.str("code") }.map { s -> Hit(kind, s.str("code"), ltr(s.str("code")), (listOf(stageOf(s).label) + cargoOf(s).map { it.str("cust") }.distinct().take(2)).joinToString("، ")) }
-        Record.LOAD -> loads.entries.filter { (_, x) -> hit(x.str("code"), x.str("cu"), x.str("goods"), x.str("rcN")) }.sortedByDescending { it.value.str("date") }.map { (id, x) -> Hit(kind, id, ltr(x.str("code")), listOf(x.str("cu"), x.str("goods")).filter { it.isNotEmpty() }.joinToString("، ")) }
+        Record.LOAD -> loads.entries.filter { (_, x) -> hit(x.str("code"), x.str("cu"), x.str("goods"), x.str("rcN")) }.sortedByDescending { it.value.str("date") }.map { (id, x) -> Hit(kind, id, ltr(x.str("code")), listOf(x.str("cu"), x.str("goods")).filter { it.isNotEmpty() }.joinToString("، ") { own(it) }) }
         Record.INVOICE -> invoices.values.filter { hit(it.str("code"), it.str("rcv"), it.str("offno")) }.sortedByDescending { it.str("code") }.map { Hit(kind, it.str("code"), ltr(it.str("code")), paid(it)) }
         Record.RECEIPT -> receipts.values.filter { hit(it.str("code"), it.str("rcv")) }.sortedByDescending { it.str("code") }.map { Hit(kind, it.str("code"), ltr(it.str("code")), paid(it)) }
         Record.CUSTOMER -> customers.entries.filter { (_, c) -> hit(c.str("name"), c.strs("aliases").joinToString(" "), c.str("phone"), c.str("code")) }.sortedBy { it.value.str("name") }.map { (id, c) -> Hit(kind, id, c.str("name"), listOf(ltr(c.str("code")), ltr(c.str("phone"))).filter { it.isNotEmpty() }.joinToString("، ")) }

@@ -28,7 +28,8 @@ abstract class Flow {
     /** يمرّر حتى يظهر العنصر ثم يضغطه. رسالة سفلية قد تغطي آخر الصفحة، فتُخفى أولاً كما يخفيها المستخدم */
     protected fun find(t: String) { see(t); clear(); r.onAllNodes(hasText(t, true) and hasClickAction()).onFirst().performScrollTo().performClick() }
     protected fun clear() { val m = SemanticsMatcher("رسالة سفلية") { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.OnClick)?.label == tr("إخفاء الرسالة") }; r.waitUntil(15_000) { val l = r.onAllNodes(m); if (l.fetchSemanticsNodes().isEmpty()) true else { runCatching { l.onFirst().performClick() }; false } } }
-    protected fun scrollTo(t: String) = r.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(t, true))
+    /** يمرّر القائمة إلى العنصر، وينتظره إن كان يظهر بعد وصول بياناته */
+    protected fun scrollTo(t: String) { var why: AssertionError? = null; try { r.waitUntil(15_000) { try { r.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(t, true)); true } catch (e: AssertionError) { why = e; false } } } catch (e: ComposeTimeoutException) { throw why ?: e } }
     protected fun back() { r.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; r.waitForIdle() }
     protected fun type(label: String, v: String, nth: Int = 0) { r.waitForIdle(); val n = r.onAllNodes(hasText(label) and hasSetTextAction())[nth]; try { n.performScrollTo() } catch (_: AssertionError) {}; n.performTextReplacement(v); r.waitForIdle() }
     protected fun icon(d: String) { try { r.waitUntilAtLeastOneExists(hasContentDescription(d), 15_000) } catch (e: ComposeTimeoutException) { shot("fail"); throw e }; r.onAllNodesWithContentDescription(d).onFirst().performClick(); r.waitForIdle() }

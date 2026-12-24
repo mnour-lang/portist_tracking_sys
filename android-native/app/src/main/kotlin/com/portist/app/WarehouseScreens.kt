@@ -112,7 +112,7 @@ import com.portist.core.*
         saved?.let { x -> val same = (r.keys + x.keys - setOf("lines", "ts", "ver")).all { k -> r.str(k) == x.str(k) } && (x.docs("lines").isEmpty() || r.docs("lines") == x.docs("lines"))
             OutlinedButton({ info = loadInfo(d, x) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = same && !busy.value, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("مشاركة المعلومات والصور") }; if (!same) Muted("احفظ التعديلات أولاً لتتمكن من مشاركتها") }
         if (ship != null) {
-            Panel { Line("العميل المرسل", r.str("cu")); Line("هاتف المرسل", r.str("snP").let { if (it.isEmpty()) "" else ltr(it) }); Line("المستلم", listOf(r.str("rcN"), r.str("rcC")).filter { it.isNotEmpty() }.joinToString("، ")); Line("هاتف المستلم", r.str("rcP").let { if (it.isEmpty()) "" else ltr(it) }); Line("البضاعة", r.str("goods")); Line("القطع", "${piecesText(t.pk)}، ${qty(t.cbm)} م³، ${qty(t.kg)} كغ"); Line("تاريخ الاستلام", ltr(r.str("date"))); Line("ملاحظات", r.str("nt")) }
+            Panel { Line("العميل المرسل", r.str("cu")); Line("هاتف المرسل", r.str("snP").let { if (it.isEmpty()) "" else ltr(it) }); Line("المستلم", listOf(r.str("rcN"), r.str("rcC")).filter { it.isNotEmpty() }.joinToString("، ") { own(it) }); Line("هاتف المستلم", r.str("rcP").let { if (it.isEmpty()) "" else ltr(it) }); Line("البضاعة", r.str("goods")); Line("القطع", "${piecesText(t.pk)}، ${qty(t.cbm)} م³، ${qty(t.kg)} كغ"); Line("تاريخ الاستلام", ltr(r.str("date"))); Line("ملاحظات", r.str("nt")) }
             Amounts(model, d, r) { r = it }; return@FormPage
         }
         CustomerField("العميل المرسل", r.str("cu"), { v -> choose(v, d.customers.find(v)) }, d.customers)

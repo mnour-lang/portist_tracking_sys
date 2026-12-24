@@ -107,7 +107,7 @@ fun senderFrom(c: Doc, before: Doc?, now: Doc?, warehouse: Boolean = false): Doc
 fun fillReceiver(c: Doc, l: List<Receiver>): Doc { val r = l.firstOrNull { norm(it.name) == norm(c.str("rcN")) } ?: return c; return listOf("rcP" to r.phone, "rcC" to r.city, "rcA" to r.address).fold(c) { a, (k, v) -> if (v.isNotEmpty() && a.str(k).isBlank()) a.with(k to v) else a } }
 
 /** مستلم محفوظ عند عميل */
-data class Receiver(val name: String, val phone: String = "", val city: String = "", val address: String = "") { val hint get() = listOf(city, ltr(phone)).filter { it.isNotEmpty() }.joinToString("، ") }
+data class Receiver(val name: String, val phone: String = "", val city: String = "", val address: String = "") { val hint get() = listOf(own(city), ltr(phone)).filter { it.isNotEmpty() }.joinToString("، ") }
 fun receiversOf(c: Doc?): List<Receiver> = c?.docs("recv").orEmpty().map { Receiver(it.str("n"), it.str("p"), it.str("c"), it.str("a")) }
 fun withReceivers(c: Doc, l: List<Receiver>): Doc = c.with("recv" to l.map { doc("n" to it.name, "p" to it.phone, "c" to it.city, "a" to it.address) })
 /** يضيف المستلم أو يكمّل بياناته؛ الفارغ لا يمحو المحفوظ. null: لا جديد */

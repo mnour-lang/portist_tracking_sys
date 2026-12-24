@@ -55,10 +55,16 @@ class PaperDraw(ctx: Context, private val p: Paper, private val look: Look) {
     private fun paint(size: Float, color: Int = INK, bold: Boolean = false) = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { textSize = size; this.color = color; typeface = if (bold) semi else reg; hinting = Paint.HINTING_OFF }
     private enum class At { START, CENTER, END }
     /** free: اتجاه الفقرة من نصها نفسه (ملاحظات كتبها المستخدم)، وإلا اتجاه المستند */
-    private fun lay(s: CharSequence, t: TextPaint, width: Float, at: At = At.START, free: Boolean = false, ltr: Boolean = false): StaticLayout =
-        StaticLayout.Builder.obtain(s, 0, s.length, t, max(1, width.toInt())).setIncludePad(false).setLineSpacing(0f, .96f)
-            .setAlignment(when (at) { At.START -> Layout.Alignment.ALIGN_NORMAL; At.CENTER -> Layout.Alignment.ALIGN_CENTER; At.END -> Layout.Alignment.ALIGN_OPPOSITE })
-            .setTextDirection(if (ltr) TextDirectionHeuristics.LTR else if (free) (if (rtl) TextDirectionHeuristics.FIRSTSTRONG_RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR) else if (rtl) TextDirectionHeuristics.RTL else TextDirectionHeuristics.LTR).build()
+    private fun lay(s: CharSequence, t: TextPaint, width: Float, at: At = At.START, free: Boolean = false, ltr: Boolean = false): StaticLayout {
+        // في ورقة تُقرأ من اليسار: بيان عربي فيه أرقام فقرته من اليمين ومكانه كما هو، وغيره علامات اتجاه محل العزل (انظر fromLeft)
+        val left = ltr || !rtl && !free; val turn = left && !ltr && s.any { it in 'ء'..'ي' } && s.none { it in 'A'..'Z' || it in 'a'..'z' || it in '\u2066'..'\u2069' }
+        val x = same(s) { v -> glue(v).let { if (left) fromLeft(it) else it } }
+        return StaticLayout.Builder.obtain(x, 0, x.length, t, max(1, width.toInt())).setIncludePad(false).setLineSpacing(0f, .96f)
+            .setAlignment(when (at) { At.CENTER -> Layout.Alignment.ALIGN_CENTER; if (turn) At.END else At.START -> Layout.Alignment.ALIGN_NORMAL; else -> Layout.Alignment.ALIGN_OPPOSITE })
+            .setTextDirection(if (turn) TextDirectionHeuristics.RTL else if (left) TextDirectionHeuristics.LTR else if (rtl && !free) TextDirectionHeuristics.RTL else if (rtl) TextDirectionHeuristics.FIRSTSTRONG_RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR).build()
+    }
+    /** يبدّل حروفاً بحروف مكانها، وتبقى ألوان النص */
+    private fun same(s: CharSequence, f: (String) -> String): CharSequence { val v = f(s.toString()); return if (s is String || v == s.toString()) (if (s is String) v else s) else SpannableStringBuilder(s).also { b -> v.forEachIndexed { i, c -> if (c != s[i]) b.replace(i, i + 1, c.toString()) } } }
     /** لا يُكسر رقم أو رقم حساب على سطرين: يُصغَّر حتى يتسع */
     private fun fit(s: CharSequence, t: TextPaint, width: Float): TextPaint { val n = Layout.getDesiredWidth(s, t) + 1; if (n > width) t.textSize = max(t.textSize * .55f, t.textSize * width / n); return t }
     private fun one(s: String) = s.none { it == ' ' || it == '\n' } || s.length <= 26 && s.startsWith('\u2066') && s.indexOf('\u2069') == s.length - 1
@@ -198,10 +204,13 @@ class PaperDraw(ctx: Context, private val p: Paper, private val look: Look) {
 
     private fun table(b: Table) {
         val n = b.w.size; val plain = b.head.isEmpty(); val size = if (!b.solid) (if (plain) 9.5f else 8.5f) else if (n > 10) 7f else if (n > 8) 8f else 9f; val pad = mm(1.5f); val real = b.rows.filter { !it.wide }
-        // الأعمدة الرقمية تأخذ ما يكفي أطول رقم فيها، وأطول كلمة في ترويستها، من عمود النص العريض
+        // لا تنكسر كلمة ولا يصغر رقم: ما ينقص عموداً يؤخذ من عمود النص العريض، ثم مما يزيد عن حاجة بقية الأعمدة
         val width = b.w.map { it / b.w.sum() * cw }.toFloatArray(); val wide = b.w.indices.maxByOrNull { b.w[it] }!!
-        val want = FloatArray(n) { i -> if (i == wide) 0f else (real.map { it.cells[i] }.filter { one(it.s) || it.s.firstOrNull() == '\u2066' }.map { it.s } + listOfNotNull(b.foot.getOrNull(i)) + b.head.getOrNull(i)?.s.orEmpty().split(' ')).maxOfOrNull { Layout.getDesiredWidth(it, paint(size, INK, true)) + pad * 2 + 1 } ?: 0f }
-        val need = want.indices.sumOf { max(0f, want[it] - width[it]).toDouble() }.toFloat(); val give = min(need, max(0f, width[wide] - cw * (if (n > 7) .18f else .24f))); if (need > 0) { for (i in 0 until n) if (want[i] > width[i]) width[i] += (want[i] - width[i]) * give / need; width[wide] -= give }
+        fun least(s: String, z: Float) = glue(s).let { g -> if (one(g) || g.startsWith('\u2066')) listOf(g) else g.split(' ', '\n') }.maxOf { Layout.getDesiredWidth(it, paint(z, INK, true)) } + pad * 2 + 1
+        val want = FloatArray(n) { i -> min(cw * .3f, (real.flatMap { r -> r.cells[i].let { listOf(it.s to size, it.sub to size * .86f) } } + listOf(b.foot.getOrNull(i).orEmpty() to size, b.head.getOrNull(i)?.s.orEmpty() to size)).maxOf { (s, z) -> if (s.isEmpty()) 0f else least(s, z) }) }
+        val need = (0 until n).sumOf { if (it == wide) 0.0 else max(0f, want[it] - width[it]).toDouble() }.toFloat(); val spare = FloatArray(n) { if (it == wide) 0f else max(0f, width[it] - want[it]) }
+        if (need > 0) { val give = min(need, max(0f, width[wide] - max(want[wide], cw * (if (n > 7) .18f else .24f)))); val more = min(need - give, spare.sum())
+            for (i in 0 until n) if (i == wide) width[i] -= give else if (want[i] > width[i]) width[i] += (want[i] - width[i]) * (give + more) / need else if (more > 0) width[i] -= spare[i] * more / spare.sum() }
         val xs = FloatArray(n); var acc = 0f; for (i in 0 until n) { xs[i] = from(acc, width[i]); acc += width[i] }
         fun at(i: Int) = if (i == b.lead || b.solid && i == 0 || i in b.start) At.START else if (plain) At.END else At.CENTER
         fun part(s: String, i: Int, z: Float, color: Int, bold: Boolean, strike: Boolean = false): StaticLayout { val tp = paint(z, color, bold); tp.isStrikeThruText = strike; val iw = width[i] - pad * 2; if (one(s)) fit(s, tp, iw); return lay(s, tp, iw, at(i)) }
@@ -225,7 +234,7 @@ class PaperDraw(ctx: Context, private val p: Paper, private val look: Look) {
             if (r.wide) { val before = (0 until b.lead).sumOf { width[it].toDouble() }.toFloat(); val l = lay(r.cells[0].s, paint(size * .95f, MUTED), cw - before - pad * 2); val rh = l.height + mm(1.4f)
                 return@mapIndexed Laid(rh) { c, y0 -> c.drawRect(mx, y0, mx + cw, y0 + rh, flat(0xFFF8FCFB.toInt())); c.text(l, from(before + pad, l.width.toFloat()), y0 + mm(.7f)); if (last) c.drawRect(mx, y0 + rh - .6f, mx + cw, y0 + rh, flat(LINE)) } }
             val col = if (r.muted) 0xFF9AA9AC.toInt() else INK
-            val ls = r.cells.mapIndexed { i, x -> part(x.s, i, size, if (b.solid && x.bold && !r.muted) TEAL_D else col, x.bold, r.void) to (if (x.sub.isEmpty()) null else part(x.sub, i, size * .86f, if (r.muted) col else MUTED, false)) }; val rh = ls.maxOf { it.first.height + (it.second?.height ?: 0) } + vp
+            val ls = r.cells.mapIndexed { i, x -> part(x.s, i, size, if (b.solid && x.bold && !r.muted) TEAL_D else col, x.bold, r.void) to (if (x.sub.isEmpty()) null else part(x.sub.removePrefix("· "), i, size * .86f, if (r.muted) col else MUTED, false)) }; val rh = ls.maxOf { it.first.height + (it.second?.height ?: 0) } + vp
             Laid(rh) { c, y0 -> if (r.tint) c.box(mx, y0, cw, rh, 4f, flat(TINT)); if (b.solid) c.drawRect(xs[n - 1], y0, xs[n - 1] + width[n - 1], y0 + rh, flat(TINT)); if (last) c.drawRect(mx, y0 + rh - .6f, mx + cw, y0 + rh, flat(LINE)); ls.forEachIndexed { i, (a, s) -> val th = a.height + (s?.height ?: 0); val yy = y0 + (rh - th) / 2; c.text(a, xs[i] + pad, yy); s?.let { c.text(it, xs[i] + pad, yy + a.height) } } }
         }
         laid.forEachIndexed { k, x -> var keep = 0f; var j = k + 1; if (!b.rows[k].wide) while (b.rows.getOrNull(j)?.wide == true) keep += laid[j++].h; line(x.h, keep, x.draw) }

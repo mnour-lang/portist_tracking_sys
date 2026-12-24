@@ -22,11 +22,12 @@ object Said {
     private val from = ConcurrentHashMap<String, MutableSet<String>>(); private val told = ConcurrentHashMap.newKeySet<String>()
     private val log by lazy { File("build/lang/$lang-${java.util.UUID.randomUUID()}.tsv").apply { parentFile.mkdirs() } }
     private fun arabic(s: String) = s.any { it in 'ء'..'ي' }
-    private fun bare(s: String) = s.filter { it !in '\u2066'..'\u2069' }
+    /** بلا علامات الاتجاه التي تُضاف عند العرض (show في Language.kt)، والمسافة التي لا تنكسر مسافة عادية */
+    private fun bare(s: String) = s.filter { it !in '\u2066'..'\u2069' && it != '\u200E' }.replace('\u00A0', ' ')
     private fun tell(s: String) { if (told.add(s)) synchronized(told) { log.appendText(s.replace("\n", "\\n") + "\n") } }
-    fun start() { Tongue.of(lang).watch = { ar, out, left -> from.getOrPut(out) { ConcurrentHashMap.newKeySet() } += bare(ar); if (left > 0) tell("${if (ar.any { it in '\u2066'..'\u2068' }) "?" else "="}\t$ar\t$out") } }
-    fun fits(shown: String, t: String, part: Boolean): Boolean { val x = bare(t); val ok = { s: String -> if (part) x in s else s == x }; return ok(bare(shown)) || from[shown]?.any(ok) == true }
-    fun look(nodes: List<SemanticsNode>) { if (lang.isNotEmpty()) nodes.forEach { n -> (n.texts() + n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()).filter { arabic(it) && !from.containsKey(it) }.forEach { tell("!\t$it") } } }
+    fun start() { Tongue.of(lang).watch = { ar, out, left -> from.getOrPut(bare(out)) { ConcurrentHashMap.newKeySet() } += bare(ar); if (left > 0) tell("${if (ar.any { it in '\u2066'..'\u2068' }) "?" else "="}\t$ar\t$out") } }
+    fun fits(shown: String, t: String, part: Boolean): Boolean { val x = bare(t); val ok = { s: String -> if (part) x in s else s == x }; val y = bare(shown); return ok(y) || from[y]?.any(ok) == true }
+    fun look(nodes: List<SemanticsNode>) { if (lang.isNotEmpty()) nodes.forEach { n -> (n.texts() + n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()).filter { arabic(it) && !from.containsKey(bare(it)) }.forEach { tell("!\t$it") } } }
 }
 /** نص لا يتسع له مكانه في أي لغة: «…» مقصوص، و«-» كلمة انكسرت بين سطرين، و«=» زر من سطرين. يُكتب في build/lang/cut-* مع اسم الشاشة */
 object Cut {
@@ -38,10 +39,11 @@ object Cut {
         if (told.add(why + t)) synchronized(told) { log.appendText("$why\t$screen\t${t.replace("\n", "\\n")}\n") }
     }
 }
-fun SemanticsNode.texts() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + listOfNotNull(config.getOrNull(SemanticsProperties.EditableText)?.text)
+/** نصوص العنصر كما هي في الشيفرة: المسافة التي لا تنكسر (بين المبلغ وعملته) مسافة عادية */
+fun SemanticsNode.texts() = (config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + listOfNotNull(config.getOrNull(SemanticsProperties.EditableText)?.text)).map { it.replace('\u00A0', ' ') }
 
 // بدائل أدوات Compose بالأسماء نفسها
-fun hasText(t: String, substring: Boolean = false): SemanticsMatcher = if (Said.lang.isEmpty()) androidx.compose.ui.test.hasText(t, substring) else SemanticsMatcher("نص «$t»") { n -> n.texts().any { Said.fits(it, t, substring) } }
+fun hasText(t: String, substring: Boolean = false): SemanticsMatcher = SemanticsMatcher("نص «$t»") { n -> n.texts().any { if (Said.lang.isNotEmpty()) Said.fits(it, t, substring) else if (substring) t in it else it == t } }
 fun hasContentDescription(t: String, substring: Boolean = false): SemanticsMatcher = if (Said.lang.isEmpty()) androidx.compose.ui.test.hasContentDescription(t, substring) else SemanticsMatcher("وصف «$t»") { n -> n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { Said.fits(it, t, substring) } }
 fun SemanticsNodeInteractionsProvider.onNodeWithText(t: String, substring: Boolean = false) = onNode(hasText(t, substring))
 fun SemanticsNodeInteractionsProvider.onAllNodesWithText(t: String, substring: Boolean = false) = onAllNodes(hasText(t, substring))
