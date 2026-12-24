@@ -20,10 +20,12 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-class PortistApp : Application(), Configuration.Provider {
+open class PortistApp : Application(), Configuration.Provider {
     override val workManagerConfiguration get() = Configuration.Builder().build()
     val sessions by lazy { SessionStore(this) }
-    val api by lazy { Api(BuildConfig.API_URL) { sessions.current?.token } }
+    /** الاختبارات توجّهه إلى خادم محلي */
+    protected open val server: String get() = BuildConfig.API_URL
+    val api by lazy { Api(server) { sessions.current?.token } }
     val portist by lazy { Portist(api) { sessions.current?.user } }
     val cache by lazy { Cache(File(filesDir, "cache")) }
 

@@ -66,8 +66,8 @@ suspend fun Portist.voidInvoice(code: String) {
         if (d.num("pd") > .004 || d.strs("rcs").isNotEmpty()) throw ApiException("على الفاتورة دفعات. أزل توزيع وصولاتها عنها أولاً")
         if (d.str("st").ifEmpty { "draft" } == "draft") throw ApiException("المسودة تُحذف ولا تُلغى"); d.with("st" to "void")
     }
-    if (i.str("note").isNotEmpty() && i.str("ref").isNotEmpty()) api.call("adj", "code" to i.str("ref"), "delta" to 0, "no" to "", "keep" to false)
     log("إلغاء فاتورة", code)
+    if (i.str("note").isNotEmpty() && i.str("ref").isNotEmpty()) restate(i.str("ref"))?.let { throw ApiException("أُلغي الإشعار، $it") }
 }
 suspend fun Portist.deleteDraft(code: String) = writes.withLock {
     if (invoice(code).str("st").ifEmpty { "draft" } != "draft") throw ApiException("تُحذف المسودات فقط. الفاتورة الصادرة تُلغى")
@@ -105,7 +105,7 @@ suspend fun Portist.convertQuote(id: String): String {
 
 // ---------- التكاليف ----------
 /** يعدّل الجزء المالي وحده على أحدث نسخة من الشحنة، فلا يمسّ تعديلات غيره */
-private suspend fun Portist.patchFinance(code: String, change: (Doc) -> Doc): Doc = writes.withLock {
+internal suspend fun Portist.patchFinance(code: String, change: (Doc) -> Doc): Doc = writes.withLock {
     for (i in 0 until 3) {
         val old = shipments()[code] ?: throw ApiException("الشحنة غير موجودة")
         try { return@withLock change(old.with("costs" to costsOf(old))).let { d -> val j = api.call("shsave", "code" to code, "d" to d, "isNew" to false, "fin" to 1); d.with("ver" to j.long("ver"), "ts" to j.long("ts")) } } catch (_: ConflictException) {}

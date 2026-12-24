@@ -6,7 +6,10 @@ import java.time.LocalDate
 
 data class Session(val token: String, val user: User, val raw: Doc)
 data class DeliveryInput(val packs: Double, val date: String, val by: String, val idn: String, val note: String, val cash: Cash? = null)
-data class Cash(val amount: Double, val cur: String, val carrier: String)
+/** eq: ما يعادله المبلغ بعملة الفاتورة إن اختلفت */
+data class Cash(val amount: Double, val cur: String, val carrier: String, val eq: Double = 0.0)
+/** receipt: وصل الاستلام إن أُنشئ، وnote: ما لم يكتمل بعد تسجيل التسليم */
+data class Delivered(val ship: Doc, val no: String, val receipt: String = "", val note: String? = null)
 data class Photo(val id: String, val cid: String, val by: String, val ts: Long)
 
 /** كل عمليات التطبيق على الخادم */
@@ -104,8 +107,8 @@ class Portist(internal val api: Api, private val me: () -> User?) {
         return saved
     }
 
-    /** يسجّل التسليم؛ والمبلغ المقبوض يُحفظ في «تحصيلات التسليم» بلا وصل، وينشئ المحاسب الوصل من الموقع */
-    suspend fun deliver(sh: Doc, cargoId: String, f: DeliveryInput, owed: String): Pair<Doc, String> {
+    /** يسجّل التسليم؛ والمبلغ المقبوض يُحفظ في «تحصيلات التسليم»، ومعه وصل استلام إن كان المستخدم يملك صلاحيته */
+    suspend fun deliver(sh: Doc, cargoId: String, f: DeliveryInput, owed: String): Delivered {
         val c = cargoOf(sh).first { it.str("id") == cargoId }
         if (f.packs <= 0) throw ApiException("اكتب عدد الطرود")
         if (f.packs > leftPk(c)) throw ApiException("أكبر من المتبقي (${qty(leftPk(c))})")
@@ -124,10 +127,12 @@ class Portist(internal val api: Api, private val me: () -> User?) {
             val id = newId("cod")
             try {
                 put(doc("k" to "pst_cod", "id" to id, "v" to doc("id" to id, "ship" to sh.str("code"), "cid" to cargoId, "cust" to c.str("cust"), "dl" to no, "date" to f.date, "by" to user().name, "rc" to "", "rems" to emptyList<Doc>(), "ts" to System.currentTimeMillis(),
-                    "amt" to f.cash.amount, "cur" to f.cash.cur, "holder" to if (f.cash.carrier.isBlank()) "staff" else "car", "car" to f.cash.carrier.trim(), "eq" to "")))
-            } catch (e: ApiException) { throw ApiException("سُجّل التسليم $no، لكن تعذّر حفظ المبلغ المقبوض ${money(f.cash.amount, f.cash.cur)}. سجّله من الموقع") }
+                    "amt" to f.cash.amount, "cur" to f.cash.cur, "holder" to if (f.cash.carrier.isBlank()) "staff" else "car", "car" to f.cash.carrier.trim(), "eq" to if (f.cash.eq > 0) r2(f.cash.eq) else "")))
+            } catch (e: ApiException) { return Delivered(saved, no, note = "سُجّل التسليم ${ltr(no)}، لكن تعذّر حفظ المبلغ المقبوض ${money(f.cash.amount, f.cash.cur)}: ${e.message}") }
+            log("قبض عند التسليم", "$no · ${sh.str("code")} · ${money(f.cash.amount, f.cash.cur)}")
+            if (user().can("rc")) try { return receiptForCash(id).let { Delivered(saved, no, it.no, it.note) } } catch (e: SessionExpired) { throw e } catch (e: ApiException) { return Delivered(saved, no, note = "سُجّل التسليم ${ltr(no)} والمبلغ، ولم يُنشأ وصل الاستلام: ${e.message}. أنشئه من «تحصيلات التسليم»") }
         }
-        return saved to no
+        return Delivered(saved, no)
     }
 
     // ---------- العملاء ----------
@@ -180,34 +185,6 @@ class Portist(internal val api: Api, private val me: () -> User?) {
         api.call("phmove", "fs" to "WH", "fc" to r.str("id"), "ts" to sh.str("code"), "tc" to cid)
         put(doc("k" to "pst_wh", "id" to r.str("id"), "v" to r.with("ship" to sh.str("code"), "cons" to cid)))
         return saved
-    }
-
-    // ---------- الدفعات ----------
-    /** وصل استلام نقدي/حوالة على فاتورة واحدة وبعملتها */
-    suspend fun payInvoice(inv: Doc, amount: Double, method: String, notes: String, ledger: Ledger, ships: Map<String, Doc>, phone: String): String = writes.withLock {
-        val code = inv.str("code"); val cur = inv.str("cur").ifEmpty { "$" }; val amt = r2(amount)
-        val left = ledger.remaining(inv)
-        if (amt <= 0) throw ApiException("اكتب مبلغاً أكبر من صفر")
-        if (amt > left + .004) throw ApiException("المبلغ أكبر من المتبقي ${money(left, cur)}")
-        val sh = ships[inv.str("ship")]
-        if (inv.str("ship").isNotEmpty() && (sh == null || sh.str("cur").ifEmpty { "$" } != cur)) throw ApiException("عملة الفاتورة تختلف عن عملة الشحنة وتحتاج سعر صرف. سجّل هذه الدفعة من الموقع")
-        var no = ""; var d = EMPTY; var ok = false
-        for (i in 0 until 3) {
-            no = api.call("rnext").str("code")
-            d = doc("no" to no, "code" to no, "date" to today(), "from" to inv.str("rcv"), "rcv" to inv.str("rcv"), "phone" to phone, "type" to "money", "amt" to js(amt).toString(), "t" to amt, "cur" to cur, "method" to method, "ref" to "",
-                "for" to "دفعة على الفاتورة $code", "inv" to code, "bl" to (sh?.str("bl") ?: ""), "emp" to user().name, "notes" to notes.trim(), "why" to "", "void" to false, "items" to listOf(EMPTY),
-                "alApplied" to listOf(doc("inv" to code, "amt" to amt)), "applied" to true, "lang" to "ar", "ts" to System.currentTimeMillis(), "st" to "valid", "pd" to 0)
-            try { api.call("rsave", "code" to no, "d" to d, "isNew" to true); ok = true; break } catch (_: ExistsException) {}
-        }
-        if (!ok) throw ApiException("تعذر حجز رقم للوصل. أعد المحاولة")
-        try { api.call("adj", "code" to code, "delta" to amt, "no" to no, "keep" to true) }
-        catch (e: NetworkException) { throw ApiException("حُفظ الوصل $no، لكن انقطع الاتصال قبل تأكيد تحديث الفاتورة. راجع الفاتورة $code قبل تسجيل أي دفعة أخرى") }
-        catch (e: ApiException) {
-            try { api.call("rsave", "code" to no, "d" to d.with("alApplied" to emptyList<Doc>(), "applied" to false, "inv" to ""), "isNew" to false) } catch (_: ApiException) {}
-            throw ApiException("حُفظ الوصل $no دون توزيعه على الفاتورة: ${e.message}")
-        }
-        log("حفظ وصل", "$no · ${money(amt, cur)}")
-        no
     }
 
     // ---------- الصور ----------

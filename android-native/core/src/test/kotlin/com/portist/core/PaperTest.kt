@@ -93,4 +93,21 @@ class PaperTest {
             assertEquals(s.jsonPrimitive.content, if (x.str("kind") == "load") loadMessage(x.obj("r"), ships, cs) else cargoMessage(x.obj("h"), cargoOf(x.obj("h"))[x.num("i").toInt()], mapOf("w1" to x.obj("db").obj("pst_wh").obj("w1")).filterValues { it.isNotEmpty() }, ships, cs), "رسالة $i")
         }
     }
+
+    @Test fun `dashboard numbers`() {
+        val today = java.time.LocalDate.now()
+        fun near(): String = today.minusDays(rnd.nextLong(-20, 420)).toString()
+        fun JsonElement?.n() = if (this == null || this is JsonNull) null else jsonPrimitive.double
+        val cases = List(400) { n -> val w = world(n)
+            val inv = w.obj("pst_inv").mapValues { (_, d) -> (d as Doc).with("date" to near(), "due" to pick("", near())) }; val rc = w.obj("pst_rc").mapValues { (_, d) -> (d as Doc).with("date" to near()) }
+            val sh = w.obj("pst_ship").mapValues { (_, d) -> (d as Doc).with("sd" to pick("", near()), "hist" to listOf(doc("st" to "ld", "date" to near())), "freight" to pick("", "700"), "costs" to List(rnd.nextInt(3)) { k -> doc("id" to "x$k", "type" to pick("شحن دولي", "جمارك"), "amt" to plain(amt(900)), "cur" to pick("", "€"), "fx" to "1.2", "pd" to rnd.nextBoolean()) }) }
+            doc("kind" to "dash", "per" to pick("m", "q", "y", "a"), "cur" to pick("", "$", "€"), "db" to w.with("pst_inv" to inv, "pst_rc" to rc, "pst_ship" to sh, "today" to today.toString())) }
+        site(cases).forEachIndexed { i, s0 -> val s = s0.jsonObject; val db = cases[i].obj("db"); val inv = db.rows("pst_inv").values; val rc = db.rows("pst_rc").values; val sh = db.rows("pst_ship").values; val m = "الحالة $i"
+            val curs = currenciesUsed(inv, rc, sh); assertEquals(s.strs("curs"), curs, m); val span = Span.entries["mqya".indexOf(cases[i].str("per"))]
+            val d = dashboard(inv, rc, sh, Customers(customers), "cash", s.str("cu"), span, today, true); val n = s["n"]!!.jsonArray
+            assertEquals(n.take(11).map { it.n() } + n[12].n(), listOf(d.billed, d.billedBefore, d.collected, d.collectedBefore, d.due, d.credit, d.late, d.lateCount.toDouble(), d.active.toDouble(), d.delayed.toDouble(), d.net, d.suppliers), m)
+            assertEquals(if (n[11].n()!! > 0) Math.round(n[10].n()!! / n[11].n()!! * 1000) / 10.0 else null, d.margin, m)
+            assertEquals(s["debt"].toString(), js(d.debtors.map { listOf(it.customer.str("id"), it.due, it.late) }).toString(), m); assertEquals(s["age"]!!.jsonArray.map { it.n() }, d.ages, m); assertEquals(s["top"]!!.jsonArray.map { it.jsonArray[1].n() }, d.top.map { it.value }, m)
+            assertEquals(s["T"].toString(), js(d.months.map { listOf(it.month.toString(), it.billed, it.collected) }).toString(), m); assertEquals(s.obj("sh").filter { it.value.n() != 0.0 }.mapValues { it.value.n()!!.toInt() }, d.stages.mapKeys { it.key.key }, m); assertEquals(s["P"]!!.jsonArray.map { it.jsonArray[1].n() to it.jsonArray[2].n() }, d.profits.map { it.net to it.margin }, m) }
+    }
 }

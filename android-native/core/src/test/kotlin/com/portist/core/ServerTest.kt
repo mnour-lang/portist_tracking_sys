@@ -79,6 +79,8 @@ class ServerTest : WithServer() {
         assertEquals(Stage.SETTLING, stageOf(srv)); assertEquals(10.0, deliveredPk(cargoOf(srv)[0]))
         val cod = p.kv("pst_cod")["pst_cod"]!!.values.single()
         assertEquals(250.0, cod.num("amt")); assertEquals("car", cod.str("holder"))
+        // المدير يملك صلاحية الوصولات، فيُنشأ وصل العميل مع التسليم: لا فاتورة على الحمولة، فالمبلغ رصيد له
+        val rc = p.receipt(cod.str("rc")); assertEquals("شركة النور", rc.str("from")); assertEquals("0555", rc.str("phone")); assertEquals("DL-0002", rc.str("ref")); assertEquals(250.0, unallocated(rc)); assertEquals("قبضه الناقل: أبو سعيد", rc.str("notes"))
         assertFailsWith<ApiException> { p.removeCargo(srv, cid) }
     }
 
@@ -97,11 +99,11 @@ class ServerTest : WithServer() {
         api.call("save", "code" to "PST-0100", "isNew" to true, "d" to doc("code" to "PST-0100", "rcv" to "زبون", "date" to "2026-12-01", "t" to 100.5, "cur" to "$", "st" to "sent", "zzz" to "keep"))
         suspend fun led() = Ledger(p.invoices(), Customers(emptyMap()))
         val a = led(); assertEquals(100.5, a.remaining(a.invoices["PST-0100"]!!))
-        assertFailsWith<ApiException> { p.payInvoice(a.invoices["PST-0100"]!!, 200.0, "cash", "", a, emptyMap(), "") }
-        val no = p.payInvoice(a.invoices["PST-0100"]!!, 40.5, "cash", "", a, emptyMap(), "")
+        assertFailsWith<ApiException> { p.payInvoice(a.invoices["PST-0100"]!!, 200.0, "cash", "") }
+        val no = p.payInvoice(a.invoices["PST-0100"]!!, 40.5, "cash", "").no
         val b = led(); val i = b.invoices["PST-0100"]!!
         assertEquals(60.0, b.remaining(i)); assertEquals(InvStatus.PARTIAL, b.status(i))
-        p.payInvoice(i, 60.0, "transfer", "", b, emptyMap(), "")
+        p.payInvoice(i, 60.0, "transfer", "")
         val full = p.invoice("PST-0100")
         assertEquals("paid", full.str("st")); assertEquals("keep", full.str("zzz")); assertTrue(no in full.strs("rcs"))
         assertEquals("PST-0100", p.receipt(no).str("inv"))

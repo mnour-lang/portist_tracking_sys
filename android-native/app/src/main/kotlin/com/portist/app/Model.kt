@@ -65,7 +65,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun signIn(login: String, pw: String, busy: MutableState<Boolean>) = act(busy) {
         val s = api.login(login.trim(), pw); a.sessions.save(s); _user.value = s.user; InboxWorker.start(a); refresh(true)
     }
-    fun signOut() { a.sessions.clear(); a.cache.clear(); images.evictAll(); sig = ""; _data.value = Data(); _user.value = null; InboxWorker.stop(a) }
+    fun signOut() { a.sessions.clear(); a.cache.clear(); images.evictAll(); sig = ""; rcFull = null; _data.value = Data(); _user.value = null; InboxWorker.stop(a) }
 
     /** يحدّث الجلسة المحفوظة بعد تغيير حسابي أو كلمة سري */
     fun keepSession(raw: Doc?, token: String?) { val s = a.sessions.current ?: return; val n = Session(token ?: s.token, raw?.let(User::of) ?: s.user, raw ?: s.raw); a.sessions.save(n); _user.value = n.user }
@@ -114,6 +114,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** قيمة صغيرة تبقى على الجهاز للعمل دون اتصال، وتُمسح عند الخروج */
     suspend fun keep(k: String, d: Doc) = withContext(Dispatchers.IO) { a.cache.write(k, mapOf("" to d)) }
     suspend fun kept(k: String): Doc = withContext(Dispatchers.IO) { a.cache.read(k)[""] ?: EMPTY }
+    private val rcLock = Mutex()
+    private var rcFull: Map<String, Doc>? = null
+    /** الوصولات كاملةً على الجهاز: يُجلب الجديد والمعدَّل وحده. false إن تعذر الجلب فبقيت آخر نسخة */
+    suspend fun fullReceipts(): Pair<Map<String, Doc>, Boolean> = rcLock.withLock {
+        val have = rcFull ?: withContext(Dispatchers.IO) { a.cache.read("rcfull") }; val list = _data.value.receipts
+        try { api.fullReceipts(list, have).also { n -> rcFull = n; if (n != have) withContext(Dispatchers.IO) { a.cache.write("rcfull", n) } } to true }
+        catch (e: SessionExpired) { signOut(); say(e.message!!); have to false } catch (_: ApiException) { have to false }
+    }
     fun putShip(d: Doc) { _data.update { it.copy(ships = it.ships + (d.str("code") to d)) } }
 
     suspend fun image(id: String, thumb: Boolean): Bitmap? {

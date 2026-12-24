@@ -4,8 +4,6 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Assert.*
-import org.junit.Assume
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,7 +15,6 @@ import org.robolectric.annotation.GraphicsMode
 @OptIn(ExperimentalTestApi::class, com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
 abstract class Flow {
     @get:Rule val r = createAndroidComposeRule<MainActivity>()
-    @Before fun localOnly() = Assume.assumeTrue("لا يعمل إلا على خادم محلي", BuildConfig.API_URL.startsWith("http://localhost"))
 
     protected fun shot(n: String) { r.waitForIdle(); captureScreenRoboImage("build/shots/$n.png") }
     protected fun see(t: String, sub: Boolean = true) = try { r.waitUntilAtLeastOneExists(hasText(t, sub), 15_000) } catch (e: ComposeTimeoutException) {
@@ -28,7 +25,11 @@ abstract class Flow {
     protected fun scrollTo(t: String) = r.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(t, true))
     protected fun back() { r.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; r.waitForIdle() }
     protected fun type(label: String, v: String, nth: Int = 0) { r.waitForIdle(); val n = r.onAllNodes(hasText(label) and hasSetTextAction())[nth]; try { n.performScrollTo() } catch (_: AssertionError) {}; n.performTextReplacement(v); r.waitForIdle() }
-    protected fun icon(d: String) { r.waitUntilAtLeastOneExists(hasContentDescription(d), 15_000); r.onAllNodesWithContentDescription(d).onFirst().performClick(); r.waitForIdle() }
+    protected fun icon(d: String) { try { r.waitUntilAtLeastOneExists(hasContentDescription(d), 15_000) } catch (e: ComposeTimeoutException) { shot("fail"); throw e }; r.onAllNodesWithContentDescription(d).onFirst().performClick(); r.waitForIdle() }
+    /** ينتظر اختفاء الرسالة السفلية: تغطي زر الإضافة ما دامت ظاهرة */
+    protected fun gone(t: String) = r.waitUntil(15_000) { r.onAllNodesWithText(t, true).fetchSemanticsNodes().isEmpty() }
+    /** ينتظر انتهاء الحفظ والمزامنة: الرجوع معطّل أثناءهما */
+    protected fun idle() = r.waitUntil(15_000) { r.onAllNodes(hasContentDescription("رجوع") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
     protected fun yes(t: String) { see(t); r.onAllNodes(hasText(t) and hasClickAction()).onLast().performClick() }
     /** ما أُرسل فعلاً إلى قائمة المشاركة */
     protected fun sent(): android.content.Intent {
@@ -77,7 +78,7 @@ class PayTest : Flow() {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DarkTest : Flow() {
     @Config(qualifiers = "ar-w400dp-h860dp-night-xhdpi")
-    @Test fun dark() { login(); shot("17-dark-home"); tap("المالية"); tap("التكاليف"); see("صافي ربح"); scrollTo("SH-0004"); tap("SH-0004", true); see("بنود التكاليف"); shot("60-dark-costs"); back(); tap("الفواتير"); icon("فاتورة جديدة"); see("حفظ وإصدار"); shot("61-dark-invoice"); back(); tap("المزيد"); tap("المستخدمون", true); icon("مستخدم جديد"); see("الصلاحيات"); shot("62-dark-user") }
+    @Test fun dark() { login(); shot("17-dark-home"); tap("لوحة المؤشرات"); see("إيرادات الفترة"); idle(); shot("a3-dark-dash"); back(); tap("المالية"); tap("التكاليف"); see("صافي ربح"); scrollTo("SH-0004"); tap("SH-0004", true); see("بنود التكاليف"); shot("60-dark-costs"); back(); tap("الفواتير"); icon("فاتورة جديدة"); see("حفظ وإصدار"); shot("61-dark-invoice"); back(); tap("المزيد"); tap("المستخدمون", true); icon("مستخدم جديد"); see("الصلاحيات"); shot("62-dark-user") }
 }
 
 @RunWith(RobolectricTestRunner::class)
@@ -173,5 +174,47 @@ class WarehouseShareTest : Flow() {
         login(); tap("المستودع"); see("RY-01-001"); icon("مشاركة الحمولة RY-01-001"); see("الحالة: في المستودع"); see("لا صور لهذه الحمولة"); shot("77-share-wh"); yes("إرسال عبر واتساب")
         sent().let { assertEquals(android.content.Intent.ACTION_SEND, it.action); assertTrue(it.getStringExtra(android.content.Intent.EXTRA_TEXT)!!.contains("المستحقات: مدفوع جزء والمتبقي جزء")) }
         tap("RY-01-001", true); see("تحميل في شحنة"); shot("78-load"); type("وصف البضاعة", "سجاد يدوي"); see("احفظ التعديلات أولاً"); type("وصف البضاعة", "سجاد"); r.onNodeWithText("مشاركة المعلومات والصور").performScrollTo().performClick(); see("مشاركة معلومات الحمولة")
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ReceiptFlowTest : Flow() {
+    @Test fun allocateEditAndVoid() {
+        login(); tap("المالية"); tap("الوصولات"); see("رقم الوصل أو العميل"); icon("وصل جديد"); see("نوع الوصل"); r.onNodeWithText("حفظ الوصل").assertIsNotEnabled()
+        type("استلمنا من", "شركة البيان"); type("المبلغ", "1500"); see("الموزَّع"); shot("80-receipt")
+        scrollField("PST-0005"); shot("81-auto"); yes("حفظ الوصل"); see("حُفظ الوصل"); see("موزّع على الفواتير"); shot("82-saved")
+        icon("تعديل الوصل"); see("تعديل الوصل"); see("توزيع المبلغ على الفواتير"); type("المبلغ الموزَّع", "100"); see("يُسجَّل رصيداً دائناً للعميل"); type("المبلغ الموزَّع", "99999"); see("أكبر من المبلغ المستلم"); shot("83-over"); r.onNodeWithText("حفظ الوصل").assertIsNotEnabled()
+        type("المبلغ الموزَّع", "100"); yes("حفظ الوصل"); see("حُفظ الوصل"); see("رصيد دائن للعميل"); shot("84-edited")
+        icon("خيارات الوصل"); tap("إلغاء الوصل"); type("سبب الإلغاء", "سُجّل بالخطأ"); shot("85-void"); yes("إلغاء الوصل"); see("ملغى"); see("سُجّل بالخطأ"); idle(); shot("86-voided"); back(); gone("أُلغي الوصل")
+        // عملة أخرى وبضاعة
+        icon("وصل جديد"); see("نوع الوصل"); type("استلمنا من", "شركة البيان"); type("المبلغ", "500"); r.onNodeWithText("العملة").performScrollTo().performClick(); r.waitForIdle(); yes("€"); type("المبلغ من الوصل", "300"); see("قيمة 1 €"); type("قيمة 1 €", "1.1"); see("يُسدَّد من الفاتورة"); shot("87-foreign")
+        r.onNodeWithText("نوع الوصل").performScrollTo().performClick(); r.waitForIdle(); yes("بضاعة ومبلغ"); type("الصنف", "كرتون عينات"); type("العدد", "4"); shot("88-goods"); yes("حفظ الوصل"); see("حُفظ الوصل"); see("الأصناف المستلمة"); shot("89-both")
+    }
+    private fun scrollField(t: String) { r.onAllNodes(hasText(t, true)).onFirst().performScrollTo(); r.waitForIdle() }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class CollectTest : Flow() {
+    @Test fun cashFromCarrierToOffice() {
+        login(); tap("الشحنات"); see("SH-0002"); r.onAllNodes(hasText("SH-0002", true) and hasClickAction()).onFirst().performClick(); see("نقل إلى")
+        scrollTo("تسليم جزئي"); r.onAllNodes(hasText("تسليم") and hasClickAction()).onFirst().performScrollTo().performClick(); see("المتبقي للتسليم"); r.onNodeWithText("الطرود المسلَّمة الآن").performTextReplacement("2")
+        r.onAllNodes(isToggleable())[0].performScrollTo().performClick(); type("المبلغ", "400"); r.onAllNodes(isToggleable())[1].performScrollTo().performClick(); type("اسم الناقل", "أبو سعيد"); shot("90-cash")
+        yes("تسجيل التسليم"); tap("تسليم رغم ذلك"); see("وأُنشئ الوصل"); back(); tap("المزيد"); tap("تحصيلات التسليم"); see("في ذمة أبو سعيد"); shot("91-cod")
+        tap("استلمت المبلغ"); see("استلام من أبو سعيد"); type("أجرة الناقل المخصومة", "50"); see("يُغلق التحصيل بالكامل"); shot("92-remit"); type("المبلغ المستلم فعلياً", "360"); see("المجموع أكبر من"); type("المبلغ المستلم فعلياً", "350"); yes("حفظ التوريد"); see("حُفظ التوريد"); see("لا شيء للمتابعة"); tap("الكل", true); see("وُرِّد"); shot("93-done")
+        tap("الشحنة", true); see("نقل إلى"); shot("94-ship")
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class DashTest : Flow() {
+    @Test fun dashboardAndNotes() {
+        login(); tap("لوحة المؤشرات"); see("إيرادات الفترة"); idle(); shot("95-dash"); r.onNodeWithText("الكل").performClick(); r.waitUntil(15_000) { r.onAllNodesWithText("الكل").fetchSemanticsNodes().size == 3 }; shot("98-dash-all"); r.onNodeWithText("أعمار الديون").performScrollTo(); shot("96-dash"); r.onNodeWithText("مسار الشحنات").performScrollTo(); shot("97-dash")
+        back()
+        tap("المالية"); tap("PST-0001", true); see("تسجيل دفعة"); icon("خيارات الفاتورة"); tap("إشعار دائن أو مدين"); see("والحد الأقصى"); type("المبلغ", "99999"); see("أكبر من"); type("المبلغ", "150"); type("سبب الإشعار", "نقص في البضاعة"); shot("99-note")
+        yes("إصدار الإشعار"); see("صدر الإشعار"); see("الفاتورة الأصلية"); idle(); shot("a0-cn"); tap("الفاتورة الأصلية", true); see("إشعارات دائنة"); idle(); shot("a1-inv")
+        back(); icon("خيارات الفاتورة"); tap("إلغاء الإشعار"); see("إلغاء الإشعار؟"); yes("إلغاء الإشعار"); see("أُلغي الإشعار"); idle(); see("ملغاة"); shot("a2-void")
     }
 }

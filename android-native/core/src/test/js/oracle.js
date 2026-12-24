@@ -7,14 +7,18 @@ const starts = ['function normNum(', 'const num=', 'const r2=', 'const DEF=', 'f
   // الأوراق المطبوعة وكشف الحساب ورسائل واتساب
   'const U0=', 'function w3(', 'function wordsAr(', 'const CN=', 'function hash(', 'const f=', 'const fm=', 'const esc=', 'const sub=', 'function L(', 'function Lt(', 'const RTX=', 'const RM=', 'function wl(', 'function rcCopy(', 'const rcEnt=', 'const rcCvMap=', 'const rcFor=', 'const rcIsMoney=', 'const rcUn=',
   'let CRC=', 'function crMap(', 'const invCr=', 'function docsOf(', 'function sumOf(', 'function ledgerOf(', 'const SX=', 'function sDraw(', 'function consInvs(', 'const consIdx=', 'const pkDone=', 'const dlKey=', 'function shStat(', 'function shStage(', 'function routeH(', 'const shHdr=', 'const shKV=', 'const shFt=',
-  'function noteSheet(', 'function shReceipt(', 'function shStatusSheet(', 'function qtBankHtml(', 'const qtNl=', 'function qtDoc(', 'const r3=', 'function whCalc(', 'function whState(', 'function whPay(', 'const whPayTxt=', 'const whStLabel=', 'const whDlLine=', 'function whStLine(', 'function whMsg(', 'function whMsgCons(', 'const byCode=', 'function findCust('];
+  'function noteSheet(', 'function shReceipt(', 'function shStatusSheet(', 'function qtBankHtml(', 'const qtNl=', 'function qtDoc(', 'const r3=', 'function whCalc(', 'function whState(', 'function whPay(', 'const whPayTxt=', 'const whStLabel=', 'const whDlLine=', 'function whStLine(', 'function whMsg(', 'function whMsgCons(', 'const byCode=', 'function findCust(',
+  // توزيع الوصولات وتحصيلات التسليم
+  'function rcFxSv(', 'function rConv(', 'function rAllocRows(', 'function rAuto(', 'const curGet=', 'function curRate(', 'function codInvs(', 'function codAlloc(',
+  // لوحة المؤشرات
+  'const DS=', 'function dRange(', 'const dIn=', 'function dashData('];
 const code = starts.map(grab).join('\n');
 const run = new Function('cases', `
   let DB = {}, ALL = null, IXV = 0, S = { cols: [], rows: [], lang: 'ar' }, CURL = 'ar', V = {};
   const out = {}, el = k => out[k] || (out[k] = { value: '', src: '', style: {}, getAttribute: () => '' }), $ = el, document = { querySelector: () => el('x') }, rid = k => ({ value: V[k] == null ? '' : V[k], checked: !!V[k] }), rv = k => rid(k).value, R = { items: [] }, SHS = { get: () => DB.pst_ship || {} }, WHS = () => DB.pst_wh || {}, BANKS = [];
   const SHST = [['ld', 'محمّلة'], ['tr', 'في الطريق'], ['ar', 'وصلت'], ['cu', 'تخليص جمركي'], ['dn', 'سُلّمت'], ['fs', 'تخليص الذمم المالية']], SHN = Object.fromEntries(SHST), SHM = { sea: 'بحري', air: 'جوي', land: 'بري' }, shToday = () => DB.today;
   const _t = x => x, LS = { get: (k, d) => DB[k] === undefined ? d : DB[k] }, lsInv = () => DB.pst_inv || {}, shAI = lsInv, RCL = () => DB.pst_rc || {}, CU = { get: () => DB.pst_cust || {} };
-  let CKM = { v: -1, m: {} };
+  let CKM = { v: -1, m: {} }; const can = () => true, curList = () => Object.values(DB.pst_curr || {});
   ${code}
   return cases.map(c => { IXV++; DB = c.db || {}; SHIXC = { ref: null, v: -1, m: null }; SHCXC = { ref: null, v: -1, m: null };
     if (c.kind === 'num') return c.v.map(num);
@@ -31,6 +35,10 @@ const run = new Function('cases', `
     if (c.kind === 'receipt') { V = c.d; R.items = c.d.items || []; return rcCopy(0, 'one'); }
     if (c.kind === 'delivery') return shReceipt(c.h, c.i, c.j);
     if (c.kind === 'status') return shStatusSheet(c.h, c.i);
+    if (c.kind === 'alloc') { V = c.d; R.al = {}; R.alCv = c.cv; R.alApplied = {}; R.alx = {}; R.prio = []; const rows = rAllocRows(); rAuto(); return { rows, al: R.al }; }
+    if (c.kind === 'fx') { R.alx = { X: c.x }; return { cv: rConv('X', c.amt), sv: rcFxSv(c.code, c.amt, c.cur) }; }
+    if (c.kind === 'cash') { const inv = codInvs(c.h, c.h.cons[c.i]); return { inv, al: codAlloc(inv, c.amt, c.cur, c.eq) }; }
+    if (c.kind === 'dash') { DS.cu = c.cur; DS.per = c.per; const D = dashData(); return { curs: D.curs, cu: D.cu, n: [D.rev, D.revP, D.col, D.colP, D.recv, D.credit, D.odAmt, D.odN, D.shActive, D.late, D.net, D.netRev, D.pay], debt: D.debt.map(x => [x.c.id, x.bal, x.od]), age: D.age.map(x => x[1]), top: D.top.map(x => [x.n, r2(x.v)]), T: D.T.map(t => [t.key, r2(t.rev), r2(t.col)]), sh: D.sh, P: D.P.map(p => [p.h.code, p.net, p.mg]) }; }
     if (c.kind === 'load') return whMsg(c.r);
     if (c.kind === 'cargo') return whMsgCons(c.h, c.h.cons[c.i]);
     const F = shFin(c.h), L = shLinks(c.h);

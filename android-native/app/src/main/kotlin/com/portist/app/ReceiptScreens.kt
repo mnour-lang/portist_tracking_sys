@@ -1,0 +1,150 @@
+package com.portist.app
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
+import com.portist.core.*
+
+val METHODS = listOf("cash" to "نقداً", "transfer" to "حوالة بنكية", "cheque" to "شيك", "card" to "بطاقة", "sham" to "شام كاش")
+private val KINDS = listOf("money" to "استلام مبلغ", "goods" to "استلام بضاعة", "both" to "بضاعة ومبلغ")
+private fun edit(v: Double) = if (v == 0.0) "" else plain(v)
+private fun Map<String, Share>.toDoc() = doc(*map { (k, s) -> k to doc("a" to s.amt, "r" to s.rate, "e" to s.eq) }.toTypedArray())
+private fun Doc.toShares() = keys.associateWith { obj(it).let { x -> Share(x.str("a"), x.str("r"), x.str("e")) } }
+
+/**
+ * وصل استلام كامل: مبلغ أو بضاعة أو كلاهما، ويوزَّع المبلغ على فواتير العميل بأي عملة.
+ * k: «new»، أو «cust:رقم العميل»، أو «inv:رقم الفاتورة»، أو «edit:رقم الوصل»
+ */
+@Composable fun ReceiptEditScreen(model: AppModel, d: Data, k: String, nav: NavController) {
+    val busy = remember { mutableStateOf(false) }; val no = if (k.startsWith("edit:")) k.substring(5) else ""
+    val src = if (k.startsWith("inv:")) d.invoices[k.substring(4)] else null; val lead = src?.str("code").orEmpty()
+    var old by rememberSaveable(stateSaver = DocSaver) { mutableStateOf(EMPTY) }
+    var r by rememberSaveable(stateSaver = DocSaver) { mutableStateOf(when {
+        no.isNotEmpty() -> EMPTY
+        src != null -> blankReceipt(curOf(src)).with("from" to src.str("rcv"), "for" to "دفعة على الفاتورة $lead", "amt" to edit(d.ledger.remaining(src)), "bl" to d.ships[src.str("ship")]?.str("bl").orEmpty())
+        else -> blankReceipt(d.currencies.first()).let { b -> d.customers.all[k.removePrefix("cust:")]?.let { c -> b.with("from" to c.str("name"), "phone" to c.str("phone"), "cur" to (d.ledger.due(d.ledger.ofCustomer(c)).keys.firstOrNull() ?: b.str("cur"))) } ?: b }
+    }) }
+    // التوزيع التلقائي يتبع المبلغ والعميل والعملة ما لم يكتب المستخدم توزيعه بنفسه
+    var kept by rememberSaveable(stateSaver = DocSaver) { mutableStateOf(EMPTY) }; var own by rememberSaveable { mutableStateOf(no.isNotEmpty()) }; var more by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(no) { if (no.isNotEmpty() && old.isEmpty()) model.act(busy) {
+        val x = model.api.receipt(no).with("no" to no, "code" to no); val a = allocated(x); val e = x.docs("alApplied").associateBy { it.str("inv") }
+        kept = a.mapValues { (i, v) -> Share(edit(v), e[i]?.str("rate").orEmpty(), e[i]?.str("eq").orEmpty()) }.toDoc(); old = x; r = x.with("amt" to x.str("amt").ifEmpty { edit(x.num("t")) })
+    } }
+    val cur = curOf(r); val type = r.str("type"); val money = type != "goods"; val amt = r2(r.num("amt"))
+    val rows = remember(d.invoices, d.customers, r.str("from"), old, lead) { if (r.str("from").isBlank()) emptyList() else d.ledger.owed(r.str("from"), old.takeIf { it.isNotEmpty() }, d.customers, lead) }
+    val shares = if (!own) spread(amt, cur, rows).mapValues { Share(edit(it.value)) } else kept.toShares()
+    fun rate(x: Owed) = shares[x.code]?.rate?.ifEmpty { null } ?: d.currency.rate(cur, x.cur).let { if (it > 0) plain(it) else "" }
+    fun full() = shares.mapValues { (c, s) -> rows.firstOrNull { it.code == c }?.let { x -> if (x.cur != cur && s.eq.isBlank()) s.copy(rate = rate(x)) else s } ?: s }
+    fun share(c: String, f: (Share) -> Share) { kept = (shares + (c to f(shares[c] ?: Share()))).toDoc(); own = true }
+    fun set(f: String): (String) -> Unit = { v -> if (own && (f == "from" && d.customers.key(v) != d.customers.key(r.str("from")) || f == "cur" && v != cur)) { kept = EMPTY; own = false }; r = r.with(f to v) }
+    val sum = r2(shares.values.sumOf { r2(parseNum(it.amt)) }); val free = r2(amt - sum); val issue = if (!money) null else runCatching { allocation(amt, cur, full(), rows) }.exceptionOrNull()?.message
+    val items = r.docs("items").ifEmpty { listOf(EMPTY) }; fun item(i: Int, x: Doc?) { r = r.with("items" to items.mapIndexedNotNull { j, o -> if (i == j) x else o }.ifEmpty { listOf(EMPTY) }) }
+    val ready = r.str("from").isNotBlank() && r.str("date").isNotEmpty() && (!money || amt > 0 && issue == null) && (type == "money" || items.any { it.str("d").isNotBlank() })
+
+    if (no.isNotEmpty() && old.isEmpty()) { Page("تعديل الوصل ${ltr(no)}", { nav.popBackStack() }, busy = busy.value) {}; return }
+    FormPage(if (no.isEmpty()) "وصل استلام" else "تعديل الوصل ${ltr(no)}", { nav.popBackStack() }, "حفظ الوصل", busy.value, { model.act(busy) {
+        try { val s = model.api.saveReceipt(r, if (money) full().filterValues { parseNum(it.amt) > 0 } else emptyMap(), old.takeIf { it.isNotEmpty() })
+            model.say(s.note ?: "حُفظ الوصل ${ltr(s.no)}"); nav.popBackStack(); if (no.isEmpty()) nav.go("receipt", s.no)
+        } finally { model.sync() }
+    } }, ready, summary = if (money && amt > 0) ({ Column { Sum("الموزَّع", money(sum, cur)); if (issue != null) Text(issue, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) else if (free > .004) Muted("${money(free, cur)} غير موزَّع، يُسجَّل رصيداً دائناً للعميل") } }) else null) {
+        Pick("نوع الوصل", type, KINDS, set("type"), Modifier.fillMaxWidth())
+        CustomerField("استلمنا من", r.str("from"), set("from"), d.customers)
+        if (money) {
+            Pair2 { Field("المبلغ", r.str("amt"), set("amt"), Modifier.weight(1.4f), number = true); Pick("العملة", cur, (d.currencies + cur).distinct().map { it to it }, set("cur"), Modifier.weight(1f)) }
+            Pair2 { Pick("طريقة الدفع", r.str("method"), METHODS, set("method"), Modifier.weight(1f)); DateField("التاريخ", r.str("date"), set("date"), Modifier.weight(1f)) }
+            if (r.str("method") != "cash") Field(if (r.str("method") == "cheque") "رقم الشيك" else "رقم الحوالة أو المرجع", r.str("ref"), set("ref"))
+            if (r.str("from").isNotBlank()) {
+                Head("توزيع المبلغ على الفواتير", action = if (own && rows.any { it.cur == cur }) "توزيع تلقائي" else null) { kept = EMPTY; own = false }
+                if (rows.isEmpty()) Muted("لا فواتير غير مسددة لهذا العميل. يُسجَّل المبلغ كله رصيداً دائناً له.")
+                rows.forEach { x -> key(x.code) { val s = shares[x.code]; val far = x.cur != cur; Panel {
+                    Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(ltr(x.code), style = MaterialTheme.typography.titleSmall); Muted("${ltr(x.date)}  المتبقي ${money(x.left, x.cur)}") }
+                        if (!far && r2(parseNum(s?.amt.orEmpty())) < minOf(x.left, r2(free + parseNum(s?.amt.orEmpty())))) TextButton({ share(x.code) { o -> o.copy(amt = edit(minOf(x.left, r2(free + parseNum(o.amt))))) } }) { Text("كامل المتبقي") } }
+                    Spacer(Modifier.height(8.dp)); Field(if (far) "المبلغ من الوصل" else "المبلغ الموزَّع", s?.amt.orEmpty(), { v -> share(x.code) { it.copy(amt = v) } }, number = true, suffix = cur)
+                    if (far && parseNum(s?.amt.orEmpty()) > 0) {
+                        Spacer(Modifier.height(10.dp)); Pair2 { Field("قيمة 1 $cur", if (s!!.eq.isBlank()) rate(x) else "", { v -> share(x.code) { it.copy(rate = v, eq = "") } }, Modifier.weight(1f), rate = true, suffix = x.cur); Field("أو المعادل", s.eq, { v -> share(x.code) { it.copy(eq = v) } }, Modifier.weight(1f), number = true, suffix = x.cur) }
+                        s!!.copy(rate = rate(x)).worth(false)?.let { v -> Muted("يُسدَّد من الفاتورة ${money(v, x.cur)}", Modifier.padding(top = 6.dp)) }
+                    }
+                } } }
+            }
+        } else DateField("التاريخ", r.str("date"), set("date"))
+        if (type != "money") {
+            Head("الأصناف المستلمة", action = "إضافة صنف") { r = r.with("items" to items + EMPTY) }
+            items.forEachIndexed { i, x -> Panel {
+                Row(verticalAlignment = Alignment.CenterVertically) { Field("الصنف", x.str("d"), { item(i, x.with("d" to it)) }, Modifier.weight(1f)); if (items.size > 1) IconButton({ item(i, null) }) { Icon(Icons.Outlined.Delete, "حذف الصنف ${i + 1}") } }
+                Spacer(Modifier.height(10.dp)); Pair2 { Field("العدد", x.str("q"), { item(i, x.with("q" to it)) }, Modifier.weight(1f), number = true); Field("الوزن", x.str("w"), { item(i, x.with("w" to it)) }, Modifier.weight(1f), number = true, suffix = "كغ") }
+                Toggle("سليمة", x.str("c") != "n", { item(i, x.with("c" to if (it) "" else "n")) }); if (x.str("c") == "n") Field("ملاحظة الحالة", x.str("nt"), { item(i, x.with("nt" to it)) })
+            } }
+        }
+        Field("وذلك عن", r.str("for"), set("for")); Toggle("تفاصيل أخرى", more, { more = it }, "الهاتف والبوليصة والمستلم والملاحظات")
+        if (more) { Field("الهاتف", r.str("phone"), set("phone"), phone = true); Field("رقم البوليصة أو التتبع", r.str("bl"), set("bl")); Field("المستلم من الشركة", r.str("emp"), set("emp")); Field("ملاحظات", r.str("notes"), set("notes"), lines = 2) }
+    }
+}
+
+@Composable fun ReceiptScreen(model: AppModel, d: Data, u: User, code: String, nav: NavController) {
+    var r by remember { mutableStateOf<Doc?>(null) }; val busy = remember { mutableStateOf(false) }; var why by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(code, d.receipts[code]?.long("ts")) { model.act(busy) { r = model.api.receipt(code) } }
+    val void = r?.let { !validReceipt(it) } ?: false; val stuck = void && r?.let { allocated(it).isNotEmpty() } == true
+    fun cancel(reason: String) = model.act(busy) { try { val s = model.api.voidReceipt(code, reason); model.say(s.note ?: "أُلغي الوصل ${ltr(code)}"); r = model.api.receipt(code) } finally { model.sync() } }
+    Page("وصل ${ltr(code)}", { nav.popBackStack() }, busy = busy.value, actions = {
+        if (r != null && !void && u.can("rc")) IconButton({ nav.go("receiptedit", "edit:$code") }) { Icon(Icons.Outlined.Edit, "تعديل الوصل") }
+        if (r != null) IconButton({ nav.go("paper", "receipt", code, "-") }) { Icon(Icons.Outlined.Print, "طباعة ومشاركة") }
+        if (r != null && !void && u.can("rc") && u.can("rc_void")) MenuButton("خيارات الوصل", listOf(Triple("إلغاء الوصل", true) { why = "" }))
+    }) { p -> r?.let { x -> val cur = curOf(x); Column(Modifier.padding(p).verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(10.dp)) {
+        if (stuck) { Notice("الإلغاء لم يكتمل", listOf("ما زال أثر هذا الوصل على بعض الفواتير."), true); if (u.can("rc_void")) Button({ cancel(x.str("why")) }, Modifier.fillMaxWidth().height(48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("إكمال الإلغاء") } }
+        Panel { Row { Text(if (moneyReceipt(x)) money(x.num("amt"), cur) else "استلام بضاعة", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall); if (void) Tag("ملغى", Tone.BAD) }
+            Line("استلمنا من", x.str("from")); Line("الهاتف", ltr(x.str("phone"))); Line("التاريخ", ltr(x.str("date"))); if (moneyReceipt(x)) Line("الطريقة", METHODS.firstOrNull { it.first == x.str("method") }?.second ?: x.str("method")); Line("المرجع", ltr(x.str("ref"))); Line("عن", x.str("for")); Line("البوليصة", ltr(x.str("bl"))); Line("المستلم", x.str("emp")); Line("ملاحظات", x.str("notes")); Line("سبب الإلغاء", x.str("why")) }
+        val goods = x.docs("items").filter { it.str("d").isNotBlank() }
+        if (x.str("type") != "money" && goods.isNotEmpty()) Panel { Head("الأصناف المستلمة"); goods.forEach { Line(it.str("d"), listOfNotNull(it.str("q").ifEmpty { null }, it.str("w").ifEmpty { null }?.let { w -> "$w كغ" }, it.str("nt").ifEmpty { if (it.str("c") == "n") "بها ملاحظة" else null }).joinToString("، ").ifEmpty { "سليمة" }) } }
+        val al = x.docs("alApplied"); val free = unallocated(x)
+        if (al.isNotEmpty() || free > .004) Panel { Head("موزّع على الفواتير")
+            al.forEach { e -> Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) { TextButton({ nav.go("invoice", e.str("inv")) }, contentPadding = PaddingValues(0.dp)) { Text(ltr(e.str("inv"))) }; Spacer(Modifier.weight(1f)); Column(horizontalAlignment = Alignment.End) { Text(money(e.num("amt"), cur)); if (e.str("icu").isNotEmpty()) Muted("سُدّد بها ${money(e.num("cv"), e.str("icu"))}") } } }
+            if (free > .004) Line("رصيد دائن للعميل", money(free, cur)) }
+    } } }
+    why?.let { w -> Sheet("إلغاء الوصل ${ltr(code)}", { why = null }, "إلغاء الوصل", !busy.value, { why = null; cancel(w) }) { Muted("يُطرح مبلغه من الفواتير الموزَّع عليها ويبقى مسجلاً بختم «ملغى». لا يمكن التراجع من التطبيق."); Field("سبب الإلغاء", w, { why = it }) } }
+}
+
+// ---------- تحصيلات التسليم ----------
+@Composable fun CollectionsScreen(model: AppModel, d: Data, u: User, nav: NavController) {
+    var f by rememberSaveable { mutableStateOf("open") }; val busy = remember { mutableStateOf(false) }; var take by rememberSaveable { mutableStateOf("") }
+    val all = remember(d.cod) { d.cod.map { (id, r) -> r.with("id" to id) }.sortedByDescending { it.long("ts") } }; val open = all.filter { cashOpen(it, d.receipts) }; val list = if (f == "open") open else all
+    val held = all.filter { codHeld(it) > .004 }.groupBy(::cashHolder).mapValues { (_, l) -> l.groupBy(::curOf).mapValues { r2(it.value.sumOf(::codHeld)) } }
+    fun run(done: String, b: suspend () -> String?) = model.act(busy) { try { model.say(b() ?: done) } finally { model.sync() } }
+    Page("تحصيلات التسليم", { nav.popBackStack() }, busy = busy.value) { p -> Refresh(model, d) { LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (held.isNotEmpty()) item { Panel { Muted("مبالغ لم تُورَّد بعد"); held.forEach { (n, m) -> Row(Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("في ذمة $n", Modifier.weight(1f)); Text(dueText(m), style = MaterialTheme.typography.titleSmall, color = LocalSignals.current.wait) } } } }
+        item { Chips(listOf(Triple("open", "للمتابعة", open.size as Int?), Triple("all", "الكل", all.size)), f) { f = it } }
+        items(list, { it.str("id") }) { r -> val cur = curOf(r); val left = codHeld(r); val lost = receiptVoided(r, d.receipts); val none = lacksReceipt(r, d.receipts); Panel {
+            Row { Text(r.str("cust"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Text(money(r.num("amt"), cur), style = MaterialTheme.typography.titleMedium) }
+            Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) { Muted("${ltr(r.str("dl"))}  ${ltr(r.str("date"))}", Modifier.weight(1f)); Tag(if (left <= .004) "وُرِّد" else if (left < r.num("amt") - .004) "بقي ${money(left, cur)}" else "لم يُورَّد", if (left > .004) Tone.WAIT else Tone.DONE) }
+            Line("قبضه", cashHolder(r))
+            r.docs("rems").forEach { x -> Line("توريد ${ltr(x.str("date"))}", money(x.num("net"), cur) + if (x.num("fee") > 0) "، وأجرة الناقل ${money(x.num("fee"), cur)}" + (if (x.bool("costed")) "" else " لم تُسجَّل تكلفة") else "") }
+            if (none) Text(if (lost) "وصل الاستلام ملغى" else "بلا وصل استلام", Modifier.padding(vertical = 4.dp), color = LocalSignals.current.wait, style = MaterialTheme.typography.bodySmall)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { if (d.ships.containsKey(r.str("ship"))) TextButton({ nav.go("ship", r.str("ship")) }, contentPadding = PaddingValues(0.dp)) { Text("الشحنة ${ltr(r.str("ship"))}") }; Spacer(Modifier.weight(1f)); if (!none && u.can("rc", "cust", "audit")) TextButton({ nav.go("receipt", r.str("rc")) }, contentPadding = PaddingValues(0.dp)) { Text("الوصل ${ltr(r.str("rc"))}") } }
+            if (left > .004 && u.can("rc")) Button({ take = r.str("id") }, Modifier.fillMaxWidth().height(48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("استلمت المبلغ") }
+            if (none && u.can("rc")) OutlinedButton({ run("أُنشئ وصل الاستلام") { model.api.receiptForCash(r.str("id")).let { it.note ?: "أُنشئ الوصل ${ltr(it.no)}" } } }, Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("إنشاء وصل استلام") }
+            if (feeWaiting(r) && u.can("cost")) OutlinedButton({ run("سُجّلت الأجرة تكلفة على الشحنة") { model.api.chargeFees(r.str("id")); null } }, Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("تسجيل الأجرة تكلفة") }
+        } }
+        if (list.isEmpty() && !d.refreshing) item { if (all.isEmpty()) Empty("لا تحصيلات بعد", "يظهر هنا كل مبلغ يُقبض عند تسليم حمولة") else Empty("لا شيء للمتابعة", "كل المبالغ وُرِّدت ولها وصولات") }
+    } } }
+    all.firstOrNull { it.str("id") == take }?.let { r -> val cur = curOf(r); val left = codHeld(r); val car = r.str("holder") == "car"; val rid = rememberSaveable(take) { newId("") }
+        var fee by rememberSaveable(take) { mutableStateOf("") }; var net by rememberSaveable(take) { mutableStateOf(edit(left)) }; var m by rememberSaveable(take) { mutableStateOf("cash") }; var day by rememberSaveable(take) { mutableStateOf(today()) }
+        val rest = r2(left - parseNum(net) - parseNum(fee)); val sum = parseNum(net) + parseNum(fee)
+        Sheet("استلام من ${cashHolder(r)}", { take = "" }, "حفظ التوريد", sum > 0 && rest >= -.004 && !busy.value, { take = ""; run("حُفظ التوريد") { model.api.remitCash(r.str("id"), rid, parseNum(net), parseNum(fee), m, day) } }) {
+            Muted("بذمته ${money(left, cur)} من ${r.str("cust")}، ${ltr(r.str("dl"))}")
+            if (car) Field("أجرة الناقل المخصومة", fee, { fee = it; net = edit(maxOf(0.0, r2(left - parseNum(it)))) }, number = true, suffix = cur)
+            Field("المبلغ المستلم فعلياً", net, { net = it }, number = true, suffix = cur, error = if (rest < -.004) "المجموع أكبر من ${money(left, cur)}" else null)
+            Pair2 { Pick("طريقة الاستلام", m, METHODS, { m = it }, Modifier.weight(1f)); DateField("التاريخ", day, { day = it }, Modifier.weight(1f)) }
+            Muted(if (rest > .004) "يبقى بذمته ${money(rest, cur)}" else "يُغلق التحصيل بالكامل" + if (parseNum(fee) > 0 && u.can("cost")) "، وتُسجَّل الأجرة تكلفة على الشحنة" else "")
+        }
+    }
+}

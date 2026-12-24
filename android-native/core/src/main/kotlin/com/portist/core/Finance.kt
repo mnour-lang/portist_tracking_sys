@@ -135,6 +135,7 @@ fun finance(sh: Doc, ledger: Ledger, policy: String, receipts: Collection<Doc> =
 // ---------- تخليص الذمم ----------
 fun closed(sh: Doc) = posted(sh) && sh["fc"] is Doc
 class Settlement(val fin: Fin, val block: List<String>, val warn: List<String>)
+/** ما بقي أمانة عند من قبض المبلغ ولم يورّده */
 fun codHeld(r: Doc) = r2(r.num("amt") - r.docs("rems").sumOf { it.num("net") + it.num("fee") })
 
 fun settlement(sh: Doc, ledger: Ledger, fin: Fin, u: User, cod: Collection<Doc>): Settlement {

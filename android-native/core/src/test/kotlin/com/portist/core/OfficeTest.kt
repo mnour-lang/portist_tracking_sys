@@ -8,7 +8,7 @@ class OfficeTest : WithServer() {
     private suspend fun fails(part: String, b: suspend () -> Unit) { val m = assertFailsWith<ApiException> { b() }.message!!; assertTrue(part in m, "الرسالة: $m") }
     private suspend fun delivered(cust: String, freight: String = "1000"): Doc {
         val s = p.saveCargo(p.createShipment(doc("cur" to "$", "freight" to freight)), doc("id" to newId("c"), "cust" to cust, "pk" to "4", "cbm" to "2", "kg" to "50", "goods" to "أقمشة", "dl" to emptyList<Doc>()))
-        return p.deliver(s, cargoOf(s)[0].str("id"), DeliveryInput(4.0, "2025-02-01", "أحمد", "", ""), "").first
+        return p.deliver(s, cargoOf(s)[0].str("id"), DeliveryInput(4.0, "2025-02-01", "أحمد", "", ""), "").ship
     }
 
     @Test fun `invoice from draft to void`() = boss {
@@ -23,7 +23,7 @@ class OfficeTest : WithServer() {
         fails("المسودات فقط") { p.deleteDraft(code) }
 
         // تعديل فاتورة عليها دفعة يعيد حساب حالتها ولا يمسّ المدفوع
-        p.payInvoice(p.invoices()[code]!!, 100.0, "cash", "", ledger(), emptyMap(), "")
+        p.payInvoice(p.invoices()[code]!!, 100.0, "cash", "")
         fails("دفعات") { p.voidInvoice(code) }
         val u = p.unlockInvoice(code); assertTrue(u.long("ul") > 0)
         fails("أكبر من الإجمالي") { p.saveInvoice(u.with("rows" to listOf(doc("name" to "شحن", "ship" to "50")))) }
@@ -77,7 +77,7 @@ class OfficeTest : WithServer() {
         val posted = p.postShipment(code); assertTrue(closed(p.shipments()[code]!!)); val fc = p.shipments()[code]!!.obj("fc"); assertEquals(1100.0, fc.num("inv")); assertEquals(1450.0, fc.num("cost")); assertEquals(listOf(i), fc.strs("invs")); assertEquals("fs", posted.docs("hist").last().str("st"))
         fails("مُرحَّلة") { p.saveCost(code, line(), "$", null, "") }; fails("مُرحَّلة") { p.voidInvoice(i) }; fails("مُرحَّلة") { p.saveAllocation(code, "eq") }
         p.payCost(code, a.str("id"), 250.0, "2025-02-05", ""); assertTrue(p.shipments()[code]!!.docs("costs")[0].bool("pd"))
-        p.payInvoice(p.saveInvoice(p.unlockInvoice(i).with("notes" to "ملاحظة")).invoice.let { p.invoices()[i]!!.with("ship" to "") }, 50.0, "cash", "", ledger(), emptyMap(), "")
+        p.payInvoice(p.saveInvoice(p.unlockInvoice(i).with("notes" to "ملاحظة")).invoice.let { p.invoices()[i]!!.with("ship" to "") }, 50.0, "cash", "")
 
         api.call("usave", "user" to userDoc("u5", "poster", "post12", false, listOf("post", "ship"))); enter("poster", "post12")
         assertTrue(p.shipments()[code]!!["costs"] == null); fails("للمدير") { p.reopenShipment(code) }; enter("boss", "secret")
@@ -119,8 +119,8 @@ class OfficeTest : WithServer() {
 
     @Test fun `account collects receipts written under another name`() = boss {
         val a = p.saveInvoice(inv("زبون الكشف", "300"), "sent").invoice.str("code"); val b = p.saveInvoice(inv("زبون الكشف", "200"), "sent").invoice.str("code"); p.saveInvoice(inv("زبون آخر", "90"), "sent")
-        val own = p.payInvoice(p.invoices()[a]!!, 120.0, "transfer", "", ledger(), emptyMap(), "")
-        val odd = p.payInvoice(p.invoices()[b]!!, 50.0, "cash", "", ledger(), emptyMap(), "")   // وصل باسم من دفع وليس باسم العميل
+        val own = p.payInvoice(p.invoices()[a]!!, 120.0, "transfer", "").no
+        val odd = p.payInvoice(p.invoices()[b]!!, 50.0, "cash", "").no   // وصل باسم من دفع وليس باسم العميل
         val r = p.receipt(odd); api.call("rsave", "code" to odd, "d" to r.with("from" to "أخو الزبون", "rcv" to "أخو الزبون"), "bv" to r.long("ver"))
         val cs = Customers(p.kv("pst_cust").getValue("pst_cust")); val c = cs.find("زبون الكشف")!!; val x = p.account(c, p.invoices().values, p.receipts(), emptyList(), cs)
         assertEquals(setOf(a, b), x.invoices.map { it.str("code") }.toSet()); assertEquals(setOf(own, odd), x.receipts.map { it.str("code") }.toSet()); assertEquals(330.0, balances(x).getValue("$").due)

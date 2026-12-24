@@ -58,6 +58,7 @@ import com.portist.core.*
                     if (due.isNotEmpty()) { HorizontalDivider(Modifier.padding(vertical = 12.dp), color = LocalSignals.current.line); Muted("المتبقي للتحصيل"); Text(dueText(due), style = MaterialTheme.typography.titleLarge, color = LocalSignals.current.wait) }
                 }
             }
+            if (u.can("inv", "bal", "rc", "cost")) item { Entry(Icons.Outlined.Insights, "لوحة المؤشرات", "الإيرادات والتحصيل والذمم والأرباح", 0) { nav.go("dash") } }
             val tk = d.inbox.obj("tk")
             if (tk.long("over") + tk.long("today") > 0) item { Entry(Icons.Outlined.TaskAlt, "مهامك", listOfNotNull("${tk.long("over")} متأخرة".takeIf { tk.long("over") > 0 }, "${tk.long("today")} لليوم".takeIf { tk.long("today") > 0 }).joinToString("، "), 0) { nav.go("tasks") } }
             if (late.isNotEmpty()) { item { Head("متأخرة عن موعد الوصول") }; items(late.size) { ShipCard(late[it], d, u) { nav.go("ship", late[it].str("code")) } } }
@@ -80,6 +81,7 @@ import com.portist.core.*
         if (u.can("ch")) Entry(Icons.AutoMirrored.Outlined.Chat, "الدردشة", "محادثات الفريق", d.inbox.long("ch")) { nav.go("chats") }
         if (u.can("tk", "tkm")) Entry(Icons.Outlined.TaskAlt, "المهام", "${tk.long("open")} مفتوحة", tk.long("over")) { nav.go("tasks") }
         if (u.can("cust", "inv", "rc", "ship")) Entry(Icons.Outlined.Groups, "العملاء", "${d.customers.all.size} في الدليل", 0) { nav.go("customers") }
+        if (u.can("rc", "deliver", "bal") && d.cod.isNotEmpty()) d.cod.values.count { cashOpen(it, d.receipts) }.let { n -> Entry(Icons.Outlined.Payments, "تحصيلات التسليم", if (n == 0) "لا شيء للمتابعة" else counted(n, "تحصيل واحد للمتابعة", "تحصيلان للمتابعة", "تحصيلات للمتابعة", "تحصيلاً للمتابعة"), n.toLong()) { nav.go("cod") } }
         if (u.can("users")) Entry(Icons.Outlined.ManageAccounts, "المستخدمون", if (d.users.isEmpty()) "الحسابات والصلاحيات" else counted(d.users.size, "حساب واحد", "حسابان", "حسابات", "حساباً"), 0) { nav.go("users") }
         Entry(Icons.Outlined.Settings, "الإعدادات", if (u.can("settings")) "كلمة السر والعملات والسياسة المحاسبية" else "كلمة السر", 0) { nav.go("settings") }
         Head("الحساب", Modifier.padding(top = 8.dp))

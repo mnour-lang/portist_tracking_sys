@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -44,14 +45,19 @@ class MainActivity : ComponentActivity() {
     val user by model.user.collectAsStateWithLifecycle()
     val host = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { model.messages.collect { host.currentSnackbarData?.dismiss(); launch { host.showSnackbar(it, duration = if (it.length > 60) SnackbarDuration.Long else SnackbarDuration.Short) } } }
-    Scaffold(snackbarHost = { SnackbarHost(host, Modifier.imePadding().padding(bottom = 72.dp)) }, contentWindowInsets = WindowInsets(0)) { p ->
+    Scaffold(snackbarHost = { SnackbarHost(host, Modifier.imePadding().padding(bottom = 72.dp)) { s -> Snackbar(s, Modifier.clickable(onClickLabel = "إخفاء الرسالة") { s.dismiss() }) } }, contentWindowInsets = WindowInsets(0)) { p ->
         Box(Modifier.padding(p)) { val u = user; if (u == null) LoginScreen(model) else Shell(model, u) }
     }
 }
 
 private data class Tab(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val badge: Long = 0)
 fun NavBackStackEntry.arg(k: String) = arguments?.getString(k)?.let(android.net.Uri::decode).orEmpty()
-fun NavController.go(vararg parts: String) = navigate(parts.joinToString("/") { android.net.Uri.encode(it) }) { launchSingleTop = true }
+/** لمستان سريعتان على العنصر نفسه تفتحانه مرة واحدة، وصفحة من النوع نفسه لعنصر آخر تُفتح فوق الحالية ليعود إليها زر الرجوع */
+fun NavController.go(vararg parts: String) {
+    val to = parts.joinToString("/") { android.net.Uri.encode(it) }; val e = currentBackStackEntry
+    val now = e?.destination?.route?.replace(Regex("\\{(\\w+)\\}")) { android.net.Uri.encode(e.arg(it.groupValues[1])) }
+    if (now != to) navigate(to)
+}
 
 @Composable fun Shell(model: AppModel, u: User) {
     val nav = rememberNavController(); val d by model.data.collectAsStateWithLifecycle()
@@ -97,7 +103,10 @@ fun NavController.go(vararg parts: String) = navigate(parts.joinToString("/") { 
             composable("password") { PasswordScreen(model, back) }
             composable("currencies") { CurrenciesScreen(model, d, back) }
             composable("backups") { BackupsScreen(model, back) }
-            composable("receipt/{c}") { ReceiptScreen(model, it.arg("c"), nav) }
+            composable("receipt/{c}") { ReceiptScreen(model, d, u, it.arg("c"), nav) }
+            composable("receiptedit/{k}") { ReceiptEditScreen(model, d, it.arg("k"), nav) }
+            composable("dash") { DashScreen(model, d, u, nav) }
+            composable("cod") { CollectionsScreen(model, d, u, nav) }
             composable("customers") { CustomersScreen(model, d, u, nav) }
             composable("customer/{id}") { CustomerScreen(model, d, u, it.arg("id"), nav) }
             composable("customeredit/{id}") { CustomerEditScreen(model, d, it.arg("id"), back) }
