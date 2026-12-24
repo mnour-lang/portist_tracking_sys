@@ -85,8 +85,8 @@ class Tongue private constructor(val code: String) {
         private const val ARROW = " ← "; private const val STOP = ". "
         private val SPLIT = listOf("\n" to "\n", " · " to " · ", STOP to " ", "، " to ", ", "  " to "  ", ": " to ": ", ARROW to " → ", " — " to " — ", " × " to " × ")
         private val COUNTED = Regex("(-?\\d[\\d.,]*) ([^\\d].*)")
-        /** قيمة فيها فاصل بين جزأين، أو تنتهي به */
-        private fun wide(v: String) = SPLIT.any { it.first in v } || v.trim().let { it.isNotEmpty() && (it.last() in "·،:←—" || it.first() in "·،:←—") }
+        /** قيمة فيها فاصل بين جزأين، أو تنتهي به، أو هي القوسان في آخر عنوان: «متأخرة (3)» */
+        private fun wide(v: String) = SPLIT.any { it.first in v } || v.trim().let { it.isNotEmpty() && (it.last() in "·،:←—" || it.first() in "·،:←—" || it.first() == '(' && it.last() == ')') }
         private val END = mapOf('.' to ".", '؟' to "?", '!' to "!", ':' to ":", '…' to "…", '،' to ",")
         private val PAIRS = listOf("()" to "()", "«»" to "“”")
         private val NAMES = listOf("WhatsApp", "Android", "Portist", "Excel", "English", "Arabic", "Turkish", "Türk", "Arap", "İngiliz")

@@ -48,7 +48,9 @@ fun allocation(amount: Double, cur: String, shares: Map<String, Share>, rows: Li
         doc("inv" to k, "amt" to r2(parseNum(s.amt))).let { if (same) it else it.with("icu" to x.cur, "cv" to cv).let { e -> if (parseNum(s.eq) > 0) e.with("eq" to tidy(s.eq)) else e.with("rate" to tidy(s.rate)) } }
     }
 }
-fun blankReceipt(cur: String): Doc = doc("no" to "", "date" to java.time.LocalDate.now().toString(), "from" to "", "phone" to "", "type" to "money", "amt" to "", "cur" to cur, "method" to "cash", "ref" to "", "for" to "", "inv" to "", "bl" to "", "emp" to "", "notes" to "", "why" to "", "void" to false, "items" to listOf(EMPTY), "lang" to "ar")
+fun blankReceipt(cur: String): Doc = doc("no" to "", "date" to java.time.LocalDate.now().toString(), "from" to "", "phone" to "", "type" to "money", "amt" to "", "cur" to cur, "method" to "cash", "ref" to "", "for" to "", "inv" to "", "bl" to "", "emp" to "", "notes" to "", "why" to "", "void" to false, "items" to listOf(EMPTY), "lang" to Tongue.docLang)
+/** وصل جديد ببيانات وصل سابق: بلا رقم ولا توزيع، وبتاريخ اليوم. اسم المستلم يُترك لمن يحفظه */
+fun copyReceipt(r: Doc): Doc = JsonMerge(blankReceipt(curOf(r)), JsonPick(r, "from", "phone", "type", "amt", "method", "ref", "for", "bl", "notes", "items", "lang")).let { if (it.str("amt").isEmpty() && r.num("t") > 0) it.with("amt" to plain(r2(r.num("t")))) else it }
 private fun checkReceipt(d: Doc) {
     if (d.str("date").isBlank()) throw ApiException("اختر تاريخ الوصل")
     if (d.str("from").isBlank()) throw ApiException("اكتب اسم من استلمت منه")

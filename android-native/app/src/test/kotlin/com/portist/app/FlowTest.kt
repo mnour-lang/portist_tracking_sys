@@ -1,5 +1,6 @@
 package com.portist.app
 
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -16,14 +17,17 @@ import org.robolectric.annotation.GraphicsMode
 abstract class Flow {
     @get:Rule val r = createAndroidComposeRule<MainActivity>()
 
-    protected fun shot(n: String) { r.waitForIdle(); captureScreenRoboImage("build/shots${if (Said.lang.isEmpty()) "" else "-" + Said.lang}/$n.png") }
-    protected fun see(t: String, sub: Boolean = true) = try { r.waitUntilAtLeastOneExists(hasText(t, sub), 25_000); Said.look(r.onAllNodes(SemanticsMatcher("الكل") { true }).fetchSemanticsNodes()) } catch (e: ComposeTimeoutException) {
-        val now = r.onAllNodes(SemanticsMatcher("نص") { it.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Text) }).fetchSemanticsNodes().joinToString(" | ") { n -> n.config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString("") }
-        runCatching { shot("fail-${javaClass.simpleName}") }; throw AssertionError("لم يظهر «$t». الظاهر الآن: $now", e)
+    protected fun shot(n: String) { r.waitForIdle(); Cut.look(r.onAllNodes(SemanticsMatcher("الكل") { true }, useUnmergedTree = true).fetchSemanticsNodes(), n); captureScreenRoboImage("build/shots${if (Said.lang.isEmpty()) "" else "-" + Said.lang}/$n.png") }
+    /** ينتظر ظهور النص. وعند الفشل يذكر ما ظهر أثناء الانتظار ثم اختفى، كرسالة رفض */
+    protected fun see(t: String, sub: Boolean = true) {
+        val m = hasText(t, sub); val all = SemanticsMatcher("الكل") { true }; val passed = LinkedHashSet<String>(); var now = emptyList<String>()
+        try { r.waitUntil(25_000) { val l = r.onAllNodes(all).fetchSemanticsNodes(); now = l.flatMap { it.texts() }; passed += now; l.any(m::matches) }; Said.look(r.onAllNodes(all).fetchSemanticsNodes()) }
+        catch (e: ComposeTimeoutException) { runCatching { shot("fail-${javaClass.simpleName}") }; throw AssertionError("لم يظهر «$t». الظاهر الآن: ${now.joinToString(" | ")}. وظهر ثم اختفى: ${(passed - now.toSet()).joinToString(" | ")}", e) }
     }
     protected fun tap(t: String, sub: Boolean = false) { see(t, sub); r.onAllNodes(hasText(t, sub) and hasClickAction()).onFirst().performClick() }
-    /** يمرّر حتى يظهر العنصر ثم يضغطه */
-    protected fun find(t: String) { see(t); r.onAllNodes(hasText(t, true) and hasClickAction()).onFirst().performScrollTo().performClick() }
+    /** يمرّر حتى يظهر العنصر ثم يضغطه. رسالة سفلية قد تغطي آخر الصفحة، فتُخفى أولاً كما يخفيها المستخدم */
+    protected fun find(t: String) { see(t); clear(); r.onAllNodes(hasText(t, true) and hasClickAction()).onFirst().performScrollTo().performClick() }
+    protected fun clear() { val m = SemanticsMatcher("رسالة سفلية") { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.OnClick)?.label == tr("إخفاء الرسالة") }; r.waitUntil(15_000) { val l = r.onAllNodes(m); if (l.fetchSemanticsNodes().isEmpty()) true else { runCatching { l.onFirst().performClick() }; false } } }
     protected fun scrollTo(t: String) = r.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(t, true))
     protected fun back() { r.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; r.waitForIdle() }
     protected fun type(label: String, v: String, nth: Int = 0) { r.waitForIdle(); val n = r.onAllNodes(hasText(label) and hasSetTextAction())[nth]; try { n.performScrollTo() } catch (_: AssertionError) {}; n.performTextReplacement(v); r.waitForIdle() }
@@ -110,7 +114,7 @@ class DarkTest : Flow() {
 class SessionTest : Flow() {
     @Test fun recreateAndSignOut() {
         login(); r.activityRule.scenario.recreate(); see("ما يحتاج إجراء")
-        tap("المزيد"); find("تسجيل الخروج"); see("تُمسح نسخة بيانات الشركة"); tap("خروج"); see("اسم الدخول"); login()
+        tap("المزيد"); find("تسجيل الخروج"); see("تُمسح نسخة بيانات الشركة"); yes("خروج"); see("اسم الدخول"); login()
     }
 }
 
@@ -210,6 +214,8 @@ class ReceiptFlowTest : Flow() {
         scrollField("PST-0005"); shot("81-auto"); yes("حفظ الوصل"); see("حُفظ الوصل"); see("موزّع على الفواتير"); shot("82-saved")
         icon("تعديل الوصل"); see("تعديل الوصل"); see("توزيع المبلغ على الفواتير"); type("المبلغ الموزَّع", "100"); see("يُسجَّل رصيداً دائناً للعميل"); type("المبلغ الموزَّع", "99999"); see("أكبر من المبلغ المستلم"); shot("83-over"); r.onNodeWithText("حفظ الوصل").assertIsNotEnabled()
         type("المبلغ الموزَّع", "100"); yes("حفظ الوصل"); see("حُفظ الوصل"); see("رصيد دائن للعميل"); shot("84-edited")
+        // النسخة وصل جديد بتاريخ اليوم وبلا توزيع من الأصل
+        icon("خيارات الوصل"); tap("نسخ إلى وصل جديد"); see("نوع الوصل"); r.onNode(hasText("المبلغ") and hasSetTextAction()).assert(hasText("1500")); r.onNode(hasText("استلمنا من") and hasSetTextAction()).assert(hasText("شركة البيان")); shot("84-copy"); back(); see("موزّع على الفواتير")
         icon("خيارات الوصل"); tap("إلغاء الوصل"); type("سبب الإلغاء", "سُجّل بالخطأ"); shot("85-void"); yes("إلغاء الوصل"); see("ملغى"); see("سُجّل بالخطأ"); idle(); shot("86-voided"); back(); gone("أُلغي الوصل")
         // عملة أخرى وبضاعة
         icon("وصل جديد"); see("نوع الوصل"); type("استلمنا من", "شركة البيان"); type("المبلغ", "500"); r.onNodeWithText("العملة").performScrollTo().performClick(); r.waitForIdle(); yes("€"); type("المبلغ من الوصل", "300"); see("قيمة 1 €"); type("قيمة 1 €", "1.1"); see("يُسدَّد من الفاتورة"); shot("87-foreign")
@@ -275,7 +281,7 @@ class ColumnsTest : Flow() {
     @Test fun columns() {
         login(); tap("المالية"); tap("مسودات", true); tap("PST-0003", true); see("إصدار الفاتورة"); icon("تعديل الفاتورة"); see("حفظ وإصدار"); r.onNodeWithText("الأعمدة").performScrollTo().performClick(); see("أعمدة الفاتورة"); shot("94-columns")
         r.onNodeWithText("عمود جديد").performScrollTo().performClick(); see("نوع العمود"); type("الاسم", "رسوم المكتب"); r.onNodeWithText("نوع العمود").performClick(); yes("نسبة من عمود آخر"); see("تُكتب النسبة في كل بند"); r.onNodeWithText("أثره في الإجمالي").performScrollTo().performClick(); yes("يُجمع"); shot("95-column")
-        yes("رجوع إلى الأعمدة"); see("نسبة من الوزن (كغ)، يُجمع"); r.onNodeWithText("ترتيب").performScrollTo().performClick(); icon("نقل رسوم المكتب لأعلى"); shot("96-sort"); type("اسم القالب", "مع الرسوم"); tap("حفظ كقالب"); see("حُفظ القالب"); see("تطبيق"); shot("97-template")
+        yes("رجوع إلى الأعمدة"); see("نسبة من ${com.portist.core.term("الوزن (كغ)")}، يُجمع"); r.onNodeWithText("ترتيب").performScrollTo().performClick(); icon("نقل رسوم المكتب لأعلى"); shot("96-sort"); type("اسم القالب", "مع الرسوم"); tap("حفظ كقالب"); see("حُفظ القالب"); see("تطبيق"); shot("97-template")
         yes("تم"); see("رسوم المكتب"); r.onNodeWithText("رسوم المكتب").performScrollTo().performTextReplacement("10"); see("رسوم المكتب"); shot("98-row")
     }
 }
@@ -305,7 +311,7 @@ class CommentsTest : Flow() {
         icon("خيارات الرسالة"); see("تثبيت"); shot("111-comment-menu"); tap("تثبيت"); await(hasContentDescription("مثبّت"))
         icon("خيارات الرسالة"); tap("تعديل"); see("تعديل تعليقك"); r.onNode(hasSetTextAction()).performTextReplacement("راجعي المبلغ والموعد"); icon("حفظ التعديل"); see("معدّل"); shot("112-pinned")
         // مهمة على السجل نفسه، ثم فتح السجل منها
-        icon("مهام هذا السجل"); see("لا مهام على هذا السجل"); tap("مهمة جديدة"); type("العنوان", "تحصيل الدفعة"); shot("113-task-on-record"); tap("حفظ المهمة"); see("حُفظت المهمة"); see("راجعي المبلغ")
+        icon("مهام هذا السجل"); see("لا مهام على هذا السجل"); tap("مهمة جديدة"); type("عنوان المهمة", "تحصيل الدفعة"); shot("113-task-on-record"); tap("حفظ المهمة"); see("حُفظت المهمة"); see("راجعي المبلغ")
         idle(); icon("مهام هذا السجل"); see("تحصيل الدفعة"); shot("114-record-tasks"); top("تحصيل الدفعة"); see("المسؤول"); gone("حُفظت المهمة"); back(); see("راجعي المبلغ والموعد"); icon("خيارات الرسالة"); tap("حذف"); see("يختفي عند كل الفريق"); yes("حذف"); see("اكتب ملاحظة يراها الفريق")
         icon("مهام هذا السجل"); top("تحصيل الدفعة"); tap("PST-0001", true); see("تسجيل دفعة")
     }

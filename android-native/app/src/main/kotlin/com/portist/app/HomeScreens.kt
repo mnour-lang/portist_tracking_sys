@@ -40,7 +40,7 @@ import kotlinx.coroutines.withContext
             trailingIcon = { IconButton({ show = !show }) { Icon(if (show) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, if (show) "إخفاء كلمة السر" else "إظهار كلمة السر") } },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { if (ready) model.signIn(login, pw, busy) }))
         Spacer(Modifier.height(20.dp))
-        Button({ model.signIn(login, pw, busy) }, Modifier.fillMaxWidth().height(52.dp), enabled = ready, shape = MaterialTheme.shapes.medium) { Text(if (busy.value) "جارٍ الدخول…" else "دخول") }
+        Button({ model.signIn(login, pw, busy) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = ready, shape = MaterialTheme.shapes.medium) { Text(if (busy.value) "جارٍ الدخول…" else "دخول") }
     }
 }
 
@@ -66,8 +66,8 @@ import kotlinx.coroutines.withContext
                 }
             }
             if (u.can("inv", "rc")) item { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-                if (u.can("inv")) OutlinedButton({ nav.go("quick", "inv") }, Modifier.weight(1f).height(48.dp), shape = MaterialTheme.shapes.medium) { Text("فاتورة سريعة") }
-                if (u.can("rc")) OutlinedButton({ nav.go("quick", "rc") }, Modifier.weight(1f).height(48.dp), shape = MaterialTheme.shapes.medium) { Text("وصل سريع") } } }
+                if (u.can("inv")) OutlinedButton({ nav.go("quick", "inv") }, Modifier.weight(1f).heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("فاتورة سريعة") }
+                if (u.can("rc")) OutlinedButton({ nav.go("quick", "rc") }, Modifier.weight(1f).heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("وصل سريع") } } }
             if (u.can("inv", "bal", "rc", "cost")) item { Entry(Icons.Outlined.Insights, "لوحة المؤشرات", "الإيرادات والتحصيل والذمم والأرباح", 0) { nav.go("dash") } }
             val tk = d.inbox.obj("tk")
             if (tk.long("over") + tk.long("today") > 0) item { Entry(Icons.Outlined.TaskAlt, "مهامك", listOfNotNull("${tk.long("over")} متأخرة".takeIf { tk.long("over") > 0 }, "${tk.long("today")} لليوم".takeIf { tk.long("today") > 0 }).joinToString("، "), 0) { nav.go("tasks") } }
@@ -119,7 +119,7 @@ class Go(val icon: ImageVector, val title: String, val sub: String = "", val bad
         })
         Head("الحساب")
         Panel { Text(u.name, style = MaterialTheme.typography.titleSmall); Muted(if (u.admin) "مدير" else "موظف"); Muted("آخر مزامنة ${if (d.syncedAt > 0) clock(d.syncedAt) else "لم تتم بعد"}"); Muted("إصدار التطبيق ${ltr(BuildConfig.VERSION_NAME)}") }
-        OutlinedButton({ out = true }, Modifier.fillMaxWidth().padding(top = 4.dp).height(48.dp), shape = MaterialTheme.shapes.medium) { Text("تسجيل الخروج", color = MaterialTheme.colorScheme.error) }
+        OutlinedButton({ out = true }, Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("تسجيل الخروج", color = MaterialTheme.colorScheme.error) }
         Spacer(Modifier.height(16.dp))
     } }
     if (out) Confirm("تسجيل الخروج؟", (if (d.ops.isEmpty()) "" else "على هذا الجوال ${waitingText(d.ops.size)}. تبقى محفوظة فيه، وتُرسل عند دخولك منه من جديد.\n\n") + "تُمسح نسخة بيانات الشركة من هذا الجوال، وتبقى على الخادم كما هي.", "خروج", true, { out = false }) { model.signOut() }

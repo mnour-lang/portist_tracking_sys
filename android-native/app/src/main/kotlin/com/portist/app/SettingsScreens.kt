@@ -51,7 +51,7 @@ import java.util.Locale
             item { Head("المحاسبة") }
             item { Panel { Text("متى يُحسب الإيراد في الأرباح", style = MaterialTheme.typography.titleSmall); POLICIES.forEach { (k, l) -> Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) { RadioButton(d.policy == k, { if (d.policy != k) policy = k }, enabled = !busy.value); Text(l) } } } }
             look?.let { l -> item { Head("المستندات المطبوعة") }; item { StampPanel(model, l.stamp, busy) { load() } } }
-            foot?.let { v -> item { Panel { Text("السطر الأخير في كل ورقة", style = MaterialTheme.typography.titleSmall); Spacer(Modifier.height(10.dp)); Field("النص", v, { foot = it }, lines = 3); if (v != was) Button({ model.act(busy) { model.api.saveFooter(v.trim()); was = v.trim(); foot = was; model.say("حُفظ التذييل") } }, Modifier.fillMaxWidth().padding(top = 10.dp).height(48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("حفظ التذييل") } } } }
+            foot?.let { v -> item { Panel { Text("السطر الأخير في كل ورقة", style = MaterialTheme.typography.titleSmall); Spacer(Modifier.height(10.dp)); Field("النص", v, { foot = it }, lines = 3); if (v != was) Button({ model.act(busy) { model.api.saveFooter(v.trim()); was = v.trim(); foot = was; model.say("حُفظ التذييل") } }, Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("حفظ التذييل") } } } }
         }
     } }
     if (policy.isNotEmpty()) Confirm("تغيير السياسة المحاسبية؟", "تتغير أرباح كل الشحنات المعروضة لكل المستخدمين في الموقع والتطبيق: يُحسب الإيراد ${POLICIES.first { it.first == policy }.second}. القيم المثبتة بالترحيل لا تتغير.", "تغيير", false, { policy = "" }) { val v = policy; model.act(busy) { model.api.savePolicy(v); model.sync(); model.say("تغيّرت السياسة المحاسبية") } }
@@ -65,8 +65,8 @@ import java.util.Locale
     Panel {
         Text("الختم", style = MaterialTheme.typography.titleSmall); Spacer(Modifier.height(10.dp)); show(stamp)
         Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(10.dp)) {
-            OutlinedButton({ pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f).height(48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("تغيير الصورة") }
-            if (stamp != null) TextButton({ reset = true }, Modifier.weight(1f).height(48.dp), enabled = !busy.value) { Text("إعادة الختم الأصلي", maxLines = 1) }
+            OutlinedButton({ pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f).heightIn(min = 48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("تغيير الصورة") }
+            if (stamp != null) TextButton({ reset = true }, Modifier.weight(1f).heightIn(min = 48.dp), enabled = !busy.value) { Text("إعادة الختم الأصلي", maxLines = 1) }
         }
     }
     new?.let { b -> Sheet("الختم الجديد", { new = null }, "حفظ الختم", !busy.value, { new = null; model.act(busy) { model.api.saveStamp(withContext(Dispatchers.Default) { Shrink.png(b) }); reload(); model.say("تغيّر الختم في كل المستندات") } }) { show(b); Muted("يُطبع على فواتير ووصولات كل المستخدمين في الموقع والتطبيق. الأفضل صورة PNG بخلفية شفافة.") } }
@@ -96,7 +96,7 @@ private fun change(p: Double?) = if (p == null) "جديد" else ltr(String.forma
         item { Panel {
             Text("الأسعار من الإنترنت", style = MaterialTheme.typography.titleSmall)
             Muted(if (last.long("at") > 0) "آخر تحديث من هذا الجوال ${clock(last.long("at"))}" else "لم تُحدَّث من هذا الجوال بعد"); Credit(last.str("src"))
-            Button({ model.act(busy) { found = model.onlineRates() } }, Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text(if (busy.value) "جارٍ الجلب…" else "جلب الأسعار ومراجعتها") }
+            Button({ model.act(busy) { found = model.onlineRates() } }, Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text(if (busy.value) "جارٍ الجلب…" else "جلب الأسعار ومراجعتها") }
             Toggle("تحديث يومي تلقائي", last.bool("auto"), { v -> model.act { model.keepRates(last.with("auto" to v)) } }, "أثناء فتح التطبيق على هذا الجوال، ولا يمسّ العملات الثابتة")
         } }
         if (extra.isNotEmpty()) item { Panel { Text("مستخدمة وليست في الجدول", style = MaterialTheme.typography.titleSmall); extra.forEach { t -> Row(verticalAlignment = Alignment.CenterVertically) { Text(ltr(t), Modifier.weight(1f)); TextButton({ model.act(busy) { save(doc("tok" to t, "iso" to "", "ar" to t, "en" to "", "rate" to "", "on" to 1)); model.say("أُضيفت العملة ${ltr(t)}. اكتب اسمها وسعرها") } }, enabled = !busy.value) { Text("إضافة") } } } } }

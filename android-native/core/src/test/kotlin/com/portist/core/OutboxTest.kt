@@ -59,17 +59,44 @@ class OutboxTest : WithServer() {
         assertEquals(p.shipments().values.flatMap(::cargoOf).flatMap { it.docs("dl") }.size, p.shipments().values.flatMap(::cargoOf).flatMap { it.docs("dl") }.map { it.str("no") }.distinct().size, "أرقام التسليم لا تتكرر")
     }
 
+    @Test fun `a save after a pause works, and one that may have arrived is never sent twice`() = boss {
+        suspend fun put(a: Api, id: String) = a.call("kvput", "ops" to listOf(op("pst_cust", id, doc("id" to id, "name" to id))))
+        suspend fun has(id: String) = id in p.kv("pst_cust").getValue("pst_cust")
+        // الخادم يغلق الاتصال بعد 5 ثوانٍ من الخمول، والموظف يكتب في النموذج أكثر من ذلك
+        val a = Api(url) { ses?.token }; put(a, "k1"); kotlinx.coroutines.delay(6_000); put(a, "k2"); assertTrue(has("k2"))
+        val b = Api(relay.url, 1) { ses?.token }; for (after in listOf(false, true)) { relay.mend(); relay.cut(1, after); assertFailsWith<NetworkException> { put(b, "s$after") }; assertEquals(1, relay.seen); assertEquals(after, has("s$after")) }; relay.mend()
+        // الشبكة تعود بعد لحظة: لم يخرج الطلب من الجوال فيُعاد وحده
+        val port = java.net.ServerSocket(0).use { it.localPort }; val c = Api("http://127.0.0.1:$port/api", 300) { ses?.token }; var web: HttpServer? = null; var n = 0
+        val late = kotlin.concurrent.thread { Thread.sleep(150); web = HttpServer.create(InetSocketAddress("127.0.0.1", port), 0).apply { createContext("/") { x -> n++; x.requestBody.readBytes(); val r = """{"ok":1}""".toByteArray(); x.sendResponseHeaders(200, r.size.toLong()); x.responseBody.use { it.write(r) } }; start() } }
+        try { put(c, "x"); assertEquals(1, n) } finally { late.join(); web!!.stop(0) }
+        val dead = java.net.ServerSocket(0).use { it.localPort }; assertFailsWith<NetworkException> { put(Api("http://127.0.0.1:$dead/api", 1) { null }, "x") }
+    }
+
+    @Test fun `loading several warehouse loads survives any cut`() = boss {
+        p.saveCustomer(doc("name" to "عميل التحميل", "phone" to "1", "code" to "LD"), Customers(p.kv("pst_cust").getValue("pst_cust"))); suspend fun wh() = p.kv("pst_wh").getValue("pst_wh")
+        suspend fun load() = p.saveLoad(doc("cu" to "عميل التحميل", "rcN" to "سالم", "lines" to listOf(doc("n" to "3"))), Customers(p.kv("pst_cust").getValue("pst_cust")), wh()).str("id").also { p.addPhoto("WH", it, "x.jpg", "AAAA", "AAAA") }
+        suspend fun check(ids: List<String>, code: String, m: String) { val c = cargoOf(p.shipments().getValue(code)); assertEquals(ids, c.map { it.str("wid") }, m); assertEquals(ids.map { code }, wh().let { w -> ids.map { w.getValue(it).str("ship") } }, m); assertEquals(c.map { it.str("id") }, p.photos(code).map { it.cid }.sortedBy { x -> c.indexOfFirst { it.str("id") == x } }, m) }
+        val first = listOf(load(), load()); val sh = p.createShipment(doc("cur" to "$")); relay.mend(); phone.loadIntoShipment(first, sh); val steps = relay.seen; check(first, sh.str("code"), "دون انقطاع")
+        fails("محمّلة في الشحنة") { p.loadIntoShipment(first, p.createShipment(doc("cur" to "$"))) }; fails("لم تعد في المستودع") { p.loadIntoShipment(listOf("gone"), sh) }
+        for (after in listOf(false, true)) for (n in 1..steps) {
+            val ids = listOf(load(), load()); val code = p.createShipment(doc("cur" to "$")).str("code"); relay.cut(n, after); val broke = runCatching { phone.loadIntoShipment(ids, p.shipments().getValue(code)) }.exceptionOrNull(); relay.mend()
+            if (broke != null) { assertTrue(broke is NetworkException, "$broke"); phone.loadIntoShipment(ids, p.shipments().getValue(code)) }; check(ids, code, "انقطع عند الطلب $n من $steps ${if (after) "بعد" else "قبل"} تنفيذه")
+        }
+    }
+
     @Test fun `new load, its photos and its receiver`() = boss {
         p.saveCustomer(doc("name" to "محلات الفرات", "phone" to "0555", "code" to "FR"), Customers(emptyMap())); var k = 0
         everyCut({ FieldOp.load(me, doc("cu" to "محلات الفرات", "rcN" to "سالم ${++k}", "rcC" to "عدن", "lines" to listOf(doc("n" to "3", "u" to "كرتون", "l" to "10", "w" to "10", "h" to "10", "kg" to "5")))) }) { o, d, m ->
             val w = p.kv("pst_wh").getValue("pst_wh").values.single { it.str("rcN") == o.args.obj("load").str("rcN") }; assertEquals(o.id, w.str("id"), m); assertEquals(w.str("code"), d.load!!.str("code"), m); assertEquals(3.0, w.num("pk"), m)
             assertEquals(1, receiversOf(Customers(p.kv("pst_cust").getValue("pst_cust")).find("محلات الفرات")).count { it.name == w.str("rcN") }, m)
         }
-        val wh = p.kv("pst_wh").getValue("pst_wh").values; assertEquals(wh.size, wh.map { it.str("code") }.distinct().size); val w = wh.first(); val id = w.str("id")
+        val wh = p.kv("pst_wh").getValue("pst_wh").values; assertEquals(wh.size, wh.map { it.str("code") }.distinct().size); val w = wh.first { it.str("ship").isEmpty() }; val id = w.str("id")
         everyCut({ FieldOp.photo(me, "WH", id, "سجاد") }) { _, _, _ -> }; val n = p.photos("WH").count { it.cid == id }; assertEquals(1 + 2 * 1, n, "صورة واحدة لكل عملية")
         // حُمّلت البضاعة في شحنة قبل أن تصل صورتها
         val o = FieldOp.photo(me, "WH", id, "سجاد"); relay.cut(1, false); assertFailsWith<NetworkException> { phone.perform(o) { pic } }; relay.mend(); val sh = p.loadIntoShipment(w, p.createShipment(doc("cur" to "$"))); phone.perform(o.copy(tries = 1)) { pic }
-        assertEquals(n + 1, p.photos(sh.str("code")).count { it.cid == cargoOf(sh)[0].str("id") }); assertEquals(0, p.photos("WH").count { it.cid == id })
+        // وأخرى انتظرت خلفها ولم تُجرَّب من قبل
+        phone.perform(FieldOp.photo(me, "WH", id, "سجاد").let { it.copy(at = it.at - 3_600_000) }) { pic }
+        assertEquals(n + 2, p.photos(sh.str("code")).count { it.cid == cargoOf(sh)[0].str("id") }); assertEquals(0, p.photos("WH").count { it.cid == id })
         fails("غير موجود على هذا الجوال") { phone.perform(FieldOp.photo(me, sh.str("code"), cargoOf(sh)[0].str("id"), "سجاد")) { null } }
     }
 

@@ -73,18 +73,23 @@ object Shrink {
     fun upload(uris: List<Uri>) { if (uris.isNotEmpty()) model.act(prep) { uris.forEach { x -> model.outbox.add(FieldOp.photo(u, ship, cid, title), withContext(Dispatchers.IO) { Shrink.run(ctx, x) }) } } }
     val cam = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { if (it && shot.isNotEmpty()) upload(listOf(Uri.parse(shot))) }
     val gal = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { upload(it) }
+    // كل صورة ملف باسم الحمولة أو العميل وتاريخ التصوير
+    val saver = rememberSaver(model); fun save(x: Photo) = model.act(prep) {
+        val f = File(File(papers(ctx), "out"), "${title.replace(Regex("[^\\p{L}\\p{N}_-]+"), "-").trim('-')}-${java.time.Instant.ofEpochMilli(x.ts).atZone(java.time.ZoneId.systemDefault()).toLocalDate()}-${x.id.filter(Char::isLetterOrDigit).takeLast(4)}.jpg"); val s = model.api.photo(x.id, false)
+        withContext(Dispatchers.IO) { f.parentFile!!.run { deleteRecursively(); mkdirs() }; f.writeBytes(Base64.decode(s, Base64.DEFAULT)) }; open = null; saver(listOf(f), "image/jpeg")
+    }
     Page("صور ${own(title)}", back, busy = busy.value, bottom = { if (edit) Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 12.dp), Arrangement.spacedBy(10.dp)) {
         Button({
             val dir = File(ctx.cacheDir, "camera").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
             val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", File(dir, "${System.currentTimeMillis()}.jpg")); shot = uri.toString()
             try { cam.launch(uri) } catch (e: android.content.ActivityNotFoundException) { model.say("لا يوجد تطبيق كاميرا على هذا الجهاز") }
-        }, Modifier.weight(1f).height(52.dp), enabled = idle, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.PhotoCamera, null); Spacer(Modifier.width(8.dp)); Text("التقاط صورة") }
-        OutlinedButton({ gal.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f).height(52.dp), enabled = idle, shape = MaterialTheme.shapes.medium) { Text("من المعرض") }
+        }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = idle, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.PhotoCamera, null); Spacer(Modifier.width(8.dp)); Text("التقاط صورة") }
+        OutlinedButton({ gal.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = idle, shape = MaterialTheme.shapes.medium) { Text("من المعرض") }
     } } }) { p ->
         if (mine.isEmpty() && (list?.isEmpty() == true || unsent)) Box(Modifier.padding(p)) { if (u.customer) Empty("لا صور بعد", "تظهر صور بضاعتك هنا فور إضافتها") else Empty("لا صور لهذه الحمولة", "صوّر البضاعة لتوثيق حالتها. لا تظهر الصور في الفواتير، ويراها العميل في حسابه إن كان له حساب دخول") }
         LazyVerticalGrid(GridCells.Adaptive(108.dp), Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(mine, { it.id }) { o -> val b by produceState<Bitmap?>(null, o.id) { value = model.outbox.thumb(o.id) }
-                Box(Modifier.aspectRatio(1f).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant).clickable { sent = o }) { b?.let { Image(it.asImageBitmap(), tr("صورة لم تُرسل بعد"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }; Box(Modifier.align(Alignment.BottomStart).padding(6.dp)) { if (o.waiting) Tag("بانتظار الإرسال", Tone.WAIT) else Tag("لم تُقبل", Tone.BAD) } }
+                Box(Modifier.aspectRatio(1f).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant).clickable { sent = o }) { b?.let { Image(it.asImageBitmap(), tr("صورة لم تُرسل بعد"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }; Box(Modifier.align(Alignment.BottomStart).padding(6.dp)) { if (o.waiting) Tag("لم تُرسل بعد", Tone.WAIT) else Tag("لم تُقبل", Tone.BAD) } }
             }
             items(list.orEmpty(), { it.id }) { x ->
             val b by produceState<Bitmap?>(null, x.id) { value = model.image(x.id, true) }
@@ -95,7 +100,7 @@ object Shrink {
         val b by produceState<Bitmap?>(null, x.id) { value = model.image(x.id, true); model.image(x.id, false)?.let { value = it } }; var z by remember { mutableFloatStateOf(1f) }; var off by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
         val ts = rememberTransformableState { k, pan, _ -> z = (z * k).coerceIn(1f, 5f); off = if (z == 1f) androidx.compose.ui.geometry.Offset.Zero else off + pan }
         Column(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black).systemBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) { val w = androidx.compose.ui.graphics.Color.White; IconButton({ open = null }) { Icon(Icons.Outlined.Close, "إغلاق", tint = w) }; Text("${x.by}  ${clock(x.ts)}", Modifier.weight(1f), color = w); if (edit) IconButton({ del = x }) { Icon(Icons.Outlined.Delete, "حذف الصورة", tint = w) } }
+            Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) { val w = androidx.compose.ui.graphics.Color.White; IconButton({ open = null }) { Icon(Icons.Outlined.Close, "إغلاق", tint = w) }; Text("${x.by}  ${clock(x.ts)}", Modifier.weight(1f), color = w); IconButton({ save(x) }, enabled = !prep.value) { Icon(Icons.Outlined.Download, "حفظ على الجوال", tint = w) }; if (edit) IconButton({ del = x }) { Icon(Icons.Outlined.Delete, "حذف الصورة", tint = w) } }
             Box(Modifier.weight(1f).fillMaxWidth().clip(androidx.compose.ui.graphics.RectangleShape).transformable(ts), Alignment.Center) { val i = b; if (i == null) CircularProgressIndicator() else Image(i.asImageBitmap(), tr("صورة البضاعة"), Modifier.fillMaxSize().graphicsLayer { scaleX = z; scaleY = z; translationX = off.x; translationY = off.y }) }
         }
     } }

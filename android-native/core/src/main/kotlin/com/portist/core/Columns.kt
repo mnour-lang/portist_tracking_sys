@@ -7,7 +7,7 @@ val COLUMN_OPS = listOf("*" to "×", "%" to "% من", "+" to "+", "-" to "−", 
 /** قيمة ثابتة بدل عمود ثانٍ في المعادلة */
 const val FIXED = "#"
 
-fun newColumn(): Doc = doc("id" to "c${System.currentTimeMillis()}", "l" to "عمود جديد", "t" to "num", "v" to 1, "s" to 0, "custom" to 1)
+fun newColumn(): Doc = doc("id" to "c${System.currentTimeMillis()}", "l" to Tongue.write("عمود جديد"), "t" to "num", "v" to 1, "s" to 0, "custom" to 1)
 fun fullColumns(cols: List<Doc>): List<Doc> = cols.map { it.with("v" to 1) }
 /** للعميل: الاسم والوزن والإجمالي فقط */
 fun clientColumns(cols: List<Doc>): List<Doc> = cols.map { it.with("v" to if (it.str("id") in setOf("name", "w")) 1 else 0) }

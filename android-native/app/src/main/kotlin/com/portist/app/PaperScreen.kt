@@ -99,7 +99,7 @@ class Parcel0(val files: List<Uri>, val mime: String, val text: String)
     val ctx = LocalContext.current; val apps = remember { listOf(WA to "واتساب", WAB to "واتساب للأعمال").filter { ctx.has(it.first) } }
     fun go(pkg: String) { if (!send(ctx, x.files, x.mime, x.text, pkg)) model.say("تعذر فتح تطبيق للمشاركة"); done() }
     if (apps.size < 2) LaunchedEffect(x) { if (apps.isEmpty()) model.say("واتساب غير مثبّت على هذا الجهاز. اختر تطبيقاً آخر"); go(apps.firstOrNull()?.first.orEmpty()) }
-    else AlertDialog(done, {}, title = { Text("إرسال عبر") }, text = { Column { apps.forEach { (p, n) -> TextButton({ go(p) }, Modifier.fillMaxWidth().height(52.dp)) { Text(n, Modifier.fillMaxWidth()) } } } }, dismissButton = { TextButton(done) { Text("تراجع") } })
+    else AlertDialog(done, {}, title = { Text("إرسال عبر") }, text = { Column { apps.forEach { (p, n) -> TextButton({ go(p) }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(n, Modifier.fillMaxWidth()) } } } }, dismissButton = { TextButton(done) { Text("تراجع") } })
 }
 
 private class PdfPrint(private val f: File, private val pages: Int) : PrintDocumentAdapter() {
@@ -119,14 +119,14 @@ private class PdfPrint(private val f: File, private val pages: Int) : PrintDocum
     val ready = art != null && !busy.value
     Page(when (kind) { "invoice" -> if (d.invoices[id]?.str("note").isNullOrEmpty()) "طباعة الفاتورة" else "طباعة الإشعار"; "receipt" -> "طباعة الوصل"; "quote" -> "طباعة عرض السعر"; "statement" -> "كشف حساب"; "delivery" -> "وصل تسليم"; "ops" -> "تقرير التسليم"; "profit" -> "تقرير الربحية"; "profits" -> "ملخص الأرباح"; "ledger" -> "سجل التكاليف"; else -> "حالة الشحنة" }, back, busy = busy.value, actions = { src?.let { s -> LangMenu(lang, s.langs) { lang = it } } }, bottom = {
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Button({ file { parcel = Parcel0(listOf(ctx.out(it)), "application/pdf", art!!.first.say) } }, Modifier.weight(1f).height(52.dp), enabled = ready, shape = MaterialTheme.shapes.medium) { Text("إرسال عبر واتساب", maxLines = 1) }
+            Button({ file { parcel = Parcel0(listOf(ctx.out(it)), "application/pdf", art!!.first.say) } }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = ready, shape = MaterialTheme.shapes.medium) { Text("إرسال عبر واتساب", maxLines = 1) }
             Tool(Icons.Outlined.Share, "مشاركة", ready) { file { if (!send(ctx, listOf(ctx.out(it)), "application/pdf", art!!.first.say, "")) model.say("لا يوجد تطبيق للمشاركة") } }
             Tool(Icons.Outlined.Print, "طباعة", ready) { file { f -> val a = art!!; try { (ctx.getSystemService(Context.PRINT_SERVICE) as PrintManager).print(f.name, PdfPrint(f, a.second.count), PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4.let { if (a.first.land) it.asLandscape() else it.asPortrait() }).build()) } catch (e: Exception) { model.say("الطباعة غير متاحة على هذا الجهاز") } } }
             Tool(Icons.Outlined.Download, "حفظ الملف", ready) { file { try { saver.launch(it.name) } catch (_: ActivityNotFoundException) { model.say("لا يوجد تطبيق ملفات على هذا الجهاز") } } }
         } }
     }) { p ->
         val a = art
-        if (a == null) { if (failed && !busy.value) Column(Modifier.padding(p).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { Empty("تعذر تجهيز المستند", "تحقق من الاتصال ثم أعد المحاولة"); OutlinedButton({ load() }, Modifier.height(48.dp), shape = MaterialTheme.shapes.medium) { Text("إعادة المحاولة") } } else Box(Modifier.padding(p).fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }; return@Page }
+        if (a == null) { if (failed && !busy.value) Column(Modifier.padding(p).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { Empty("تعذر تجهيز المستند", "تحقق من الاتصال ثم أعد المحاولة"); OutlinedButton({ load() }, Modifier.heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("إعادة المحاولة") } } else Box(Modifier.padding(p).fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }; return@Page }
         LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             src?.gaps?.let { if (it.isNotEmpty()) item { Notice("بيانات توزيع ناقصة، استكملها قبل التسليم", it) } }
             items((0 until a.second.count).toList()) { i -> val b by picture(a.second, i, 1240)
@@ -178,7 +178,7 @@ private suspend fun AppModel.photoFiles(ctx: Context, list: List<Photo>, name: S
         else { Toggle("إرفاق الصور", with, { with = it }, if (with) counted(l.size, "تُرسل صورة واحدة مع المعلومات", "تُرسل صورتان مع المعلومات", "صور تُرسل مع المعلومات", "صورة تُرسل مع المعلومات") else "تُرسل المعلومات وحدها", !busy.value)
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { l.forEach { f -> val b by produceState<Bitmap?>(null, f.id) { value = model.image(f.id, true) }; Box(Modifier.size(72.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant)) { b?.let { Image(it.asImageBitmap(), tr("صورة البضاعة"), Modifier.fillMaxSize().graphicsLayer { alpha = if (with) 1f else .3f }, contentScale = androidx.compose.ui.layout.ContentScale.Crop) } } } } }
         val on = l != null && !busy.value
-        Pair2 { Button({ go { parcel = it } }, Modifier.weight(1f).height(52.dp), enabled = on, shape = MaterialTheme.shapes.medium) { Text(if (busy.value) "جارٍ التجهيز…" else "إرسال عبر واتساب", maxLines = 1) }
-            OutlinedButton({ go { if (!send(ctx, it.files, it.mime, it.text, "")) model.say("لا يوجد تطبيق للمشاركة"); close() } }, Modifier.weight(1f).height(52.dp), enabled = on, shape = MaterialTheme.shapes.medium) { Text("تطبيق آخر", maxLines = 1) } }
+        Pair2 { Button({ go { parcel = it } }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = on, shape = MaterialTheme.shapes.medium) { Text(if (busy.value) "جارٍ التجهيز…" else "إرسال عبر واتساب", maxLines = 1) }
+            OutlinedButton({ go { if (!send(ctx, it.files, it.mime, it.text, "")) model.say("لا يوجد تطبيق للمشاركة"); close() } }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = on, shape = MaterialTheme.shapes.medium) { Text("تطبيق آخر", maxLines = 1) } }
     } }
 }

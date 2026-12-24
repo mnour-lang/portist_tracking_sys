@@ -1,5 +1,7 @@
 package com.portist.core
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
@@ -183,17 +185,27 @@ class Portist(internal val api: Api, private val me: () -> User?) {
         log("حفظ حمولة مستودع", code)
         return r
     }
-    suspend fun loadIntoShipment(r: Doc, sh: Doc): Doc {
-        if (posted(sh) || rawStage(sh) != "ld") throw ApiException("اختر شحنة ما زالت في مرحلة التحميل")
-        if (cargoOf(sh).any { it.str("wid") == r.str("id") }) throw ApiException("الحمولة موجودة في هذه الشحنة")
-        val cid = newId("c")
-        fun n(k: String) = r.num(k).let { if (it == 0.0) "" else js(it).toString() }
-        val c = doc("id" to cid, "cust" to r.str("cu"), "custOk" to true, "goods" to r.str("goods"), "pk" to n("pk"), "cbm" to n("cbm"), "kg" to n("kg"), "sm" to "", "inv" to "", "dl" to emptyList<Doc>(),
-            "snN" to r.str("cu"), "snP" to r.str("snP"), "snA" to r.str("snA"), "rcN" to r.str("rcN"), "rcP" to r.str("rcP"), "rcC" to r.str("rcC"), "rcA" to r.str("rcA"), "wid" to r.str("id"), "wcode" to r.str("code"), "wcc" to r.str("cc"))
-        val saved = saveCargo(sh, c)
-        api.call("phmove", "fs" to "WH", "fc" to r.str("id"), "ts" to sh.str("code"), "tc" to cid)
-        put(doc("k" to "pst_wh", "id" to r.str("id"), "v" to r.with("ship" to sh.str("code"), "cons" to cid)))
+    /**
+     * يضيف حمولات من المستودع إلى شحنة غير مُرحَّلة: تُحفظ الشحنة مرة واحدة، ثم تنتقل صور كل حمولة ويُكتب مكانها الجديد.
+     * إعادة المحاولة بعد انقطاع الرد تكمل ما نقص ولا تضيف الحمولة مرتين.
+     */
+    suspend fun loadIntoShipment(ids: Collection<String>, sh: Doc): Doc {
+        if (posted(sh)) throw ApiException("الشحنة مُرحَّلة والحمولات مقفلة")
+        val code = sh.str("code"); val (wh, ships) = coroutineScope { val a = async { kv("pst_wh").getValue("pst_wh") }; val b = async { shipments() }; a.await() to b.await() }
+        val loads = ids.map { wh[it] ?: throw ApiException("هذه الحمولة لم تعد في المستودع") }
+        loads.forEach { r -> loadedIn(r, ships)?.let { if (it != code) throw ApiException("الحمولة ${ltr(r.str("code"))} محمّلة في الشحنة ${ltr(it)}") } }
+        val has = cargoOf(sh).map { it.str("wid") }.toSet(); val new = loads.filter { it.str("id") !in has }.map(::cargoFrom)
+        val saved = if (new.isEmpty()) sh else saveShipment(sh.with("cons" to cargoOf(sh) + new), "حفظ حمولة")
+        val at = cargoOf(saved).associate { it.str("wid") to it.str("id") }
+        loads.forEach { r -> api.call("phmove", "fs" to "WH", "fc" to r.str("id"), "ts" to code, "tc" to at.getValue(r.str("id"))) }
+        put(loads.map { r -> doc("k" to "pst_wh", "id" to r.str("id"), "v" to r.with("ship" to code, "cons" to at.getValue(r.str("id")))) })
         return saved
+    }
+    suspend fun loadIntoShipment(r: Doc, sh: Doc): Doc = loadIntoShipment(listOf(r.str("id")), sh)
+    private fun cargoFrom(r: Doc): Doc {
+        fun n(k: String) = r.num(k).let { if (it == 0.0) "" else js(it).toString() }
+        return doc("id" to newId("c"), "cust" to r.str("cu"), "custOk" to true, "goods" to r.str("goods"), "pk" to n("pk"), "cbm" to n("cbm"), "kg" to n("kg"), "sm" to "", "inv" to "", "dl" to emptyList<Doc>(),
+            "snN" to r.str("cu"), "snP" to r.str("snP"), "snA" to r.str("snA"), "rcN" to r.str("rcN"), "rcP" to r.str("rcP"), "rcC" to r.str("rcC"), "rcA" to r.str("rcA"), "wid" to r.str("id"), "wcode" to r.str("code"), "wcc" to r.str("cc"))
     }
 
     // ---------- الصور ----------

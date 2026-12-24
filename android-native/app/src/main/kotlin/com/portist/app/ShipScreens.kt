@@ -14,7 +14,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.portist.core.*
@@ -58,13 +60,14 @@ const val LATER = "لا يوجد اتصال الآن. حُفظت على الجو
 fun dial(ctx: Context, phone: String) { try { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null))) } catch (_: android.content.ActivityNotFoundException) {} }
 
 @Composable fun ShipScreen(model: AppModel, d: Data, u: User, code: String, nav: NavController) {
-    val sh = d.ships[code]; val busy = remember { mutableStateOf(false) }; var menu by remember { mutableStateOf<Stage?>(null) }; var rm by remember { mutableStateOf<Doc?>(null) }; var del by remember { mutableStateOf(false) }; var dates by remember { mutableStateOf(false) }; var info by remember { mutableStateOf<CargoInfo?>(null) }
+    val sh = d.ships[code]; val busy = remember { mutableStateOf(false) }; var menu by remember { mutableStateOf<Stage?>(null) }; var rm by remember { mutableStateOf<Doc?>(null) }; var del by remember { mutableStateOf(false) }; var dates by remember { mutableStateOf(false) }; var info by remember { mutableStateOf<CargoInfo?>(null) }; var pick by remember { mutableStateOf(false) }
+    val stock = remember(d.loads, d.ships) { d.loads.values.filter { loadedIn(it, d.ships) == null }.sortedBy { it.str("code") } }
     info?.let { CargoShare(model, it) { info = null } }
     Page(ltr(code), { nav.popBackStack() }, busy = busy.value, actions = {
         if (sh != null && u.can("ship", "deliver")) IconButton({ nav.go("paper", "ops", code, "-") }) { Icon(Icons.Outlined.Print, "طباعة تقرير التسليم") }
         CommentsButton(u, Record.SHIPMENT, code, code, nav)
         if (sh != null && u.can("ship")) IconButton({ nav.go("shipedit", code) }) { Icon(Icons.Outlined.Edit, "تعديل الشحنة") }
-        if (sh != null && u.can("ship_del") && !posted(sh) && cargoOf(sh).none { it.docs("dl").isNotEmpty() }) MenuButton("خيارات الشحنة", listOf(Triple("حذف الشحنة", true) { del = true }))
+        if (sh != null) MenuButton("خيارات الشحنة", listOfNotNull(copyLink(model, "shipments", code), if (u.can("ship_del") && !posted(sh) && cargoOf(sh).none { it.docs("dl").isNotEmpty() }) Triple("حذف الشحنة", true) { del = true } else null))
     }) { p ->
         if (sh == null) { Box(Modifier.padding(p)) { Empty("الشحنة غير موجودة", "ربما حُذفت من جهاز آخر") }; return@Page }
         val st = stageOf(sh); val at = Stage.manual.indexOfFirst { it.key == rawStage(sh) }; val cons = cargoOf(sh)
@@ -73,11 +76,11 @@ fun dial(ctx: Context, phone: String) { try { ctx.startActivity(Intent(Intent.AC
                 Row(verticalAlignment = Alignment.CenterVertically) { Text(route(sh), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge); Tag(st.label, tone(st)) }
                 StageRail(sh, Modifier.padding(vertical = 12.dp))
                 if (posted(sh)) Muted("مُرحَّلة: الحمولات مقفلة، والتسليم متاح")
-                if (sh.docs("hist").isNotEmpty()) TextButton({ dates = true }, contentPadding = PaddingValues(0.dp)) { Text("تواريخ المراحل") }
+                if (sh.docs("hist").isNotEmpty()) TextButton({ dates = true }, shape = RectangleShape, contentPadding = PaddingValues(0.dp)) { Text("تواريخ المراحل") }
                 val moving = d.ops.lastOrNull { it.kind == FieldOp.Kind.STAGE && it.waiting && it.on(code) }
                 if (moving != null) Pending("نقل إلى «${Stage.of(moving.args.str("st")).label}» بانتظار الإرسال")
                 else if (u.can("ship") && at >= 0) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                    if (at < 3) Button({ menu = Stage.manual[at + 1] }, Modifier.weight(1f).heightIn(min = 48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("نقل إلى «${Stage.manual[at + 1].label}»") }
+                    if (at < 3) Button({ menu = Stage.manual[at + 1] }, Modifier.weight(1f).heightIn(min = 48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium, contentPadding = PaddingValues(12.dp, 8.dp)) { Text("نقل إلى «${Stage.manual[at + 1].label}»", textAlign = TextAlign.Center) }
                     if (at > 0) OutlinedButton({ menu = Stage.manual[at - 1] }, Modifier.heightIn(min = 48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("رجوع") }
                 }
             } }
@@ -88,10 +91,12 @@ fun dial(ctx: Context, phone: String) { try { ctx.startActivity(Intent(Intent.AC
             } }
             if (u.can("cost") || posted(sh) || (rawStage(sh) == "dn" && u.can("post", "bal"))) item { Column { ShipMoney(model, d, u, sh, nav) } }
             item { Head("الحمولات (${cons.size})", action = if (u.can("ship") && !posted(sh)) "إضافة حمولة" else null) { nav.go("cargo", code, "new") } }
+            if (u.can("ship") && u.can("wh") && !posted(sh) && stock.isNotEmpty()) item { OutlinedButton({ pick = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.Warehouse, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("إضافة من المستودع (${stock.size})") } }
             items(cons, { it.str("id") }) { c -> CargoCard(model, d, u, sh, c, nav, { info = cargoInfo(d, sh, c) }, { rm = c }) }
             if (cons.isEmpty()) item { Empty("لا حمولات في هذه الشحنة", "أضف حمولة، أو حمّلها من المستودع") }
         }
     }
+    if (pick && sh != null) StockPick(stock, { pick = false }) { ids -> pick = false; model.act(busy) { try { model.putShip(model.api.loadIntoShipment(ids, sh)); model.say(counted(ids.size, "أُضيفت حمولة من المستودع", "أُضيفت حمولتان من المستودع", "حمولات أُضيفت من المستودع", "حمولة أُضيفت من المستودع")) } finally { model.sync() } } }
     if (del) Confirm("حذف الشحنة ${ltr(code)}؟", "تُحذف الشحنة وحمولاتها وصورها نهائياً.", "حذف", true, { del = false }) { model.act(busy) { model.api.deleteShipment(code); nav.popBackStack(); model.sync(); model.say("حُذفت الشحنة") } }
     if (sh != null) menu?.let { s -> MoveSheet(sh, s, false, { menu = null }) { to, date -> menu = null; model.act(busy) { moveStage(model, u, sh, to, date) } } }
     if (dates && sh != null) DatesSheet(sh, u.can("ship"), busy.value, { dates = false }) { s, date -> model.act(busy) { model.putShip(model.api.saveStageDate(sh, s, date)) } }

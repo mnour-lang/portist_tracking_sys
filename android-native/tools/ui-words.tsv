@@ -330,6 +330,7 @@
 خيارات الفاتورة	Invoice options	Fatura seçenekleri
 إشعار دائن أو مدين	Credit or debit note	Alacak veya borç dekontu
 نسخ إلى فاتورة جديدة	Copy to a new invoice	Yeni faturaya kopyala
+نسخ إلى وصل جديد	Copy to a new receipt	Yeni makbuza kopyala
 ربط بشحنة	Link to a shipment	Sevkiyata bağla
 تغيير الشحنة المرتبطة	Change the linked shipment	Bağlı sevkiyatı değiştir
 حذف المسودة	Delete draft	Taslağı sil
@@ -369,7 +370,7 @@
 نُسخت بيانات الدخول	Sign-in details copied	Giriş bilgileri kopyalandı
 نسخ بيانات الدخول	Copy sign-in details	Giriş bilgilerini kopyala
 اتركها فارغة لتبقى كلمة السر الحالية.	Leave it empty to keep the current password.	Mevcut şifre kalsın diye boş bırakın.
-يدخل من الموقع ويتابع شحناته فقط	Signs in and follows their own shipments only	Giriş yapar ve yalnızca kendi sevkiyatlarını izler
+يتابع شحناته فقط، من الموقع أو من التطبيق	Follows only their own shipments, from the website or the app	Yalnızca kendi sevkiyatlarını izler; web sitesinden veya uygulamadan
 يحدده المدير الأعلى فقط	Only the super admin can set this	Bunu yalnızca süper yönetici belirler
 العملاء المرتبطون	Linked customers	Bağlı müşteriler
 عميل محذوف	Deleted customer	Silinmiş müşteri
@@ -432,6 +433,8 @@
 صوّر البضاعة لتوثيق حالتها. لا تظهر الصور في الفواتير، ويراها العميل في حسابه إن كان له حساب دخول	Photograph the goods to document their condition. Photos do not appear on invoices; the customer sees them if they have an account	Durumunu belgelemek için malı fotoğraflayın. Fotoğraflar faturalarda görünmez; müşterinin hesabı varsa görür
 صورة لم تُرسل بعد	A photo not sent yet	Henüz gönderilmemiş fotoğraf
 بانتظار الإرسال	Waiting to be sent	Gönderilmeyi bekliyor
+لم تُرسل بعد	Not sent yet	Gönderilmedi
+عنوان المهمة	Title	Başlık
 لم تُقبل	Refused	Kabul edilmedi
 فتح الصورة	Open photo	Fotoğrafı aç
 حذف الصورة	Delete photo	Fotoğrafı sil
@@ -812,8 +815,11 @@
 العميل بلا كود. عيّن له كوداً أولاً	The customer has no code. Set one first	Müşterinin kodu yok. Önce kod atayın
 أدخل عدد القطع	Enter the number of pieces	Parça sayısını girin
 حفظ حمولة مستودع	Save a warehouse consignment	Depo yükü kaydet
-اختر شحنة ما زالت في مرحلة التحميل	Choose a shipment that is still in the loading stage	Hâlâ yükleme aşamasında olan bir sevkiyat seçin
-الحمولة موجودة في هذه الشحنة	The consignment is already in this shipment	Yük zaten bu sevkiyatta
+هذه الحمولة لم تعد في المستودع	This consignment is no longer in the warehouse	Bu yük artık depoda değil
+الحمولة {} محمّلة في الشحنة {}	Consignment {1} is loaded in shipment {2}	{1} yükü {2} sevkiyatına yüklenmiş
+إضافة من المستودع ({})	Add from the warehouse ({1})	Depodan ekle ({1})
+إضافة المحدد ({})	Add selected ({1})	Seçilenleri ekle ({1})
+أُضيفت حمولة من المستودع|أُضيفت حمولتان من المستودع|حمولات أُضيفت من المستودع|حمولة أُضيفت من المستودع	1 consignment added from the warehouse|consignments added from the warehouse	Depodan 1 yük eklendi|yük depodan eklendi
 اختر تاريخ الوصل	Choose the receipt date	Makbuz tarihini seçin
 اكتب اسم من استلمت منه	Enter who you received it from	Kimden aldığınızı yazın
 تعذر حجز رقم للوصل. أعد المحاولة	Could not reserve a number for the receipt. Try again	Makbuz için numara ayrılamadı. Yeniden deneyin
@@ -863,7 +869,8 @@
 موجودة كلها ({})	All there already ({1})	Hepsi zaten var ({1})
 يُضاف {} من {}	{1} of {2} will be added	{2} içinden {1} eklenecek
 و{} غيرها	and {1} more	ve {1} tane daha
-هذا آخر تأكيد. تُمسح بيانات الشركة كلها من الموقع والتطبيق{}.	This is the last confirmation. All company data is erased from the website and the app{1}.	Bu son onaydır. Tüm şirket verileri web sitesinden ve uygulamadan silinir{1}.
+هذا آخر تأكيد. تُمسح بيانات الشركة كلها من الموقع والتطبيق.	This is the last confirmation. All company data is erased from the website and the app.	Bu son onaydır. Tüm şirket verileri web sitesinden ve uygulamadan silinir.
+هذا آخر تأكيد. تُمسح بيانات الشركة كلها من الموقع والتطبيق مع الإعدادات.	This is the last confirmation. All company data is erased from the website and the app, settings included.	Bu son onaydır. Tüm şirket verileri ayarlarla birlikte web sitesinden ve uygulamadan silinir.
 نسبة من {}	Percentage of {1}	Yüzdesi: {1}
 تعديل العمود {}	Edit column {1}	Sütunu düzenle: {1}
 نقل {} لأعلى	Move {1} up	{1}: yukarı taşı
@@ -892,7 +899,7 @@
 قيمة 1 {} بعملة {}	Value of 1 {1} in {2}	1 {1} kaç {2}
 تدخل في الربح بقيمة {}	Counts in the profit as {1}	Kâra {1} olarak girer
 المقترح من جدول العملات {}	Suggested by the currency table {1}	Para birimi tablosunun önerisi {1}
-على {}	On {1}	{1} için
+على {}	Charged to {1}	{1} hesabına
 المتبقي {}	Remaining {1}	Kalan {1}
 تعادل {}	Equals {1}	Karşılığı {1}
 دفعة {}: {}{}	Payment {1}: {2}{3}	Ödeme {1}: {2}{3}
@@ -1013,7 +1020,8 @@
 بذمته {} من {}، {}	Holds {1} of {2}, {3}	{2} içinden {1} üzerinde, {3}
 المجموع أكبر من {}	The total is more than {1}	Toplam {1} tutarından büyük
 يبقى بذمته {}	{1} stays with them	Üzerinde {1} kalır
-لحسابك {}	{1} credited to you	Hesabınıza {1}
+لحسابك {}	For account {1}	{1} hesabı için
+حجم الملف	File size	Dosya boyutu
 تتغير أرباح كل الشحنات المعروضة لكل المستخدمين في الموقع والتطبيق: يُحسب الإيراد {}. القيم المثبتة بالترحيل لا تتغير.	The profits of all shipments change for every user on the website and the app: revenue counts {1}. Values frozen by posting do not change.	Tüm sevkiyatların kârı, web sitesi ve uygulamadaki her kullanıcı için değişir; gelirin sayılması: {1}. Kesinleştirmeyle sabitlenen değerler değişmez.
 آخر تحديث من هذا الجوال {}	Last updated from this phone {1}	Bu telefondan son güncelleme {1}
 أُضيفت العملة {}. اكتب اسمها وسعرها	Currency {1} added. Enter its name and rate	{1} para birimi eklendi. Adını ve kurunu yazın
@@ -1040,7 +1048,7 @@
 حذف الشحنة {}؟	Delete shipment {1}?	{1} sevkiyatı silinsin mi?
 حذف حمولة «{}»؟	Delete the consignment of “{1}”?	“{1}” yükü silinsin mi?
 سُلّم {}	Delivered {1}	Teslim edildi {1}
-المستلم: {}{}	Receiver: {1}{2}	Alıcı: {1}{2}
+المستلم: {}{}	Consignee: {1}{2}	Alıcı: {1}{2}
 {} بتاريخ {}: {}{}	{1} on {2}: {3}{4}	{1}, {2}: {3}{4}
 طباعة وصل التسليم {}	Print delivery receipt {1}	{1} teslim makbuzunu yazdır
 تسليم {} بانتظار الإرسال	Delivery of {1} is waiting to be sent	{1} teslimatı gönderilmeyi bekliyor
@@ -1146,7 +1154,7 @@
 وصل واحد|وصلان|وصولات|وصلاً	1 receipt|receipts	1 makbuz|makbuz
 حمولة واحدة|حمولتان|حمولات|حمولة	1 consignment|consignments	1 yük|yük
 شحنة واحدة|شحنتان|شحنات|شحنة	1 shipment|shipments	1 sevkiyat|sevkiyat
-فاتورة متأخرة|فاتورتان متأخرتان|فواتير متأخرة|فاتورة متأخرة	1 overdue invoice|overdue invoices	1 gecikmiş fatura|gecikmiş fatura
+فاتورة واحدة متأخرة|فاتورتان متأخرتان|فواتير متأخرة|فاتورة متأخرة	1 overdue invoice|overdue invoices	1 gecikmiş fatura|gecikmiş fatura
 |حُفظ ملفان|ملفات حُفظت|ملفاً حُفظ	1 file saved|files saved	1 dosya kaydedildi|dosya kaydedildi
 تحصيل واحد للمتابعة|تحصيلان للمتابعة|تحصيلات للمتابعة|تحصيلاً للمتابعة	1 collection to follow up|collections to follow up	Takip edilecek 1 tahsilat|Takip edilecek {1} tahsilat
 حساب واحد|حسابان|حسابات|حساباً	1 account|accounts	1 hesap|hesap

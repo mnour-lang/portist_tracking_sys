@@ -21,6 +21,7 @@ class TongueTest {
         both("المتبقي ${money(1250.0, "$")}", "Remaining 1,250.00 $", "Kalan 1,250.00 $")
         both("SH-0002 · في الطريق", "SH-0002 · In transit", "SH-0002 · Yolda")
         both("5 عمليات بانتظار الإرسال", "5 actions waiting to be sent", "Gönderilmeyi bekleyen 5 işlem")
+        both("متأخرة (3)", "Late (3)", "Gecikmiş (3)"); both("فاتورة متأخرة", "Overdue invoice", "Gecikmiş fatura"); both("فاتورة واحدة متأخرة", "1 overdue invoice", "1 gecikmiş fatura"); both("تطابق الوصولات مع «المدفوع» في الفواتير", "Receipts reconcile with “Paid” on invoices", "Makbuzlar faturalardaki “Ödenen” ile uyuşuyor")
         both("متأخرة يوماً", "1 day late", "1 gün gecikmiş"); both("متأخرة 5 أيام", "5 days late", "5 gün gecikmiş"); both("3 رسائل غير مقروءة · 5 مهام مفتوحة", "3 unread messages · 5 open tasks", "3 okunmamış mesaj · 5 açık görev")
         both("المتبقي للتسليم 7 من 12", "Remaining to deliver 7 of 12", "Teslim edilecek kalan 7 / 12")
         both("Istanbul ← Aleppo", "Istanbul → Aleppo", "Istanbul → Aleppo")

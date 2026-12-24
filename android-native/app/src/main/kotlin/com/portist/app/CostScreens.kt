@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.portist.core.*
@@ -43,7 +44,7 @@ fun policyHint(d: Data) = if (d.policy == "inv") "الإيراد يُحسب عن
                 if (f.cash && t.expected != t.net) Line("الربح المتوقع بعد تحصيل المتبقي", money(t.expected, cur)); Line("صافي النقد حتى الآن", money(t.cashNow, cur)) } }
             if (lock) item { Muted("الشحنة مُرحَّلة: القيم مثبتة، ويبقى سداد الموردين متاحاً.") }
             item { Notice("", listOfNotNull(if (f.other.isNotEmpty()) "مبالغ بعملة ${f.other.joinToString("، ") { own(it) }} بلا سعر صرف، وهي غير محتسبة في الربح" else null, if (f.unbilled.isNotEmpty()) "حمولات لم تُفوتَر، تكلفتها محسوبة وإيرادها صفر: ${f.unbilled.joinToString("، ") { own(it) }}" else null)) }
-            if (f.autoFreight) item { Panel { Text("أجرة الشحن الدولي ${money(sh.num("freight"), cur)}", style = MaterialTheme.typography.titleSmall); Muted("محسوبة تلقائياً من حقل أجرة الشحنة"); if (!lock && freightIsAuto(sh)) TextButton({ model.act(busy) { model.putShip(model.api.freightToCost(code)); model.say("أصبحت أجرة الشحن بنداً ضمن التكاليف") } }, contentPadding = PaddingValues(0.dp)) { Text("تحويلها إلى بند لتسجيل مورّده ودفعاته") } } }
+            if (f.autoFreight) item { Panel { Text("أجرة الشحن الدولي ${money(sh.num("freight"), cur)}", style = MaterialTheme.typography.titleSmall); Muted("محسوبة تلقائياً من حقل أجرة الشحنة"); if (!lock && freightIsAuto(sh)) TextButton({ model.act(busy) { model.putShip(model.api.freightToCost(code)); model.say("أصبحت أجرة الشحن بنداً ضمن التكاليف") } }, shape = RectangleShape, contentPadding = PaddingValues(0.dp)) { Text("تحويلها إلى بند لتسجيل مورّده ودفعاته") } } }
             if (f.fxInvoices.isNotEmpty()) { item { Head("فواتير بعملة أخرى") }; items(f.fxInvoices, { "x" + it.code }) { x -> Panel(onClick = if (lock) null else { { rate = x } }) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(ltr(x.code), style = MaterialTheme.typography.titleSmall); Muted("${x.cust}  ${money(x.total, x.cur)}") }; if (x.rate > 0) Text(ltr("1 ${x.cur} = ${plain(Math.round(x.rate * 1e6) / 1e6)} $cur")) else Tag("أدخل السعر", Tone.BAD) } } } }
             item { Head("بنود التكاليف (${lines.size})") }
             items(lines, { it.str("id") }) { CostCard(model, d, CostAt(code, cur, it, cargoOf(sh)), lock, busy, nav) }
@@ -119,8 +120,8 @@ fun policyHint(d: Data) = if (d.policy == "inv") "الإيراد يُحسب عن
     val f = rememberFin(model, d, sh, u); val s = remember(f, sh, d.cod) { settlement(sh, d.ledger, f, u, d.cod.values) }; val t = f.total; val cur = f.cur; val done = rawStage(sh) == "dn"; val on = posted(sh)
     val canPost = done && !on && u.can("post"); val canOpen = on && if (done) u.admin else u.can("post")
     Page("تخليص ${ltr(code)}", { nav.popBackStack() }, busy = busy.value, bottom = { if (canPost || canOpen) Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 12.dp)) {
-        if (canPost) Button({ ask = "post" }, Modifier.fillMaxWidth().height(52.dp), enabled = !busy.value && s.block.isEmpty(), shape = MaterialTheme.shapes.medium) { Text("تثبيت القيم وترحيل الشحنة") }
-        else OutlinedButton({ ask = "open" }, Modifier.fillMaxWidth().height(52.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text(if (done) "إعادة فتح الشحنة" else "إلغاء الترحيل") } } } }) { p ->
+        if (canPost) Button({ ask = "post" }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !busy.value && s.block.isEmpty(), shape = MaterialTheme.shapes.medium) { Text("تثبيت القيم وترحيل الشحنة") }
+        else OutlinedButton({ ask = "open" }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text(if (done) "إعادة فتح الشحنة" else "إلغاء الترحيل") } } } }) { p ->
         LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { Panel {
                 if (on) { Text(if (closed(sh)) "القيم المالية مثبتة" else "مُرحَّلة دون تخليص ذممها", style = MaterialTheme.typography.titleMedium); Muted("بتاريخ ${ltr(sh.str("postedAt"))}، ${own(sh.str("postedBy"))}"); Spacer(Modifier.height(6.dp)) }

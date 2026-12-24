@@ -42,8 +42,8 @@ suspend fun Portist.perform(op: FieldOp, photo: suspend () -> Pair<String, Strin
             rememberReceiver(r.str("cu"), Receiver(r.str("rcN"), r.str("rcP"), r.str("rcC"), r.str("rcA")), true); Done(load = r) }
         FieldOp.Kind.PHOTO -> {
             var to = ship; var cid = a.str("cid"); val name = "android-${op.id}.jpg"
-            // حمولة المستودع قد تُحمَّل في شحنة قبل وصول صورتها، فتلحق الصورة بها
-            if (again && ship == "WH") kv("pst_wh").getValue("pst_wh")[cid]?.let { w -> if (w.str("ship").isNotEmpty() && w.str("cons").isNotEmpty()) { to = w.str("ship"); cid = w.str("cons") } }
+            // حمولة المستودع قد تُحمَّل في شحنة قبل وصول صورتها، فتلحق الصورة بها. وصورة انتظرت خلف غيرها قد تكون هذه أول محاولة لها
+            if (ship == "WH" && (again || System.currentTimeMillis() - op.at > 60_000)) kv("pst_wh").getValue("pst_wh")[cid]?.let { w -> if (w.str("ship").isNotEmpty() && w.str("cons").isNotEmpty()) { to = w.str("ship"); cid = w.str("cons") } }
             if (!again || api.call("phlist", "ship" to to).docs("items").none { it.str("name") == name }) { val (full, thumb) = photo() ?: throw ApiException("ملف الصورة غير موجود على هذا الجوال"); addPhoto(to, cid, name, full, thumb) }
             Done()
         }

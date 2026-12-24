@@ -1,5 +1,10 @@
 package com.portist.app
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.net.Uri
+import android.os.PersistableBundle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -20,8 +25,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,8 +78,8 @@ val messageLift get() = if (floating > 0) 72.dp else 0.dp
             Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(16.dp, 12.dp), Arrangement.spacedBy(10.dp)) {
                 summary?.invoke()
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(onSave, Modifier.weight(1f).height(52.dp), enabled = enabled && !busy, shape = MaterialTheme.shapes.medium) { Text(if (busy) "جارٍ الحفظ…" else save, maxLines = 1) }
-                    if (second != null) OutlinedButton(onSecond, Modifier.weight(1f).height(52.dp), enabled = enabled && !busy, shape = MaterialTheme.shapes.medium) { Text(second, maxLines = 1) }
+                    Button(onSave, Modifier.weight(1f).heightIn(min = 52.dp), enabled = enabled && !busy, shape = MaterialTheme.shapes.medium) { Text(if (busy) "جارٍ الحفظ…" else save, maxLines = 1) }
+                    if (second != null) OutlinedButton(onSecond, Modifier.weight(1f).heightIn(min = 52.dp), enabled = enabled && !busy, shape = MaterialTheme.shapes.medium) { Text(second, maxLines = 1) }
                 }
             }
         }
@@ -106,11 +114,21 @@ fun tone(s: InvStatus) = when (s) { InvStatus.SENT, InvStatus.PARTIAL -> Tone.WA
     Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); if (action != null) TextButton(onAction) { Text(action) }
 }
 @Composable fun Muted(text: String, modifier: Modifier = Modifier) = Text(text, modifier, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-@Composable fun Line(label: String, value: String) { if (value.isNotBlank()) Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), Arrangement.spacedBy(16.dp)) { Muted(label); Text(value, Modifier.weight(1f), textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium) } }
+/** القيمة القصيرة (مبلغ أو تاريخ أو رقم) لا تنكسر بين سطرين، فيلتف اسمها إن طال. والطويلة تأخذ ما بقي من السطر */
+@Composable fun Line(label: String, value: String) { if (value.isNotBlank()) { val short = tr(value).length <= 18
+    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), Arrangement.spacedBy(16.dp)) { Muted(label, if (short) Modifier.weight(1f) else Modifier); Text(value, if (short) Modifier else Modifier.weight(1f), textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium) }
+} }
 
 @Composable fun Empty(title: String, hint: String) = Column(Modifier.fillMaxWidth().padding(32.dp, 56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-    Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center); Spacer(Modifier.height(4.dp)); Muted(hint)
+    Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center); Spacer(Modifier.height(4.dp)); Text(hint, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
 }
+
+// بديلا Button وOutlinedButton في material3 لكل شاشات التطبيق: هامش أضيق ونص في الوسط، والارتفاع في الشاشات حد أدنى، فلا يُقصّ نص طويل بلغة أخرى أو بخط مكبَّر
+private val ROOM = PaddingValues(16.dp, 8.dp)
+@Composable fun Button(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = ButtonDefaults.shape, colors: ButtonColors = ButtonDefaults.buttonColors(), contentPadding: PaddingValues = ROOM, content: @Composable RowScope.() -> Unit) =
+    androidx.compose.material3.Button(onClick, modifier, enabled, shape, colors, contentPadding = contentPadding) { ProvideTextStyle(TextStyle(textAlign = TextAlign.Center)) { content() } }
+@Composable fun OutlinedButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = ButtonDefaults.outlinedShape, content: @Composable RowScope.() -> Unit) =
+    androidx.compose.material3.OutlinedButton(onClick, modifier, enabled, shape, contentPadding = ROOM) { ProvideTextStyle(TextStyle(textAlign = TextAlign.Center)) { content() } }
 
 @Composable fun Field(label: String, value: String, set: (String) -> Unit, modifier: Modifier = Modifier, number: Boolean = false, phone: Boolean = false, lines: Int = 1, error: String? = null, enabled: Boolean = true, suffix: String? = null, rate: Boolean = false) =
     OutlinedTextField(value, if (number || rate) { { set(typed(it, rate)) } } else set, modifier.fillMaxWidth(), enabled = enabled, label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = lines == 1, minLines = lines, isError = error != null,
@@ -182,7 +200,7 @@ fun Modifier.semanticsLabel(t: String) = tr(t).let { s -> semantics { contentDes
 }
 /** نموذج قصير بزر حفظ */
 @Composable fun Sheet(title: String, close: () -> Unit, save: String, enabled: Boolean, onSave: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Drawer(title, close) {
-    content(); Button(onSave, Modifier.fillMaxWidth().height(52.dp), enabled = enabled, shape = MaterialTheme.shapes.medium) { Text(save) }
+    content(); Button(onSave, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = enabled, shape = MaterialTheme.shapes.medium) { Text(save) }
 }
 /** تنبيه داخل الصفحة: كهرماني للمراجعة، وأحمر لما يمنع المتابعة */
 @Composable fun Notice(title: String, lines: List<String>, bad: Boolean = false) {
@@ -193,6 +211,16 @@ fun Modifier.semanticsLabel(t: String) = tr(t).let { s -> semantics { contentDes
 @Composable fun MenuButton(label: String, items: List<Triple<String, Boolean, () -> Unit>>) {
     var open by remember { mutableStateOf(false) }
     if (items.isNotEmpty()) Box { IconButton({ open = true }) { Icon(Icons.Outlined.MoreVert, label) }; DropdownMenu(open, { open = false }) { items.forEach { (t, danger, go) -> DropdownMenuItem({ Text(t, color = if (danger) MaterialTheme.colorScheme.error else Color.Unspecified) }, { open = false; go() }) } } }
+}
+
+/** بيانات الدخول المنسوخة تُحجب في معاينة الحافظة */
+fun copyText(ctx: Context, text: String, secret: Boolean = false) {
+    val c = ClipData.newPlainText("Portist", text); if (secret) c.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+    (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(c)
+}
+/** بند قائمة: رابط السجل على الموقع بالعنوان نفسه الذي يكتبه الموقع (stateHash)، يفتحه في المتصفح من يستلمه */
+@Composable fun copyLink(model: AppModel, page: String, id: String): Triple<String, Boolean, () -> Unit> {
+    val ctx = LocalContext.current; return Triple("نسخ رابط هذه الصفحة", false) { copyText(ctx, "${(ctx.applicationContext as PortistApp).site}/#/$page/${Uri.encode(id)}"); model.say("تم نسخ الرابط") }
 }
 
 @Composable fun SearchBox(value: String, set: (String) -> Unit, hint: String, modifier: Modifier = Modifier) =

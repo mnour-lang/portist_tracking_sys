@@ -58,10 +58,10 @@ private fun when0(iso: String): String = runCatching { clock(Instant.parse(iso).
         if (all?.isEmpty() == true) item { Empty("لا توجد نسخ بعد", "تُحفظ نسخة تلقائية كل يوم") }
     } }
     open?.let { s -> val n = s.obj("n"); Sheet("نسخة ${clock(s.long("ts"))}", { open = null }, "حفظ ملف على الجوال", !busy.value, { open = null; model.act(busy) { save(listOf(file(s)), "application/json") } }) {
-        Column { Line("النوع", kindOf(s)); Line("الشحنات", "${n.long("shipments")}"); Line("الفواتير", "${n.long("invoices")}"); Line("الوصولات", "${n.long("receipts")}"); Line("الحجم", sizeOf(s.long("size"))) }
+        Column { Line("النوع", kindOf(s)); Line("الشحنات", "${n.long("shipments")}"); Line("الفواتير", "${n.long("invoices")}"); Line("الوصولات", "${n.long("receipts")}"); Line("حجم الملف", sizeOf(s.long("size"))) }
         Muted("الملف يُفتح في الموقع والتطبيق، وفيه أسماء العملاء وأرقامهم وكل الحسابات. لا يشمل ستوك التصديرات.")
-        if (u.admin) TextButton({ open = null; ask = s }, Modifier.fillMaxWidth().height(48.dp)) { Text("استعادة هذه النسخة", color = MaterialTheme.colorScheme.error) }
-        OutlinedButton({ open = null; model.act(busy) { if (!send(ctx, listOf(ctx.out(file(s))), "application/json", "", "")) model.say("لا يوجد تطبيق للمشاركة") } }, Modifier.fillMaxWidth().height(48.dp), shape = MaterialTheme.shapes.medium) { Text("مشاركة الملف") }
+        if (u.admin) TextButton({ open = null; ask = s }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("استعادة هذه النسخة", color = MaterialTheme.colorScheme.error) }
+        OutlinedButton({ open = null; model.act(busy) { if (!send(ctx, listOf(ctx.out(file(s))), "application/json", "", "")) model.say("لا يوجد تطبيق للمشاركة") } }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("مشاركة الملف") }
     } }
     ask?.let { s -> Confirm("استعادة نسخة ${clock(s.long("ts"))}؟", "تُستبدل بيانات الموقع والتطبيق لكل المستخدمين بما في هذه النسخة: الفواتير والوصولات والشحنات والعملاء والمستودع والإعدادات وستوك التصديرات. كل ما سُجّل بعدها يختفي.\n\nيحفظ الخادم الوضع الحالي في نسخة أمان أولاً، ويمكنك الرجوع إليها من هذه الصفحة.", "استعادة", true, { ask = null }) {
         model.act(busy) { try { step = "جارٍ استعادة النسخة"; model.api.restoreSnapshot(s); model.sync(); all = model.api.snapshots(); model.say("تمت الاستعادة") } finally { step = "" } } } }
@@ -81,7 +81,7 @@ private fun when0(iso: String): String = runCatching { clock(Instant.parse(iso).
 @Composable fun ResetScreen(model: AppModel, d: Data, back: () -> Unit) {
     val busy = remember { mutableStateOf(false) }; var word by rememberSaveable { mutableStateOf("") }; var settings by rememberSaveable { mutableStateOf(false) }; var ask by remember { mutableStateOf(false) }
     val ready = (norm(word) == norm("تصفير") || word.trim().lowercase(Ui.locale) == tr("تصفير")) && !busy.value
-    Page("تصفير البيانات", back, busy = busy.value, bottom = { Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Button({ ask = true }, Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 12.dp).height(52.dp), enabled = ready, colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError), shape = MaterialTheme.shapes.medium) { Text("تصفير البيانات نهائياً") } } }) { p -> Column(Modifier.padding(p).imePadding().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp), Arrangement.spacedBy(12.dp)) {
+    Page("تصفير البيانات", back, busy = busy.value, bottom = { Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Button({ ask = true }, Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 12.dp).heightIn(min = 52.dp), enabled = ready, colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError), shape = MaterialTheme.shapes.medium) { Text("تصفير البيانات نهائياً") } } }) { p -> Column(Modifier.padding(p).imePadding().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp), Arrangement.spacedBy(12.dp)) {
         Text("يُمسح كل شيء من الموقع والتطبيق لكل المستخدمين", style = MaterialTheme.typography.titleLarge)
         Panel { Line("الشحنات", "${d.ships.size}"); Line("الفواتير", "${d.invoices.size}"); Line("الوصولات", "${d.receipts.size}"); Line("العملاء", "${d.customers.all.size}"); Line("حمولات المستودع", "${d.loads.size}"); Line("عروض الأسعار", "${d.quotes.size}") }
         Notice("يُمسح نهائياً ولا تعيده أي نسخة", listOf("صور البضاعة", "ملفات ستوك التصديرات", "المحادثات والتعليقات والمهام"), true)
@@ -89,7 +89,7 @@ private fun when0(iso: String): String = runCatching { clock(Instant.parse(iso).
         Panel { Toggle("امسح الإعدادات أيضاً", settings, { settings = it }, "القوالب والختم والتذييل والعملات والسياسة المحاسبية") }
         Field("اكتب كلمة تصفير للتأكيد", word, { word = it }, enabled = !busy.value)
     } }
-    if (ask) Confirm("مسح كل البيانات الآن؟", "هذا آخر تأكيد. تُمسح بيانات الشركة كلها من الموقع والتطبيق${if (settings) " مع الإعدادات" else ""}.", "مسح كل شيء", true, { ask = false }) { model.act(busy) { model.api.resetAll(settings); word = ""; model.sync(); model.say("تم تصفير البيانات"); back() } }
+    if (ask) Confirm("مسح كل البيانات الآن؟", if (settings) "هذا آخر تأكيد. تُمسح بيانات الشركة كلها من الموقع والتطبيق مع الإعدادات." else "هذا آخر تأكيد. تُمسح بيانات الشركة كلها من الموقع والتطبيق.", "مسح كل شيء", true, { ask = false }) { model.act(busy) { model.api.resetAll(settings); word = ""; model.sync(); model.say("تم تصفير البيانات"); back() } }
 }
 
 // ---------- سجل أخطاء النظام ----------

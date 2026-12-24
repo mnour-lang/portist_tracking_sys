@@ -12,7 +12,7 @@ android {
         buildConfigField("String", "API_URL", "\"${env("API_URL") ?: "https://portisttrackingsys.vercel.app/api"}\"")
         // HTTP مسموح فقط عند البناء لخادم محلي للاختبار
         manifestPlaceholders["cleartext"] = (env("API_URL")?.startsWith("http://localhost") == true).toString()
-        resourceConfigurations += listOf("ar", "en")
+        resourceConfigurations += listOf("ar", "en", "tr")
     }
     buildFeatures { compose = true; buildConfig = true }
     signingConfigs {

@@ -25,7 +25,7 @@ fun LazyListScope.linksEntry(d: Data, u: User, nav: NavController) { if (u.can("
     Page("ربط الفواتير", { nav.popBackStack() }, busy = busy.value) { p -> LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Muted("الفاتورة المربوطة بحمولتها تبقى ضمن ربح الشحنة ولو تغيّر الاسم التجاري للعميل.") }
         if (clear.isNotEmpty()) {
-            item { Panel { Text("${inv(clear.size)} بالاسم فقط", style = MaterialTheme.typography.titleMedium); Muted("كل واحدة تطابق حمولة واحدة بوضوح"); Button({ model.act(busy) { try { val n = model.api.confirmLinks(clear); model.say("ثُبّت ربط ${inv(n)}") } finally { model.sync() } } }, Modifier.fillMaxWidth().padding(top = 10.dp).height(48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("تثبيت الربط للكل") } } }
+            item { Panel { Text("${inv(clear.size)} بالاسم فقط", style = MaterialTheme.typography.titleMedium); Muted("كل واحدة تطابق حمولة واحدة بوضوح"); Button({ model.act(busy) { try { val n = model.api.confirmLinks(clear); model.say("ثُبّت ربط ${inv(n)}") } finally { model.sync() } } }, Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("تثبيت الربط للكل") } } }
             items(clear, { "c" + it.invoice.str("code") }) { CaseCard(it) { edit = it } }
         }
         if (rest.isNotEmpty()) { item { Head("تحتاج تحديد الحمولة") }; items(rest, { it.invoice.str("code") }) { CaseCard(it) { edit = it } } }

@@ -31,7 +31,7 @@ fun LazyListScope.quotesTab(d: Data, q: String, setQ: (String) -> Unit, f: Strin
     val q = d.quotes[id]; val busy = remember { mutableStateOf(false) }; var ask by remember { mutableStateOf("") }
     val can = q != null && u.can("inv") && q.str("inv").isEmpty() && q.str("st") != "rejected" && quoteSum(q).total > 0
     Page(ltr(q?.str("code") ?: "عرض سعر"), { nav.popBackStack() }, busy = busy.value, actions = { if (q != null) { IconButton({ nav.go("quoteedit", id) }) { Icon(Icons.Outlined.Edit, "تعديل العرض") }; IconButton({ nav.go("paper", "quote", id, "-") }) { Icon(Icons.Outlined.Print, "طباعة ومشاركة") }; MenuButton("خيارات العرض", listOf(Triple("حذف العرض", true) { ask = "del" })) } },
-        bottom = { if (can) Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Button({ ask = "conv" }, Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 12.dp).height(52.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("تحويل إلى فاتورة") } } }) { p ->
+        bottom = { if (can) Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Button({ ask = "conv" }, Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 12.dp).heightIn(min = 52.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("تحويل إلى فاتورة") } } }) { p ->
         if (q == null) { Box(Modifier.padding(p)) { Empty("العرض غير موجود", "ربما حُذف من جهاز آخر") }; return@Page }
         val s = quoteSum(q); val cur = q.str("cur"); val st = quoteStatus(q, today())
         LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -39,7 +39,7 @@ fun LazyListScope.quotesTab(d: Data, q: String, setQ: (String) -> Unit, f: Strin
             if (q.str("inv").isNotEmpty()) item { Panel(onClick = { nav.go("invoice", q.str("inv")) }) { Text("تحوّل إلى الفاتورة ${ltr(q.str("inv"))}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) } }
             item { Panel { Line("التاريخ", ltr(q.str("date"))); Line("صالح حتى", ltr(q.str("valid"))); Line("المرجع", q.str("ref")); Line("الهاتف", ltr(q.str("ph"))); Line("ملاحظات", q.str("notes")); Line("الشروط", q.str("terms")); Line("أعدّه", q.str("by")) } }
             item { Head("البنود") }
-            items(q.docs("lines")) { l -> Panel { Text(l.str("n"), style = MaterialTheme.typography.titleSmall); Row { Muted("${qty(l.num("q"))} ${l.str("u")} × ${money(l.num("p"), "")}", Modifier.weight(1f)); Text(money(lineTotal(l), cur)) } } }
+            items(q.docs("lines")) { l -> Panel { Text(l.str("n"), style = MaterialTheme.typography.titleSmall); Row { Muted("${listOf(qty(l.num("q")), term(l.str("u"))).filter { it.isNotBlank() }.joinToString(" ")} × ${money(l.num("p"), "")}", Modifier.weight(1f)); Text(money(lineTotal(l), cur)) } } }
         }
     }
     if (ask == "del") Confirm("حذف عرض السعر؟", "يُحذف العرض نهائياً من الموقع والتطبيق.", "حذف", true, { ask = "" }) { model.act(busy) { model.api.deleteQuote(q!!); nav.popBackStack(); model.say("حُذف العرض"); model.sync() } }
@@ -72,7 +72,7 @@ fun LazyListScope.quotesTab(d: Data, q: String, setQ: (String) -> Unit, f: Strin
                 Pair2 { Field("الكمية", l.str("q"), { line(i, l.with("q" to it)) }, Modifier.weight(1f), number = true); Field("الوحدة", l.str("u"), { line(i, l.with("u" to it)) }, Modifier.weight(1f)); Field("السعر", l.str("p"), { line(i, l.with("p" to it)) }, Modifier.weight(1.2f), number = true) }
             }
         } }
-        OutlinedButton({ q = q.with("lines" to lines + blankLine()) }, Modifier.fillMaxWidth().height(48.dp), shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(8.dp)); Text("إضافة بند") }
+        OutlinedButton({ q = q.with("lines" to lines + blankLine()) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(8.dp)); Text("إضافة بند") }
         Pair2 { Field("الخصم", q.str("disc"), set("disc"), Modifier.weight(1f), number = true, suffix = cur, error = if (q.num("disc") > s.sub + .005) "أكبر من المجموع" else null); Field("الضريبة", q.str("taxp"), set("taxp"), Modifier.weight(1f), rate = true, suffix = "%") }
         Field("ملاحظات", q.str("notes"), set("notes"), lines = 2); Field("الشروط", q.str("terms"), set("terms"), lines = 2)
         TextButton({ more = !more }) { Icon(if (more) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null); Spacer(Modifier.width(6.dp)); Text(if (more) "إخفاء التفاصيل" else "تفاصيل إضافية للطباعة") }

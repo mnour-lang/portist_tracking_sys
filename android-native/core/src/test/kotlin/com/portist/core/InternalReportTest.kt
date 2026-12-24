@@ -27,8 +27,8 @@ class InternalReportTest : WithSite(41) {
     private fun Doc.ledger() = Ledger(rows("pst_inv"), cs)
     private fun Doc.fin(h: Doc) = finance(h, ledger(), str("pst_revpol"), rows("pst_rc").values)
     private fun Doc.costs() = costsAt(rows("pst_ship").values, obj("pst_icost").mapValues { it.value as Doc }, rows("pst_inv"))
-    /** نص الموقع بلا تنبيه الشاشة الذي لا يُطبع، وثمن العملة الأخرى بعد المبلغ كما في التطبيق */
-    private fun site(e: JsonElement) = html(JsonPrimitive(e.jsonPrimitive.content.replace(Regex("<div class=\"ops-warn scr-only\">.*?</ul></div>"), "").replace(Regex(">([^<>=]+ × [\\d.]+) = ([^<>]+)<"), ">$2 $1<")))
+    /** نص الموقع بلا تنبيه الشاشة الذي لا يُطبع، وثمن العملة الأخرى بعد المبلغ كما في التطبيق. و«5 من 18» يكتبها الموقع بالإنجليزية 5 from 18 */
+    private fun site(e: JsonElement) = html(JsonPrimitive(e.jsonPrimitive.content.replace(Regex("(\\d) from (\\d)"), "$1 of $2").replace(Regex("(\\d) kimden (\\d)"), "$1 / $2").replace(Regex("<div class=\"ops-warn scr-only\">.*?</ul></div>"), "").replace(Regex(">([^<>=]+ × [\\d.]+) = ([^<>]+)<"), ">$2 $1<")))
 
     @Test fun `delivery report`() {
         val cases = List(300) { n -> val db = books(n); doc("kind" to "ops", "h" to db.rows("pst_ship").getValue(pick("SH-0", "SH-1", "SH-2")), "tr" to pick("ar", "en", "tr"), "db" to if (n % 4 > 0) db else db.with("deny" to listOf("bal"))) }; var gaps = 0

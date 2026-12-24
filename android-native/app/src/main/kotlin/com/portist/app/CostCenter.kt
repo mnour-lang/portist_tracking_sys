@@ -110,7 +110,7 @@ private fun LazyListScope.suppliers(model: AppModel, d: Data, v: Doc, set: (Doc)
 @Composable private fun SupplierPanel(model: AppModel, s: Supplier, title: String, owe: Map<String, Double>, busy: MutableState<Boolean>) {
     var ask by remember { mutableStateOf(false) }
     Panel { s.sums.forEach { Line("إجمالي التكاليف", money(it.all, it.cur)) }; Sum("غير مدفوع", if (owe.isEmpty()) "لا شيء" else dueText(owe), if (owe.isEmpty()) androidx.compose.ui.graphics.Color.Unspecified else LocalSignals.current.wait)
-        if (owe.isNotEmpty()) Button({ ask = true }, Modifier.fillMaxWidth().padding(top = 10.dp).height(48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("تسديد الكل") } }
+        if (owe.isNotEmpty()) Button({ ask = true }, Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("تسديد الكل") } }
     if (ask) Confirm("تسديد كل المتبقي؟", "${dueText(owe)} على ${counted(s.open, "بند واحد", "بندين", "بنود", "بنداً")}، ${own(title)}. تُسجَّل دفعة بتاريخ اليوم على كل بند.", "تسديد", false, { ask = false }) {
         model.act(busy) { try { val n = model.api.settleSupplier(s.name, s.lines); model.say(if (n == 0) "كل البنود مسددة من قبل" else "سُدّد ${counted(n, "بند واحد", "بندان", "بنود", "بنداً")}") } finally { model.sync() } }
     }

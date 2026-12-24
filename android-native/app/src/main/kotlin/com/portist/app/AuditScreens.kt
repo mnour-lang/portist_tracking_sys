@@ -53,8 +53,8 @@ import java.time.LocalDate
     }
     Page("ملفات للمحاسب", back, busy = busy.value, bottom = { Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 12.dp), Arrangement.spacedBy(10.dp)) {
         val ready = on.isNotEmpty() && !busy.value
-        Button({ make { f -> if (!send(ctx, f.map { ctx.out(it) }, "text/csv", "", "")) model.say("لا يوجد تطبيق للمشاركة") } }, Modifier.weight(1f).height(52.dp), enabled = ready, shape = MaterialTheme.shapes.medium) { Text(if (busy.value) "جارٍ التجهيز…" else "مشاركة") }
-        OutlinedButton({ make { save(it, "text/csv") } }, Modifier.weight(1f).height(52.dp), enabled = ready, shape = MaterialTheme.shapes.medium) { Text("حفظ على الجوال", maxLines = 1) }
+        Button({ make { f -> if (!send(ctx, f.map { ctx.out(it) }, "text/csv", "", "")) model.say("لا يوجد تطبيق للمشاركة") } }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = ready, shape = MaterialTheme.shapes.medium) { Text(if (busy.value) "جارٍ التجهيز…" else "مشاركة") }
+        OutlinedButton({ make { save(it, "text/csv") } }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = ready, shape = MaterialTheme.shapes.medium) { Text("حفظ على الجوال", maxLines = 1) }
     } } }) { p -> Column(Modifier.padding(p).verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp), Arrangement.spacedBy(14.dp)) {
         Muted("ملفات CSV تُفتح في Excel، وكل قائمة في ملف مستقل.")
         Panel { kinds.forEach { k -> Toggle(k.label, k.name in on, { v -> on = if (v) on + k.name else on - k.name }, if (k == Export.BALANCES) "الرصيد الحالي، ولا يتأثر بالفترة" else "") } }

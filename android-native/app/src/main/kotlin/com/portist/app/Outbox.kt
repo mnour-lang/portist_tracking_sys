@@ -137,6 +137,7 @@ fun waitingText(n: Int) = counted(n, "عملية واحدة بانتظار ال�
     } }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable fun OutboxScreen(model: AppModel, d: Data, nav: NavController) {
     val busy = remember { mutableStateOf(false) }; var del by remember { mutableStateOf<FieldOp?>(null) }; val (wait, bad) = d.ops.partition { it.waiting }
     Page("قائمة الإرسال", { nav.popBackStack() }, busy = busy.value) { p ->
@@ -144,7 +145,7 @@ fun waitingText(n: Int) = counted(n, "عملية واحدة بانتظار ال�
             if (bad.isNotEmpty()) item { Head("تحتاج مراجعتك") }
             items(bad, { it.id }) { o -> Panel {
                 OpHead(o); Text(o.note, Modifier.padding(top = 6.dp), color = if (o.state == FieldOp.State.REFUSED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-                Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {
+                FlowRow(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {
                     if (o.state == FieldOp.State.REFUSED) { Button({ model.act(busy) { model.outbox.retry(o.id); model.refreshNow() } }, enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("إعادة الإرسال") }; OutlinedButton({ del = o }, enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("حذف", color = MaterialTheme.colorScheme.error) } }
                     else Button({ model.act(busy) { model.outbox.discard(o.id) } }, enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("تمت المراجعة") }
                     o.args.str("ship").let { s -> if (s.isNotEmpty() && s != "WH") TextButton({ nav.go("ship", s) }) { Text("فتح الشحنة") } }

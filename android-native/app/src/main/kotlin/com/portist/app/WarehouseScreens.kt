@@ -1,10 +1,12 @@
 package com.portist.app
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -12,7 +14,10 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.portist.core.*
@@ -35,6 +40,26 @@ import com.portist.core.*
                 } }
             if (list.isEmpty() && !d.refreshing) item { Empty(if (all.isEmpty()) "المستودع فارغ" else "لا نتائج مطابقة", if (all.isEmpty()) "سجّل أول حمولة عند استلامها" else "جرّب كلمة أخرى أو التبويب الآخر") }
         }
+    } }
+}
+
+/** حمولات في المستودع تُضاف إلى الشحنة دفعة واحدة. زر الإضافة ثابت تحت القائمة مهما طالت */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable fun StockPick(list: List<Doc>, close: () -> Unit, add: (List<String>) -> Unit) {
+    var on by rememberSaveable { mutableStateOf(emptyList<String>()) }; var q by rememberSaveable { mutableStateOf("") }; val k = norm(q); val sel = list.map { it.str("id") }.filter { it in on }
+    val found = list.filter { r -> k.isEmpty() || norm(listOf("code", "cu", "cc", "rcN", "rcP", "rcC", "goods").joinToString(" ") { r.str(it) }).contains(k) }; val c = MaterialTheme.colorScheme
+    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(true)) { Column(Modifier.imePadding().navigationBarsPadding().padding(16.dp, 0.dp, 16.dp, 16.dp), Arrangement.spacedBy(12.dp)) {
+        Text("حمولات المستودع", style = MaterialTheme.typography.titleLarge); if (list.size > 5) SearchBox(q, { q = it }, "كود الحمولة أو العميل أو المستلم")
+        LazyColumn(Modifier.weight(1f, false), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(found, { it.str("id") }) { r -> val id = r.str("id")
+                Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(if (id in on) c.primary.copy(alpha = .1f) else c.surfaceContainer).toggleable(id in on, role = Role.Checkbox) { on = if (it) on + id else on - id }.padding(4.dp, 10.dp, 14.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(id in on, null, Modifier.padding(10.dp)); Column(Modifier.weight(1f)) {
+                        Row { Text(r.str("cu"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); Muted(ltr(r.str("code"))) }; if (r.str("rcN").isNotEmpty()) Muted("المستلم: ${own(r.str("rcN"))}${r.str("rcC").let { if (it.isEmpty()) "" else "، ${own(it)}" }}")
+                        Muted("${piecesText(r.num("pk"))}، ${qty(r.num("cbm"))} م³، ${qty(r.num("kg"))} كغ")
+                    } } }
+            if (found.isEmpty()) item { Empty("لا نتائج مطابقة", "جرّب كلمة أخرى") }
+        }
+        Button({ add(sel) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = sel.isNotEmpty(), shape = MaterialTheme.shapes.medium) { Text(if (sel.isEmpty()) "إضافة المحدد" else "إضافة المحدد (${sel.size})") }
     } }
 }
 
@@ -78,20 +103,20 @@ import com.portist.core.*
     }
     FormPage(if (isNew) "استلام حمولة" else ltr(r.str("code")), { nav.popBackStack() }, if (isNew) "حفظ وتصوير البضاعة" else if (ship != null) "حفظ المبالغ" else "حفظ", busy.value, { if (ship == null && (cust == null || cust.str("code").isBlank())) newCustomer = cust ?: newCustomer(d, r.str("cu").trim()).with("phone" to r.str("snP"), "addr" to r.str("snA")) else save() },
         edit && r.str("cu").isNotBlank() && t.pk > 0, actions = { if (!isNew) { CommentsButton(u, Record.LOAD, id, r.str("code"), nav); if (edit && ship == null) MenuButton("خيارات الحمولة", listOf(Triple("حذف الحمولة", true) { del = true })) } }) {
-        if (ship != null) Panel { Text("محمّلة في الشحنة ${ltr(ship)}", style = MaterialTheme.typography.titleSmall); Muted("تُعدَّل بياناتها من الشحنة، وتبقى مبالغها هنا"); TextButton({ nav.go("ship", ship) }, contentPadding = PaddingValues(0.dp)) { Text("فتح الشحنة") } }
+        if (ship != null) Panel { Text("محمّلة في الشحنة ${ltr(ship)}", style = MaterialTheme.typography.titleSmall); Muted("تُعدَّل بياناتها من الشحنة، وتبقى مبالغها هنا"); TextButton({ nav.go("ship", ship) }, shape = RectangleShape, contentPadding = PaddingValues(0.dp)) { Text("فتح الشحنة") } }
         if (!isNew) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton({ if (ship != null) nav.go("photos", ship, saved.str("cons"), r.str("code")) else nav.go("photos", "WH", id, r.str("code")) }, Modifier.weight(1f).height(48.dp), shape = MaterialTheme.shapes.medium) { Text("الصور") }
-            if (ship == null && u.can("ship")) OutlinedButton({ pick = true }, Modifier.weight(1f).height(48.dp), shape = MaterialTheme.shapes.medium) { Text("تحميل في شحنة") }
+            OutlinedButton({ if (ship != null) nav.go("photos", ship, saved.str("cons"), r.str("code")) else nav.go("photos", "WH", id, r.str("code")) }, Modifier.weight(1f).heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("الصور") }
+            if (ship == null && u.can("ship")) OutlinedButton({ pick = true }, Modifier.weight(1f).heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("تحميل في شحنة") }
         }
         // تُشارك النسخة المحفوظة، فيُعطَّل الزر ما دام في النموذج تعديل لم يُحفظ
         saved?.let { x -> val same = (r.keys + x.keys - setOf("lines", "ts", "ver")).all { k -> r.str(k) == x.str(k) } && (x.docs("lines").isEmpty() || r.docs("lines") == x.docs("lines"))
-            OutlinedButton({ info = loadInfo(d, x) }, Modifier.fillMaxWidth().height(48.dp), enabled = same && !busy.value, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("مشاركة المعلومات والصور") }; if (!same) Muted("احفظ التعديلات أولاً لتتمكن من مشاركتها") }
+            OutlinedButton({ info = loadInfo(d, x) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = same && !busy.value, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("مشاركة المعلومات والصور") }; if (!same) Muted("احفظ التعديلات أولاً لتتمكن من مشاركتها") }
         if (ship != null) {
             Panel { Line("العميل المرسل", r.str("cu")); Line("هاتف المرسل", r.str("snP").let { if (it.isEmpty()) "" else ltr(it) }); Line("المستلم", listOf(r.str("rcN"), r.str("rcC")).filter { it.isNotEmpty() }.joinToString("، ")); Line("هاتف المستلم", r.str("rcP").let { if (it.isEmpty()) "" else ltr(it) }); Line("البضاعة", r.str("goods")); Line("القطع", "${piecesText(t.pk)}، ${qty(t.cbm)} م³، ${qty(t.kg)} كغ"); Line("تاريخ الاستلام", ltr(r.str("date"))); Line("ملاحظات", r.str("nt")) }
             Amounts(model, d, r) { r = it }; return@FormPage
         }
         CustomerField("العميل المرسل", r.str("cu"), { v -> choose(v, d.customers.find(v)) }, d.customers)
-        if (edit && r.str("cu").isNotBlank() && (cust == null || cust.str("code").isBlank())) TextButton({ newCustomer = cust ?: newCustomer(d, r.str("cu").trim()).with("phone" to r.str("snP"), "addr" to r.str("snA")) }, contentPadding = PaddingValues(0.dp)) { Text(if (cust == null) "إضافته إلى العملاء" else "تعيين كود للعميل") }
+        if (edit && r.str("cu").isNotBlank() && (cust == null || cust.str("code").isBlank())) TextButton({ newCustomer = cust ?: newCustomer(d, r.str("cu").trim()).with("phone" to r.str("snP"), "addr" to r.str("snA")) }, shape = RectangleShape, contentPadding = PaddingValues(0.dp)) { Text(if (cust == null) "إضافته إلى العملاء" else "تعيين كود للعميل") }
         Field("هاتف المرسل", r.str("snP"), set("snP"), phone = true); Field("عنوان المرسل", r.str("snA"), set("snA")); DateField("تاريخ الاستلام", r.str("date"), set("date"))
         if (isNew || u.admin) { Field("كود الحمولة", r.str("code"), set("code")); if (isNew) Muted("اتركه فارغاً ليُولَّد من كود العميل" + cust?.str("code").orEmpty().let { if (it.isBlank()) "" else "، مثل ${ltr("$it-001")}" }) }
         Head("القطع"); Muted("الأبعاد بالسنتيمتر، والوزن هو وزن السطر كله")
@@ -101,7 +126,7 @@ import com.portist.core.*
             if (unit) Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { UNITS.filter { it != l.str("u") }.forEach { x -> SuggestionChip({ setLine(i, "u")(x) }, { Text(x) }) } }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Field("طول", l.str("l"), setLine(i, "l"), Modifier.weight(1f), number = true); Field("عرض", l.str("w"), setLine(i, "w"), Modifier.weight(1f), number = true); Field("ارتفاع", l.str("h"), setLine(i, "h"), Modifier.weight(1f), number = true) }
         } }
-        OutlinedButton({ r = r.with("lines" to lines + blank) }, Modifier.fillMaxWidth().height(48.dp), shape = MaterialTheme.shapes.medium) { Text("إضافة سطر") }
+        OutlinedButton({ r = r.with("lines" to lines + blank) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("إضافة سطر") }
         Text("الإجمالي ${piecesText(t.pk)}، ${qty(t.cbm)} م³، ${qty(t.kg)} كغ", style = MaterialTheme.typography.titleSmall)
         Field("وصف البضاعة", r.str("goods"), set("goods")); Head("المستلم"); ReceiverFields(r, cust, d) { r = it }
         Amounts(model, d, r) { r = it }; Field("ملاحظات", r.str("nt"), set("nt"), lines = 2)

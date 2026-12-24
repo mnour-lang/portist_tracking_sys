@@ -81,12 +81,12 @@ private fun key(x: Doc) = recordOf(x)?.let { (r, id) -> "${x.str("id")}:${r.key}
     val mayEdit = isNew || u.can("tkm") || x.str("by") == u.id; val mayMark = mayEdit || x.str("who") == u.id
     FormPage(if (isNew) "مهمة جديدة" else "مهمة", { nav.popBackStack() }, "حفظ المهمة", busy.value, { model.act(busy) { model.api.saveTask(x.with("prio" to x.num("prio"))); model.say("حُفظت المهمة"); nav.popBackStack(); model.refresh() } }, x.str("title").isNotBlank() && mayMark && staff.isNotEmpty(), loading = load) {
         if (!isNew && x.isEmpty()) return@FormPage
-        Field("العنوان", x.str("title"), set("title"), enabled = mayEdit); if (!isNew) { if (mayMark) Pick("الحالة", x.str("st"), TASK_ST, set("st"), Modifier.fillMaxWidth()) else Line("الحالة", TASK_ST.firstOrNull { it.first == x.str("st") }?.second.orEmpty()) }
+        Field("عنوان المهمة", x.str("title"), set("title"), enabled = mayEdit); if (!isNew) { if (mayMark) Pick("الحالة", x.str("st"), TASK_ST, set("st"), Modifier.fillMaxWidth()) else Line("الحالة", TASK_ST.firstOrNull { it.first == x.str("st") }?.second.orEmpty()) }
         if (mayEdit) { Pick("المسؤول", x.str("who"), staff.map { it.str("id") to it.str("name") }, set("who"), Modifier.fillMaxWidth()); DateField("تاريخ الاستحقاق", x.str("due"), set("due")); Pick("الأولوية", x.str("prio"), PRIO, set("prio"), Modifier.fillMaxWidth()) }
         else Column { Line("المسؤول", x.str("wn")); Line("الاستحقاق", ltr(x.str("due"))); Line("أسندها", x.str("byn")) }
         Field("التفاصيل", x.str("body"), set("body"), lines = 4, enabled = mayEdit)
         recordOf(x)?.let { (r, i) -> RecordLink(d, r, i, nav) }
-        if (!isNew) { if (u.can("cm")) OutlinedButton({ nav.go("comments", "task", id, x.str("title").ifEmpty { "المهمة" }) }, Modifier.fillMaxWidth().height(48.dp), shape = MaterialTheme.shapes.medium) { Icon(Icons.AutoMirrored.Outlined.Comment, null); Spacer(Modifier.width(8.dp)); Text("التعليقات") }; if (mayEdit) TextButton({ del = true }, Modifier.fillMaxWidth()) { Text("حذف المهمة", color = MaterialTheme.colorScheme.error) } }
+        if (!isNew) { if (u.can("cm")) OutlinedButton({ nav.go("comments", "task", id, x.str("title").ifEmpty { "المهمة" }) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Icon(Icons.AutoMirrored.Outlined.Comment, null); Spacer(Modifier.width(8.dp)); Text("التعليقات") }; if (mayEdit) TextButton({ del = true }, Modifier.fillMaxWidth()) { Text("حذف المهمة", color = MaterialTheme.colorScheme.error) } }
     }
     if (del) Confirm("حذف المهمة؟", "تختفي من قائمة المسؤول عنها أيضاً.", "حذف", true, { del = false }) { model.act(busy) { model.api.deleteTask(id); model.say("حُذفت المهمة"); nav.popBackStack(); model.refresh() } }
 }
@@ -213,7 +213,7 @@ private fun ends(t: String) = TextFieldValue(t, TextRange(t.length))
         if (group) Field("اسم المجموعة", name, { name = it.take(60) }); if (staff.isEmpty()) Muted("لا يوجد زملاء لهم صلاحية الدردشة")
         LazyColumn(Modifier.weight(1f, false)) { items(staff, { it.str("id") }) { s -> val id = s.str("id"); val m = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
             Row((if (group) m.toggleable(id in on, role = Role.Checkbox) { on = if (it) on + id else on - id } else m.clickable { start(null, listOf(s)) }).heightIn(min = 52.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { if (group) Checkbox(id in on, null); Text(s.str("name")) } } }
-        if (group) Button({ start(name, staff.filter { it.str("id") in on }) }, Modifier.fillMaxWidth().height(52.dp), enabled = name.isNotBlank() && on.isNotEmpty(), shape = MaterialTheme.shapes.medium) { Text("إنشاء المجموعة") }
+        if (group) Button({ start(name, staff.filter { it.str("id") in on }) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = name.isNotBlank() && on.isNotEmpty(), shape = MaterialTheme.shapes.medium) { Text("إنشاء المجموعة") }
     }
 }
 /** زر التعليقات في صفحة أي سجل */

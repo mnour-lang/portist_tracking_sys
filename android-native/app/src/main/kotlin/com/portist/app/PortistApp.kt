@@ -25,6 +25,7 @@ open class PortistApp : Application(), Configuration.Provider {
     val sessions by lazy { SessionStore(this) }
     /** الاختبارات توجّهه إلى خادم محلي */
     protected open val server: String get() = BuildConfig.API_URL
+    val site get() = server.removeSuffix("/api")
     open val rateSources: List<RateSource> get() = RATE_SOURCES
     val api by lazy { Api(server) { sessions.current?.token } }
     val portist by lazy { Portist(api) { sessions.current?.user } }

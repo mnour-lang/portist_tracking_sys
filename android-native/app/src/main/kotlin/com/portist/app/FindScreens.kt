@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -91,7 +92,7 @@ private val ROW = doc("n" to "", "q" to "", "p" to "")
                 Spacer(Modifier.height(8.dp)); Pair2 { Field("الكمية (1)", r.str("q"), { row(i, r.with("q" to it)) }, Modifier.weight(1f), number = true); Field("السعر", r.str("p"), { row(i, r.with("p" to it)) }, Modifier.weight(1.4f), number = true, suffix = cur) }
                 if (worth(r) != 0.0) Muted("المبلغ ${money(worth(r), cur)}", Modifier.padding(top = 6.dp))
             } }
-            OutlinedButton({ f = f.with("rows" to rows + ROW) }, Modifier.fillMaxWidth().height(48.dp), shape = MaterialTheme.shapes.medium) { Text("إضافة صنف") }; Field("ملاحظات", f.str("nt"), set("nt"), lines = 2)
+            OutlinedButton({ f = f.with("rows" to rows + ROW) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("إضافة صنف") }; Field("ملاحظات", f.str("nt"), set("nt"), lines = 2)
             Muted("تصدر الفاتورة فوراً. للمسودة أو الأعمدة الإضافية استعمل «فاتورة جديدة».")
         } else {
             Pair2 { Field("المبلغ", f.str("amt"), set("amt"), Modifier.weight(1.4f), number = true); Pick("العملة", cur, d.currencies.map { it to it }, set("cur"), Modifier.weight(1f)) }
@@ -123,13 +124,13 @@ private suspend fun scan(ctx: Context, uri: Uri) = withContext(Dispatchers.Defau
         item { Muted("صوّر رمز QR المطبوع على الفاتورة لتتأكد أن رقمها وتاريخها ومبلغها كما في النظام الآن.") }
         out?.let { c -> item { val ok = c.seal == Seal.SAME; Panel {
             Row(verticalAlignment = Alignment.CenterVertically) { Icon(if (ok) Icons.Outlined.VerifiedUser else Icons.Outlined.ErrorOutline, null, tint = if (ok) LocalSignals.current.done else MaterialTheme.colorScheme.error); Spacer(Modifier.width(12.dp)); Text(c.seal.label, style = MaterialTheme.typography.titleMedium) }
-            c.invoice?.let { i -> Spacer(Modifier.height(6.dp)); Line("الفاتورة", ltr(i.str("code"))); Line("المستلم", i.str("rcv")); Line("التاريخ على الورقة", ltr(c.date)); if (!ok) Line("التاريخ في النظام", ltr(i.str("date"))); Line("المبلغ على الورقة", ltr(c.total)); if (!ok) Line("المبلغ في النظام", money(i.num("t"), curOf(i))); if (i.str("st") == "void") Tag("الفاتورة ملغاة", Tone.BAD); TextButton({ nav.go("invoice", i.str("code")) }, contentPadding = PaddingValues(0.dp)) { Text("فتح الفاتورة") } }
+            c.invoice?.let { i -> Spacer(Modifier.height(6.dp)); Line("الفاتورة", ltr(i.str("code"))); Line("المستلم", i.str("rcv")); Line("التاريخ على الورقة", ltr(c.date)); if (!ok) Line("التاريخ في النظام", ltr(i.str("date"))); Line("المبلغ على الورقة", ltr(c.total)); if (!ok) Line("المبلغ في النظام", money(i.num("t"), curOf(i))); if (i.str("st") == "void") Tag("الفاتورة ملغاة", Tone.BAD); TextButton({ nav.go("invoice", i.str("code")) }, shape = RectangleShape, contentPadding = PaddingValues(0.dp)) { Text("فتح الفاتورة") } }
         } } }
         item { Button({
             val dir = File(ctx.cacheDir, "camera").apply { mkdirs(); listFiles()?.forEach { it.delete() } }; val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", File(dir, "${System.currentTimeMillis()}.jpg")); shot = uri.toString()
             try { cam.launch(uri) } catch (e: android.content.ActivityNotFoundException) { model.say("لا يوجد تطبيق كاميرا على هذا الجهاز") }
-        }, Modifier.fillMaxWidth().height(52.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.QrCodeScanner, null); Spacer(Modifier.width(8.dp)); Text("تصوير الرمز") } }
-        item { OutlinedButton({ gal.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth().height(52.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("من صورة محفوظة") } }
-        item { if (!typed) TextButton({ typed = true }) { Text("لصق نص الرمز") } else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { Field("نص الرمز", text, { text = it; out = null }); Button({ model.act(busy) { out = model.api.verify(text) } }, Modifier.height(48.dp), enabled = text.isNotBlank() && !busy.value, shape = MaterialTheme.shapes.medium) { Text("تحقق") } } }
+        }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.QrCodeScanner, null); Spacer(Modifier.width(8.dp)); Text("تصوير الرمز") } }
+        item { OutlinedButton({ gal.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("من صورة محفوظة") } }
+        item { if (!typed) TextButton({ typed = true }) { Text("لصق نص الرمز") } else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { Field("نص الرمز", text, { text = it; out = null }); Button({ model.act(busy) { out = model.api.verify(text) } }, Modifier.heightIn(min = 48.dp), enabled = text.isNotBlank() && !busy.value, shape = MaterialTheme.shapes.medium) { Text("تحقق") } } }
     } }
 }

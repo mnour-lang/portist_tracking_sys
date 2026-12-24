@@ -40,7 +40,7 @@ const whole = (k, w) => { const shift = s => s.replace(/\{(\d)\}/g, (_, d) => `{
   return [k, w] };
 /** قيمتان متلاصقتان قيمة واحدة */
 const join = (k, w) => { for (let i; (i = k.search(/\{\}\{\}/)) >= 0;) { const n = k.slice(0, i).split('{').length; k = k.replace('{}{}', '{}'); w = w.map(x => { if (!x.includes(`{${n}}{${n + 1}}`)) bad.push('ترتيب قيمتين متلاصقتين: ' + k); return x.replace(`{${n}}{${n + 1}}`, `{${n}}`).replace(/\{(\d)\}/g, (_, d) => `{${+d > n ? d - 1 : d}}`) }) } return [k, w] };
-const add = (k0, w0) => { const [k, w] = join(...whole(k0, w0)), n = k.split(/\{#?\}/).length - 1; w.forEach(x => { for (let i = 1; i <= n; i++) if (!x.includes(`{${i}}`)) bad.push(`القيمة ${i} ناقصة: ${x}`) }); out.set(k, w) };
+const add = (k0, w0) => { const [k, w] = join(...whole(k0, w0)), n = k.split(/\{#?\}/).length - 1; w.forEach(x => { for (let i = 1; i <= n; i++) if (!x.includes(`{${i}}`)) bad.push(`القيمة ${i} ناقصة: ${x}`) }); out.set(k, w.map(x => x.replace(/«/g, '“').replace(/»/g, '”'))) };
 const take = (t, must) => { used.add(t); if (hidden.has(t) || !/[ء-ي]/.test(t.replace(/\{\}/g, ''))) return; const o = own.get(t); if (o) add(o.as, o.w); else if (SITE[t]) add(t, SITE[t]); else if (must) miss.set(t, must) };
 for (const f of [...walk(path.join(app, 'app/src/main/kotlin')), ...walk(path.join(app, 'core/src/main/kotlin'))]) {
   const b = path.basename(f), must = PAPER.has(b) ? null : b, x = scan(read(f)); x.texts.forEach(t => take(t, must));

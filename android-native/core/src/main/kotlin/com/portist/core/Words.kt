@@ -29,7 +29,6 @@ internal val WORDS: Map<String, Pair<String, String>> = mapOf(
     "الآن" to ("Now" to "Şimdi"),
     "التسليم للعملاء" to ("Delivery to customers" to "Müşterilere teslimat"),
     "اكتمل" to ("Complete" to "Tamamlandı"),
-    "من" to ("from" to "kimden"),
     "طرد" to ("packages" to "koli"),
     "لم يبدأ" to ("Not started" to "Başlamadı"),
     "الشحنة جاهزة للتسليم" to ("The shipment is ready for delivery" to "Sevkiyat teslimata hazır"),

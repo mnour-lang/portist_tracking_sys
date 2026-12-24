@@ -30,7 +30,7 @@ fun canMove(sh: Doc, u: User) = u.can("ship") && !posted(sh) && rawStage(sh) != 
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(shown, { it.str("code") }) { BoardCard(it, u, { open(it.str("code")) }, { move(it) }) }
                     if (l.isEmpty()) item { Muted("لا شحنات في هذه المرحلة", Modifier.padding(4.dp, 16.dp)) }
-                    if (l.size > shown.size) item { TextButton(all, Modifier.fillMaxWidth().height(48.dp)) { Text("+${l.size - shown.size} أخرى في القائمة") } }
+                    if (l.size > shown.size) item { TextButton(all, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("+${l.size - shown.size} أخرى في القائمة") } }
                 }
             } }
     }
@@ -44,7 +44,7 @@ fun canMove(sh: Doc, u: User) = u.can("ship") && !posted(sh) && rawStage(sh) != 
     Text(if (cons.isEmpty()) "لا حمولات" else cons[0].str("cust").ifEmpty { "—" } + if (cons.size > 1) " +${cons.size - 1}" else "", style = MaterialTheme.typography.bodyMedium); Muted(route(sh))
     Row { Muted(if (sh.str("eta").isEmpty()) "بلا موعد وصول" else "الوصول ${ltr(sh.str("eta"))}", Modifier.weight(1f)); Muted(MODES.firstOrNull { it.first == sh.str("mode") }?.second.orEmpty()) }
     if (cons.isNotEmpty() && done > 0) { Muted("سُلّمت $done من ${cons.size}", Modifier.padding(top = 6.dp)); Row(Modifier.fillMaxWidth().padding(top = 4.dp).height(4.dp).background(LocalSignals.current.line, CircleShape)) { Box(Modifier.fillMaxWidth(done / cons.size.toFloat()).fillMaxHeight().background(LocalSignals.current.done, CircleShape)) } }
-    if (canMove(sh, u)) TextButton(move, Modifier.align(Alignment.End).height(48.dp)) { Text("نقل إلى مرحلة أخرى") }
+    if (canMove(sh, u)) TextButton(move, Modifier.align(Alignment.End).heightIn(min = 48.dp)) { Text("نقل إلى مرحلة أخرى") }
 }
 
 private fun recorded(sh: Doc, s: Stage) = sh.docs("hist").firstOrNull { it.str("st") == s.key }?.str("date").orEmpty()

@@ -72,7 +72,7 @@ class LinksTest : RecordsFlow() {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class BoardTest : RecordsFlow() {
     @Test fun boardMoveAndDates() {
-        login(); tap("الشحنات"); see("SH-0003"); icon("عرض لوحة المراحل"); see("نقل إلى مرحلة أخرى"); shot("150-board"); r.onAllNodes(hasText("نقل إلى مرحلة أخرى")).onFirst().performClick(); see("نقل ${ltr("SH-0003")}"); shot("151-move"); yes("نقل"); see("في الطريق"); gone("نقل ${ltr("SH-0003")}")
+        login(); tap("الشحنات"); see("SH-0003"); icon("عرض لوحة المراحل"); see("نقل إلى مرحلة أخرى"); shot("150-board"); r.onAllNodes(hasText("نقل إلى مرحلة أخرى")).onFirst().performClick(); see("نقل ${ltr("SH-0003")}"); shot("151-move"); yes("نقل"); see("أصبحت ${ltr("SH-0003")} «في الطريق»")
         assertEquals("tr", ask { shipments().getValue("SH-0003").str("st") }); icon("عرض القائمة"); open("SH-0003"); see("تواريخ المراحل"); shot("152-ship"); icon("طباعة تقرير التسليم"); page(); shot("154-paper-delivery"); back()
         tap("تواريخ المراحل"); see("لم تُسجَّل"); shot("153-dates")
     }
@@ -92,6 +92,24 @@ class WarehouseFormTest : RecordsFlow() {
         // بعد التحميل تبقى المبالغ وحدها قابلة للتعديل
         scrollTo("RY-01-001"); open("RY-01-001"); tap("تحميل في شحنة"); see("اختر الشحنة"); top("SH-0003"); see("حُمّلت في"); tap("الكل", true); scrollTo("RY-01-001"); open("RY-01-001"); see("محمّلة في الشحنة"); see("حفظ المبالغ"); r.onAllNodes(hasText("وصف البضاعة") and hasSetTextAction()).assertCountEquals(0); shot("159-loaded")
         r.onNodeWithText("مدفوع بالكامل").performScrollTo().performClick(); yes("حفظ المبالغ"); see("حُفظت المبالغ"); assertEquals("300", ask { kv("pst_wh").getValue("pst_wh").getValue("w1").str("pd") })
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class StockTest : RecordsFlow() {
+    @Test fun loadSeveralSavePhotoAndCopyLink() {
+        FakeMedia.files.clear(); org.robolectric.Robolectric.buildContentProvider(FakeMedia::class.java).create("media")
+        val jpg = java.io.ByteArrayOutputStream().also { android.graphics.Bitmap.createBitmap(40, 30, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF009082.toInt()) }.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray(); val b64 = android.util.Base64.encodeToString(jpg, android.util.Base64.NO_WRAP)
+        login(); server { val cus = Customers(kv("pst_cust").getValue("pst_cust")); repeat(2) { i -> val w = saveLoad(doc("cu" to "شركة البيان", "rcN" to "ماجد", "rcC" to "عدن", "goods" to "ستائر", "lines" to listOf(doc("n" to "${i + 4}", "u" to "كرتون", "l" to "50", "w" to "40", "h" to "30", "kg" to "25"))), cus, kv("pst_wh").getValue("pst_wh")); if (i == 0) addPhoto("WH", w.str("id"), "a.jpg", b64, b64) } }
+        tap("الشحنات"); r.runOnUiThread { androidx.lifecycle.ViewModelProvider(r.activity)[AppModel::class.java].refreshNow() }; open("SH-0003"); see("نقل إلى"); icon("خيارات الشحنة"); shot("158a-ship-menu"); tap("نسخ رابط هذه الصفحة"); see("تم نسخ الرابط"); gone("تم نسخ الرابط")
+        assertEquals(LocalServer.url.removeSuffix("/api") + "/#/shipments/SH-0003", (r.activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).primaryClip!!.getItemAt(0).text)
+        // حمولتان دفعة واحدة، وصورهما معهما
+        scrollTo("إضافة من المستودع (3)"); tap("إضافة من المستودع (3)"); see("حمولات المستودع"); r.onNodeWithText("إضافة المحدد").assertIsNotEnabled(); r.onNode(hasText("BN-02-001", true) and isToggleable()).performClick(); r.onNode(hasText("BN-02-002", true) and isToggleable()).performClick(); see("إضافة المحدد (2)"); shot("158b-stock")
+        yes("إضافة المحدد (2)"); see("أُضيفت حمولتان من المستودع"); idle(); val c = ask { cargoOf(shipments().getValue("SH-0003")).filter { it.str("wcode").startsWith("BN-") } }; assertEquals(listOf("BN-02-001" to "4", "BN-02-002" to "5"), c.map { it.str("wcode") to it.str("pk") }); scrollTo("إضافة من المستودع (1)"); shot("158c-loaded")
+        assertEquals(listOf("SH-0003", "SH-0003"), ask { kv("pst_wh").getValue("pst_wh").values.filter { it.str("cu") == "شركة البيان" }.map { it.str("ship") } }); back()
+        tap("المستودع"); tap("محمّلة", true); open("BN-02-001"); see("محمّلة في الشحنة"); tap("الصور"); await(hasContentDescription("صورة من", true)); r.onAllNodes(hasContentDescription("صورة من", true)).onFirst().performClick(); icon("حفظ على الجوال"); see("حُفظ الملف"); shot("158d-photo")
+        FakeMedia.files.entries.single().let { (k, f) -> assertTrue(k, Regex("BN-02-001-20\\d\\d-\\d\\d-\\d\\d-\\w{4}\\.jpg").matches(k)); assertArrayEquals(jpg, f.readBytes()) }
     }
 }
 

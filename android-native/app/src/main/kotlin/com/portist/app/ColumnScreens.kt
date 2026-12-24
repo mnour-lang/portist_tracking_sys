@@ -49,11 +49,11 @@ private fun about(cols: List<Doc>, c: Doc): String {
             saved.filter { it.value.isNotEmpty() }.forEach { (n, c) -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text(n, Modifier.weight(1f)); TextButton({ set(c) }) { Text("تطبيق") }; IconButton({ del = n }, enabled = !busy.value) { Icon(Icons.Outlined.DeleteOutline, "حذف القالب ${own(n)}") } } }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Field("اسم القالب", name, { name = it }, Modifier.weight(1f)); val over = name.trim() in saved
-                OutlinedButton({ val n = name.trim(); model.act(busy) { model.api.saveTemplate(n, cols); model.sync(); name = ""; model.say("حُفظ القالب «${own(n)}»") } }, Modifier.padding(top = 8.dp).height(56.dp), enabled = name.isNotBlank() && !busy.value, shape = MaterialTheme.shapes.medium) { Text(if (over) "استبدال" else "حفظ كقالب") }
+                OutlinedButton({ val n = name.trim(); model.act(busy) { model.api.saveTemplate(n, cols); model.sync(); name = ""; model.say("حُفظ القالب «${own(n)}»") } }, Modifier.padding(top = 8.dp).heightIn(min = 56.dp), enabled = name.isNotBlank() && !busy.value, shape = MaterialTheme.shapes.medium) { Text(if (over) "استبدال" else "حفظ كقالب") }
             }
             Muted("القوالب مشتركة مع الموقع وكل المستخدمين.")
         }
-        Button(close, Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.medium) { Text("تم") }
+        Button(close, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.medium) { Text("تم") }
     }
     if (del.isNotEmpty()) Confirm("حذف القالب «${own(del)}»؟", "يُحذف لكل المستخدمين، ولا تتغير الفواتير التي استخدمته.", "حذف", true, { del = "" }) { val n = del; model.act(busy) { model.api.deleteTemplate(n); model.sync(); model.say("حُذف القالب") } }
 }
@@ -77,5 +77,5 @@ private fun about(cols: List<Doc>, c: Doc): String {
         columnProblem(cols, c)?.let { Notice("", listOf(it), true) }
         if (c.bool("custom")) TextButton({ set(cols.filter { it.str("id") != id }); back() }) { Icon(Icons.Outlined.DeleteOutline, null, tint = MaterialTheme.colorScheme.error); Spacer(Modifier.width(8.dp)); Text("حذف العمود", color = MaterialTheme.colorScheme.error) }
     }
-    Button(back, Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.medium) { Text("رجوع إلى الأعمدة") }
+    Button(back, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.medium) { Text("رجوع إلى الأعمدة") }
 }

@@ -198,9 +198,9 @@ class PaperDraw(ctx: Context, private val p: Paper, private val look: Look) {
 
     private fun table(b: Table) {
         val n = b.w.size; val plain = b.head.isEmpty(); val size = if (!b.solid) (if (plain) 9.5f else 8.5f) else if (n > 10) 7f else if (n > 8) 8f else 9f; val pad = mm(1.5f); val real = b.rows.filter { !it.wide }
-        // الأعمدة الرقمية تأخذ ما يكفي أطول رقم فيها من عمود النص العريض
+        // الأعمدة الرقمية تأخذ ما يكفي أطول رقم فيها، وأطول كلمة في ترويستها، من عمود النص العريض
         val width = b.w.map { it / b.w.sum() * cw }.toFloatArray(); val wide = b.w.indices.maxByOrNull { b.w[it] }!!
-        val want = FloatArray(n) { i -> if (i == wide) 0f else (real.map { it.cells[i] }.filter { one(it.s) || it.s.firstOrNull() == '\u2066' }.map { it.s } + listOfNotNull(b.foot.getOrNull(i))).maxOfOrNull { Layout.getDesiredWidth(it, paint(size, INK, true)) + pad * 2 + 1 } ?: 0f }
+        val want = FloatArray(n) { i -> if (i == wide) 0f else (real.map { it.cells[i] }.filter { one(it.s) || it.s.firstOrNull() == '\u2066' }.map { it.s } + listOfNotNull(b.foot.getOrNull(i)) + b.head.getOrNull(i)?.s.orEmpty().split(' ')).maxOfOrNull { Layout.getDesiredWidth(it, paint(size, INK, true)) + pad * 2 + 1 } ?: 0f }
         val need = want.indices.sumOf { max(0f, want[it] - width[it]).toDouble() }.toFloat(); val give = min(need, max(0f, width[wide] - cw * (if (n > 7) .18f else .24f))); if (need > 0) { for (i in 0 until n) if (want[i] > width[i]) width[i] += (want[i] - width[i]) * give / need; width[wide] -= give }
         val xs = FloatArray(n); var acc = 0f; for (i in 0 until n) { xs[i] = from(acc, width[i]); acc += width[i] }
         fun at(i: Int) = if (i == b.lead || b.solid && i == 0 || i in b.start) At.START else if (plain) At.END else At.CENTER

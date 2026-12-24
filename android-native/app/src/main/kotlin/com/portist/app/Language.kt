@@ -36,7 +36,7 @@ object Ui {
     fun pick(c: Context, v: String) { prefs(c).edit().putString("lang", v).commit(); use(v); (c.applicationContext as? PortistApp)?.nameChannel() }
     private fun use(v: String) { lang = Tongue.ALL.firstOrNull { it.first == v }?.first ?: "ar"; Tongue.docLang = lang }
     /** نصوص أندرويد نفسه (التقويم ونوافذ النظام داخل التطبيق) تتبع لغة الواجهة لا لغة الجوال */
-    fun wrap(c: Context): Context { load(c); return c.createConfigurationContext(Configuration().apply { fontScale = 0f; setLocale(locale); setLayoutDirection(locale) }) }
+    fun wrap(c: Context): Context { load(c); val l = locale; return c.createConfigurationContext(Configuration().apply { fontScale = 0f; setLocale(l); setLayoutDirection(l) }) }
 }
 
 /** النص بلغة الواجهة؛ والبيانات التي لا ترجمة لها تبقى كما هي */

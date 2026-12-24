@@ -1,8 +1,5 @@
 package com.portist.app
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -44,12 +41,12 @@ import com.portist.core.*
     }
     FormPage(if (isNew) "مستخدم جديد" else x.str("name"), back, "حفظ", busy.value, ::save, x.str("name").isNotBlank() && x.str("user").isNotBlank() && (!isNew || pw.length >= 6) && (pw.isEmpty() || pw.trim().length >= 6)) {
         Field("الاسم", x.str("name"), { x = x.with("name" to it) }); Field("اسم الدخول", x.str("user"), { x = x.with("user" to it.trim()) }, enabled = !top)
-        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Field(if (isNew) "كلمة السر" else "كلمة سر جديدة", pw, { pw = it }, Modifier.weight(1f), error = if (pw.isNotEmpty() && pw.trim().length < 6) "6 أحرف على الأقل" else null); OutlinedButton({ pw = newPassword() }, Modifier.padding(top = 8.dp).height(56.dp), shape = MaterialTheme.shapes.medium) { Text("توليد") } }
-        if (pw.length >= 6) TextButton({ (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("بيانات الدخول", "${tr("اسم الدخول")}: ${x.str("user")}\n${tr("كلمة السر")}: ${pw.trim()}")); model.say("نُسخت بيانات الدخول") }) { Icon(Icons.Outlined.ContentCopy, null); Spacer(Modifier.width(8.dp)); Text("نسخ بيانات الدخول") }
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Field(if (isNew) "كلمة السر" else "كلمة سر جديدة", pw, { pw = it }, Modifier.weight(1f), error = if (pw.isNotEmpty() && pw.trim().length < 6) "6 أحرف على الأقل" else null); OutlinedButton({ pw = newPassword() }, Modifier.padding(top = 8.dp).heightIn(min = 56.dp), shape = MaterialTheme.shapes.medium) { Text("توليد") } }
+        if (pw.length >= 6) TextButton({ copyText(ctx, "${tr("اسم الدخول")}: ${x.str("user")}\n${tr("كلمة السر")}: ${pw.trim()}", true); model.say("نُسخت بيانات الدخول") }) { Icon(Icons.Outlined.ContentCopy, null); Spacer(Modifier.width(8.dp)); Text("نسخ بيانات الدخول") }
         else if (!isNew) Muted("اتركها فارغة لتبقى كلمة السر الحالية.")
         if (!top) Panel {
             Toggle("الحساب فعّال", rules.active(x), { x = x.with("active" to it) }, enabled = rules.canStop(old))
-            if (!mine) Toggle("حساب عميل", cust, { x = if (it) x.with("role" to "cust", "admin" to false, "custIds" to x.strs("custIds"), "fin" to x.bool("fin")) else x.without("role") }, "يدخل من الموقع ويتابع شحناته فقط")
+            if (!mine) Toggle("حساب عميل", cust, { x = if (it) x.with("role" to "cust", "admin" to false, "custIds" to x.strs("custIds"), "fin" to x.bool("fin")) else x.without("role") }, "يتابع شحناته فقط، من الموقع أو من التطبيق")
             if (!cust) Toggle("مدير", x.bool("admin"), { x = x.with("admin" to it) }, if (rules.canSetAdmin(old)) "كل الصلاحيات" else "يحدده المدير الأعلى فقط", rules.canSetAdmin(old))
         }
         if (cust) {

@@ -49,7 +49,7 @@ fun Doc.flags(k: String, n: Int): List<Boolean> = (this[k] as? JsonArray).orEmpt
         Head("البنود", action = "الأعمدة") { pickCols = true }
         hiddenSums(cols, rows).let { if (it.isNotEmpty()) Notice("", listOf("فيها أرقام لكنها مخفية فلا تدخل في الإجمالي: ${it.joinToString("، ") { l -> term(l) }}")) }
         rows.forEachIndexed { i, r -> RowEditor(i, r, cols, cur, d, rows.size > 1, { row(i, it) }) { f = f.with("rows" to rows.filterIndexed { k, _ -> k != i }) } }
-        OutlinedButton({ f = f.with("rows" to rows + EMPTY) }, Modifier.fillMaxWidth().height(48.dp), shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(8.dp)); Text("إضافة بند") }
+        OutlinedButton({ f = f.with("rows" to rows + EMPTY) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(8.dp)); Text("إضافة بند") }
 
         Field("ملاحظات", f.str("notes"), set("notes"), lines = 2)
         TextButton({ more = !more }) { Icon(if (more) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null); Spacer(Modifier.width(6.dp)); Text(if (more) "إخفاء التفاصيل" else "تفاصيل إضافية للطباعة") }

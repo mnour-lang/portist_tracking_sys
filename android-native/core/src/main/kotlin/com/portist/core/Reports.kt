@@ -55,14 +55,14 @@ fun opsPaper(sh: Doc, ledger: Ledger, loads: Map<String, Doc>, today: String, g:
     val now = if (st == "dn") 5 else at; val ready = st == "ar" || st == "cu" || st == "dn"
     b += Heading(g.x("موقف الشحنة"))
     b += Steps(keys.take(4).mapIndexed { i, k -> val d = day(k); if (k == "ar" && i >= now && eta.isNotEmpty()) Stop(g.stage(k), g.r("متوقع") + " " + ltr(eta), true) else Stop(g.stage(k), if (d.isNotEmpty()) ltr(d) else if (i == now) g.r("الآن") else "—") } +
-        Stop(g.r("التسليم للعملاء"), if (st == "dn") day("dn").let { if (it.isEmpty()) g.r("اكتمل") else ltr(it) } else if (t.done > 0) "${plain(t.done)} ${g.r("من")} ${plain(t.pk)} ${g.r("طرد")}" else g.r("لم يبدأ"), t.done > 0 && st != "dn"), now)
+        Stop(g.r("التسليم للعملاء"), if (st == "dn") day("dn").let { if (it.isEmpty()) g.r("اكتمل") else ltr(it) } else if (t.done > 0) "${plain(t.done)} ${g.w("من", "of", "/")} ${plain(t.pk)} ${g.r("طرد")}" else g.r("لم يبدأ"), t.done > 0 && st != "dn"), now)
     b += Para(if (ready) g.r("الشحنة جاهزة للتسليم") + "." else g.r("الشحنة لم تصل بعد") + (if (eta.isEmpty()) "" else " — ${g.r("الوصول المتوقع")} ${ltr(eta)}") + g.r("، والتسليم يبدأ بعد الوصول والتخليص") + ".", style = Style.CENTER, tone = if (ready) MarkTone.GREEN else MarkTone.AMBER)
 
     val none = g.r("غير محدّدة"); val cities = cs.groupBy { norm(all[it].str("rcC").trim().ifEmpty { none }) }.values.map { l -> l.first().let { all[it].str("rcC").trim().ifEmpty { none } } to l }
         .sortedWith(compareBy<Pair<String, List<Int>>> { it.first == none }.thenByDescending { Sum(it.second).left }.thenBy(byName) { it.first })
     fun color(i: Int) = if (cities[i].first == none) NO_CITY else CITY_COLORS[i % CITY_COLORS.size]
     b += Heading(g.x("ملخص الحمولات"))
-    b += Cards(listOf(Card(g.x("الحمولات / العملاء"), "${t.n}"), Card(g.x("مدن التسليم"), "${cities.count { it.first != none }}"), Card(g.x("إجمالي الطرود"), plain(t.pk), sub = "${two(t.cbm)} ${g.r("م")}³ · ${two(t.kg)} ${g.r("كغ")}"), Card(g.x("المُسلَّم"), "${plain(t.done)} ${g.r("من")} ${plain(t.pk)}", Shade.TEAL)))
+    b += Cards(listOf(Card(g.x("الحمولات / العملاء"), "${t.n}"), Card(g.x("مدن التسليم"), "${cities.count { it.first != none }}"), Card(g.x("إجمالي الطرود"), plain(t.pk), sub = "${two(t.cbm)} ${g.r("م")}³ · ${two(t.kg)} ${g.r("كغ")}"), Card(g.x("المُسلَّم"), "${plain(t.done)} ${g.w("من", "of", "/")} ${plain(t.pk)}", Shade.TEAL)))
     b += Progress(if (t.pk > 0) t.done / t.pk else 0.0)
     owedOnShip(sh, cs, ledger, loads)?.let { m -> val l = m.filterValues { it > .004 }; b += Strip(listOf(g.r("المستحقات المالية للشحنة") to if (m.isEmpty()) g.r("مدفوعة") else if (amounts) l.entries.joinToString(" + ") { money(it.value, it.key) } else g.r("يوجد مستحقات غير مسدّدة")), if (m.isEmpty()) MarkTone.GREEN else MarkTone.RED) }
     val note = g.r("تقرير تشغيلي لمسؤول التوزيع والتسليم، ويتضمن حالة مستحقات الحمولات") + "."
@@ -70,7 +70,7 @@ fun opsPaper(sh: Doc, ledger: Ledger, loads: Map<String, Doc>, today: String, g:
     if (cs.isEmpty()) { b += Para(g.r("لا توجد حمولات مسجلة في هذه الشحنة") + ".", style = Style.SMALL); return paper() }
 
     b += Heading(g.x("توزيع الحمولات حسب مدينة التسليم"), "(${g.r("الجزء الملوَّن متبقٍ، والفاتح مُسلَّم")})")
-    b += Bars(cities.mapIndexed { i, (name, l) -> val s = Sum(l); Bar(name, "(${s.n})", s.left, s.done, "${plain(s.left)} ${g.r("من")} ${plain(s.pk)}", color(i)) })
+    b += Bars(cities.mapIndexed { i, (name, l) -> val s = Sum(l); Bar(name, "(${s.n})", s.left, s.done, "${plain(s.left)} ${g.w("من", "of", "/")} ${plain(s.pk)}", color(i)) })
     b += Heading(g.x("تفاصيل التوزيع"))
     fun dues(i: Int): String { val l = duesOf(sh, i, ledger, loads); return if (l.isEmpty()) "—" else l.joinToString("\n") { o -> (if (l.size > 1) g.r(if (o.goods) /*r*/"البضاعة" else /*r*/"الشحن") + " " else "") + if (o.due.isEmpty()) g.r("مدفوعة") else if (amounts) o.due.entries.joinToString("\n") { money(it.value, it.key) } else g.r("غير مسدّدة") } }
     cities.forEachIndexed { k, (name, l) -> val s = Sum(l)
