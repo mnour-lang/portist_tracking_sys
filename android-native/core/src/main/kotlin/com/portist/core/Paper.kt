@@ -281,27 +281,29 @@ fun statusPaper(sh: Doc, c: Doc, today: String, g: Lang): Paper {
 }
 
 // ---------- رسائل واتساب ----------
+/** كلمات الرسالة بلغة الواجهة كما في الموقع، والبيانات كما هي */
+typealias Say = (String) -> String
 private fun wh(v: Double, d: Int = 3) = java.text.DecimalFormat("#,##0" + if (d > 0) "." + "#".repeat(d) else "", java.text.DecimalFormatSymbols(java.util.Locale.US)).apply { roundingMode = RoundingMode.HALF_UP }.format(v)
-private class Msg(first: String) { private val l = arrayListOf(first); fun add(k: String, v: String) { if (v.isNotBlank()) l += "$k: ${v.trim()}" }; override fun toString() = l.joinToString("\n") }
+private class Msg(private val t: Say, first: String) { private val l = arrayListOf(first); fun add(k: String, v: String) { if (v.isNotBlank()) l += "${t(k)}: ${v.trim()}" }; override fun toString() = l.joinToString("\n") }
 /** المستحقات كلمةً دون أرقام، لأن الرسالة قد تصل لغير صاحبها */
 fun loadPayWord(r: Doc): String { val p = r.num("pr"); val d = r.num("pd"); return if (p <= 0) "" else if (d <= 0) "غير مدفوعة" else if (d >= p - .005) "مدفوعة بالكامل" else "مدفوع جزء والمتبقي جزء" }
-private fun shipLine(sh: Doc, c: Doc?): String {
+private fun shipLine(sh: Doc, c: Doc?, t: Say): String {
     val done = c?.let(::deliveredPk) ?: 0.0
-    return "${stageOf(sh).let { if (it == Stage.SETTLING) "تخليص الذمم المالية" else it.label }} — الشحنة ${sh.str("code")}" + if (c == null || done <= 0) "" else if (fullyDelivered(c)) " — سُلّمت بالكامل" else " — سُلّمت جزئياً (${wh(done, 0)} / ${wh(c.num("pk"), 0)} طرد)"
+    return "${t(stageOf(sh).let { if (it == Stage.SETTLING) "تخليص الذمم المالية" else it.label })} — ${t("الشحنة")} ${sh.str("code")}" + if (c == null || done <= 0) "" else if (fullyDelivered(c)) " — ${t("سُلّمت بالكامل")}" else " — ${t("سُلّمت جزئياً")} (${wh(done, 0)} / ${wh(c.num("pk"), 0)} ${t("طرد")})"
 }
-fun loadMessage(r: Doc, ships: Map<String, Doc>, customers: Customers, at: Pair<Doc, Doc>? = null): String {
-    val t = loadTotals(r.docs("lines")); val c = customers.find(r.str("cu")) ?: customers.byCode(r.str("cu")); val code = c?.str("code").orEmpty().ifEmpty { r.str("cc") }; val sh = loadedIn(r, ships)?.let { ships[it] }
-    val m = Msg("حمولة ${r.str("code")}"); m.add("الحالة", at?.let { shipLine(it.first, it.second) } ?: if (sh == null) "في المستودع" else shipLine(sh, cargoOf(sh).firstOrNull { it.str("wid") == r.str("id") }))
-    m.add("المرسل", r.str("cu") + if (code.isEmpty()) "" else " — كود العميل: $code"); m.add("المستلم", r.str("rcN")); m.add("هاتف المستلم", r.str("rcP")); m.add("المدينة / الدولة", r.str("rcC")); m.add("عنوان المستلم", r.str("rcA")); m.add("البضاعة", r.str("goods"))
-    val units = r.docs("lines").filter { it.num("n") != 0.0 }.joinToString("، ") { "${wh(it.num("n"), 0)} ${it.str("u").ifEmpty { "قطعة" }}" }
-    m.add("عدد القطع", wh(t.pk, 0) + if (units.isEmpty()) "" else " ($units)"); m.add("الوزن الإجمالي", "${wh(t.kg, 1)} كغ"); m.add("الحجم", "${wh(t.cbm)} م³"); m.add("ملاحظات", r.str("nt")); m.add("المستحقات", loadPayWord(r))
+fun loadMessage(r: Doc, ships: Map<String, Doc>, customers: Customers, at: Pair<Doc, Doc>? = null, t: Say = { it }): String {
+    val sum = loadTotals(r.docs("lines")); val c = customers.find(r.str("cu")) ?: customers.byCode(r.str("cu")); val code = c?.str("code").orEmpty().ifEmpty { r.str("cc") }; val sh = loadedIn(r, ships)?.let { ships[it] }
+    val m = Msg(t, "${t("حمولة")} ${r.str("code")}"); m.add("الحالة", at?.let { shipLine(it.first, it.second, t) } ?: if (sh == null) t("في المستودع") else shipLine(sh, cargoOf(sh).firstOrNull { it.str("wid") == r.str("id") }, t))
+    m.add("المرسل", r.str("cu") + if (code.isEmpty()) "" else " — ${t("كود العميل")}: $code"); m.add("المستلم", r.str("rcN")); m.add("هاتف المستلم", r.str("rcP")); m.add("المدينة / الدولة", r.str("rcC")); m.add("عنوان المستلم", r.str("rcA")); m.add("البضاعة", r.str("goods"))
+    val units = r.docs("lines").filter { it.num("n") != 0.0 }.joinToString(t("،") + " ") { t("${wh(it.num("n"), 0)} ${it.str("u").ifEmpty { "قطعة" }}") }
+    m.add("عدد القطع", wh(sum.pk, 0) + if (units.isEmpty()) "" else " ($units)"); m.add("الوزن الإجمالي", "${wh(sum.kg, 1)} ${t("كغ")}"); m.add("الحجم", "${wh(sum.cbm)} ${t("م³")}"); m.add("ملاحظات", r.str("nt")); m.add("المستحقات", t(loadPayWord(r)))
     return m.toString()
 }
-fun cargoMessage(sh: Doc, c: Doc, loads: Map<String, Doc>, ships: Map<String, Doc>, customers: Customers): String {
-    loads[c.str("wid")]?.let { return loadMessage(it, ships, customers, sh to c) }
+fun cargoMessage(sh: Doc, c: Doc, loads: Map<String, Doc>, ships: Map<String, Doc>, customers: Customers, t: Say = { it }): String {
+    loads[c.str("wid")]?.let { return loadMessage(it, ships, customers, sh to c, t) }
     val cu = customers.find(c.str("cust")) ?: customers.byCode(c.str("cust")); val code = cu?.str("code").orEmpty().ifEmpty { c.str("wcc") }
-    val m = Msg("حمولة ${c.str("wcode").ifEmpty { c.str("cust") }}"); m.add("الحالة", shipLine(sh, c)); m.add("المرسل", c.str("snN").ifEmpty { c.str("cust") } + if (code.isEmpty()) "" else " — كود العميل: $code")
+    val m = Msg(t, "${t("حمولة")} ${c.str("wcode").ifEmpty { c.str("cust") }}"); m.add("الحالة", shipLine(sh, c, t)); m.add("المرسل", c.str("snN").ifEmpty { c.str("cust") } + if (code.isEmpty()) "" else " — ${t("كود العميل")}: $code")
     m.add("المستلم", c.str("rcN")); m.add("هاتف المستلم", c.str("rcP")); m.add("المدينة / الدولة", c.str("rcC")); m.add("عنوان المستلم", c.str("rcA")); m.add("البضاعة", c.str("goods"))
-    m.add("عدد القطع", if (c.str("pk").isEmpty()) "" else wh(c.num("pk"), 0)); m.add("الوزن الإجمالي", if (c.str("kg").isEmpty()) "" else "${wh(c.num("kg"), 1)} كغ"); m.add("الحجم", if (c.str("cbm").isEmpty()) "" else "${wh(c.num("cbm"))} م³"); m.add("ملاحظات", c.str("nt"))
+    m.add("عدد القطع", if (c.str("pk").isEmpty()) "" else wh(c.num("pk"), 0)); m.add("الوزن الإجمالي", if (c.str("kg").isEmpty()) "" else "${wh(c.num("kg"), 1)} ${t("كغ")}"); m.add("الحجم", if (c.str("cbm").isEmpty()) "" else "${wh(c.num("cbm"))} ${t("م³")}"); m.add("ملاحظات", c.str("nt"))
     return m.toString()
 }

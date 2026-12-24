@@ -40,7 +40,7 @@ private val Type = Typography(
 
 @Composable fun PortistTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val sg = if (dark) Signals(Color(0xFFFFC27A), Color(0xFF45300F), Color(0xFF8ADBCF), Color(0xFF14463F), Color(0xFF2A3B37)) else LocalSignals.current
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl, LocalSignals provides sg) {
+    CompositionLocalProvider(LocalLayoutDirection provides if (Ui.arabic) LayoutDirection.Rtl else LayoutDirection.Ltr, LocalSignals provides sg) {
         MaterialTheme(if (dark) Dark else Light, Shapes(small = RoundedCornerShape(8.dp), medium = RoundedCornerShape(12.dp), large = RoundedCornerShape(16.dp)), Type, content)
     }
 }

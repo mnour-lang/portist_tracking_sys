@@ -20,7 +20,7 @@ private val SIGNS = listOf("1" to "يُجمع", "-1" to "يُطرح", "0" to "ل
 private fun nameOf(cols: List<Doc>, id: String) = cols.firstOrNull { it.str("id") == id }?.str("l") ?: "؟"
 /** نوع العمود وأثره في الإجمالي بسطر واحد: «الكمية × سعر الوحدة، يُجمع» */
 private fun about(cols: List<Doc>, c: Doc): String {
-    val how = when (c.str("t")) { "text" -> "نص"; "pct" -> "نسبة من ${nameOf(cols, c.str("a"))}"; "calc" -> "${nameOf(cols, c.str("a"))} ${COLUMN_OPS.firstOrNull { it.first == c.str("o") }?.second ?: "÷"} ${if (c.str("b") == FIXED) ltr(plain(c.num("bc"))) else nameOf(cols, c.str("b"))}"; else -> "رقم" }
+    val how = when (c.str("t")) { "text" -> "نص"; "pct" -> "نسبة من ${term(nameOf(cols, c.str("a")))}"; "calc" -> "${term(nameOf(cols, c.str("a")))} ${COLUMN_OPS.firstOrNull { it.first == c.str("o") }?.second ?: "÷"} ${if (c.str("b") == FIXED) ltr(plain(c.num("bc"))) else term(nameOf(cols, c.str("b")))}"; else -> "رقم" }
     return if (c.str("t") == "text") how else "$how، ${SIGNS.firstOrNull { it.first == plain(c.num("s")) }?.second ?: "لا يدخل"}${if (c.num("s") == 0.0) " في الإجمالي" else ""}"
 }
 
@@ -37,25 +37,25 @@ private fun about(cols: List<Doc>, c: Doc): String {
             Head("الأعمدة", action = if (sort) "تم الترتيب" else "ترتيب") { sort = !sort }
             cols.forEach { c -> val id = c.str("id"); val l = c.str("l")
                 Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).clip(MaterialTheme.shapes.small).clickable(!sort, "تعديل العمود $l") { edit = id }.padding(vertical = 6.dp)) { Text(l, color = if (shown(c)) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant); Muted(about(cols, c)) }
-                    if (sort) { IconButton({ set(moveColumn(cols, id, true)) }) { Icon(Icons.Outlined.KeyboardArrowUp, "نقل $l لأعلى") }; IconButton({ set(moveColumn(cols, id, false)) }) { Icon(Icons.Outlined.KeyboardArrowDown, "نقل $l لأسفل") } }
-                    else if (id != "name") Switch(shown(c), { v -> set(cols.map { if (it.str("id") == id) it.with("v" to if (v) 1 else 0) else it }) }, Modifier.semanticsLabel("إظهار $l"))
+                    Column(Modifier.weight(1f).clip(MaterialTheme.shapes.small).clickable(!sort, "تعديل العمود ${term(l)}") { edit = id }.padding(vertical = 6.dp)) { Text(l, color = if (shown(c)) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant); Muted(about(cols, c)) }
+                    if (sort) { IconButton({ set(moveColumn(cols, id, true)) }) { Icon(Icons.Outlined.KeyboardArrowUp, "نقل ${term(l)} لأعلى") }; IconButton({ set(moveColumn(cols, id, false)) }) { Icon(Icons.Outlined.KeyboardArrowDown, "نقل ${term(l)} لأسفل") } }
+                    else if (id != "name") Switch(shown(c), { v -> set(cols.map { if (it.str("id") == id) it.with("v" to if (v) 1 else 0) else it }) }, Modifier.semanticsLabel("إظهار ${term(l)}"))
                 }
             }
             TextButton({ val n = newColumn(); set(cols + n); edit = n.str("id") }) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(8.dp)); Text("عمود جديد") }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Head("القوالب المحفوظة")
-            saved.filter { it.value.isNotEmpty() }.forEach { (n, c) -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text(n, Modifier.weight(1f)); TextButton({ set(c) }) { Text("تطبيق") }; IconButton({ del = n }, enabled = !busy.value) { Icon(Icons.Outlined.DeleteOutline, "حذف القالب $n") } } }
+            saved.filter { it.value.isNotEmpty() }.forEach { (n, c) -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text(n, Modifier.weight(1f)); TextButton({ set(c) }) { Text("تطبيق") }; IconButton({ del = n }, enabled = !busy.value) { Icon(Icons.Outlined.DeleteOutline, "حذف القالب ${own(n)}") } } }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Field("اسم القالب", name, { name = it }, Modifier.weight(1f)); val over = name.trim() in saved
-                OutlinedButton({ val n = name.trim(); model.act(busy) { model.api.saveTemplate(n, cols); model.sync(); name = ""; model.say("حُفظ القالب «$n»") } }, Modifier.padding(top = 8.dp).height(56.dp), enabled = name.isNotBlank() && !busy.value, shape = MaterialTheme.shapes.medium) { Text(if (over) "استبدال" else "حفظ كقالب") }
+                OutlinedButton({ val n = name.trim(); model.act(busy) { model.api.saveTemplate(n, cols); model.sync(); name = ""; model.say("حُفظ القالب «${own(n)}»") } }, Modifier.padding(top = 8.dp).height(56.dp), enabled = name.isNotBlank() && !busy.value, shape = MaterialTheme.shapes.medium) { Text(if (over) "استبدال" else "حفظ كقالب") }
             }
             Muted("القوالب مشتركة مع الموقع وكل المستخدمين.")
         }
         Button(close, Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.medium) { Text("تم") }
     }
-    if (del.isNotEmpty()) Confirm("حذف القالب «$del»؟", "يُحذف لكل المستخدمين، ولا تتغير الفواتير التي استخدمته.", "حذف", true, { del = "" }) { val n = del; model.act(busy) { model.api.deleteTemplate(n); model.sync(); model.say("حُذف القالب") } }
+    if (del.isNotEmpty()) Confirm("حذف القالب «${own(del)}»؟", "يُحذف لكل المستخدمين، ولا تتغير الفواتير التي استخدمته.", "حذف", true, { del = "" }) { val n = del; model.act(busy) { model.api.deleteTemplate(n); model.sync(); model.say("حُذف القالب") } }
 }
 
 @Composable private fun ColumnScope.ColumnEditor(cols: List<Doc>, c: Doc, back: () -> Unit, set: (List<Doc>) -> Unit) {

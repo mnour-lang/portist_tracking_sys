@@ -26,7 +26,7 @@ import com.portist.core.*
         Text(route(sh), style = MaterialTheme.typography.bodyMedium)
         StageRail(sh, Modifier.padding(vertical = 10.dp))
         val names = cons.map { it.str("cust") }.distinct()
-        Row { Muted(if (names.isEmpty()) "لا حمولات بعد" else names.take(2).joinToString("، ") + if (names.size > 2) " و${names.size - 2} غيرهم" else "", Modifier.weight(1f)); if (sh.str("eta").isNotEmpty()) Muted("الوصول ${ltr(sh.str("eta"))}") }
+        Row { Muted(if (names.isEmpty()) "لا حمولات بعد" else names.take(2).joinToString("، ") { own(it) } + if (names.size > 2) " و${names.size - 2} غيرهم" else "", Modifier.weight(1f)); if (sh.str("eta").isNotEmpty()) Muted("الوصول ${ltr(sh.str("eta"))}") }
     }
 }
 
@@ -95,7 +95,7 @@ fun dial(ctx: Context, phone: String) { try { ctx.startActivity(Intent(Intent.AC
     if (del) Confirm("حذف الشحنة ${ltr(code)}؟", "تُحذف الشحنة وحمولاتها وصورها نهائياً.", "حذف", true, { del = false }) { model.act(busy) { model.api.deleteShipment(code); nav.popBackStack(); model.sync(); model.say("حُذفت الشحنة") } }
     if (sh != null) menu?.let { s -> MoveSheet(sh, s, false, { menu = null }) { to, date -> menu = null; model.act(busy) { moveStage(model, u, sh, to, date) } } }
     if (dates && sh != null) DatesSheet(sh, u.can("ship"), busy.value, { dates = false }) { s, date -> model.act(busy) { model.putShip(model.api.saveStageDate(sh, s, date)) } }
-    rm?.let { c -> Confirm("حذف حمولة «${c.str("cust")}»؟", if (c.str("wid").isNotEmpty()) "تعود الحمولة إلى المستودع مع صورها." else "تُحذف الحمولة من الشحنة.", "حذف", true, { rm = null }) { model.act(busy) { model.putShip(model.api.removeCargo(sh!!, c.str("id"))); model.say("حُذفت الحمولة"); model.refresh(true) } } }
+    rm?.let { c -> Confirm("حذف حمولة «${own(c.str("cust"))}»؟", if (c.str("wid").isNotEmpty()) "تعود الحمولة إلى المستودع مع صورها." else "تُحذف الحمولة من الشحنة.", "حذف", true, { rm = null }) { model.act(busy) { model.putShip(model.api.removeCargo(sh!!, c.str("id"))); model.say("حُذفت الحمولة"); model.refresh(true) } } }
 }
 
 /** عملية محفوظة على الجوال ولم تصل إلى الخادم بعد */
@@ -114,9 +114,9 @@ fun dial(ctx: Context, phone: String) { try { ctx.startActivity(Intent(Intent.AC
                 } } }
         Muted(listOf(c.str("goods"), c.str("wcode").let { if (it.isEmpty()) "" else ltr(it) }).filter { it.isNotEmpty() }.joinToString(" · "))
         Text(listOfNotNull(if (done > 0) "سُلّم ${ofPacks(done, c.num("pk"))}" else packsText(c.num("pk")), c.num("cbm").takeIf { it > 0 }?.let { "${qty(it)} م³" }, c.num("kg").takeIf { it > 0 }?.let { "${qty(it)} كغ" }).joinToString("، "))
-        if (c.str("rcN").isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) { Text("المستلم: ${c.str("rcN")}${c.str("rcC").let { if (it.isEmpty()) "" else "، $it" }}", Modifier.weight(1f)); if (c.str("rcP").isNotEmpty()) IconButton({ dial(ctx, c.str("rcP")) }) { Icon(Icons.Outlined.Call, "اتصال بالمستلم", tint = MaterialTheme.colorScheme.primary) } }
+        if (c.str("rcN").isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) { Text("المستلم: ${own(c.str("rcN"))}${c.str("rcC").let { if (it.isEmpty()) "" else "، ${own(it)}" }}", Modifier.weight(1f)); if (c.str("rcP").isNotEmpty()) IconButton({ dial(ctx, c.str("rcP")) }) { Icon(Icons.Outlined.Call, "اتصال بالمستلم", tint = MaterialTheme.colorScheme.primary) } }
         if (u.can("bal")) Text(if (inv.none(d.ledger::live)) "لم تُفوتَر" else if (due.isEmpty()) "مسدّدة" else "المتبقي ${dueText(due)}", color = if (due.isNotEmpty()) LocalSignals.current.wait else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleSmall)
-        c.docs("dl").forEach { x -> Row(verticalAlignment = Alignment.CenterVertically) { Muted("${ltr(x.str("no"))} بتاريخ ${ltr(x.str("date"))}: ${packsText(x.num("pk"))}${x.str("by").let { if (it.isEmpty()) "" else "، استلمها $it" }}", Modifier.weight(1f)); IconButton({ nav.go("paper", "delivery", code, "$id/${x.str("no")}") }) { Icon(Icons.Outlined.Print, "طباعة وصل التسليم ${x.str("no")}", tint = MaterialTheme.colorScheme.primary) } } }
+        c.docs("dl").forEach { x -> Row(verticalAlignment = Alignment.CenterVertically) { Muted("${ltr(x.str("no"))} بتاريخ ${ltr(x.str("date"))}: ${packsText(x.num("pk"))}${x.str("by").let { if (it.isEmpty()) "" else "، استلمها ${own(it)}" }}", Modifier.weight(1f)); IconButton({ nav.go("paper", "delivery", code, "$id/${x.str("no")}") }) { Icon(Icons.Outlined.Print, "طباعة وصل التسليم ${x.str("no")}", tint = MaterialTheme.colorScheme.primary) } } }
         sending.forEach { x -> Pending("تسليم ${packsText(x.args.num("pk"))} بانتظار الإرسال") }
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(8.dp)) {
             if (u.can("deliver") && !full && leftPk(c) > sending.packs()) Button({ nav.go("deliver", code, id) }, Modifier.weight(1f).heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("تسليم") }
@@ -169,7 +169,7 @@ fun dial(ctx: Context, phone: String) { try { ctx.startActivity(Intent(Intent.AC
             Field("فواتير مرتبطة", c.str("inv"), set("inv"), error = if (lost.isEmpty()) null else "غير موجودة: ${lost.joinToString("، ") { ltr(it) }}"); Muted("أرقام فواتير تخص هذه الحمولة وصدرت باسم آخر، تفصل بينها فاصلة")
         }
     }
-    if (ask) { val like = d.customers.near(c.str("cust")); Confirm("إضافة عميل جديد؟", "«${c.str("cust").trim()}» غير موجود في دليل العملاء. يُضاف بكود تلقائي وتُحفظ الحمولة باسمه." + if (like.isEmpty()) "" else "\nأسماء قريبة منه: ${like.joinToString("، ") { "«${it.str("name")}»" }}", "إضافة وحفظ", false, { ask = false }) { save() } }
+    if (ask) { val like = d.customers.near(c.str("cust")); Confirm("إضافة عميل جديد؟", "«${own(c.str("cust").trim())}» غير موجود في دليل العملاء. يُضاف بكود تلقائي وتُحفظ الحمولة باسمه." + if (like.isEmpty()) "" else "\nأسماء قريبة منه: ${like.joinToString("، ") { "«${own(it.str("name"))}»" }}", "إضافة وحفظ", false, { ask = false }) { save() } }
 }
 
 @Composable fun DeliverScreen(model: AppModel, d: Data, u: User, code: String, id: String, back: () -> Unit) {

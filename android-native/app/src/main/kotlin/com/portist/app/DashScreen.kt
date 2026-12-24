@@ -29,7 +29,7 @@ import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
 
-private fun YearMonth.label(style: TextStyle = TextStyle.SHORT) = month.getDisplayName(style, Locale("ar"))
+private fun YearMonth.label(style: TextStyle = TextStyle.SHORT) = month.getDisplayName(style, Ui.locale)
 /** سلسلتان: المفوتر والمحصَّل. لونان يفرّق بينهما المصابون بعمى الألوان في الوضعين الفاتح والداكن */
 @Composable private fun series() = if (isSystemInDarkTheme()) Color(0xFF2FA394) to Color(0xFF9A83DC) else Color(0xFF009082) to Color(0xFF7C6BC9)
 
@@ -100,7 +100,7 @@ private fun brief(v: Double, cur: String) = Math.abs(v).let { if (it < 1e6) mone
             Column(Modifier.weight(2f), Arrangement.spacedBy(2.dp)) { if (billed) Key(a, "إيرادات الفواتير", money(m.billed, cur)); if (got) Key(b, "المحصَّل بالوصولات", money(m.collected, cur)) } }
         val say = s.months.joinToString("، ") { "${it.month.label(TextStyle.FULL)}: " + listOfNotNull("إيرادات ${money(it.billed, cur)}".takeIf { billed }, "محصَّل ${money(it.collected, cur)}".takeIf { got }).joinToString(" و") }
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Canvas(Modifier.fillMaxWidth().height(196.dp).padding(top = 12.dp).semantics { contentDescription = say }.pointerInput(Unit) { detectTapGestures { o -> val l = 44.dp.toPx(); at = ((o.x - l) / ((size.width - l) / 6)).toInt().coerceIn(0, 5) } }) {
+            Canvas(Modifier.fillMaxWidth().height(196.dp).padding(top = 12.dp).semanticsLabel(say).pointerInput(Unit) { detectTapGestures { o -> val l = 44.dp.toPx(); at = ((o.x - l) / ((size.width - l) / 6)).toInt().coerceIn(0, 5) } }) {
                 val l = 44.dp.toPx(); val foot = 26.dp.toPx(); val top = 8.dp.toPx(); val h = size.height - foot - top; val slot = (size.width - l) / 6; val w = minOf(18.dp.toPx(), slot / 2 - 5.dp.toPx()); val gap = 2.dp.toPx(); fun y(v: Double) = top + h * (1 - (v / (step * 4)).toFloat())
                 drawRoundRect(wash, Offset(l + slot * at + 2.dp.toPx(), 0f), Size(slot - 4.dp.toPx(), size.height), CornerRadius(8.dp.toPx()), alpha = .6f)
                 for (i in 0..4) { val v = step * i; val yy = y(v); drawLine(line, Offset(l, yy), Offset(size.width, yy), 1.dp.toPx()); val t = tm.measure(tick(v), small.copy(color = ink)); drawText(t, topLeft = Offset(l - 6.dp.toPx() - t.size.width, yy - t.size.height / 2f)) }

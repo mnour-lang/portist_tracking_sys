@@ -25,7 +25,7 @@ import com.portist.core.*
         LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(list, { it.str("id") }) { x -> val cust = x.str("role") == "cust"
                 Panel(onClick = if (rules.canEdit(x)) { { nav.go("user", x.str("id")) } } else null) { Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { Text(x.str("name").ifEmpty { x.str("user") }, style = MaterialTheme.typography.titleSmall); Muted(ltr(x.str("user")) + if (cust) "، ${x.strs("custIds").mapNotNull { d.customers.all[it]?.str("name") }.joinToString("، ")}" else if (!x.bool("admin")) "، ${counted(x.strs("perms").size, "صلاحية واحدة", "صلاحيتان", "صلاحيات", "صلاحية")}" else "") }
+                    Column(Modifier.weight(1f)) { Text(x.str("name").ifEmpty { x.str("user") }, style = MaterialTheme.typography.titleSmall); Muted(ltr(x.str("user")) + if (cust) "، ${x.strs("custIds").mapNotNull { d.customers.all[it]?.str("name") }.joinToString("، ") { own(it) }}" else if (!x.bool("admin")) "، ${counted(x.strs("perms").size, "صلاحية واحدة", "صلاحيتان", "صلاحيات", "صلاحية")}" else "") }
                     if (!rules.active(x)) Tag("موقوف", Tone.BAD) else if (rules.top(x)) Tag("المدير الأعلى", Tone.DONE) else if (x.bool("admin")) Tag("مدير", Tone.DONE) else Tag(if (cust) "حساب عميل" else "موظف")
                 } } }
             if (list.isEmpty()) item { Empty("لا توجد بيانات", "اسحب للأسفل للتحديث") }
@@ -45,7 +45,7 @@ import com.portist.core.*
     FormPage(if (isNew) "مستخدم جديد" else x.str("name"), back, "حفظ", busy.value, ::save, x.str("name").isNotBlank() && x.str("user").isNotBlank() && (!isNew || pw.length >= 6) && (pw.isEmpty() || pw.trim().length >= 6)) {
         Field("الاسم", x.str("name"), { x = x.with("name" to it) }); Field("اسم الدخول", x.str("user"), { x = x.with("user" to it.trim()) }, enabled = !top)
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Field(if (isNew) "كلمة السر" else "كلمة سر جديدة", pw, { pw = it }, Modifier.weight(1f), error = if (pw.isNotEmpty() && pw.trim().length < 6) "6 أحرف على الأقل" else null); OutlinedButton({ pw = newPassword() }, Modifier.padding(top = 8.dp).height(56.dp), shape = MaterialTheme.shapes.medium) { Text("توليد") } }
-        if (pw.length >= 6) TextButton({ (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("بيانات الدخول", "اسم الدخول: ${x.str("user")}\nكلمة السر: ${pw.trim()}")); model.say("نُسخت بيانات الدخول") }) { Icon(Icons.Outlined.ContentCopy, null); Spacer(Modifier.width(8.dp)); Text("نسخ بيانات الدخول") }
+        if (pw.length >= 6) TextButton({ (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("بيانات الدخول", "${tr("اسم الدخول")}: ${x.str("user")}\n${tr("كلمة السر")}: ${pw.trim()}")); model.say("نُسخت بيانات الدخول") }) { Icon(Icons.Outlined.ContentCopy, null); Spacer(Modifier.width(8.dp)); Text("نسخ بيانات الدخول") }
         else if (!isNew) Muted("اتركها فارغة لتبقى كلمة السر الحالية.")
         if (!top) Panel {
             Toggle("الحساب فعّال", rules.active(x), { x = x.with("active" to it) }, enabled = rules.canStop(old))
@@ -64,7 +64,7 @@ import com.portist.core.*
         }
         if (!isNew && rules.canDelete(old)) TextButton({ del = true }, Modifier.fillMaxWidth()) { Text("حذف المستخدم", color = MaterialTheme.colorScheme.error) }
     }
-    if (del) Confirm("حذف «${old.str("name")}»؟", "يفقد الدخول فوراً، وتبقى الأعمال التي سجّلها. يمكنك إيقاف الحساب بدل حذفه.", "حذف", true, { del = false }) { model.act(busy) { model.api.deleteUser(old); model.sync(); model.say("حُذف المستخدم"); back() } }
+    if (del) Confirm("حذف «${own(old.str("name"))}»؟", "يفقد الدخول فوراً، وتبقى الأعمال التي سجّلها. يمكنك إيقاف الحساب بدل حذفه.", "حذف", true, { del = false }) { model.act(busy) { model.api.deleteUser(old); model.sync(); model.say("حُذف المستخدم"); back() } }
 }
 
 @Composable fun ActivityScreen(model: AppModel, back: () -> Unit) {

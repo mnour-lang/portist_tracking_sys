@@ -1,6 +1,7 @@
 package com.portist.app
 
 import android.Manifest
+import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -30,6 +31,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private val model by viewModels<AppModel>()
     private val ask = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    override fun attachBaseContext(c: Context) = super.attachBaseContext(Ui.wrap(c))
     override fun onCreate(s: Bundle?) {
         super.onCreate(s); enableEdgeToEdge()
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { model.poll() } }
@@ -44,8 +46,8 @@ class MainActivity : ComponentActivity() {
 @Composable fun Root(model: AppModel) {
     val user by model.user.collectAsStateWithLifecycle()
     val host = remember { SnackbarHostState() }
-    LaunchedEffect(Unit) { model.messages.collect { host.currentSnackbarData?.dismiss(); launch { host.showSnackbar(it, duration = if (it.length > 60) SnackbarDuration.Long else SnackbarDuration.Short) } } }
-    Scaffold(snackbarHost = { SnackbarHost(host, Modifier.imePadding().padding(bottom = 72.dp + messageLift)) { s -> Snackbar(s, Modifier.clickable(onClickLabel = "إخفاء الرسالة") { s.dismiss() }) } }, contentWindowInsets = WindowInsets(0)) { p ->
+    LaunchedEffect(Unit) { model.messages.collect { host.currentSnackbarData?.dismiss(); launch { host.showSnackbar(tr(it), duration = if (it.length > 60) SnackbarDuration.Long else SnackbarDuration.Short) } } }
+    Scaffold(snackbarHost = { SnackbarHost(host, Modifier.imePadding().padding(bottom = 72.dp + messageLift)) { s -> Snackbar(s, Modifier.clickable(onClickLabel = tr("إخفاء الرسالة")) { s.dismiss() }) } }, contentWindowInsets = WindowInsets(0)) { p ->
         Box(Modifier.padding(p)) { val u = user; if (u == null) LoginScreen(model) else if (u.customer) PortalShell(model, u) else Shell(model, u) }
     }
 }

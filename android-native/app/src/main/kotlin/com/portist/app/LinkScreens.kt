@@ -35,7 +35,7 @@ fun LazyListScope.linksEntry(d: Data, u: User, nav: NavController) { if (u.can("
 }
 @Composable private fun CaseCard(x: LinkCase, onClick: () -> Unit) = Panel(onClick = onClick) {
     Row(verticalAlignment = Alignment.CenterVertically) { Text(ltr(x.invoice.str("code")), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Muted(ltr(x.invoice.str("ship"))) }; Text(x.invoice.str("rcv"))
-    Muted(x.cargo?.let { c -> "الحمولة: ${listOf(c.str("cust"), c.str("goods")).filter { it.isNotEmpty() }.joinToString("، ")}" } ?: x.issue.label)
+    Muted(x.cargo?.let { c -> "الحمولة: ${listOf(c.str("cust"), c.str("goods")).filter { it.isNotEmpty() }.joinToString("، ") { own(it) }}" } ?: x.issue.label)
 }
 
 /** اختيار الشحنة ثم الحمولة. الشحنة الفارغة تعني فاتورة بلا شحنة */

@@ -10,7 +10,7 @@ fun Ledger.notesOf(code: String): List<Doc> = invoices.values.filter { it.str("r
 fun nextNote(codes: Collection<String>, credit: Boolean): String { val p = if (credit) "CN" else "DN"; val re = Regex("^$p-(\\d+)$", RegexOption.IGNORE_CASE); return "$p-" + ((codes.mapNotNull { re.find(it)?.groupValues?.get(1)?.toLongOrNull() }.maxOrNull() ?: 0) + 1).toString().padStart(4, '0') }
 
 /** يعيد رقم الإشعار، وتنبيهاً إن لم تُحدَّث حالة الفاتورة الأصلية */
-suspend fun Portist.issueNote(ref: String, credit: Boolean, amount: Double, reason: String, date: String, lang: String = "ar"): Pair<String, String?> = writes.withLock {
+suspend fun Portist.issueNote(ref: String, credit: Boolean, amount: Double, reason: String, date: String, lang: String = Tongue.docLang): Pair<String, String?> = writes.withLock {
     val a = r2(amount); val d = invoice(ref); var all = invoices(); val st = InvStatus.of(d.str("st"))
     if (d.str("note").isNotEmpty() || st == InvStatus.DRAFT || st == InvStatus.VOID) throw ApiException("الإشعارات للفواتير الصادرة فقط")
     if (a <= 0) throw ApiException("اكتب مبلغاً أكبر من صفر")

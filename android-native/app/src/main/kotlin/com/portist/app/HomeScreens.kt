@@ -30,6 +30,7 @@ import kotlinx.coroutines.withContext
     var login by rememberSaveable { mutableStateOf("") }; var pw by remember { mutableStateOf("") }; var show by remember { mutableStateOf(false) }
     val busy = remember { mutableStateOf(false) }; val ready = login.isNotBlank() && pw.isNotEmpty() && !busy.value
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.Center) {
+        LanguageChips(Modifier.padding(bottom = 32.dp))
         Image(painterResource(R.drawable.logo), null, Modifier.size(76.dp).clip(MaterialTheme.shapes.large))
         Spacer(Modifier.height(20.dp)); Text("Portist Lojistik", style = MaterialTheme.typography.headlineMedium); Text("ادخل بحسابك نفسه في الموقع", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(28.dp))
@@ -55,7 +56,7 @@ import kotlinx.coroutines.withContext
     LaunchedEffect(d.ships, d.invoices, d.receipts, d.cod, u) { model.todo = withContext(Dispatchers.Default) { todo(u, d.ships.values, d.ledger, d.cod.values, d.receipts, t) } }
     // الشحنات الواصلة تظهر بطاقاتها في هذه الصفحة، فلا تتكرر في القائمة
     val todo = model.todo.filterKeys { it != Todo.ARRIVED }
-    Page("أهلاً ${u.name}", actions = { IconButton({ nav.go("search") }) { Icon(Icons.Outlined.Search, "بحث في كل السجلات") } }) { p -> Refresh(model, d) {
+    Page("أهلاً ${own(u.name)}", actions = { IconButton({ nav.go("search") }) { Icon(Icons.Outlined.Search, "بحث في كل السجلات") } }) { p -> Refresh(model, d) {
         LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { SyncNote(d) }; if (d.ops.isNotEmpty()) item { Waiting(d, nav) }
             item {

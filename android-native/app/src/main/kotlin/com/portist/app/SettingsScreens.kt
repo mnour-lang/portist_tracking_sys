@@ -46,6 +46,7 @@ import java.util.Locale
             if (can) add(Go(Icons.Outlined.CurrencyExchange, "العملات وأسعار الصرف", d.currencies.joinToString("  ")) { nav.go("currencies") })
             if (u.can("backup")) add(Go(Icons.Outlined.Backup, "النسخ الاحتياطية", "نسخ الخادم واستعادتها") { nav.go("backups") })
         }) }
+        item { LanguagePanel() }
         if (can) {
             item { Head("المحاسبة") }
             item { Panel { Text("متى يُحسب الإيراد في الأرباح", style = MaterialTheme.typography.titleSmall); POLICIES.forEach { (k, l) -> Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) { RadioButton(d.policy == k, { if (d.policy != k) policy = k }, enabled = !busy.value); Text(l) } } } }
@@ -60,7 +61,7 @@ import java.util.Locale
 @Composable private fun StampPanel(model: AppModel, stamp: Bitmap?, busy: MutableState<Boolean>, reload: suspend () -> Unit) {
     val ctx = LocalContext.current; var new by remember { mutableStateOf<Bitmap?>(null) }; var reset by remember { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) model.act(busy) { new = withContext(Dispatchers.IO) { Shrink.stamp(ctx, u) } } }
-    @Composable fun show(b: Bitmap?) = Image(if (b == null) painterResource(R.drawable.stamp) else BitmapPainter(b.asImageBitmap()), "الختم", Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(Color.White).padding(12.dp).height(84.dp))
+    @Composable fun show(b: Bitmap?) = Image(if (b == null) painterResource(R.drawable.stamp) else BitmapPainter(b.asImageBitmap()), tr("الختم"), Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(Color.White).padding(12.dp).height(84.dp))
     Panel {
         Text("الختم", style = MaterialTheme.typography.titleSmall); Spacer(Modifier.height(10.dp)); show(stamp)
         Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(10.dp)) {
@@ -108,7 +109,7 @@ private fun change(p: Double?) = if (p == null) "جديد" else ltr(String.forma
             Field("الاسم", ed.str("ar"), { ed = ed.with("ar" to it) })
             if (isNew) Field("الاسم بالإنجليزية", ed.str("en"), { ed = ed.with("en" to it) }) else Pair2 { Field("الاسم بالإنجليزية", ed.str("en"), { ed = ed.with("en" to it) }, Modifier.weight(1.6f)); Field("ISO", ed.str("iso"), { ed = ed.with("iso" to it.take(4)) }, Modifier.weight(1f)) }
             if (tok != "$") {
-                Field("قيمة 1 ${tok.ifEmpty { "وحدة" }} بالدولار", ed.str("rate"), { ed = ed.with("rate" to it) }, rate = true); if (r > 0) Muted("1 دولار = ${ltr(short(1 / r))} ${ltr(tok)}")
+                Field("قيمة 1 ${if (tok.isEmpty()) "وحدة" else own(tok)} بالدولار", ed.str("rate"), { ed = ed.with("rate" to it) }, rate = true); if (r > 0) Muted("1 دولار = ${ltr(short(1 / r))} ${ltr(tok)}")
                 Toggle("سعر ثابت", ed.bool("fix"), { ed = ed.with("fix" to if (it) 1 else 0) }, "لا يغيّره التحديث من الإنترنت"); Toggle("تظهر في القوائم", ed.str("on") != "0", { ed = ed.with("on" to if (it) 1 else 0) })
             }
         }
@@ -127,4 +128,4 @@ private fun change(p: Double?) = if (p == null) "جديد" else ltr(String.forma
 }
 /** مصدر الأسعار يشترط ذكره برابطه */
 @Composable private fun Credit(src: String) { val s = RATE_SOURCES.firstOrNull { it.name == src } ?: return; val web = LocalUriHandler.current
-    Text(ltr(s.credit), Modifier.clip(MaterialTheme.shapes.small).clickable(onClickLabel = "فتح موقع المصدر") { runCatching { web.openUri(s.link) } }.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
+    Text(ltr(s.credit), Modifier.clip(MaterialTheme.shapes.small).clickable(onClickLabel = tr("فتح موقع المصدر")) { runCatching { web.openUri(s.link) } }.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }

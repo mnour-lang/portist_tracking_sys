@@ -27,7 +27,7 @@ class PortalTest : RecordsFlow() {
         val app = r.activity.application as PortistApp; val nm = shadowOf(app.getSystemService(android.app.NotificationManager::class.java)); fun check() = runBlocking { TestListenableWorkerBuilder<InboxWorker>(app).build().doWork() }
         MainActivity.visible = false; assertEquals(ListenableWorker.Result.success(), check()); assertEquals(0, nm.size())
         val mine = app.sessions.current!!; val boss = runBlocking { app.portist.login("demo", "test1234") }; app.sessions.save(boss); runBlocking { app.portist.moveStage(app.portist.shipments().getValue("SH-0001"), Stage.ARRIVED, today()) }; app.sessions.save(mine)
-        check(); assertEquals(1, nm.size()); assertTrue(nm.allNotifications[0].extras.getString("android.text")!!.let { "SH-0001" in it && "وصلت" in it }); nm.setNotificationsEnabled(true); check(); assertEquals(1, nm.size())
+        check(); assertEquals(1, nm.size()); assertTrue(nm.allNotifications[0].extras.getString("android.text")!!.let { "SH-0001" in it && tr("وصلت") in it }); nm.setNotificationsEnabled(true); check(); assertEquals(1, nm.size())
         // كلمة السر الجديدة تعمل بعد الخروج
         tap("تسجيل الخروج", true); yes("خروج"); see("اسم الدخول"); r.onNodeWithText("اسم الدخول").performTextInput("rayan"); r.onNodeWithText("كلمة السر").performTextInput("newpass1"); yes("دخول"); see("شحنات جارية"); see("وصلت")
     }

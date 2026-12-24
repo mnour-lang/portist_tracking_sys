@@ -121,7 +121,7 @@ class CargoFormTest : RecordsFlow() {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class FindTest : RecordsFlow() {
     @Test fun searchTodoQuickAndVerify() {
-        login(); see("ما يحتاج إجراء"); see("فواتير متأخرة عن الاستحقاق"); shot("170-home"); find("فواتير متأخرة عن الاستحقاق"); see("متأخرة 2 يوم"); shot("171-todo"); icon("بحث في كل السجلات"); see("اكتب حرفين"); r.onNode(hasSetTextAction()).performTextInput("البيان"); see("الشحنات"); see("الفواتير"); see("العملاء"); shot("172-search"); open("PST-0005"); see("تسجيل دفعة"); back(); see("البيان"); back()
+        login(); see("ما يحتاج إجراء"); see("فواتير متأخرة عن الاستحقاق"); shot("170-home"); find("فواتير متأخرة عن الاستحقاق"); see("متأخرة يومين"); shot("171-todo"); icon("بحث في كل السجلات"); see("اكتب حرفين"); r.onNode(hasSetTextAction()).performTextInput("البيان"); see("الشحنات"); see("الفواتير"); see("العملاء"); shot("172-search"); open("PST-0005"); see("تسجيل دفعة"); back(); see("البيان"); back()
         tap("فاتورة سريعة"); see("آخر ما صدر"); type("العميل", "شركة البيان"); type("الصنف أو الخدمة", "تغليف"); type("السعر", "40"); type("الكمية (1)", "3"); see("120.00"); shot("173-quick-invoice"); yes("إصدار الفاتورة"); see("صدرت الفاتورة"); see("تسجيل دفعة"); back()
         val code = ask { invoices().values.maxBy { it.long("ts") } }.also { assertEquals(120.0, it.num("t"), .001); assertEquals("sent", it.str("st")) }.str("code")
         tap("وصل سريع"); type("استلمنا من", "شركة البيان"); type("المبلغ", "1000"); see("PST-0002"); shot("174-quick-receipt"); yes("إصدار الوصل"); see("صدر الوصل"); see("موزّع على الفواتير"); back(); assertTrue(ask { invoice("PST-0002") }.num("pd") > 900)

@@ -56,7 +56,7 @@ private val PLURAL = mapOf(Record.SHIPMENT to "الشحنات", Record.INVOICE t
     var open by rememberSaveable { mutableStateOf<Todo?>(null) }; var all by rememberSaveable { mutableStateOf(false) }
     Panel(pad = 0) { list.entries.forEachIndexed { i, (t, l) -> val on = open == t
         if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = LocalSignals.current.line)
-        Row(Modifier.fillMaxWidth().clickable(onClickLabel = if (on) "إخفاء" else "عرض السجلات") { open = if (on) null else t; all = false }.heightIn(min = 56.dp).padding(16.dp, 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().clickable(onClickLabel = tr(if (on) "إخفاء" else "عرض السجلات")) { open = if (on) null else t; all = false }.heightIn(min = 56.dp).padding(16.dp, 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Text(t.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge); Tag("${l.size}", if (t == Todo.OVERDUE || t == Todo.CASH) Tone.WAIT else Tone.PLAIN); Icon(if (on) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (on) Column(Modifier.padding(bottom = 8.dp)) {

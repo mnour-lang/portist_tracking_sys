@@ -47,7 +47,7 @@ fun Doc.flags(k: String, n: Int): List<Boolean> = (this[k] as? JsonArray).orEmpt
         CargoLink(f, d) { f = it }
 
         Head("البنود", action = "الأعمدة") { pickCols = true }
-        hiddenSums(cols, rows).let { if (it.isNotEmpty()) Notice("", listOf("فيها أرقام لكنها مخفية فلا تدخل في الإجمالي: ${it.joinToString("، ")}")) }
+        hiddenSums(cols, rows).let { if (it.isNotEmpty()) Notice("", listOf("فيها أرقام لكنها مخفية فلا تدخل في الإجمالي: ${it.joinToString("، ") { l -> term(l) }}")) }
         rows.forEachIndexed { i, r -> RowEditor(i, r, cols, cur, d, rows.size > 1, { row(i, it) }) { f = f.with("rows" to rows.filterIndexed { k, _ -> k != i }) } }
         OutlinedButton({ f = f.with("rows" to rows + EMPTY) }, Modifier.fillMaxWidth().height(48.dp), shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(8.dp)); Text("إضافة بند") }
 
@@ -65,7 +65,7 @@ fun Doc.flags(k: String, n: Int): List<Boolean> = (this[k] as? JsonArray).orEmpt
 }
 
 @Composable fun PrintOptions(f: Doc, set: (Doc) -> Unit) {
-    Pick("لغة الطباعة", f.str("lang").ifEmpty { "ar" }, LANGS, { set(f.with("lang" to it)) }, Modifier.fillMaxWidth())
+    Pick("لغة الطباعة", f.str("lang").ifEmpty { Ui.lang }, LANGS, { set(f.with("lang" to it)) }, Modifier.fillMaxWidth())
     val bk = f.flags("bk", BANKS.size)
     Panel { Toggle("إظهار الحسابات البنكية", f.bool("sb"), { set(f.with("sb" to it)) }); if (f.bool("sb")) BANKS.forEachIndexed { i, n -> Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(bk[i], { v -> set(f.with("bk" to bk.mapIndexed { k, x -> if (k == i) v else x })) }); Text(n) } } }
 }
@@ -74,7 +74,7 @@ fun Doc.flags(k: String, n: Int): List<Boolean> = (this[k] as? JsonArray).orEmpt
 @Composable private fun CargoLink(f: Doc, d: Data, set: (Doc) -> Unit) {
     val key = d.customers.key(f.str("rcv")); val at = f.str("ship"); var other by remember { mutableStateOf(false) }; if (d.ships.isEmpty()) return
     val own = remember(d.ships, key) { if (key.isEmpty()) emptyList() else d.ships.values.filter { !closed(it) }.sortedByDescending { it.str("code") }.flatMap { s -> cargoOf(s).filter { d.customers.key(it.str("cust")) == key }.map { s to it } }.take(30) }
-    val opts = listOf("" to "بلا شحنة") + own.map { (s, c) -> "${s.str("code")}/${c.str("id")}" to "${ltr(s.str("code"))}  ${c.str("goods").ifEmpty { "حمولة" }}" }; val now = if (at.isEmpty()) "" else "$at/${f.str("cons")}"
+    val opts = listOf("" to "بلا شحنة") + own.map { (s, c) -> "${s.str("code")}/${c.str("id")}" to "${ltr(s.str("code"))}  ${c.str("goods").let { if (it.isEmpty()) "حمولة" else own(it) }}" }; val now = if (at.isEmpty()) "" else "$at/${f.str("cons")}"
     val held = d.ships[at]?.let { s -> cargoOf(s).firstOrNull { it.str("id") == f.str("cons") } }
     Pick("الشحنة المرتبطة", now, (if (opts.any { it.first == now }) opts else opts + (now to listOf(ltr(at), held?.str("cust").orEmpty()).filter { it.isNotEmpty() }.joinToString("  "))) + ("*" to "شحنة أخرى…"), { v -> if (v == "*") other = true else set(f.with("ship" to v.substringBefore("/"), "cons" to v.substringAfter("/", ""))) }, Modifier.fillMaxWidth())
     if (other) LinkSheet(d, f, { other = false }) { ship, cargo -> other = false; set(f.with("ship" to ship, "cons" to cargo).let { x -> val c = d.ships[ship]?.let { s -> cargoOf(s).firstOrNull { it.str("id") == cargo } }; if (x.str("rcv").isBlank() && c != null) x.withCustomer(c.str("cust"), d) else x }) }

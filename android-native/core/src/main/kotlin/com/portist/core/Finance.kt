@@ -153,13 +153,13 @@ fun settlement(sh: Doc, ledger: Ledger, fin: Fin, u: User, cod: Collection<Doc>)
     if (fin.lines.any { it.missing }) block += "تكلفة بعملة أخرى بلا سعر صرف. عدّلها وأدخل السعر"
     fin.fxInvoices.filter { it.rate <= 0 }.let { l -> if (l.isNotEmpty()) block += "فاتورة بعملة أخرى بلا سعر صرف: " + l.joinToString("، ") { ltr(it.code) } }
     if (u.can("bal")) ledger.due(links.values.map { it.invoice }).let { if (it.isNotEmpty()) warn += "ذمم غير محصلة ${sums(it)}" }
-    cargoOf(sh).filterIndexed { i, c -> c.str("cust").isNotBlank() && links.values.none { l -> l.to.any { it.first == i } } }.map { it.str("cust") }.let { if (it.isNotEmpty()) warn += "حمولات بلا فاتورة: ${it.joinToString("، ")}" }
+    cargoOf(sh).filterIndexed { i, c -> c.str("cust").isNotBlank() && links.values.none { l -> l.to.any { it.first == i } } }.map { it.str("cust") }.let { if (it.isNotEmpty()) warn += "حمولات بلا فاتورة: ${it.joinToString("، ") { n -> own(n) }}" }
     if (u.can("cost")) {
         val owed = LinkedHashMap<String, Double>(); for (x in sh.docs("costs")) if (costLeft(x) > .004) owed.merge(x.str("cur").ifEmpty { cur }, costLeft(x)) { a, b -> r2(a + b) }
         if (owed.isNotEmpty()) warn += "تكاليف غير مدفوعة للموردين ${sums(owed)}"
         if (sh.docs("costs").isEmpty()) warn += "لا توجد تكاليف مسجلة لهذه الشحنة"
     }
-    cod.filter { it.str("ship") == sh.str("code") && codHeld(it) > .004 }.let { l -> if (l.isNotEmpty()) warn += "تحصيلات لم تُورَّد: " + l.joinToString("، ") { "${it.str("car").ifEmpty { it.str("by") }.ifEmpty { "الموظف" }} ${money(codHeld(it), it.str("cur"))}" } }
+    cod.filter { it.str("ship") == sh.str("code") && codHeld(it) > .004 }.let { l -> if (l.isNotEmpty()) warn += "تحصيلات لم تُورَّد: " + l.joinToString("، ") { "${it.str("car").ifEmpty { it.str("by") }.let { n -> if (n.isEmpty()) "الموظف" else own(n) }} ${money(codHeld(it), it.str("cur"))}" } }
     return Settlement(fin, block, warn)
 }
 /** بصمة القيم المثبتة عند الترحيل، بالحقول نفسها التي يحفظها الموقع */

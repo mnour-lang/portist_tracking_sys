@@ -30,9 +30,9 @@ read(path.join(__dirname, 'ui-words.tsv')).split('\n').forEach((l, n) => {
   if (!l || l[0] === '#') return;
   if (l[0] === '-') { hidden.add(un(l.slice(1))); return }
   const p = l.split('\t').map(un); if (p.length !== 3 || p.some(x => !x)) { bad.push(`سطر ناقص ${n + 1}: ${l}`); return }
-  const soft = p[0][0] === '~', k = soft ? p[0].slice(1) : p[0]; if (own.has(k)) bad.push('مكرر: ' + k); own.set(k, { w: p.slice(1), soft });
+  const as = p[0], k = as.replace(/\{#\}/g, '{}'); if (own.has(k)) bad.push('مكرر: ' + k); own.set(k, { as, w: p.slice(1) });
 });
-const PAPER = new Set(['Paper.kt', 'Reports.kt', 'Words.kt', 'PaperDraw.kt']), out = new Map(), used = new Set(), miss = new Map();
+const PAPER = new Set(['Paper.kt', 'Reports.kt', 'Words.kt', 'PaperDraw.kt']), out = new Map(), used = new Set(), miss = new Map(), counts = new Map();
 /** قطعة تُلصق بآخر جملة أو أولها: تصبح قالباً كاملاً مكان الباقي فيه قيمة */
 const whole = (k, w) => { const shift = s => s.replace(/\{(\d)\}/g, (_, d) => `{${+d + 1}}`);
   if (/^[\s،.؛]/.test(k)) { k = '{}' + k; w = w.map(x => '{1}' + shift(x)) }
@@ -40,19 +40,21 @@ const whole = (k, w) => { const shift = s => s.replace(/\{(\d)\}/g, (_, d) => `{
   return [k, w] };
 /** قيمتان متلاصقتان قيمة واحدة */
 const join = (k, w) => { for (let i; (i = k.search(/\{\}\{\}/)) >= 0;) { const n = k.slice(0, i).split('{').length; k = k.replace('{}{}', '{}'); w = w.map(x => { if (!x.includes(`{${n}}{${n + 1}}`)) bad.push('ترتيب قيمتين متلاصقتين: ' + k); return x.replace(`{${n}}{${n + 1}}`, `{${n}}`).replace(/\{(\d)\}/g, (_, d) => `{${+d > n ? d - 1 : d}}`) }) } return [k, w] };
-const add = (k0, w0, soft) => { const [k, w] = join(...whole(k0, w0)), n = k.split(/\{#?\}/).length - 1; w.forEach(x => { for (let i = 1; i <= n; i++) if (!x.includes(`{${i}}`)) bad.push(`القيمة ${i} ناقصة: ${x}`) }); out.set((soft ? '~' : '') + k, w) };
-const take = (t, must) => { used.add(t); if (hidden.has(t) || !/[ء-ي]/.test(t.replace(/\{\}/g, ''))) return; const o = own.get(t); if (o) add(t, o.w, o.soft); else if (SITE[t]) add(t, SITE[t]); else if (must) miss.set(t, must) };
+const add = (k0, w0) => { const [k, w] = join(...whole(k0, w0)), n = k.split(/\{#?\}/).length - 1; w.forEach(x => { for (let i = 1; i <= n; i++) if (!x.includes(`{${i}}`)) bad.push(`القيمة ${i} ناقصة: ${x}`) }); out.set(k, w) };
+const take = (t, must) => { used.add(t); if (hidden.has(t) || !/[ء-ي]/.test(t.replace(/\{\}/g, ''))) return; const o = own.get(t); if (o) add(o.as, o.w); else if (SITE[t]) add(t, SITE[t]); else if (must) miss.set(t, must) };
 for (const f of [...walk(path.join(app, 'app/src/main/kotlin')), ...walk(path.join(app, 'core/src/main/kotlin'))]) {
   const b = path.basename(f), must = PAPER.has(b) ? null : b, x = scan(read(f)); x.texts.forEach(t => take(t, must));
-  x.counts.forEach(c => { used.add(c); const o = own.get(c); if (!o) { miss.set(c, b); return } const [one, two, few, many] = c.split('|'), w = o.w.map(y => y.split('|'));
-    if (one) add(one, w.map(y => y[0])); if (two) add(two, w.map(y => '2 ' + y[1])); for (const k of [few, many]) add('{#} ' + k, w.map(y => '{1} ' + y[1])) });
+  x.counts.forEach(c => used.add(c) && counts.set(c, b));
 }
 // رسائل الخادم، وأسماء العمليات التي يسجلها الموقع
 const lits = s => [...s.matchAll(/(['"`])((?:(?!\1)[^\\\n]|\\.)*?[ء-ي](?:(?!\1)[^\\\n]|\\.)*?)\1/g)].map(m => m[2]);
 lits(read(path.join(root, 'lib/core.js'))).forEach(t => take(t));
 fs.readdirSync(path.join(root, 'src/js')).filter(f => f !== '00-i18n.js').forEach(f => { for (const m of read(path.join(root, 'src/js', f)).matchAll(/logAct\(([^;]{0,200})/g)) lits(m[1]).forEach(t => take(t)) });
 // ما كُتب في الملف ولا يظهر حرفياً في الشيفرة: جمل الخادم المركّبة ووحدات العدّ
-const loose = []; own.forEach((o, k) => { if (!used.has(k)) { if (!k.includes('|')) add(k, o.w, o.soft); if (!/\{/.test(k)) loose.push(k) } });
+const loose = []; own.forEach((o, k) => { if (!used.has(k)) { if (!k.includes('|')) add(o.as, o.w); if (!/\{/.test(k)) loose.push(k) } });
+// صيغ العدد آخراً: «يوماً» وحدها تعني يوماً واحداً. و{1} في صيغة الجمع لمن يسبق العددَ كلام
+counts.forEach((b, c) => { const o = own.get(c); if (!o) { miss.set(c, b); return } const [one, two, few, many] = c.split('|'), w = o.w.map(y => y.split('|')), n = (y, v) => y[1].includes('{1}') ? y[1].replace('{1}', v) : v + ' ' + y[1];
+  if (one) add(one, w.map(y => y[0])); if (two) add(two, w.map(y => n(y, 2))); for (const k of [few, many]) add('{#} ' + k, w.map(y => n(y, '{1}'))) });
 const esc = s => s.replace(/\n/g, '\\n');
 put(path.join(app, 'core/src/main/resources/ui.tsv'), [...out].map(([k, w]) => [k, ...w].map(esc).join('\t')).sort().join('\n') + '\n');
 miss.forEach((f, t) => bad.push(`بلا ترجمة (${f}): ${esc(t)}`));

@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -63,17 +64,17 @@ suspend fun AppModel.sheet(kind: String, id: String, sub: String, d: Data): Shee
     fun gone(): Nothing = throw ApiException("المستند غير موجود. ربما حُذف من جهاز آخر")
     val one = LANGS.filter { it.first in setOf("ar", "en", "tr") }
     return when (kind) {
-        "invoice" -> { val i = d.invoices[id]; val f = api.invoice(id).with("code" to id).let { if (i == null) it else it.with("pd" to i.num("pd"), "st" to i.str("st")) }; val lang = f.str("lang").ifEmpty { "ar" }
+        "invoice" -> { val i = d.invoices[id]; val f = api.invoice(id).with("code" to id).let { if (i == null) it else it.with("pd" to i.num("pd"), "st" to i.str("st")) }; val lang = f.str("lang").ifEmpty { Ui.lang }
             if (f.str("note").isNotEmpty()) Sheet0(lang, LANGS) { notePaper(f, d.invoices[f.str("ref")], d.ledger.creditOf(f.str("ref")), it) } else Sheet0(lang, LANGS) { invoicePaper(f, d.ledger.creditOf(id), it) } }
-        "receipt" -> { val r = api.receipt(id).with("code" to id); Sheet0(r.str("lang").ifEmpty { "ar" }, LANGS) { receiptPaper(r, it) } }
-        "quote" -> { val q = d.quotes[id] ?: gone(); Sheet0(q.str("lang").ifEmpty { "ar" }, LANGS) { quotePaper(q, it) } }
-        "statement" -> { val a = api.account(d.customers.all[id] ?: gone(), d.invoices.values, d.receipts, d.ships.values, d.customers); Sheet0("ar", LANGS) { statementPaper(a, d.ledger, today(), it) } }
-        "ops" -> { val sh = d.ships[id] ?: gone(); val amounts = user.value?.can("bal") == true; Sheet0("ar", one, incomplete(sh).map { (c, l) -> "${c.str("cust")}: ${l.joinToString("، ")}" }) { opsPaper(sh, d.ledger, d.loads, today(), it, amounts) } }
-        "profit" -> { val sh = d.ships[id] ?: gone(); val f = finance(sh, d.ledger, d.policy, api.receiptsFor(d.foreignPaid(listOf(sh)))); Sheet0("ar", one) { profitPaper(sh, f, today(), it) } }
-        "profits" -> { val rc = api.receiptsFor(d.foreignPaid(d.ships.values)); val l = Json.parseToJsonElement(sub).jsonObject.nets(d, d.ships.values.map { it to finance(it, d.ledger, d.policy, rc) }); Sheet0("ar", one) { profitsPaper(l, today(), it) } }
-        "ledger" -> { val l = d.costs.filtered(Json.parseToJsonElement(sub).jsonObject.costFilter(), java.time.LocalDate.now()); Sheet0("ar", one) { ledgerPaper(l, today(), it) } }
+        "receipt" -> { val r = api.receipt(id).with("code" to id); Sheet0(r.str("lang").ifEmpty { Ui.lang }, LANGS) { receiptPaper(r, it) } }
+        "quote" -> { val q = d.quotes[id] ?: gone(); Sheet0(q.str("lang").ifEmpty { Ui.lang }, LANGS) { quotePaper(q, it) } }
+        "statement" -> { val a = api.account(d.customers.all[id] ?: gone(), d.invoices.values, d.receipts, d.ships.values, d.customers); Sheet0(Ui.lang, LANGS) { statementPaper(a, d.ledger, today(), it) } }
+        "ops" -> { val sh = d.ships[id] ?: gone(); val amounts = user.value?.can("bal") == true; Sheet0(Ui.lang, one, incomplete(sh).map { (c, l) -> "${c.str("cust")}: ${l.joinToString("، ")}" }) { opsPaper(sh, d.ledger, d.loads, today(), it, amounts) } }
+        "profit" -> { val sh = d.ships[id] ?: gone(); val f = finance(sh, d.ledger, d.policy, api.receiptsFor(d.foreignPaid(listOf(sh)))); Sheet0(Ui.lang, one) { profitPaper(sh, f, today(), it) } }
+        "profits" -> { val rc = api.receiptsFor(d.foreignPaid(d.ships.values)); val l = Json.parseToJsonElement(sub).jsonObject.nets(d, d.ships.values.map { it to finance(it, d.ledger, d.policy, rc) }); Sheet0(Ui.lang, one) { profitsPaper(l, today(), it) } }
+        "ledger" -> { val l = d.costs.filtered(Json.parseToJsonElement(sub).jsonObject.costFilter(), java.time.LocalDate.now()); Sheet0(Ui.lang, one) { ledgerPaper(l, today(), it) } }
         else -> { val sh = d.ships[id] ?: gone(); val c = cargoOf(sh).firstOrNull { it.str("id") == sub.substringBefore('/') } ?: gone(); val no = sub.substringAfter('/', "")
-            if (kind == "delivery") { if (c.docs("dl").none { it.str("no") == no }) gone(); Sheet0("ar", one) { deliveryPaper(sh, c, no, it) } } else Sheet0("ar", one) { statusPaper(sh, c, today(), it) } }
+            if (kind == "delivery") { if (c.docs("dl").none { it.str("no") == no }) gone(); Sheet0(Ui.lang, one) { deliveryPaper(sh, c, no, it) } } else Sheet0(Ui.lang, one) { statusPaper(sh, c, today(), it) } }
     }
 }
 
@@ -103,7 +104,7 @@ class Parcel0(val files: List<Uri>, val mime: String, val text: String)
 
 private class PdfPrint(private val f: File, private val pages: Int) : PrintDocumentAdapter() {
     override fun onLayout(old: PrintAttributes?, new: PrintAttributes?, c: CancellationSignal?, cb: LayoutResultCallback, x: Bundle?) { if (c?.isCanceled == true) cb.onLayoutCancelled() else cb.onLayoutFinished(PrintDocumentInfo.Builder(f.name).setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).setPageCount(pages).build(), old != new) }
-    override fun onWrite(r: Array<out PageRange>?, dst: ParcelFileDescriptor, c: CancellationSignal?, cb: WriteResultCallback) = try { ParcelFileDescriptor.AutoCloseOutputStream(dst).use { o -> f.inputStream().use { it.copyTo(o) } }; cb.onWriteFinished(arrayOf(PageRange.ALL_PAGES)) } catch (e: java.io.IOException) { cb.onWriteFailed("تعذر تجهيز الملف للطباعة") }
+    override fun onWrite(r: Array<out PageRange>?, dst: ParcelFileDescriptor, c: CancellationSignal?, cb: WriteResultCallback) = try { ParcelFileDescriptor.AutoCloseOutputStream(dst).use { o -> f.inputStream().use { it.copyTo(o) } }; cb.onWriteFinished(arrayOf(PageRange.ALL_PAGES)) } catch (e: java.io.IOException) { cb.onWriteFailed(tr("تعذر تجهيز الملف للطباعة")) }
 }
 
 // ---------- المعاينة ----------
@@ -129,7 +130,7 @@ private class PdfPrint(private val f: File, private val pages: Int) : PrintDocum
         LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             src?.gaps?.let { if (it.isNotEmpty()) item { Notice("بيانات توزيع ناقصة، استكملها قبل التسليم", it) } }
             items((0 until a.second.count).toList()) { i -> val b by picture(a.second, i, 1240)
-                Box(Modifier.fillMaxWidth().aspectRatio(a.second.w / a.second.h.toFloat()).shadow(3.dp, MaterialTheme.shapes.extraSmall).background(Color.White).clickable(onClickLabel = "تكبير الصفحة") { zoom = i }) { b?.let { Image(it.asImageBitmap(), "الصفحة ${i + 1} من ${a.second.count}", Modifier.fillMaxSize()) } } }
+                Box(Modifier.fillMaxWidth().aspectRatio(a.second.w / a.second.h.toFloat()).shadow(3.dp, MaterialTheme.shapes.extraSmall).background(Color.White).clickable(onClickLabel = tr("تكبير الصفحة")) { zoom = i }) { b?.let { Image(it.asImageBitmap(), tr("الصفحة ${i + 1} من ${a.second.count}"), Modifier.fillMaxSize()) } } }
         }
     }
     parcel?.let { ToWhatsApp(model, it) { parcel = null } }
@@ -145,7 +146,7 @@ private class PdfPrint(private val f: File, private val pages: Int) : PrintDocum
     fun move(o: Offset) { val mx = area.width * (z - 1) / 2; val my = area.height * (z - 1) / 2; off = Offset(o.x.coerceIn(-mx, mx), o.y.coerceIn(-my, my)) }
     val ts = rememberTransformableState { k, pan, _ -> z = (z * k).coerceIn(1f, 6f); move(off + pan) }
     Box(Modifier.fillMaxSize().background(Color(0xFF20282A)).systemBarsPadding().clip(androidx.compose.ui.graphics.RectangleShape).pointerInput(Unit) { detectTapGestures(onDoubleTap = { z = if (z > 1f) 1f else 2.5f; move(Offset.Zero) }) }.transformable(ts), Alignment.Center) {
-        val x = b; if (x == null) CircularProgressIndicator() else Image(x.asImageBitmap(), "الصفحة ${i + 1}", Modifier.fillMaxWidth().aspectRatio(a.w / a.h.toFloat()).onSizeChanged { area = it }.graphicsLayer { scaleX = z; scaleY = z; translationX = off.x; translationY = off.y })
+        val x = b; if (x == null) CircularProgressIndicator() else Image(x.asImageBitmap(), tr("الصفحة ${i + 1}"), Modifier.fillMaxWidth().aspectRatio(a.w / a.h.toFloat()).onSizeChanged { area = it }.graphicsLayer { scaleX = z; scaleY = z; translationX = off.x; translationY = off.y })
         IconButton(close, Modifier.align(Alignment.TopStart).padding(8.dp).background(Color(0x99000000), androidx.compose.foundation.shape.CircleShape)) { Icon(Icons.Outlined.Close, "إغلاق", tint = Color.White) }
     }
 }
@@ -153,9 +154,9 @@ private class PdfPrint(private val f: File, private val pages: Int) : PrintDocum
 // ---------- مشاركة الحمولة ----------
 /** ما يُشارك: نص الرسالة نفسه في الموقع، ومكان صور الحمولة (الشحنة أو WH للمستودع) */
 class CargoInfo(val name: String, val text: String, val ship: String, val cid: String)
-fun cargoInfo(d: Data, sh: Doc, c: Doc) = CargoInfo(c.str("wcode").ifEmpty { sh.str("code") }, cargoMessage(sh, c, d.loads, d.ships, d.customers), sh.str("code"), c.str("id"))
+fun cargoInfo(d: Data, sh: Doc, c: Doc) = CargoInfo(c.str("wcode").ifEmpty { sh.str("code") }, cargoMessage(sh, c, d.loads, d.ships, d.customers, ::tr), sh.str("code"), c.str("id"))
 fun loadInfo(d: Data, r: Doc): CargoInfo { val sh = loadedIn(r, d.ships)?.let(d.ships::get); val c = sh?.let { s -> cargoOf(s).firstOrNull { it.str("wid") == r.str("id") } }
-    return CargoInfo(r.str("code"), loadMessage(r, d.ships, d.customers), if (c == null) "WH" else sh.str("code"), c?.str("id") ?: r.str("id")) }
+    return CargoInfo(r.str("code"), loadMessage(r, d.ships, d.customers, null, ::tr), if (c == null) "WH" else sh.str("code"), c?.str("id") ?: r.str("id")) }
 
 private suspend fun AppModel.photoFiles(ctx: Context, list: List<Photo>, name: String): List<Uri> {
     val dir = File(papers(ctx), "photos"); withContext(Dispatchers.IO) { dir.deleteRecursively(); dir.mkdirs() }; val n = name.replace(Regex("[^\\p{L}\\p{N}_-]"), "-")
@@ -170,12 +171,12 @@ private suspend fun AppModel.photoFiles(ctx: Context, list: List<Photo>, name: S
     fun go(then: (Parcel0) -> Unit) = model.act(busy) { val l = if (with) list.orEmpty() else emptyList(); then(Parcel0(if (l.isEmpty()) emptyList() else model.photoFiles(ctx, l, x.name), "image/jpeg", x.text)) }
     parcel?.let { ToWhatsApp(model, it) { parcel = null; close() }; return }
     ModalBottomSheet({ if (!busy.value) close() }, sheetState = rememberModalBottomSheetState(true)) { Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding(), Arrangement.spacedBy(14.dp)) {
-        Text("مشاركة معلومات الحمولة", style = MaterialTheme.typography.titleLarge); Panel { Text(x.text, style = MaterialTheme.typography.bodyMedium) }
+        Text("مشاركة معلومات الحمولة", style = MaterialTheme.typography.titleLarge); Panel { Text(AnnotatedString(x.text), style = MaterialTheme.typography.bodyMedium) }
         val l = list
         if (l == null) Row(Modifier.height(48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp); Muted("جارٍ البحث عن صور الحمولة…") }
         else if (l.isEmpty()) Muted(if (fail) "تعذر جلب الصور. تُرسل المعلومات وحدها" else "لا صور لهذه الحمولة. تُرسل المعلومات وحدها")
         else { Toggle("إرفاق الصور", with, { with = it }, if (with) counted(l.size, "تُرسل صورة واحدة مع المعلومات", "تُرسل صورتان مع المعلومات", "صور تُرسل مع المعلومات", "صورة تُرسل مع المعلومات") else "تُرسل المعلومات وحدها", !busy.value)
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { l.forEach { f -> val b by produceState<Bitmap?>(null, f.id) { value = model.image(f.id, true) }; Box(Modifier.size(72.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant)) { b?.let { Image(it.asImageBitmap(), "صورة البضاعة", Modifier.fillMaxSize().graphicsLayer { alpha = if (with) 1f else .3f }, contentScale = androidx.compose.ui.layout.ContentScale.Crop) } } } } }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { l.forEach { f -> val b by produceState<Bitmap?>(null, f.id) { value = model.image(f.id, true) }; Box(Modifier.size(72.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant)) { b?.let { Image(it.asImageBitmap(), tr("صورة البضاعة"), Modifier.fillMaxSize().graphicsLayer { alpha = if (with) 1f else .3f }, contentScale = androidx.compose.ui.layout.ContentScale.Crop) } } } } }
         val on = l != null && !busy.value
         Pair2 { Button({ go { parcel = it } }, Modifier.weight(1f).height(52.dp), enabled = on, shape = MaterialTheme.shapes.medium) { Text(if (busy.value) "جارٍ التجهيز…" else "إرسال عبر واتساب", maxLines = 1) }
             OutlinedButton({ go { if (!send(ctx, it.files, it.mime, it.text, "")) model.say("لا يوجد تطبيق للمشاركة"); close() } }, Modifier.weight(1f).height(52.dp), enabled = on, shape = MaterialTheme.shapes.medium) { Text("تطبيق آخر", maxLines = 1) } }

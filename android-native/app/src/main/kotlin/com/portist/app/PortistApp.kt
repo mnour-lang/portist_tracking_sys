@@ -37,10 +37,10 @@ open class PortistApp : Application(), Configuration.Provider {
     suspend fun sendCrash() { val s = runCatching { crash.takeIf { it.exists() }?.readText() }.getOrNull() ?: return; try { portist.reportCrash("تطبيق أندرويد ${BuildConfig.VERSION_NAME}: ${s.lineSequence().first()}", s); crash.delete() } catch (_: ApiException) {} }
 
     override fun onCreate() {
-        super.onCreate(); watchCrashes()
-        getSystemService(NotificationManager::class.java)
-            .createNotificationChannel(NotificationChannel(InboxWorker.CHANNEL, "المهام والرسائل", NotificationManager.IMPORTANCE_DEFAULT))
+        super.onCreate(); watchCrashes(); Ui.load(this); nameChannel()
     }
+    /** اسم قناة الإشعارات في إعدادات الجوال، بلغة الواجهة */
+    fun nameChannel() = getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(InboxWorker.CHANNEL, tr("المهام والرسائل"), NotificationManager.IMPORTANCE_DEFAULT))
 }
 
 /** رمز الجلسة يُحفظ مشفّراً بمفتاح من Android Keystore؛ كلمة السر لا تُحفظ إطلاقاً */
@@ -118,7 +118,7 @@ class InboxWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
         const val CHANNEL = "inbox"
         fun notify(app: PortistApp, id: Int, title: String, text: String) {
             val pi = android.app.PendingIntent.getActivity(app, 0, android.content.Intent(app, MainActivity::class.java), android.app.PendingIntent.FLAG_IMMUTABLE)
-            val n = androidx.core.app.NotificationCompat.Builder(app, CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle(title).setContentText(text).setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(text)).setContentIntent(pi).setAutoCancel(true).build()
+            val n = androidx.core.app.NotificationCompat.Builder(app, CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle(tr(title)).setContentText(tr(text)).setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(tr(text))).setContentIntent(pi).setAutoCancel(true).build()
             val nm = app.getSystemService(NotificationManager::class.java); if (nm.areNotificationsEnabled()) nm.notify(id, n)
         }
         private fun prefs(c: Context) = c.getSharedPreferences("inbox", Context.MODE_PRIVATE)

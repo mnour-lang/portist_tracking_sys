@@ -82,7 +82,7 @@ private fun receiver(c: Doc) = listOf(c.str("rcN"), c.str("rcC")).filter { it.is
             Row(verticalAlignment = Alignment.CenterVertically) { Text(c.str("goods").ifEmpty { "بضاعة" }, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); if (some) Tag(if (full) "استلمتها" else "استلام جزئي", if (full) Tone.DONE else Tone.WAIT) }
             Muted(packs(c)); if (some && !full) Text("استلمت ${ofPacks(c.num("done"), c.num("pk"))}"); if (x.customers.size > 1) Line("العميل", c.str("cust")); Line("المستلم", receiver(c)); Line("كود الحمولة", c.str("wcode").let { if (it.isEmpty()) "" else ltr(it) })
             if (x.accounts && c.num("share") > 0) Line("أجرة الشحن", money(r2(c.num("share")), c.str("cur")))
-            c.docs("dl").forEach { l -> Muted("${ltr(l.str("date"))}: ${packsText(l.num("n"))}${l.str("by").let { if (it.isEmpty()) "" else "، استلمها $it" }}") }
+            c.docs("dl").forEach { l -> Muted("${ltr(l.str("date"))}: ${packsText(l.num("n"))}${l.str("by").let { if (it.isEmpty()) "" else "، استلمها ${own(it)}" }}") }
             c.str("inv").split(",", "،").map { it.trim() }.filter { n -> x.invoices.any { it.str("code") == n } }.forEach { n -> TextButton({ nav.go("invoice", n) }, contentPadding = PaddingValues(0.dp)) { Text("الفاتورة ${ltr(n)}") } }
             PhotosButton { nav.go("photos", code, c.str("id"), c.str("goods").ifEmpty { "البضاعة" }) }
         } }
@@ -116,6 +116,7 @@ private fun receiver(c: Doc) = listOf(c.str("rcN"), c.str("rcC")).filter { it.is
         SyncNote(d)
         Panel { Text(u.name, style = MaterialTheme.typography.titleLarge); x.customers.forEach { c -> Line(c.str("name"), ltr(c.str("code"))) }; Muted("آخر تحديث ${if (d.syncedAt > 0) clock(d.syncedAt) else "لم يتم بعد"}"); Muted("إصدار التطبيق ${ltr(BuildConfig.VERSION_NAME)}") }
         Links("", listOf(Go(Icons.Outlined.Lock, "تغيير كلمة السر") { nav.go("password") }))
+        LanguagePanel()
         Muted("يصلك إشعار على الجوال عند انتقال شحنتك إلى مرحلة جديدة")
         OutlinedButton({ out = true }, Modifier.fillMaxWidth().height(48.dp), shape = MaterialTheme.shapes.medium) { Text("تسجيل الخروج", color = MaterialTheme.colorScheme.error) }
     } }

@@ -16,8 +16,8 @@ import org.robolectric.annotation.GraphicsMode
 abstract class Flow {
     @get:Rule val r = createAndroidComposeRule<MainActivity>()
 
-    protected fun shot(n: String) { r.waitForIdle(); captureScreenRoboImage("build/shots/$n.png") }
-    protected fun see(t: String, sub: Boolean = true) = try { r.waitUntilAtLeastOneExists(hasText(t, sub), 25_000) } catch (e: ComposeTimeoutException) {
+    protected fun shot(n: String) { r.waitForIdle(); captureScreenRoboImage("build/shots${if (Said.lang.isEmpty()) "" else "-" + Said.lang}/$n.png") }
+    protected fun see(t: String, sub: Boolean = true) = try { r.waitUntilAtLeastOneExists(hasText(t, sub), 25_000); Said.look(r.onAllNodes(SemanticsMatcher("الكل") { true }).fetchSemanticsNodes()) } catch (e: ComposeTimeoutException) {
         val now = r.onAllNodes(SemanticsMatcher("نص") { it.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Text) }).fetchSemanticsNodes().joinToString(" | ") { n -> n.config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString("") }
         runCatching { shot("fail-${javaClass.simpleName}") }; throw AssertionError("لم يظهر «$t». الظاهر الآن: $now", e)
     }
@@ -110,7 +110,7 @@ class DarkTest : Flow() {
 class SessionTest : Flow() {
     @Test fun recreateAndSignOut() {
         login(); r.activityRule.scenario.recreate(); see("ما يحتاج إجراء")
-        tap("المزيد"); find("تسجيل الخروج"); see("تُمسح البيانات"); tap("خروج"); see("اسم الدخول"); login()
+        tap("المزيد"); find("تسجيل الخروج"); see("تُمسح نسخة بيانات الشركة"); tap("خروج"); see("اسم الدخول"); login()
     }
 }
 
@@ -118,7 +118,7 @@ class SessionTest : Flow() {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class LimitedStaffTest : Flow() {
     @Test fun noMoneyShown() {
-        login("layla"); r.onAllNodesWithText("المالية").assertCountEquals(0); r.onAllNodesWithText("المتبقي للتحصيل").assertCountEquals(0)
+        login("layla", "وصلت وتنتظر التسليم"); r.onAllNodesWithText("المالية").assertCountEquals(0); r.onAllNodesWithText("المتبقي للتحصيل").assertCountEquals(0)
         tap("الشحنات"); see("SH-0002"); r.onAllNodes(hasText("SH-0002", true) and hasClickAction()).onFirst().performClick(); see("نقل إلى")
         r.onAllNodesWithText("920", substring = true).assertCountEquals(0); r.onAllNodesWithText("صافي الربح").assertCountEquals(0); shot("18-limited"); back(); tap("المزيد"); see("الإعدادات"); r.onAllNodesWithText("المستخدمون").assertCountEquals(0)
     }
@@ -184,7 +184,7 @@ class PaperTest : Flow() {
         tap("المزيد"); tap("العملاء", true); tap("شركة البيان", true); see("كشف حساب"); shot("72-customer"); tap("كشف حساب"); page("الصفحة 1 من 1"); shot("73-statement"); back(); back(); back()
         tap("الشحنات"); see("SH-0002"); r.onAllNodes(hasText("SH-0002", true) and hasClickAction()).onFirst().performClick(); see("نقل إلى"); scrollTo("استلمها"); shot("74-cargo"); icon("طباعة وصل التسليم DL-0001"); page("الصفحة 1 من 1"); shot("75-delivery"); back()
         icon("خيارات الحمولة"); tap("ورقة حالة الشحنة"); page("الصفحة 1 من 1"); back(); icon("خيارات الحمولة"); tap("مشاركة المعلومات والصور"); see("تُرسل صورتان مع المعلومات"); Thread.sleep(800); shot("76-share"); yes("إرسال عبر واتساب")
-        val x = sent(); assertEquals(android.content.Intent.ACTION_SEND_MULTIPLE, x.action); assertEquals(2, x.getParcelableArrayListExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM)!!.size); assertTrue(x.getStringExtra(android.content.Intent.EXTRA_TEXT)!!.startsWith("حمولة شركة البيان\nالحالة: وصلت — الشحنة SH-0002 — سُلّمت جزئياً (10 / 25 طرد)"))
+        val x = sent(); assertEquals(android.content.Intent.ACTION_SEND_MULTIPLE, x.action); assertEquals(2, x.getParcelableArrayListExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM)!!.size); x.getStringExtra(android.content.Intent.EXTRA_TEXT)!!.let { m -> assertTrue(m, if (Ui.arabic) m.startsWith("حمولة شركة البيان\nالحالة: وصلت — الشحنة SH-0002 — سُلّمت جزئياً (10 / 25 طرد)") else "شركة البيان\n${tr("الحالة")}: ${tr("وصلت")} — " in m && "SH-0002" in m && "10 / 25" in m) }
         icon("خيارات الحمولة"); tap("مشاركة المعلومات والصور"); see("إرفاق الصور"); r.onNodeWithText("إرفاق الصور").performClick(); see("تُرسل المعلومات وحدها"); yes("تطبيق آخر")
         sent().let { assertEquals("text/plain", it.type); assertFalse(it.hasExtra(android.content.Intent.EXTRA_STREAM)) }
     }
@@ -195,8 +195,8 @@ class PaperTest : Flow() {
 @OptIn(ExperimentalTestApi::class)
 class WarehouseShareTest : Flow() {
     @Test fun shareFromWarehouse() {
-        login(); tap("المستودع"); see("RY-01-001"); icon("مشاركة الحمولة RY-01-001"); see("الحالة: في المستودع"); see("لا صور لهذه الحمولة"); shot("77-share-wh"); yes("إرسال عبر واتساب")
-        sent().let { assertEquals(android.content.Intent.ACTION_SEND, it.action); assertTrue(it.getStringExtra(android.content.Intent.EXTRA_TEXT)!!.contains("المستحقات: مدفوع جزء والمتبقي جزء")) }
+        login(); tap("المستودع"); see("RY-01-001"); icon("مشاركة الحمولة RY-01-001"); see("${tr("الحالة")}: ${tr("في المستودع")}"); see("لا صور لهذه الحمولة"); shot("77-share-wh"); yes("إرسال عبر واتساب")
+        sent().let { assertEquals(android.content.Intent.ACTION_SEND, it.action); assertTrue(it.getStringExtra(android.content.Intent.EXTRA_TEXT)!!.contains("${tr("المستحقات")}: ${tr("مدفوع جزء والمتبقي جزء")}")) }
         tap("RY-01-001", true); see("تحميل في شحنة"); shot("78-load"); type("وصف البضاعة", "سجاد يدوي"); see("احفظ التعديلات أولاً"); type("وصف البضاعة", "سجاد"); r.onNodeWithText("مشاركة المعلومات والصور").performScrollTo().performClick(); see("مشاركة معلومات الحمولة")
     }
 }

@@ -80,7 +80,7 @@ private fun when0(iso: String): String = runCatching { clock(Instant.parse(iso).
 // ---------- التصفير ----------
 @Composable fun ResetScreen(model: AppModel, d: Data, back: () -> Unit) {
     val busy = remember { mutableStateOf(false) }; var word by rememberSaveable { mutableStateOf("") }; var settings by rememberSaveable { mutableStateOf(false) }; var ask by remember { mutableStateOf(false) }
-    val ready = norm(word) == norm("تصفير") && !busy.value
+    val ready = (norm(word) == norm("تصفير") || word.trim().lowercase(Ui.locale) == tr("تصفير")) && !busy.value
     Page("تصفير البيانات", back, busy = busy.value, bottom = { Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Button({ ask = true }, Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 12.dp).height(52.dp), enabled = ready, colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError), shape = MaterialTheme.shapes.medium) { Text("تصفير البيانات نهائياً") } } }) { p -> Column(Modifier.padding(p).imePadding().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp), Arrangement.spacedBy(12.dp)) {
         Text("يُمسح كل شيء من الموقع والتطبيق لكل المستخدمين", style = MaterialTheme.typography.titleLarge)
         Panel { Line("الشحنات", "${d.ships.size}"); Line("الفواتير", "${d.invoices.size}"); Line("الوصولات", "${d.receipts.size}"); Line("العملاء", "${d.customers.all.size}"); Line("حمولات المستودع", "${d.loads.size}"); Line("عروض الأسعار", "${d.quotes.size}") }

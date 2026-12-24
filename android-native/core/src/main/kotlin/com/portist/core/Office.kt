@@ -16,7 +16,7 @@ data class Saved(val invoice: Doc, val note: String?)
 suspend fun Portist.saveInvoice(d0: Doc, st: String = d0.str("st").ifEmpty { "draft" }): Saved = writes.withLock {
     checkInvoice(d0)
     val name = d0.str("rcv").trim(); val customers = Customers(kv("pst_cust").getValue("pst_cust")); val known = customers.find(name)
-    if (known == null) customers.byCode(d0.str("cref"))?.let { throw ApiException("الكود ${ltr(d0.str("cref"))} مسجّل للعميل «${it.str("name")}». اختره من الدليل أو امسح الكود") }
+    if (known == null) customers.byCode(d0.str("cref"))?.let { throw ApiException("الكود ${ltr(d0.str("cref"))} مسجّل للعميل «${own(it.str("name"))}». اختره من الدليل أو امسح الكود") }
     val cols = d0.docs("cols"); val numeric = cols.filter { it.str("t") == "num" || it.str("t") == "pct" }.map { it.str("id") }
     val rows = d0.docs("rows").map { r -> numeric.filter { r.str(it).isNotBlank() }.fold(r) { a, k -> a.with(k to tidy(r.str(k))) } }.filter { r -> r.any { (_, v) -> v.toString().trim('"').isNotBlank() } }
     val fresh = known ?: doc("id" to newId("c"), "name" to name, "phone" to d0.str("rphone"), "code" to d0.str("cref").trim().ifEmpty { customers.nextCode() }, "addr" to "", "notes" to "", "ts" to System.currentTimeMillis())
@@ -127,7 +127,7 @@ internal val GONE get() = ApiException("حُذف هذا البند من جهاز
 suspend fun Portist.saveCost(target: String, x: Doc, base: String, paid: Boolean?, payDate: String): Doc? {
     val amt = x.num("amt"); val cu = x.str("cur").ifEmpty { base }; val isNew = x.str("id").isEmpty(); val id = x.str("id").ifEmpty { x.str("nid").ifEmpty { newId("k") } } // nid: رقم يحجزه النموذج كي لا يتكرر البند عند إعادة المحاولة
     if (amt <= 0) throw ApiException("اكتب مبلغاً أكبر من صفر")
-    if (cu != base && x.num("fx") <= 0 && x.num("eq") <= 0) throw ApiException("اكتب سعر الصرف أو المبلغ المعادل بعملة $base")
+    if (cu != base && x.num("fx") <= 0 && x.num("eq") <= 0) throw ApiException("اكتب سعر الصرف أو المبلغ المعادل بعملة ${own(base)}")
     var rec = doc("id" to id, "type" to x.str("type"), "desc" to x.str("desc").trim(), "sup" to x.str("sup").trim(), "date" to x.str("date"), "amt" to plain(amt), "cur" to cu, "cid" to x.str("cid"))
     if (cu != base) rec = if (x.num("eq") > 0) rec.with("eq" to tidy(x.str("eq"))) else rec.with("fx" to tidy(x.str("fx")))
     if (x.bool("rb")) rec = rec.with("rb" to true).let { if (x.str("rba").isBlank()) it else it.with("rba" to tidy(x.str("rba"))) }
@@ -252,7 +252,7 @@ suspend fun Portist.saveCurrency(c: Doc, now: Currencies) {
     val tok = c.str("tok").trim(); val old = now.all[tok]
     if (tok.isEmpty()) throw ApiException("اكتب رمز العملة")
     if (c.str("ar").isBlank() && c.str("en").isBlank()) throw ApiException("اكتب اسم العملة")
-    if (c.str("id").isEmpty() && old != null) throw ApiException("الرمز $tok موجود في الجدول")
+    if (c.str("id").isEmpty() && old != null) throw ApiException("الرمز ${own(tok)} موجود في الجدول")
     if (c.num("rate") < 0) throw ApiException("السعر لا يكون سالباً")
     val name = c.str("ar").trim().ifEmpty { c.str("en").trim() }
     val n = c.with("id" to tok, "tok" to tok, "iso" to c.str("iso").trim().uppercase(), "ar" to name, "en" to c.str("en").trim().ifEmpty { name }, "tr" to c.str("tr").ifEmpty { c.str("en").trim().ifEmpty { name } }, "rate" to tidy(c.str("rate")), "o" to (c["o"] ?: js(now.all.size)))

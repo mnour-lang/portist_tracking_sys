@@ -19,11 +19,11 @@ data class FieldOp(val id: String, val kind: Kind, val by: String, val at: Long,
     companion object {
         fun of(d: Doc) = Kind.entries.firstOrNull { it.name == d.str("kind") }?.let { FieldOp(d.str("id"), it, d.str("by"), d.long("at"), d.str("title"), d.obj("args"), d.num("tries").toInt(), State.entries.firstOrNull { s -> s.name == d.str("state") } ?: State.WAITING, d.str("note")) }
         private fun op(id: String, k: Kind, u: User, title: String, vararg a: Pair<String, Any?>) = FieldOp(id, k, u.id, System.currentTimeMillis(), title, doc(*a))
-        fun deliver(u: User, ship: String, cargo: Doc, f: DeliveryInput, owed: String) = op(newId("d"), Kind.DELIVER, u, "تسليم ${packsText(f.packs)} لـ${cargo.str("cust")}، ${ltr(ship)}" + (f.cash?.let { "، وقبض ${money(it.amount, it.cur)}" } ?: ""), "ship" to ship, "cid" to cargo.str("id"), "pk" to f.packs, "date" to f.date, "by" to f.by, "idn" to f.idn, "note" to f.note, "owed" to owed,
+        fun deliver(u: User, ship: String, cargo: Doc, f: DeliveryInput, owed: String) = op(newId("d"), Kind.DELIVER, u, "تسليم ${packsText(f.packs)} لـ${own(cargo.str("cust"))}، ${ltr(ship)}" + (f.cash?.let { "، وقبض ${money(it.amount, it.cur)}" } ?: ""), "ship" to ship, "cid" to cargo.str("id"), "pk" to f.packs, "date" to f.date, "by" to f.by, "idn" to f.idn, "note" to f.note, "owed" to owed,
             "cash" to (f.cash?.let { doc("amt" to it.amount, "cur" to it.cur, "car" to it.carrier, "eq" to it.eq) } ?: EMPTY))
         /** معرّف العملية هو معرّف الحمولة نفسها، فتلحق بها صورها قبل أن تصل إلى الخادم */
-        fun load(u: User, r: Doc) = op(newId("c"), Kind.LOAD, u, "استلام ${piecesText(loadTotals(r.docs("lines")).pk)} من ${r.str("cu").trim()}", "load" to r)
-        fun photo(u: User, ship: String, cargo: String, of: String) = op(newId("p"), Kind.PHOTO, u, "صورة $of", "ship" to ship, "cid" to cargo)
+        fun load(u: User, r: Doc) = op(newId("c"), Kind.LOAD, u, "استلام ${piecesText(loadTotals(r.docs("lines")).pk)} من ${own(r.str("cu").trim())}", "load" to r)
+        fun photo(u: User, ship: String, cargo: String, of: String) = op(newId("p"), Kind.PHOTO, u, "صورة ${own(of)}", "ship" to ship, "cid" to cargo)
         /** from: المرحلة التي رآها الموظف، ومنها ما نقله قبلها وما زال في القائمة */
         fun stage(u: User, sh: Doc, to: Stage, date: String, from: String = rawStage(sh)) = op(newId("s"), Kind.STAGE, u, "نقل ${ltr(sh.str("code"))} إلى «${to.label}»", "ship" to sh.str("code"), "from" to from, "st" to to.key, "date" to date)
     }

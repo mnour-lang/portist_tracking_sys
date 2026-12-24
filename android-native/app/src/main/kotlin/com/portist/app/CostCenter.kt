@@ -84,9 +84,9 @@ private fun LazyListScope.ledger(model: AppModel, d: Data, v: Doc, set: (Doc) ->
         if (on) Row(verticalAlignment = Alignment.CenterVertically) { Muted(listOf(if (f.target == "inv:") NO_SHIP else ltr(f.target), f.type, f.supplier, if (f.span == Span.ALL) "" else f.span.label).filter { it.isNotEmpty() }.joinToString("، "), Modifier.weight(1f)); TextButton({ set(v.without("target", "type", "supplier", "span")) }) { Text("إزالة التصفية") } }
     }
     if (open) {
-        var x by remember { mutableStateOf(v) }; var ship by remember { mutableStateOf(if (f.target == "inv:") NO_SHIP else f.target) }; val code = ship.trim().uppercase(); val to = when { code.isEmpty() -> ""; ship.trim() == NO_SHIP -> "inv:"; code in d.ships -> code; else -> null }
+        var x by remember { mutableStateOf(v) }; var ship by remember { mutableStateOf(if (f.target == "inv:") tr(NO_SHIP) else f.target) }; val code = ship.trim().uppercase(); val to = when { code.isEmpty() -> ""; ship.trim() == tr(NO_SHIP) -> "inv:"; code in d.ships -> code; else -> null }
         Sheet("تصفية السجل", { open = false }, "عرض النتائج", to != null, { open = false; set(x.with("target" to to)) }) {
-            SuggestField("الشحنة", ship, { ship = it }, listOf(NO_SHIP to "") + d.ships.values.sortedByDescending { it.str("code") }.map { it.str("code") to route(it) }, error = if (to == null) "اختر من الاقتراحات" else null)
+            SuggestField("الشحنة", ship, { ship = it }, listOf(tr(NO_SHIP) to "") + d.ships.values.sortedByDescending { it.str("code") }.map { it.str("code") to route(it) }, error = if (to == null) "اختر من الاقتراحات" else null)
             Pick("البند", x.str("type"), listOf("" to "كل البنود") + COST_TYPES.map { it to it }, { x = x.with("type" to it) }, Modifier.fillMaxWidth())
             SuggestField("المورد", x.str("supplier"), { x = x.with("supplier" to it) }, d.suppliers.map { it to "" })
             Pick("الفترة", x.costFilter().span.name, Span.entries.map { it.name to it.label }, { x = x.with("span" to it) }, Modifier.fillMaxWidth())
@@ -111,7 +111,7 @@ private fun LazyListScope.suppliers(model: AppModel, d: Data, v: Doc, set: (Doc)
     var ask by remember { mutableStateOf(false) }
     Panel { s.sums.forEach { Line("إجمالي التكاليف", money(it.all, it.cur)) }; Sum("غير مدفوع", if (owe.isEmpty()) "لا شيء" else dueText(owe), if (owe.isEmpty()) androidx.compose.ui.graphics.Color.Unspecified else LocalSignals.current.wait)
         if (owe.isNotEmpty()) Button({ ask = true }, Modifier.fillMaxWidth().padding(top = 10.dp).height(48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("تسديد الكل") } }
-    if (ask) Confirm("تسديد كل المتبقي؟", "${dueText(owe)} على ${counted(s.open, "بند واحد", "بندين", "بنود", "بنداً")}، $title. تُسجَّل دفعة بتاريخ اليوم على كل بند.", "تسديد", false, { ask = false }) {
+    if (ask) Confirm("تسديد كل المتبقي؟", "${dueText(owe)} على ${counted(s.open, "بند واحد", "بندين", "بنود", "بنداً")}، ${own(title)}. تُسجَّل دفعة بتاريخ اليوم على كل بند.", "تسديد", false, { ask = false }) {
         model.act(busy) { try { val n = model.api.settleSupplier(s.name, s.lines); model.say(if (n == 0) "كل البنود مسددة من قبل" else "سُدّد ${counted(n, "بند واحد", "بندان", "بنود", "بنداً")}") } finally { model.sync() } }
     }
 }

@@ -49,15 +49,15 @@ val LANGS = listOf("ar" to "العربية", "ae" to "العربية والإن�
 fun contactOf(c: Doc) = doc("cref" to c.str("code"), "raddr" to c.str("addr"), "rphone" to c.str("phone"), "rmail" to c.str("email"), "rtax" to c.str("tax"))
 
 fun blankInvoice(cur: String, date: String = LocalDate.now().toString()): Doc = doc("code" to "", "cref" to "", "offno" to "", "rcv" to "", "raddr" to "", "rphone" to "", "rmail" to "", "rtax" to "", "date" to date, "notes" to "", "cur" to cur, "land" to false,
-    "cols" to defaultColumns(), "rows" to emptyList<Doc>(), "sb" to false, "bk" to BANKS.indices.map { it == 0 }, "t" to 0, "pk" to "", "cbm" to "", "st" to "draft", "pd" to 0, "due" to "", "cur2" to "", "rate" to "", "lang" to "ar", "rcs" to emptyList<String>(), "ship" to "", "cons" to "", "ul" to "")
+    "cols" to defaultColumns(), "rows" to emptyList<Doc>(), "sb" to false, "bk" to BANKS.indices.map { it == 0 }, "t" to 0, "pk" to "", "cbm" to "", "st" to "draft", "pd" to 0, "due" to "", "cur2" to "", "rate" to "", "lang" to Tongue.docLang, "rcs" to emptyList<String>(), "ship" to "", "cons" to "", "ul" to "")
 
 /** فاتورة لحمولة في شحنة: حصتها من أجرة الشحن معبأة، والباقي يضيفه المستخدم */
 fun invoiceForCargo(sh: Doc, c: Doc, customers: Customers, fallbackCur: String): Doc {
     val i = cargoOf(sh).indexOfFirst { it.str("id") == c.str("id") }; val share = if (i >= 0) r2(freightShares(sh)[i]) else 0.0; val code = sh.str("code")
-    var row = doc("name" to c.str("goods").ifBlank { "شحن بضاعة — $code" })
+    var row = doc("name" to c.str("goods").ifBlank { Tongue.write("شحن بضاعة — $code") })
     if (c.str("kg").isNotBlank()) row = row.with("w" to c.str("kg"))
     if (share > 0) row = row.with("ship" to plain(share))
-    val notes = "الشحنة $code" + (if (sh.str("bl").isNotEmpty()) " · BL ${sh.str("bl")}" else "") + (if (c.str("cbm").isNotEmpty()) " · ${c.str("cbm")} م³" else "")
+    val notes = Tongue.write("الشحنة $code") + (if (sh.str("bl").isNotEmpty()) " · BL ${sh.str("bl")}" else "") + (if (c.str("cbm").isNotEmpty()) " · ${c.str("cbm")} ${Tongue.write("م³")}" else "")
     val d = blankInvoice(sh.str("cur").ifEmpty { fallbackCur }).with("rcv" to c.str("cust"), "pk" to c.str("pk"), "cbm" to c.str("cbm"), "ship" to code, "cons" to c.str("id"), "rows" to listOf(row), "notes" to notes)
     return customers.find(c.str("cust"))?.let { JsonMerge(d, contactOf(it)) } ?: d
 }
@@ -89,7 +89,7 @@ fun quoteSum(q: Doc): QuoteSum {
 private val QT = Regex("^QT-(\\d+)$", RegexOption.IGNORE_CASE)
 fun nextQuoteCode(all: Map<String, Doc>) = "QT-" + ((all.values.mapNotNull { QT.find(it.str("code"))?.groupValues?.get(1)?.toLongOrNull() }.maxOrNull() ?: 0) + 1).toString().padStart(4, '0')
 fun blankQuote(all: Map<String, Doc>, cur: String): Doc = LocalDate.now().let { d -> doc("id" to newId("c"), "code" to nextQuoteCode(all), "date" to d.toString(), "valid" to d.plusDays(15).toString(), "cu" to "", "cc" to "", "ph" to "", "ad" to "", "ml" to "", "tx" to "", "ref" to "", "cur" to cur,
-    "lines" to listOf(blankLine()), "disc" to "", "taxp" to "", "notes" to "", "terms" to "", "sb" to true, "bk" to BANKS.indices.map { it == 0 }, "lang" to "ar", "st" to "draft", "inv" to "") }
+    "lines" to listOf(blankLine()), "disc" to "", "taxp" to "", "notes" to "", "terms" to "", "sb" to true, "bk" to BANKS.indices.map { it == 0 }, "lang" to Tongue.docLang, "st" to "draft", "inv" to "") }
 fun blankLine() = doc("n" to "", "q" to "1", "u" to "", "p" to "")
 
 fun checkQuote(q: Doc, all: Map<String, Doc>) {

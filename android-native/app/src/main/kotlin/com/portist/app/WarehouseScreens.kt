@@ -30,7 +30,7 @@ import com.portist.core.*
             items(list, { it.str("id") }) { r -> val s = loadedIn(r, d.ships)
                 Panel(onClick = { nav.go("load", r.str("id")) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) { Text(ltr(r.str("code")), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Tag(if (s == null) "في المستودع" else ltr(s), if (s == null) Tone.PLAIN else Tone.DONE); IconButton({ info = loadInfo(d, r) }) { Icon(Icons.Outlined.Share, "مشاركة الحمولة ${r.str("code")}", tint = MaterialTheme.colorScheme.primary) } }
-                    Text("${r.str("cu")} ← ${r.str("rcN")}${r.str("rcC").let { if (it.isEmpty()) "" else "، $it" }}"); Row { Muted("${piecesText(r.num("pk"))}، ${qty(r.num("cbm"))} م³، ${qty(r.num("kg"))} كغ", Modifier.weight(1f)); Muted(ltr(r.str("date"))) }
+                    Text("${own(r.str("cu"))} ← ${own(r.str("rcN"))}${r.str("rcC").let { if (it.isEmpty()) "" else "، ${own(it)}" }}"); Row { Muted("${piecesText(r.num("pk"))}، ${qty(r.num("cbm"))} م³، ${qty(r.num("kg"))} كغ", Modifier.weight(1f)); Muted(ltr(r.str("date"))) }
                     LoadPay(r, Modifier.padding(top = 6.dp))
                 } }
             if (list.isEmpty() && !d.refreshing) item { Empty(if (all.isEmpty()) "المستودع فارغ" else "لا نتائج مطابقة", if (all.isEmpty()) "سجّل أول حمولة عند استلامها" else "جرّب كلمة أخرى أو التبويب الآخر") }
@@ -97,7 +97,7 @@ import com.portist.core.*
         Head("القطع"); Muted("الأبعاد بالسنتيمتر، والوزن هو وزن السطر كله")
         lines.forEachIndexed { i, l -> var unit by remember { mutableStateOf(false) }; Panel(pad = 12) {
             Row(verticalAlignment = Alignment.CenterVertically) { Text("سطر ${i + 1}: ${qty(loadTotals(listOf(l)).cbm)} م³", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); if (lines.size > 1) IconButton({ r = r.with("lines" to lines.filterIndexed { j, _ -> j != i }) }) { Icon(Icons.Outlined.Close, "حذف السطر") } }
-            Row(Modifier.padding(vertical = 6.dp), Arrangement.spacedBy(8.dp)) { Field("العدد", l.str("n"), setLine(i, "n"), Modifier.weight(1f), number = true); Field("النوع", l.str("u"), setLine(i, "u"), Modifier.weight(1f).onFocusChanged { unit = it.hasFocus }); Field("كغ", l.str("kg"), setLine(i, "kg"), Modifier.weight(1f), number = true) }
+            Row(Modifier.padding(vertical = 6.dp), Arrangement.spacedBy(8.dp)) { Field("العدد", l.str("n"), setLine(i, "n"), Modifier.weight(1f), number = true); Field("النوع", shown(l.str("u"), UNITS), { setLine(i, "u")(stored(it, UNITS)) }, Modifier.weight(1f).onFocusChanged { unit = it.hasFocus }); Field("كغ", l.str("kg"), setLine(i, "kg"), Modifier.weight(1f), number = true) }
             if (unit) Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { UNITS.filter { it != l.str("u") }.forEach { x -> SuggestionChip({ setLine(i, "u")(x) }, { Text(x) }) } }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Field("طول", l.str("l"), setLine(i, "l"), Modifier.weight(1f), number = true); Field("عرض", l.str("w"), setLine(i, "w"), Modifier.weight(1f), number = true); Field("ارتفاع", l.str("h"), setLine(i, "h"), Modifier.weight(1f), number = true) }
         } }

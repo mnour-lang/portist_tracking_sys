@@ -151,11 +151,11 @@ fun waitingText(n: Int) = counted(n, "عملية واحدة بانتظار ال�
                 }
             } }
             if (wait.isNotEmpty()) item { Head("بانتظار الشبكة", action = "إرسال الآن") { model.act(busy) { model.outbox.flush(); if (model.outbox.ready().isEmpty()) model.refreshNow() else model.say("لا يوجد اتصال بالخادم. تُرسل وحدها عند عودة الشبكة") } } }
-            items(wait, { it.id }) { o -> Panel { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { OpHead(o) }; IconButton({ del = o }, enabled = !busy.value) { Icon(Icons.Outlined.Close, "حذف ${o.title}") } } } }
+            items(wait, { it.id }) { o -> Panel { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { OpHead(o) }; IconButton({ del = o }, enabled = !busy.value) { Icon(Icons.Outlined.Close, "حذف ${term(o.title)}") } } } }
             if (d.ops.isEmpty()) item { Empty("وصل كل شيء إلى الخادم", "عند انقطاع الشبكة تُحفظ هنا التسليمات والحمولات الجديدة والصور ونقل المراحل، ثم تُرسل وحدها") }
             else item { Muted("بقية العمليات، كالفواتير والوصولات، تحتاج اتصالاً عند حفظها.") }
         }
     }
-    del?.let { o -> Confirm("حذف العملية من القائمة؟", "${o.title}\n\nلن تصل إلى الخادم، ولا يمكن استعادتها." + if (o.kind == FieldOp.Kind.LOAD) " تُحذف معها صور الحمولة التي لم تُرسل." else "", "حذف", true, { del = null }) { model.act(busy) { model.outbox.discard(o.id) } } }
+    del?.let { o -> Confirm("حذف العملية من القائمة؟", "${term(o.title)}\n\nلن تصل إلى الخادم، ولا يمكن استعادتها." + if (o.kind == FieldOp.Kind.LOAD) " تُحذف معها صور الحمولة التي لم تُرسل." else "", "حذف", true, { del = null }) { model.act(busy) { model.outbox.discard(o.id) } } }
 }
 @Composable private fun OpHead(o: FieldOp) { Text(o.title, style = MaterialTheme.typography.titleSmall); Muted("سُجّلت ${clock(o.at)}") }

@@ -97,7 +97,7 @@ fun tone(s: InvStatus) = when (s) { InvStatus.SENT, InvStatus.PARTIAL -> Tone.WA
 @Composable fun StageRail(sh: Doc, modifier: Modifier = Modifier) = StageRail(Stage.of(rawStage(sh)), modifier, stageOf(sh).label)
 @Composable fun StageRail(st: Stage, modifier: Modifier = Modifier, label: String = st.label) {
     val steps = listOf("ld", "tr", "ar", "cu", "dn"); val at = steps.indexOf(st.key).coerceAtLeast(0); val on = MaterialTheme.colorScheme.primary; val off = LocalSignals.current.line
-    Row(modifier.fillMaxWidth().semantics { contentDescription = "المرحلة ${at + 1} من 5: $label" }, Arrangement.spacedBy(4.dp)) {
+    Row(modifier.fillMaxWidth().semanticsLabel(tr("المرحلة ${at + 1} من 5: $label")), Arrangement.spacedBy(4.dp)) {
         steps.forEachIndexed { i, _ -> Box(Modifier.weight(1f).height(5.dp).background(if (i <= at) on else off, RoundedCornerShape(3.dp))) }
     }
 }
@@ -114,7 +114,7 @@ fun tone(s: InvStatus) = when (s) { InvStatus.SENT, InvStatus.PARTIAL -> Tone.WA
 
 @Composable fun Field(label: String, value: String, set: (String) -> Unit, modifier: Modifier = Modifier, number: Boolean = false, phone: Boolean = false, lines: Int = 1, error: String? = null, enabled: Boolean = true, suffix: String? = null, rate: Boolean = false) =
     OutlinedTextField(value, if (number || rate) { { set(typed(it, rate)) } } else set, modifier.fillMaxWidth(), enabled = enabled, label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = lines == 1, minLines = lines, isError = error != null,
-        textStyle = LocalTextStyle.current.let { t -> if (value.isNotEmpty() && value.all { it.isDigit() || it in "+-. ()" }) t.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr, textAlign = androidx.compose.ui.text.style.TextAlign.Right) else t },
+        textStyle = LocalTextStyle.current.let { t -> if (value.isNotEmpty() && value.all { it.isDigit() || it in "+-. ()" }) t.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr, textAlign = if (Ui.arabic) TextAlign.Right else TextAlign.Left) else t },
         supportingText = error?.let { { Text(it) } }, suffix = suffix?.let { { Text(it) } }, shape = MaterialTheme.shapes.medium,
         keyboardOptions = KeyboardOptions(keyboardType = if (number || rate) KeyboardType.Decimal else if (phone) KeyboardType.Phone else KeyboardType.Text))
 
@@ -123,7 +123,7 @@ fun tone(s: InvStatus) = when (s) { InvStatus.SENT, InvStatus.PARTIAL -> Tone.WA
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
         OutlinedTextField(if (value.isEmpty()) "" else ltr(value), {}, Modifier.fillMaxWidth(), readOnly = true, label = { Text(label) }, trailingIcon = { Icon(Icons.Outlined.CalendarMonth, null) }, singleLine = true, shape = MaterialTheme.shapes.medium)
-        Box(Modifier.matchParentSize().clickable(onClickLabel = "اختيار التاريخ") { open = true })
+        Box(Modifier.matchParentSize().clickable(onClickLabel = tr("اختيار التاريخ")) { open = true })
     }
     if (open) {
         val st = rememberDatePickerState(runCatching { LocalDate.parse(value) }.getOrDefault(LocalDate.now()).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
@@ -136,7 +136,7 @@ fun tone(s: InvStatus) = when (s) { InvStatus.SENT, InvStatus.PARTIAL -> Tone.WA
 @Composable fun Pick(label: String, value: String, options: List<Pair<String, String>>, set: (String) -> Unit, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(open, { open = it }, modifier) {
-        OutlinedTextField(options.firstOrNull { it.first == value }?.second ?: value, {}, Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable), readOnly = true, singleLine = true, label = { Text(label) }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) }, shape = MaterialTheme.shapes.medium)
+        OutlinedTextField(tr(options.firstOrNull { it.first == value }?.second ?: value), {}, Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable), readOnly = true, singleLine = true, label = { Text(label) }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) }, shape = MaterialTheme.shapes.medium)
         ExposedDropdownMenu(open, { open = false }) { options.forEach { (k, v) -> DropdownMenuItem({ Text(v) }, { set(k); open = false }) } }
     }
 }
@@ -157,7 +157,7 @@ fun tone(s: InvStatus) = when (s) { InvStatus.SENT, InvStatus.PARTIAL -> Tone.WA
 /** حقل حر يقترح قيماً سابقة أثناء الكتابة؛ options: القيمة وشرحها؛ eager: يقترح قبل الكتابة أيضاً */
 @Composable fun SuggestField(label: String, value: String, set: (String) -> Unit, options: List<Pair<String, String>>, modifier: Modifier = Modifier, error: String? = null, eager: Boolean = false) {
     var on by remember { mutableStateOf(false) }; val k = norm(value); val view = remember { BringIntoViewRequester() }
-    val list = if (on && (eager || k.isNotEmpty()) && options.none { norm(it.first) == k }) options.asSequence().filter { norm("${it.first} ${it.second}").contains(k) }.take(4).toList() else emptyList()
+    val list = if (on && (eager || k.isNotEmpty()) && options.none { norm(it.first) == k }) options.asSequence().filter { norm("${it.first} ${it.second}").contains(k) || !Ui.arabic && norm("${tr(it.first)} ${tr(it.second)}").contains(k) }.take(4).toList() else emptyList()
     // حقل أسفل الشاشة: تظهر اقتراحاته فوق لوحة المفاتيح لا خلفها
     LaunchedEffect(list.size) { if (list.isNotEmpty()) view.bringIntoView() }
     Column(modifier.bringIntoViewRequester(view), Arrangement.spacedBy(6.dp)) {
@@ -171,7 +171,7 @@ fun tone(s: InvStatus) = when (s) { InvStatus.SENT, InvStatus.PARTIAL -> Tone.WA
     Column(Modifier.weight(1f).padding(vertical = 4.dp)) { Text(label); if (hint.isNotEmpty()) Muted(hint) }; Spacer(Modifier.width(12.dp)); Switch(on, null, enabled = enabled)
 }
 /** اسم يقرؤه قارئ الشاشة لعنصر بلا نص */
-fun Modifier.semanticsLabel(t: String) = semantics { contentDescription = t }
+fun Modifier.semanticsLabel(t: String) = tr(t).let { s -> semantics { contentDescription = s } }
 /** العدد مع معدوده: فاتورة واحدة، فاتورتان، 3 فواتير، 11 فاتورة */
 @Composable fun Pair2(content: @Composable RowScope.() -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(10.dp), content = content)
 @Composable fun Sum(label: String, value: String, color: Color = Color.Unspecified) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Text(value, style = MaterialTheme.typography.titleLarge, color = color) }

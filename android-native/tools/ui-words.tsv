@@ -1,6 +1,6 @@
 # ترجمة نصوص التطبيق: النص بالعربية كما في الشيفرة، ثم الإنجليزية، ثم التركية، بينها علامة جدولة.
-# {} قيمة تتغير، ويُكتب مكانها في الترجمة {1} و{2} بترتيبها في العربية. وصيغ العدد تُكتب معاً: مفرد|مثنى|جمع|تمييز، ويقابلها: مفرد|جمع.
-# علامة ~ قبل العربية: قالب قصير قد يشبه اسماً أو ملاحظة، فلا يُطبَّق إلا إن كانت كل قيمه مفهومة. وعلامة - سطر لا يُعرض للمستخدم.
+# {} قيمة تتغير، و{#} عدد فقط، ويُكتب مكانها في الترجمة {1} و{2} بترتيبها في العربية. وصيغ العدد تُكتب معاً: مفرد|مثنى|جمع|تمييز، ويقابلها: مفرد|جمع.
+# القالب لا يُطبَّق إلا إن فُهمت قيمه كلها؛ وما كتبه الناس داخل الجملة يُعلَّم في الشيفرة بـ own(…). وعلامة - قبل العربية: سطر لا يُعرض للمستخدم.
 # ما له ترجمة في الموقع (src/js/00-i18n.js) لا يُكرَّر هنا إلا لتغيير صيغته. بعد أي تعديل: node tools/words.js
 
 # نصوص
@@ -58,7 +58,8 @@
 قبل المسح يحفظ الخادم نسخة أمان بنفسه، وتجدها في «النسخ الاحتياطية». استعادتها تعيد الفواتير والوصولات والشحنات والعملاء والمستودع والإعدادات وسجلات ستوك التصديرات. حسابات المستخدمين لا تُمسح.	Before erasing, the server saves a safety copy by itself; you will find it in “Backups”. Restoring it brings back invoices, receipts, shipments, customers, warehouse, settings and Export Stock records. User accounts are not erased.	Silmeden önce sunucu kendiliğinden bir güvenlik kopyası alır; onu “Yedekler” bölümünde bulursunuz. Geri yüklendiğinde faturalar, makbuzlar, sevkiyatlar, müşteriler, depo, ayarlar ve İhracat Stok kayıtları geri gelir. Kullanıcı hesapları silinmez.
 امسح الإعدادات أيضاً	Erase the settings too	Ayarları da sil
 القوالب والختم والتذييل والعملات والسياسة المحاسبية	Templates, stamp, footer, currencies and accounting policy	Şablonlar, kaşe, alt bilgi, para birimleri ve muhasebe politikası
-اكتب كلمة تصفير للتأكيد	Type the word تصفير to confirm	Onaylamak için تصفير kelimesini yazın
+اكتب كلمة تصفير للتأكيد	Type the word reset to confirm	Onaylamak için sıfırla yazın
+تصفير	reset	sıfırla
 مسح كل البيانات الآن؟	Erase all data now?	Tüm veriler şimdi silinsin mi?
  مع الإعدادات	 together with the settings	 (ayarlar dahil)
 مسح كل شيء	Erase everything	Her şeyi sil
@@ -159,7 +160,6 @@
 إلغاء التسديد؟	Undo the payment?	Ödeme geri alınsın mı?
 تُحذف كل الدفعات المسجلة على هذا البند ويعود غير مدفوع.	All payments recorded on this item are deleted and it becomes unpaid again.	Bu kalemdeki tüm ödemeler silinir ve kalem yeniden ödenmemiş olur.
 أُلغي التسديد	Payment undone	Ödeme geri alındı
-للمورد	To the supplier	Tedarikçiye
 حفظ الدفعة	Save payment	Ödemeyi kaydet
 سُجّلت الدفعة	Payment recorded	Ödeme kaydedildi
 تعديل التكلفة	Edit cost	Maliyeti düzenle
@@ -357,7 +357,7 @@
 عملة أخرى أو توزيع على عدة فواتير	Another currency, or allocation to several invoices	Başka para birimi veya birden çok faturaya dağıtım
 صلاحية واحدة	1 permission	1 yetki
 صلاحيتان	2 permissions	2 yetki
-صلاحيات	permissions	yetki
+صلاحيات	Permissions	Yetkiler
 لا توجد بيانات	No data	Veri yok
 اسحب للأسفل للتحديث	Pull down to refresh	Yenilemek için aşağı çekin
 أُضيف المستخدم	User added	Kullanıcı eklendi
@@ -457,9 +457,9 @@
 يصلك إشعار على الجوال عند انتقال شحنتك إلى مرحلة جديدة	You get a notification on the phone when your shipment moves to a new stage	Sevkiyatınız yeni bir aşamaya geçince telefonunuza bildirim gelir
 تُمسح البيانات المحفوظة على هذا الجوال، وتبقى بياناتك على الخادم كما هي.	The data saved on this phone is erased; your data stays on the server as it is.	Bu telefonda kayıtlı veriler silinir; verileriniz sunucuda olduğu gibi kalır.
 المهام والرسائل	Tasks and messages	Görevler ve mesajlar
-رسائل غير مقروءة	unread messages	okunmamış mesaj
-إشارات إليك في التعليقات	mentions of you in comments	yorumlarda sizden söz edildi
-مهام مفتوحة	open tasks	açık görev
+رسائل غير مقروءة	Unread messages	Okunmamış mesaj
+إشارات إليك في التعليقات	Mentions of you in comments	Yorumlarda sizden söz edildi
+مهام مفتوحة	Open tasks	Açık görev
 رقم العرض أو العميل أو المرجع	Quotation number, customer or reference	Teklif no, müşteri veya referans
 لا توجد عروض أسعار بعد	No quotations yet	Henüz teklif yok
 أنشئ عرضاً ثم حوّله إلى فاتورة عند قبوله	Create a quotation, then convert it to an invoice once accepted	Teklif oluşturun, kabul edilince faturaya dönüştürün
@@ -847,9 +847,11 @@
 مهمة تحصيل عند تسليم حمولة وعليها مبلغ متبقٍّ	A collection task when a consignment is delivered with an amount still due	Yük, kalan borcuyla teslim edilince tahsilat görevi
 محادثة	Conversation	Sohbet
 
+تُحفظ على هذا الجوال، وبها تبدأ المستندات الجديدة	Saved on this phone; new documents start in it	Bu telefonda saklanır; yeni belgeler bu dille başlar
+
 # جمل فيها قيم
-{} ك.ب	{1} KB	{1} KB
-{} م.ب	{1} MB	{1} MB
+{#} ك.ب	{1} KB	{1} KB
+{#} م.ب	{1} MB	{1} MB
 {} من صور البضاعة وملفات التصدير. نقلها إلى تخزين الملفات الخاص يخفف القاعدة، ولا يغيّر شيئاً في العرض.	{1} of goods photos and export files. Moving them to private file storage lightens the database and changes nothing in how they are shown.	{1} mal fotoğrafı ve dışa aktarma dosyası. Özel dosya deposuna taşımak veritabanını hafifletir, görünümde bir şey değiştirmez.
 بقي {}	{1} left	{1} kaldı
 الشحنات {}، الفواتير {}، الوصولات {}	Shipments {1}, invoices {2}, receipts {3}	Sevkiyat {1}, fatura {2}, makbuz {3}
@@ -873,7 +875,7 @@
 المرحلة {} من 5: {}	Stage {1} of 5: {2}	Aşama {1}/5: {2}
 كود العميل {}	Customer code {1}	Müşteri kodu {1}
 {} {}، التكاليف {}	{1} {2}, costs {3}	{1} {2}, maliyet {3}
-~{} من {}	{1} of {2}	{1} / {2}
+{} من {}	{1} of {2}	{1} / {2}
 {}، الإجمالي {}	{1}, total {2}	{1}, toplam {2}
 {} على {}، {}. تُسجَّل دفعة بتاريخ اليوم على كل بند.	{1} for {2}, {3}. A payment dated today is recorded on each item.	{2}: {1}, {3}. Her kaleme bugünün tarihiyle ödeme kaydedilir.
 سُدّد {}	{1} paid	{1} ödendi
@@ -890,14 +892,14 @@
 قيمة 1 {} بعملة {}	Value of 1 {1} in {2}	1 {1} kaç {2}
 تدخل في الربح بقيمة {}	Counts in the profit as {1}	Kâra {1} olarak girer
 المقترح من جدول العملات {}	Suggested by the currency table {1}	Para birimi tablosunun önerisi {1}
-~على {}	On {1}	{1} için
+على {}	On {1}	{1} için
 المتبقي {}	Remaining {1}	Kalan {1}
 تعادل {}	Equals {1}	Karşılığı {1}
 دفعة {}: {}{}	Payment {1}: {2}{3}	Ödeme {1}: {2}{3}
 {} بتاريخ {}. يعود المبلغ إلى المتبقي على هذا البند.	{1} on {2}. The amount returns to what remains on this item.	{2} tarihli {1}. Tutar bu kalemin kalanına geri döner.
 {} بمبلغ {}.	{1} for {2}.	{1}, {2}.
 دفعة {}	Payment {1}	Ödeme {1}
-~إلى {}	To {1}	Alıcı: {1}
+إلى {}	To {1}	Alıcı: {1}
 هذا البند يحل محل أجرة الشحنة {} المحسوبة تلقائياً في التكاليف. اكتب الأجرة كاملة	This item replaces the shipment freight {1} that was calculated automatically in the costs. Enter the full freight	Bu kalem, maliyetlerde otomatik hesaplanan {1} sevkiyat navlununun yerine geçer. Navlunun tamamını yazın
 يعادل {}	Equivalent to {1}	Karşılığı {1}
 المقترح {}	Suggested {1}	Önerilen {1}
@@ -906,8 +908,8 @@
 بتاريخ {}، {}	On {1}, {2}	Tarih: {1}, {2}
 ترحيل {}؟	Post {1}?	{1} kesinleştirilsin mi?
 رُحّلت الشحنة {}	Shipment {1} posted	{1} sevkiyatı kesinleştirildi
-~عليه {}	Owes {1}	Borcu {1}
-~له {}	In credit {1}	Alacağı {1}
+عليه {}	Owes {1}	Borcu {1}
+له {}	In credit {1}	Alacağı {1}
 أُضيفت أكواد لـ {}	Codes added for {1}	Kod eklendi: {1}
 سابقاً: {}	Previously: {1}	Önceden: {1}
 اتصال بـ {}	Call {1}	Ara: {1}
@@ -924,7 +926,7 @@
 إيرادات {}	Revenue {1}	Gelir {1}
 محصَّل {}	Collected {1}	Tahsil edilen {1}
 {} في التنزيلات، مجلد Portist	{1} in Downloads, folder Portist	{1}: İndirilenler, Portist klasörü
-~عرض {}	Show {1}	Göster: {1}
+عرض {}	Show {1}	Göster: {1}
 عرض الكل ({})	Show all ({1})	Tümünü göster ({1})
 صدرت الفاتورة {}	Invoice {1} issued	{1} faturası düzenlendi
 صدر الوصل {}	Receipt {1} issued	{1} makbuzu düzenlendi
@@ -942,10 +944,10 @@
 إصدار التطبيق {}	App version {1}	Uygulama sürümü {1}
 على هذا الجوال {}. تبقى محفوظة فيه، وتُرسل عند دخولك منه من جديد.\n\n	On this phone: {1}. They stay saved on it and are sent when you sign in here again.\n\n	Bu telefonda: {1}. Burada kayıtlı kalır ve yeniden giriş yaptığınızda gönderilir.\n\n
 حُفظت المسودة {}	Draft {1} saved	{1} taslağı kaydedildi
-~تعديل {}	Edit {1}	Düzenle: {1}
+تعديل {}	Edit {1}	Düzenle: {1}
 المدفوع {}	Paid {1}	Ödenen {1}
 فيها أرقام لكنها مخفية فلا تدخل في الإجمالي: {}	These hold numbers but are hidden, so they do not count in the total: {1}	İçinde rakam var ama gizli olduğu için toplama girmiyor: {1}
-~بند {}	Item {1}	Kalem {1}
+بند {}	Item {1}	Kalem {1}
 حذف البند {}	Delete item {1}	Kalemi sil: {1}
 {} للمراجعة	{1} to review	{1} incelenecek
 {} بالاسم فقط	{1} by name only	{1} yalnızca adla
@@ -959,13 +961,15 @@
 إشعار على {}	Note on {1}	{1} için dekont
 صدر الإشعار {}	Note {1} issued	{1} dekontu düzenlendi
 يخفض ما على العميل، والحد الأقصى {}	Reduces what the customer owes; the maximum is {1}	Müşterinin borcunu azaltır; en fazla {1}
-~أكبر من {}	More than {1}	{1} tutarından büyük
-~دفعة من {}	Payment from {1}	Ödeyen: {1}
+أكبر من {}	More than {1}	{1} tutarından büyük
+دفعة إلى {}	Payment to {1}	Ödeme yapılan: {1}
+دفعة للمورد	Payment to the supplier	Tedarikçiye ödeme
+دفعة من {}	Payment from {1}	Ödeyen: {1}
 المتبقي {}. يُنشأ وصل استلام ويُحدَّث المدفوع في الفاتورة.	Remaining {1}. A receipt is created and the paid amount on the invoice is updated.	Kalan {1}. Makbuz oluşturulur ve faturadaki ödenen tutar güncellenir.
 حُفظ الوصل {}	Receipt {1} saved	{1} makbuzu kaydedildi
 اسم الدخول: {}\nكلمة السر: {}	Username: {1}\nPassword: {2}	Kullanıcı adı: {1}\nŞifre: {2}
 الصلاحيات ({})	Permissions ({1})	Yetkiler ({1})
-~حذف {}	Delete {1}	Sil: {1}
+حذف {}	Delete {1}	Sil: {1}
 {}\n\nلن تصل إلى الخادم، ولا يمكن استعادتها.	{1}\n\nIt will not reach the server and cannot be recovered.	{1}\n\nSunucuya ulaşmayacak ve geri getirilemez.
 سُجّلت {}	Recorded {1}	Kaydedildi {1}
 الصفحة {} من {}	Page {1} of {2}	Sayfa {1} / {2}
@@ -973,8 +977,8 @@
 صور {}	Photos of {1}	Fotoğraflar: {1}
 صورة من {}	Photo by {1}	Fotoğrafı ekleyen: {1}
 لم يقبلها الخادم: {}	The server refused it: {1}	Sunucu kabul etmedi: {1}
-{} م³	{1} m³	{1} m³
-{} كغ	{1} kg	{1} kg
+{#} م³	{1} m³	{1} m³
+{#} كغ	{1} kg	{1} kg
 الوصول المتوقع {}	Expected arrival {1}	Beklenen varış {1}
 ، استلمت {} من {} طرد	, you received {1} of {2}	, {2} içinden {1} teslim aldınız
 بضائعك ({})	Your goods ({1})	Mallarınız ({1})
@@ -997,7 +1001,7 @@
 قيمة 1 {}	Value of 1 {1}	1 {1} değeri
 يُسدَّد من الفاتورة {}	{1} is paid off the invoice	Faturadan {1} ödenir
 أُلغي الوصل {}	Receipt {1} cancelled	{1} makbuzu iptal edildi
-~وصل {}	Receipt {1}	Makbuz {1}
+وصل {}	Receipt {1}	Makbuz {1}
 سُدّد بها {}	Paid {1} with it	Bununla {1} ödendi
 إلغاء الوصل {}	Cancel receipt {1}	{1} makbuzunu iptal et
 في ذمة {}	Held by {1}	Tutan: {1}
@@ -1016,16 +1020,16 @@
 العملة {}	Currency {1}	Para birimi {1}
 قيمة 1 {} بالدولار	Value of 1 {1} in dollars	1 {1} kaç dolar
 1 دولار = {} {}	1 dollar = {1} {2}	1 dolar = {1} {2}
-~تطبيق على {}	Apply to {1}	Uygula: {1}
+تطبيق على {}	Apply to {1}	Uygula: {1}
 أسعار يوم {}	Rates of {1}	{1} kurları
 ، وكان {}	, was {1}	, önceki {1}
 لا سعر لها في المصدر: {}	The source has no rate for: {1}	Kaynakta kuru olmayanlar: {1}
 +{} أخرى في القائمة	+{1} more in the list	Listede +{1} tane daha
-~متأخرة {}	Late {1}	Gecikme {1}
+متأخرة {}	{1} late	{1} gecikmiş
 الوصول {}	Arrival {1}	Varış {1}
 سُلّمت {} من {}	Delivered {1} of {2}	Teslim edilen {1} / {2}
 تاريخ «{}» أسبق من مرحلة سابقة لها	The date of “{1}” is earlier than a stage before it	“{1}” tarihi kendisinden önceki bir aşamadan erken
-~نقل {}	Move {1}	Taşı: {1}
+نقل {}	Move {1}	Taşı: {1}
 نقل {} إلى «{}»	Move {1} to “{2}”	{1}: “{2}” aşamasına taşı
  و{} غيرهم	 and {1} others	 ve {1} kişi daha
 أصبحت {} «{}»	{1} is now “{2}”	{1} artık “{2}”
@@ -1054,7 +1058,7 @@
 المطلوب {}	Due {1}	Ödenecek {1}
 إعادة فتح {}	Reopen {1}	Yeniden aç: {1}
 إنجاز {}	Finish {1}	Tamamla: {1}
-~من {}	From {1}	Gönderen: {1}
+من {}	From {1}	Gönderen: {1}
 حُفظت القواعد وأُنشئت {}	Rules saved and {1} created	Kurallar kaydedildi, {1} oluşturuldu
 تعليقات {}	Comments on {1}	Yorumlar: {1}
 {} م³، {} كغ	{1} m³, {2} kg	{1} m³, {2} kg
@@ -1074,12 +1078,12 @@
 إجمالي غير الموزَّع {}. يظهر رصيداً دائناً في كشوف أصحابه	Total unallocated {1}. It appears as a credit balance in the statements of its owners	Toplam dağıtılmamış {1}. Sahiplerinin hesap özetinde alacak bakiyesi olarak görünür
 انقطع الاتصال بعد إضافة {} من {}. استورد الملف نفسه مرة أخرى ليكمل الباقي، ولن يتكرر شيء	The connection dropped after adding {1} of {2}. Import the same file again to finish the rest; nothing is repeated	{2} içinden {1} eklendikten sonra bağlantı kesildi. Kalanı tamamlamak için aynı dosyayı yeniden içe aktarın; hiçbir şey tekrarlanmaz
 شحن بضاعة — {}	Shipping of goods — {1}	Mal nakliyesi — {1}
- · {} م³	 · {1} m³	 · {1} m³
+ · {#} م³	 · {1} m³	 · {1} m³
 المدفوع {} أكبر من الإجمالي الجديد {}	The paid amount {1} is more than the new total {2}	Ödenen {1}, yeni toplam {2} tutarından büyük
 ذمم غير محصلة {}	Uncollected receivables {1}	Tahsil edilmemiş alacaklar {1}
 حمولات بلا فاتورة: {}	Consignments without an invoice: {1}	Faturasız yükler: {1}
 تكاليف غير مدفوعة للموردين {}	Unpaid supplier costs {1}	Tedarikçilere ödenmemiş maliyetler {1}
-{} طرد	{1} packages	{1} koli
+{#} طرد	{1} packages	{1} koli
 {} قطعة	{1} pieces	{1} parça
 المتبقي {}، متأخرة {}	Remaining {1}, overdue {2}	Kalan {1}, gecikme {2}
 {}، {} بانتظار التسليم	{1}, {2} awaiting delivery	{1}, {2} teslim bekliyor
@@ -1101,7 +1105,7 @@
 تسليم {} لـ{}، {}	Deliver {1} to {2}, {3}	{2} için {1} teslimatı, {3}
 ، وقبض {}	, and {1} collected	, {1} tahsil edildi
 استلام {} من {}	Receive {1} from {2}	{2} müşterisinden {1} teslim alma
-~صورة {}	Photo of {1}	Fotoğraf: {1}
+صورة {}	Photo of {1}	Fotoğraf: {1}
 الشحنة {} غير موجودة. ربما حُذفت من جهاز آخر	Shipment {1} not found. It may have been deleted from another device	{1} sevkiyatı bulunamadı. Başka bir cihazdan silinmiş olabilir
 لم تُنقل {} إلى «{}» لأنها أصبحت «{}»	{1} was not moved to “{2}” because it is now “{3}”	{1} artık “{3}” olduğu için “{2}” aşamasına taşınmadı
 شحنتك {}: {}	Your shipment {1}: {2}	{1} sevkiyatınız: {2}
@@ -1109,7 +1113,7 @@
 اكتب عدد الطرود لحمولة «{}»	Enter the package count for consignment “{1}”	“{1}” yükünün koli sayısını yazın
 عدد الطرود أقل مما سُلّم من حمولة «{}»	The package count is less than what was delivered of consignment “{1}”	Koli sayısı, “{1}” yükünden teslim edilenden az
 حُذفت هذه الحمولة من الشحنة {}	This consignment was deleted from shipment {1}	Bu yük {1} sevkiyatından silindi
-~تسليم {}	Deliver {1}	Teslim et: {1}
+تسليم {}	Deliver {1}	Teslim et: {1}
 سُجّل التسليم {}، لكن تعذّر حفظ المبلغ المقبوض {}: {}	Delivery {1} recorded, but the collected amount {2} could not be saved: {3}	{1} teslimatı kaydedildi, ancak alınan {2} tutarı kaydedilemedi: {3}
 سُجّل التسليم {} والمبلغ، ولم يُنشأ وصل الاستلام: {}. أنشئه من «تحصيلات التسليم»	Delivery {1} and the amount were recorded, but no receipt was created: {2}. Create it from “Delivery collections”	{1} teslimatı ve tutar kaydedildi, ancak makbuz oluşturulamadı: {2}. “Teslimat tahsilatları”ndan oluşturun
 الاسم مستخدم للعميل «{}»	The name is used by customer “{1}”	Ad “{1}” müşterisinde kullanılıyor
@@ -1130,13 +1134,13 @@
 الحمولة محمّلة في الشحنة {}. احذفها منها أولاً لتعود إلى المستودع	The consignment is loaded in shipment {1}. Delete it from there first so it returns to the warehouse	Yük {1} sevkiyatına yüklü. Depoya dönmesi için önce oradan silin
 
 # صيغ العدد
-خلل واحد يحتاج تصحيحاً|خللان يحتاجان تصحيحاً|أخطاء تحتاج تصحيحاً|خطأً يحتاج تصحيحاً	1 error to fix|errors to fix	düzeltilecek 1 hata|düzeltilecek hata
+خلل واحد يحتاج تصحيحاً|خللان يحتاجان تصحيحاً|أخطاء تحتاج تصحيحاً|خطأً يحتاج تصحيحاً	1 error to fix|errors to fix	Düzeltilecek 1 hata|Düzeltilecek {1} hata
 وملاحظة واحدة للعلم|وملاحظتان للعلم|ملاحظات للعلم|ملاحظة للعلم	and 1 note|notes	ve 1 not|not
 ملف واحد|ملفان|ملفات|ملفاً	1 file|files	1 dosya|dosya
 شحنة واحدة|شحنتين|شحنات|شحنة	1 shipment|shipments	1 sevkiyat|sevkiyat
 بند واحد|بندان|بنود|بنداً	1 item|items	1 kalem|kalem
 بند واحد|بندين|بنود|بنداً	1 item|items	1 kalem|kalem
-عميل واحد بلا كود|عميلان بلا كود|عملاء بلا كود|عميلاً بلا كود	1 customer without a code|customers without a code	kodsuz 1 müşteri|kodsuz müşteri
+عميل واحد بلا كود|عميلان بلا كود|عملاء بلا كود|عميلاً بلا كود	1 customer without a code|customers without a code	Kodsuz 1 müşteri|Kodsuz {1} müşteri
 عميل واحد|عميلين|عملاء|عميلاً	1 customer|customers	1 müşteri|müşteri
 فاتورة واحدة|فاتورتان|فواتير|فاتورة	1 invoice|invoices	1 fatura|fatura
 وصل واحد|وصلان|وصولات|وصلاً	1 receipt|receipts	1 makbuz|makbuz
@@ -1144,16 +1148,16 @@
 شحنة واحدة|شحنتان|شحنات|شحنة	1 shipment|shipments	1 sevkiyat|sevkiyat
 فاتورة متأخرة|فاتورتان متأخرتان|فواتير متأخرة|فاتورة متأخرة	1 overdue invoice|overdue invoices	1 gecikmiş fatura|gecikmiş fatura
 |حُفظ ملفان|ملفات حُفظت|ملفاً حُفظ	1 file saved|files saved	1 dosya kaydedildi|dosya kaydedildi
-تحصيل واحد للمتابعة|تحصيلان للمتابعة|تحصيلات للمتابعة|تحصيلاً للمتابعة	1 collection to follow up|collections to follow up	takip edilecek 1 tahsilat|takip edilecek tahsilat
+تحصيل واحد للمتابعة|تحصيلان للمتابعة|تحصيلات للمتابعة|تحصيلاً للمتابعة	1 collection to follow up|collections to follow up	Takip edilecek 1 tahsilat|Takip edilecek {1} tahsilat
 حساب واحد|حسابان|حسابات|حساباً	1 account|accounts	1 hesap|hesap
-عملية واحدة بانتظار الإرسال|عمليتان بانتظار الإرسال|عمليات بانتظار الإرسال|عملية بانتظار الإرسال	1 action waiting to be sent|actions waiting to be sent	gönderilmeyi bekleyen 1 işlem|gönderilmeyi bekleyen işlem
-عملية واحدة تحتاج مراجعتك|عمليتان تحتاجان مراجعتك|عمليات تحتاج مراجعتك|عملية تحتاج مراجعتك	1 action needs your review|actions need your review	incelemenizi bekleyen 1 işlem|incelemenizi bekleyen işlem
+عملية واحدة بانتظار الإرسال|عمليتان بانتظار الإرسال|عمليات بانتظار الإرسال|عملية بانتظار الإرسال	1 action waiting to be sent|actions waiting to be sent	Gönderilmeyi bekleyen 1 işlem|Gönderilmeyi bekleyen {1} işlem
+عملية واحدة تحتاج مراجعتك|عمليتان تحتاجان مراجعتك|عمليات تحتاج مراجعتك|عملية تحتاج مراجعتك	1 action needs your review|actions need your review	İncelemenizi bekleyen 1 işlem|İncelemenizi bekleyen {1} işlem
 تُرسل صورة واحدة مع المعلومات|تُرسل صورتان مع المعلومات|صور تُرسل مع المعلومات|صورة تُرسل مع المعلومات	1 photo is sent with the details|photos are sent with the details	1 fotoğraf bilgilerle gönderilir|fotoğraf bilgilerle gönderilir
 عرض مفتوح واحد|عرضان مفتوحان|عروض مفتوحة|عرضاً مفتوحاً	1 open quotation|open quotations	1 açık teklif|açık teklif
 عملة واحدة|عملتين|عملات|عملة	1 currency|currencies	1 para birimi|para birimi
 يوماً|يومين|أيام|يوماً	1 day|days	1 gün|gün
-إشارة واحدة إليك في التعليقات لم تُقرأ|إشارتان إليك في التعليقات لم تُقرآ|إشارات إليك في التعليقات لم تُقرأ|إشارة إليك في التعليقات لم تُقرأ	1 unread mention of you in comments|unread mentions of you in comments	yorumlarda okunmamış 1 söz edilme|yorumlarda okunmamış söz edilme
-تعليق جديد على مهامك|تعليقان جديدان على مهامك|تعليقات جديدة على مهامك|تعليقاً جديداً على مهامك	1 new comment on your tasks|new comments on your tasks	görevlerinizde 1 yeni yorum|görevlerinizde yeni yorum
+إشارة واحدة إليك في التعليقات لم تُقرأ|إشارتان إليك في التعليقات لم تُقرآ|إشارات إليك في التعليقات لم تُقرأ|إشارة إليك في التعليقات لم تُقرأ	1 unread mention of you in comments|unread mentions of you in comments	Sizden söz eden 1 okunmamış yorum|Sizden söz eden {1} okunmamış yorum
+تعليق جديد على مهامك|تعليقان جديدان على مهامك|تعليقات جديدة على مهامك|تعليقاً جديداً على مهامك	1 new comment on your tasks|new comments on your tasks	Görevlerinizde 1 yeni yorum|Görevlerinizde {1} yeni yorum
 مهمة واحدة|مهمتان|مهام|مهمة	1 task|tasks	1 görev|görev
 طرد واحد|طردان|طرود|طرداً	1 package|packages	1 koli|koli
 قطعة واحدة|قطعتان|قطع|قطعة	1 piece|pieces	1 parça|parça
@@ -1181,6 +1185,12 @@
 تم	Done	Tamam
 العدد	Quantity	Adet
 دون سعر صرف	No exchange rate	Kur yok
+تكلفة	Cost	Maliyet
+إيراد	Revenue	Gelir
+صفر	Zero	Sıfır
+مشتركة	Shared	Ortak
+معدّل	Edited	Düzenlendi
+تقديرية من أسعار الجدول	Estimated from the currency table	Para birimi tablosundan tahmini
 # رسائل الخادم
 دخول غير مصرّح — سجّل الدخول من جديد	Not authorized — sign in again	Yetkisiz giriş — yeniden giriş yapın
 تعذر الحفظ بسبب ازدحام — أعد المحاولة	Could not save because the server is busy — try again	Yoğunluk nedeniyle kaydedilemedi — yeniden deneyin
@@ -1229,6 +1239,10 @@
 تجاوزت الفاتورة تاريخ الاستحقاق ({}) والمتبقي {}	The invoice passed its due date ({1}); {2} remaining	Faturanın vadesi geçti ({1}); kalan {2}
 حمولة {} في المستودع منذ {} يوماً	Consignment {1} in the warehouse for {2} days	{1} yükü {2} gündür depoda
 حمّلها في شحنة أو أبلغ العميل ({})	Load it in a shipment or inform the customer ({1})	Bir sevkiyata yükleyin veya müşteriye haber verin ({1})
+# إشعار الجوال
+{#} رسائل غير مقروءة	{1} unread messages	{1} okunmamış mesaj
+{#} مهام مفتوحة	{1} open tasks	{1} açık görev
+{#} إشارات إليك في التعليقات	{1} mentions of you in comments	Yorumlarda sizden {1} söz edilme
 # عمليات يسجلها الموقع
 رفع بيانات الجهاز	Upload device data	Cihaz verilerini yükle
 تسديد تكلفة شحنة	Pay a shipment cost	Sevkiyat maliyetini öde
@@ -1242,9 +1256,7 @@
 {#} صندوق	{1} boxes	{1} kutu
 {#} برميل	{1} barrels	{1} varil
 {#} لفة	{1} rolls	{1} rulo
-{#} قطعة	{1} pieces	{1} parça
-{#} طرد	{1} packages	{1} koli
-~{} و{}	{1} and {2}	{1} ve {2}
+{} و{}	{1} and {2}	{1} ve {2}
 {}% من {}	{1}% of {2}	{2} için %{1}
 # لا تُعرض: كلمات تُحذف عند مقارنة الأسماء، ورموز فحص
 - و

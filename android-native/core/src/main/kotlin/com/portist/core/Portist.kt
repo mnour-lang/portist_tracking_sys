@@ -59,8 +59,8 @@ class Portist(internal val api: Api, private val me: () -> User?) {
     private fun validate(d: Doc) {
         for (c in cargoOf(d)) {
             if (c.str("cust").isBlank()) throw ApiException("اكتب اسم العميل لكل حمولة")
-            if (c.num("pk") <= 0) throw ApiException("اكتب عدد الطرود لحمولة «${c.str("cust")}»")
-            if (c.num("pk") < deliveredPk(c)) throw ApiException("عدد الطرود أقل مما سُلّم من حمولة «${c.str("cust")}»")
+            if (c.num("pk") <= 0) throw ApiException("اكتب عدد الطرود لحمولة «${own(c.str("cust"))}»")
+            if (c.num("pk") < deliveredPk(c)) throw ApiException("عدد الطرود أقل مما سُلّم من حمولة «${own(c.str("cust"))}»")
         }
     }
     internal suspend fun store(d0: Doc, isNew: Boolean): Doc {
@@ -147,9 +147,9 @@ class Portist(internal val api: Api, private val me: () -> User?) {
     suspend fun saveCustomer(c0: Doc, existing: Customers): Doc {
         val name = c0.str("name").trim(); val id = c0.str("id")
         if (name.isEmpty()) throw ApiException("اسم العميل مطلوب")
-        existing.find(name)?.let { if (it.str("id") != id) throw ApiException("الاسم مستخدم للعميل «${it.str("name")}»") }
+        existing.find(name)?.let { if (it.str("id") != id) throw ApiException("الاسم مستخدم للعميل «${own(it.str("name"))}»") }
         val code = c0.str("code").trim().ifEmpty { existing.nextCode() }
-        existing.byCode(code)?.let { if (it.str("id") != id) throw ApiException("الكود مستخدم للعميل «${it.str("name")}»") }
+        existing.byCode(code)?.let { if (it.str("id") != id) throw ApiException("الكود مستخدم للعميل «${own(it.str("name"))}»") }
         val old = existing.all[id]
         var c = c0.with("name" to name, "code" to code)
         if (old == null) c = c.with("id" to newId("c"), "ts" to System.currentTimeMillis())

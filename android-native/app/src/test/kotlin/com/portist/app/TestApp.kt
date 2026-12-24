@@ -5,7 +5,10 @@ import java.net.ServerSocket
 import java.util.concurrent.TimeUnit
 
 /** التطبيق كما هو، متصلاً بخادم محلي بدل الموقع */
-open class TestApp : PortistApp() { override val server get() = LocalServer.url; override val rateSources get() = listOf(com.portist.core.RateSource("open.er-api.com", FakeRates.url, "", "")) }
+open class TestApp : PortistApp() {
+    override fun onCreate() { if (Said.lang.isNotEmpty()) { getSharedPreferences("ui", 0).edit().putString("lang", Said.lang).commit(); Said.start() }; super.onCreate() }
+    override val server get() = LocalServer.url; override val rateSources get() = listOf(com.portist.core.RateSource("open.er-api.com", FakeRates.url, "", ""))
+}
 
 /** التطبيق متصلاً بالخادم عبر سلك يقطعه الاختبار ويعيده */
 class WireApp : TestApp() { override val server get() = Wire.url }

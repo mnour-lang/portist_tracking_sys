@@ -32,7 +32,7 @@ private fun Doc.toShares() = keys.associateWith { obj(it).let { x -> Share(x.str
     var old by rememberSaveable(stateSaver = DocSaver) { mutableStateOf(EMPTY) }
     var r by rememberSaveable(stateSaver = DocSaver) { mutableStateOf(when {
         no.isNotEmpty() -> EMPTY
-        src != null -> blankReceipt(curOf(src)).with("from" to src.str("rcv"), "for" to "دفعة على الفاتورة $lead", "amt" to edit(d.ledger.remaining(src)), "bl" to d.ships[src.str("ship")]?.str("bl").orEmpty())
+        src != null -> blankReceipt(curOf(src)).with("from" to src.str("rcv"), "for" to Tongue.write("دفعة على الفاتورة $lead"), "amt" to edit(d.ledger.remaining(src)), "bl" to d.ships[src.str("ship")]?.str("bl").orEmpty())
         else -> blankReceipt(d.currencies.first()).let { b -> d.customers.all[k.removePrefix("cust:")]?.let { c -> b.with("from" to c.str("name"), "phone" to c.str("phone"), "cur" to (d.ledger.due(d.ledger.ofCustomer(c)).keys.firstOrNull() ?: b.str("cur"))) } ?: b }
     }) }
     // التوزيع التلقائي يتبع المبلغ والعميل والعملة ما لم يكتب المستخدم توزيعه بنفسه
@@ -72,7 +72,7 @@ private fun Doc.toShares() = keys.associateWith { obj(it).let { x -> Share(x.str
                         if (!far && r2(parseNum(s?.amt.orEmpty())) < minOf(x.left, r2(free + parseNum(s?.amt.orEmpty())))) TextButton({ share(x.code) { o -> o.copy(amt = edit(minOf(x.left, r2(free + parseNum(o.amt))))) } }) { Text("كامل المتبقي") } }
                     Spacer(Modifier.height(8.dp)); Field(if (far) "المبلغ من الوصل" else "المبلغ الموزَّع", s?.amt.orEmpty(), { v -> share(x.code) { it.copy(amt = v) } }, number = true, suffix = cur)
                     if (far && parseNum(s?.amt.orEmpty()) > 0) {
-                        Spacer(Modifier.height(10.dp)); Pair2 { Field("قيمة 1 $cur", if (s!!.eq.isBlank()) rate(x) else "", { v -> share(x.code) { it.copy(rate = v, eq = "") } }, Modifier.weight(1f), rate = true, suffix = x.cur); Field("أو المعادل", s.eq, { v -> share(x.code) { it.copy(eq = v) } }, Modifier.weight(1f), number = true, suffix = x.cur) }
+                        Spacer(Modifier.height(10.dp)); Pair2 { Field("قيمة 1 ${own(cur)}", if (s!!.eq.isBlank()) rate(x) else "", { v -> share(x.code) { it.copy(rate = v, eq = "") } }, Modifier.weight(1f), rate = true, suffix = x.cur); Field("أو المعادل", s.eq, { v -> share(x.code) { it.copy(eq = v) } }, Modifier.weight(1f), number = true, suffix = x.cur) }
                         s!!.copy(rate = rate(x)).worth(false)?.let { v -> Muted("يُسدَّد من الفاتورة ${money(v, x.cur)}", Modifier.padding(top = 6.dp)) }
                     }
                 } } }
@@ -122,7 +122,7 @@ private fun Doc.toShares() = keys.associateWith { obj(it).let { x -> Share(x.str
     val held = all.filter { codHeld(it) > .004 }.groupBy(::cashHolder).mapValues { (_, l) -> l.groupBy(::curOf).mapValues { r2(it.value.sumOf(::codHeld)) } }
     fun run(done: String, b: suspend () -> String?) = model.act(busy) { try { model.say(b() ?: done) } finally { model.sync() } }
     Page("تحصيلات التسليم", { nav.popBackStack() }, busy = busy.value) { p -> Refresh(model, d) { LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (held.isNotEmpty()) item { Panel { Muted("مبالغ لم تُورَّد بعد"); held.forEach { (n, m) -> Row(Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("في ذمة $n", Modifier.weight(1f)); Text(dueText(m), style = MaterialTheme.typography.titleSmall, color = LocalSignals.current.wait) } } } }
+        if (held.isNotEmpty()) item { Panel { Muted("مبالغ لم تُورَّد بعد"); held.forEach { (n, m) -> Row(Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("في ذمة ${term(n)}", Modifier.weight(1f)); Text(dueText(m), style = MaterialTheme.typography.titleSmall, color = LocalSignals.current.wait) } } } }
         item { Chips(listOf(Triple("open", "للمتابعة", open.size as Int?), Triple("all", "الكل", all.size)), f) { f = it } }
         items(list, { it.str("id") }) { r -> val cur = curOf(r); val left = codHeld(r); val lost = receiptVoided(r, d.receipts); val none = lacksReceipt(r, d.receipts); Panel {
             Row { Text(r.str("cust"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Text(money(r.num("amt"), cur), style = MaterialTheme.typography.titleMedium) }
@@ -140,8 +140,8 @@ private fun Doc.toShares() = keys.associateWith { obj(it).let { x -> Share(x.str
     all.firstOrNull { it.str("id") == take }?.let { r -> val cur = curOf(r); val left = codHeld(r); val car = r.str("holder") == "car"; val rid = rememberSaveable(take) { newId("") }
         var fee by rememberSaveable(take) { mutableStateOf("") }; var net by rememberSaveable(take) { mutableStateOf(edit(left)) }; var m by rememberSaveable(take) { mutableStateOf("cash") }; var day by rememberSaveable(take) { mutableStateOf(today()) }
         val rest = r2(left - parseNum(net) - parseNum(fee)); val sum = parseNum(net) + parseNum(fee)
-        Sheet("استلام من ${cashHolder(r)}", { take = "" }, "حفظ التوريد", sum > 0 && rest >= -.004 && !busy.value, { take = ""; run("حُفظ التوريد") { model.api.remitCash(r.str("id"), rid, parseNum(net), parseNum(fee), m, day) } }) {
-            Muted("بذمته ${money(left, cur)} من ${r.str("cust")}، ${ltr(r.str("dl"))}")
+        Sheet("استلام من ${term(cashHolder(r))}", { take = "" }, "حفظ التوريد", sum > 0 && rest >= -.004 && !busy.value, { take = ""; run("حُفظ التوريد") { model.api.remitCash(r.str("id"), rid, parseNum(net), parseNum(fee), m, day) } }) {
+            Muted("بذمته ${money(left, cur)} من ${own(r.str("cust"))}، ${ltr(r.str("dl"))}")
             if (car) Field("أجرة الناقل المخصومة", fee, { fee = it; net = edit(maxOf(0.0, r2(left - parseNum(it)))) }, number = true, suffix = cur)
             Field("المبلغ المستلم فعلياً", net, { net = it }, number = true, suffix = cur, error = if (rest < -.004) "المجموع أكبر من ${money(left, cur)}" else null)
             Pair2 { Pick("طريقة الاستلام", m, METHODS, { m = it }, Modifier.weight(1f)); DateField("التاريخ", day, { day = it }, Modifier.weight(1f)) }

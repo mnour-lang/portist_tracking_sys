@@ -45,10 +45,12 @@ class PaperTest : WithSite(11) {
         val load = List(200) { doc("id" to "w1", "code" to "RY-1-001", "cu" to pick("النور", "غير معروف"), "cc" to pick("", "Z-9"), "rcN" to "سالم", "rcP" to pick("", "05"), "rcC" to pick("", "دبي"), "goods" to pick("", "أثاث"), "nt" to pick("", "حذر"), "ship" to pick("", "SH-1", "SH-2"), "pr" to pick("", "100"), "pd" to pick("", "40", "100"), "lines" to List(1 + rnd.nextInt(3)) { doc("n" to pick("", "3", "1200"), "u" to pick("", "كرتون"), "l" to "50", "w" to "40.5", "h" to "33", "kg" to pick("", "12.36")) }) }
         val msg = load.mapIndexed { i, r ->
             val (db0, h0, k) = at[i]; val h = if (i % 2 == 0) h0 else h0.with("cons" to cargoOf(h0).mapIndexed { j, c -> if (j == k) c.with("wid" to "w1") else c })
-            val db = db0.with("pst_wh" to doc("w1" to r), "pst_ship" to db0.obj("pst_ship").with(h.str("code") to h)); if (i % 3 == 0) doc("kind" to "load", "r" to r, "db" to db) else doc("kind" to "cargo", "h" to h, "i" to k, "db" to db) }
+            val db = db0.with("pst_wh" to doc("w1" to r), "pst_ship" to db0.obj("pst_ship").with(h.str("code") to h)); val g = pick("ar", "ar", "en", "tr"); if (i % 3 == 0) doc("kind" to "load", "r" to r, "db" to db, "tr" to g) else doc("kind" to "cargo", "h" to h, "i" to k, "db" to db, "tr" to g) }
         site(msg).forEachIndexed { i, s ->
             val x = msg[i]; val ships = x.obj("db").rows("pst_ship"); val cs = Customers(customers)
-            assertEquals(s.jsonPrimitive.content, if (x.str("kind") == "load") loadMessage(x.obj("r"), ships, cs) else cargoMessage(x.obj("h"), cargoOf(x.obj("h"))[x.num("i").toInt()], mapOf("w1" to x.obj("db").obj("pst_wh").obj("w1")).filterValues { it.isNotEmpty() }, ships, cs), "رسالة $i")
+            val g = x.str("tr"); val t: Say = if (g == "ar") { w -> w } else Tongue.of(g)::tr; val want = s.jsonPrimitive.content
+            // الموقع يترك وحدة العدّ والفاصلة بالعربية في الرسالة الإنجليزية والتركية، والتطبيق يترجمهما
+            val got = if (x.str("kind") == "load") loadMessage(x.obj("r"), ships, cs, null, t) else cargoMessage(x.obj("h"), cargoOf(x.obj("h"))[x.num("i").toInt()], mapOf("w1" to x.obj("db").obj("pst_wh").obj("w1")).filterValues { it.isNotEmpty() }, ships, cs, t); if (g == "ar") assertEquals(want, got, "رسالة $i") else assertEquals(want.replace(Regex("(?<=[( ])([\\d,]+) (كرتون|Pieces?|Parça)", RegexOption.IGNORE_CASE)) { t(it.groupValues[1] + if (it.groupValues[2] == "كرتون") " كرتون" else " قطعة") }.replace("،", ",").replace("(s)", "").lowercase(), got.lowercase(), "رسالة $i")
         }
     }
 

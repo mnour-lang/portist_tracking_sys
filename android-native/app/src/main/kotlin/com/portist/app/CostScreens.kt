@@ -29,7 +29,7 @@ fun policyHint(d: Data) = if (d.policy == "inv") "الإيراد يُحسب عن
     val code = sh.str("code"); val done = rawStage(sh) == "dn"
     if (u.can("cost")) { val t = rememberFin(model, d, sh, u).total; val cur = sh.str("cur").ifEmpty { "$" }; Panel(onClick = { nav.go("shipfin", code) }) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Muted("صافي الربح"); Text(money(t.net, cur), style = MaterialTheme.typography.titleLarge, color = signed(t.net)) }; Column(horizontalAlignment = Alignment.End) { Text("التكاليف", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall); Muted(money(t.cost, cur)) } } } }
     if (done && u.can("post", "cost", "bal") && !posted(sh)) { if (u.can("cost")) Spacer(Modifier.height(10.dp)); Panel(onClick = { nav.go("settle", code) }) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("تخليص الذمم والترحيل", style = MaterialTheme.typography.titleMedium); Muted("سُلّمت بالكامل. راجع القيم ثم ثبّتها") }; Tag("بانتظار الترحيل", Tone.WAIT) } } }
-    if (posted(sh)) { if (u.can("cost")) Spacer(Modifier.height(10.dp)); Panel(onClick = { nav.go("settle", code) }) { Text(if (closed(sh)) "مُرحَّلة وقيمها المالية مثبتة" else "مُرحَّلة دون تخليص ذممها", style = MaterialTheme.typography.titleSmall); Muted("بتاريخ ${ltr(sh.str("postedAt"))}${sh.str("postedBy").let { if (it.isEmpty()) "" else "، رحّلها $it" }}") } }
+    if (posted(sh)) { if (u.can("cost")) Spacer(Modifier.height(10.dp)); Panel(onClick = { nav.go("settle", code) }) { Text(if (closed(sh)) "مُرحَّلة وقيمها المالية مثبتة" else "مُرحَّلة دون تخليص ذممها", style = MaterialTheme.typography.titleSmall); Muted("بتاريخ ${ltr(sh.str("postedAt"))}${sh.str("postedBy").let { if (it.isEmpty()) "" else "، رحّلها ${own(it)}" }}") } }
 }
 
 @Composable fun ShipFinScreen(model: AppModel, d: Data, u: User, code: String, nav: NavController) {
@@ -42,7 +42,7 @@ fun policyHint(d: Data) = if (d.policy == "inv") "الإيراد يُحسب عن
                 Line("المفوتر", money(t.inv, cur)); Line("المحصَّل", money(t.col, cur)); if (t.fx != 0.0) Line("فرق صرف مقبوض", money(t.fx, cur)); Line("التكاليف", money(t.cost, cur)); if (t.unpaidManual > .004) Line("غير مدفوع للموردين", money(t.unpaidManual, cur)); t.margin?.let { Line("هامش الربح", ltr("${plain(it)}%")) }
                 if (f.cash && t.expected != t.net) Line("الربح المتوقع بعد تحصيل المتبقي", money(t.expected, cur)); Line("صافي النقد حتى الآن", money(t.cashNow, cur)) } }
             if (lock) item { Muted("الشحنة مُرحَّلة: القيم مثبتة، ويبقى سداد الموردين متاحاً.") }
-            item { Notice("", listOfNotNull(if (f.other.isNotEmpty()) "مبالغ بعملة ${f.other.joinToString("، ")} بلا سعر صرف، وهي غير محتسبة في الربح" else null, if (f.unbilled.isNotEmpty()) "حمولات لم تُفوتَر، تكلفتها محسوبة وإيرادها صفر: ${f.unbilled.joinToString("، ")}" else null)) }
+            item { Notice("", listOfNotNull(if (f.other.isNotEmpty()) "مبالغ بعملة ${f.other.joinToString("، ") { own(it) }} بلا سعر صرف، وهي غير محتسبة في الربح" else null, if (f.unbilled.isNotEmpty()) "حمولات لم تُفوتَر، تكلفتها محسوبة وإيرادها صفر: ${f.unbilled.joinToString("، ") { own(it) }}" else null)) }
             if (f.autoFreight) item { Panel { Text("أجرة الشحن الدولي ${money(sh.num("freight"), cur)}", style = MaterialTheme.typography.titleSmall); Muted("محسوبة تلقائياً من حقل أجرة الشحنة"); if (!lock && freightIsAuto(sh)) TextButton({ model.act(busy) { model.putShip(model.api.freightToCost(code)); model.say("أصبحت أجرة الشحن بنداً ضمن التكاليف") } }, contentPadding = PaddingValues(0.dp)) { Text("تحويلها إلى بند لتسجيل مورّده ودفعاته") } } }
             if (f.fxInvoices.isNotEmpty()) { item { Head("فواتير بعملة أخرى") }; items(f.fxInvoices, { "x" + it.code }) { x -> Panel(onClick = if (lock) null else { { rate = x } }) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(ltr(x.code), style = MaterialTheme.typography.titleSmall); Muted("${x.cust}  ${money(x.total, x.cur)}") }; if (x.rate > 0) Text(ltr("1 ${x.cur} = ${plain(Math.round(x.rate * 1e6) / 1e6)} $cur")) else Tag("أدخل السعر", Tone.BAD) } } } }
             item { Head("بنود التكاليف (${lines.size})") }
@@ -55,7 +55,7 @@ fun policyHint(d: Data) = if (d.policy == "inv") "الإيراد يُحسب عن
     rate?.let { x -> val cur = sh!!.str("cur").ifEmpty { "$" }; val sug = d.currency.rate(x.cur, cur); var v by remember { mutableStateOf(if (x.byAmount) "" else if (x.rate > 0) plain(x.rate) else if (sug > 0) plain(sug) else "") }; var eq by remember { mutableStateOf(if (x.byAmount) plain(r2(x.total * x.rate)) else "") }; val e = parseNum(eq); val k = parseNum(v)
         Sheet("قيمة ${ltr(x.code)} بعملة الشحنة", { rate = null }, "حفظ", e > 0 || k > 0, { rate = null; model.act(busy) { model.putShip(if (e > 0) model.api.saveInvoiceEqual(code, x.code, e) else model.api.saveInvoiceRate(code, x.code, k)); model.say(if (e > 0) "حُفظ المعادل" else "حُفظ سعر الصرف") } }) {
             Muted("مبلغ الفاتورة ${money(x.total, x.cur)}")
-            Pair2 { Field("قيمة 1 ${x.cur} بعملة $cur", v, { v = it; eq = "" }, Modifier.weight(1f), rate = true); Field("أو المعادل", eq, { eq = it; v = "" }, Modifier.weight(1f), number = true, suffix = cur) }
+            Pair2 { Field("قيمة 1 ${own(x.cur)} بعملة ${own(cur)}", v, { v = it; eq = "" }, Modifier.weight(1f), rate = true); Field("أو المعادل", eq, { eq = it; v = "" }, Modifier.weight(1f), number = true, suffix = cur) }
             if (e > 0 || k > 0) Muted("تدخل في الربح بقيمة ${money(if (e > 0) e else r2(x.total * k), cur)}"); if (sug > 0) Muted("المقترح من جدول العملات ${ltr(plain(sug))}")
         } }
 }
@@ -66,19 +66,19 @@ fun policyHint(d: Data) = if (d.policy == "inv") "الإيراد يُحسب عن
     val to = c.bearer().ifEmpty { null }; var drop by remember { mutableStateOf<Doc?>(null) }
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Text(x.str("type"), style = MaterialTheme.typography.titleSmall); listOf(if (showTarget) ltr(c.code) else "", x.str("desc"), x.str("sup"), to?.let { "على $it" }.orEmpty()).filter { it.isNotEmpty() }.joinToString("، ").let { if (it.isNotEmpty()) Muted(it) } }
+            Column(Modifier.weight(1f)) { Text(x.str("type"), style = MaterialTheme.typography.titleSmall); listOf(if (showTarget) ltr(c.code) else "", x.str("desc"), x.str("sup"), to?.let { "على ${own(it)}" }.orEmpty()).filter { it.isNotEmpty() }.joinToString("، ").let { if (it.isNotEmpty()) Muted(it) } }
             Text(money(x.num("amt"), cur), style = MaterialTheme.typography.titleSmall)
             MenuButton("خيارات التكلفة", listOfNotNull(if (left > .004) Triple("تسجيل دفعة", false) { ask = "pay" } else null, if (paid > 0) Triple("إلغاء التسديد", false) { ask = "unpay" } else null, if (!lock) Triple("تعديل", false) { nav.go("cost", c.target, id) } else null, if (!lock) Triple("حذف", true) { ask = "del" } else null))
         }
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) { Row(Modifier.weight(1f)) { if (x.num("amt") > 0) Tag(if (left <= .004) "مدفوعة" else if (paid > 0) "المتبقي ${money(left, cur)}" else "غير مدفوعة", if (left <= .004) Tone.DONE else Tone.WAIT) }; if (cur != c.base) Muted(if (conv == null) "بلا سعر صرف" else "تعادل ${money(conv, c.base)}") else Muted(ltr(x.str("date"))) }
-        x.docs("pays").forEach { y -> Row(verticalAlignment = Alignment.CenterVertically) { Muted("دفعة ${ltr(y.str("date"))}: ${money(y.num("amt"), cur)}${y.str("note").let { n -> if (n.isEmpty()) "" else "، $n" }}", Modifier.weight(1f)); IconButton({ drop = y }, enabled = !busy.value) { Icon(Icons.Outlined.Close, "حذف الدفعة", tint = MaterialTheme.colorScheme.onSurfaceVariant) } } }
+        x.docs("pays").forEach { y -> Row(verticalAlignment = Alignment.CenterVertically) { Muted("دفعة ${ltr(y.str("date"))}: ${money(y.num("amt"), cur)}${y.str("note").let { n -> if (n.isEmpty()) "" else "، ${own(n)}" }}", Modifier.weight(1f)); IconButton({ drop = y }, enabled = !busy.value) { Icon(Icons.Outlined.Close, "حذف الدفعة", tint = MaterialTheme.colorScheme.onSurfaceVariant) } } }
     }
     drop?.let { y -> Confirm("حذف الدفعة؟", "${money(y.num("amt"), cur)} بتاريخ ${ltr(y.str("date"))}. يعود المبلغ إلى المتبقي على هذا البند.", "حذف", true, { drop = null }) { run("حُذفت الدفعة") { model.api.deletePayment(c.target, id, y.str("id")) } } }
-    if (ask == "del") Confirm("حذف التكلفة؟", "${x.str("type")} بمبلغ ${money(x.num("amt"), cur)}." + if (paid > 0) " وتُحذف معها دفعاتها المسجلة." else "", "حذف", true, { ask = "" }) { run("حُذفت التكلفة") { model.api.deleteCost(c.target, id) } }
+    if (ask == "del") Confirm("حذف التكلفة؟", "${term(x.str("type"))} بمبلغ ${money(x.num("amt"), cur)}." + if (paid > 0) " وتُحذف معها دفعاتها المسجلة." else "", "حذف", true, { ask = "" }) { run("حُذفت التكلفة") { model.api.deleteCost(c.target, id) } }
     if (ask == "unpay") Confirm("إلغاء التسديد؟", "تُحذف كل الدفعات المسجلة على هذا البند ويعود غير مدفوع.", "إلغاء التسديد", true, { ask = "" }) { run("أُلغي التسديد") { model.api.unpayCost(c.target, id) } }
     if (ask == "pay") {
         var amt by rememberSaveable { mutableStateOf(plain(left)) }; var date by rememberSaveable { mutableStateOf(today()) }; var note by rememberSaveable { mutableStateOf("") }; val v = parseNum(amt)
-        Sheet("دفعة ${if (x.str("sup").isEmpty()) "للمورد" else "إلى ${x.str("sup")}"}", { ask = "" }, "حفظ الدفعة", v > 0 && v <= left + .004, { ask = ""; run("سُجّلت الدفعة") { model.api.payCost(c.target, id, v, date.ifEmpty { today() }, note) } }) {
+        Sheet(if (x.str("sup").isEmpty()) "دفعة للمورد" else "دفعة إلى ${own(x.str("sup"))}", { ask = "" }, "حفظ الدفعة", v > 0 && v <= left + .004, { ask = ""; run("سُجّلت الدفعة") { model.api.payCost(c.target, id, v, date.ifEmpty { today() }, note) } }) {
             Muted("المتبقي ${money(left, cur)}")
             Field("المبلغ", amt, { amt = it }, number = true, suffix = cur, error = if (v > left + .004) "أكبر من المتبقي" else null); DateField("التاريخ", date, { date = it }); Field("ملاحظة", note, { note = it })
         }
@@ -103,7 +103,7 @@ fun policyHint(d: Data) = if (d.policy == "inv") "الإيراد يُحسب عن
         Pick("النوع", x.str("type"), (COST_TYPES + x.str("type")).filter { it.isNotEmpty() }.distinct().map { it to it }, set("type"), Modifier.fillMaxWidth())
         if (sh != null && x.str("type") == COST_TYPES[0] && sh.num("freight") > 0 && costsOf(sh).none { it.str("type") == COST_TYPES[0] }) Notice("", listOf("هذا البند يحل محل أجرة الشحنة ${money(sh.num("freight"), base)} المحسوبة تلقائياً في التكاليف. اكتب الأجرة كاملة"))
         Pair2 { Field("المبلغ", x.str("amt"), set("amt"), Modifier.weight(1.4f), number = true); Pick("العملة", cur, (d.currencies + base + cur).distinct().map { it to it }, { c -> x = x.with("cur" to c, "eq" to "", "fx" to d.currency.rate(c, base).let { if (c != base && it > 0) plain(it) else "" }) }, Modifier.weight(1f)) }
-        if (foreign) { Pair2 { Field("قيمة 1 $cur بعملة $base", x.str("fx"), { x = x.with("fx" to it, "eq" to "") }, Modifier.weight(1f), rate = true); Field("أو المعادل", x.str("eq"), { x = x.with("eq" to it) }, Modifier.weight(1f), number = true, suffix = base) }; Muted(if (conv != null && x.num("amt") > 0) "يعادل ${money(conv, base)}" else if (sug > 0) "المقترح ${ltr(plain(sug))}" else "اكتب السعر أو المبلغ المعادل") }
+        if (foreign) { Pair2 { Field("قيمة 1 ${own(cur)} بعملة ${own(base)}", x.str("fx"), { x = x.with("fx" to it, "eq" to "") }, Modifier.weight(1f), rate = true); Field("أو المعادل", x.str("eq"), { x = x.with("eq" to it) }, Modifier.weight(1f), number = true, suffix = base) }; Muted(if (conv != null && x.num("amt") > 0) "يعادل ${money(conv, base)}" else if (sug > 0) "المقترح ${ltr(plain(sug))}" else "اكتب السعر أو المبلغ المعادل") }
         SuggestField("المورد", x.str("sup"), set("sup"), d.suppliers.map { it to "" }); Field("الوصف", x.str("desc"), set("desc")); DateField("التاريخ", x.str("date"), set("date"))
         if (sh != null) { Pick("على من", x.str("cid"), listOf("" to "مشتركة بين كل الحمولات") + cargoOf(sh).map { it.str("id") to "${it.str("cust")}  ${it.str("goods")}" }, set("cid"), Modifier.fillMaxWidth()) }
         Panel {
@@ -123,7 +123,7 @@ fun policyHint(d: Data) = if (d.policy == "inv") "الإيراد يُحسب عن
         else OutlinedButton({ ask = "open" }, Modifier.fillMaxWidth().height(52.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text(if (done) "إعادة فتح الشحنة" else "إلغاء الترحيل") } } } }) { p ->
         LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { Panel {
-                if (on) { Text(if (closed(sh)) "القيم المالية مثبتة" else "مُرحَّلة دون تخليص ذممها", style = MaterialTheme.typography.titleMedium); Muted("بتاريخ ${ltr(sh.str("postedAt"))}، ${sh.str("postedBy")}"); Spacer(Modifier.height(6.dp)) }
+                if (on) { Text(if (closed(sh)) "القيم المالية مثبتة" else "مُرحَّلة دون تخليص ذممها", style = MaterialTheme.typography.titleMedium); Muted("بتاريخ ${ltr(sh.str("postedAt"))}، ${own(sh.str("postedBy"))}"); Spacer(Modifier.height(6.dp)) }
                 Line("أجرة الشحن", money(sh.num("freight"), cur)); if (u.can("bal")) { Line("المفوتر", money(t.inv, cur)); Line("المحصَّل", money(t.col, cur)); Line("المتبقي على العملاء", money(t.out, cur)) }
                 if (u.can("cost")) { Line("التكاليف", money(t.cost, cur)); Line("غير مدفوع للموردين", money(t.unpaidManual, cur)); Sum("صافي الربح", money(t.net, cur), signed(t.net)) }
             } }

@@ -142,7 +142,7 @@ suspend fun Portist.voidReceipt(no: String, why: String): SavedReceipt { val r =
 suspend fun Portist.payInvoice(inv: Doc, amount: Double, method: String, notes: String, phone: String = ""): SavedReceipt {
     val code = inv.str("code"); val amt = plain(r2(amount))
     if (amount <= 0) throw ApiException("اكتب مبلغاً أكبر من صفر")
-    return saveReceipt(blankReceipt(curOf(inv)).with("from" to inv.str("rcv"), "phone" to phone, "amt" to amt, "method" to method, "for" to "دفعة على الفاتورة $code", "inv" to code, "notes" to notes.trim()), mapOf(code to Share(amt)), null)
+    return saveReceipt(blankReceipt(curOf(inv)).with("from" to inv.str("rcv"), "phone" to phone, "amt" to amt, "method" to method, "for" to Tongue.write("دفعة على الفاتورة $code"), "inv" to code, "notes" to notes.trim()), mapOf(code to Share(amt)), null)
 }
 
 // ---------- تحصيلات التسليم ----------
@@ -183,8 +183,8 @@ suspend fun Portist.receiptForCash(id: String): SavedReceipt = writes.withLock {
     val k = kv("pst_cust", "pst_curr"); val customers = Customers(k.getValue("pst_cust")); val rates = Currencies(k.getValue("pst_curr")); val inv = invoices(); val ships = shipments()
     val h = ships[r.str("ship")]; val c = h?.let(::cargoOf)?.firstOrNull { it.str("id") == r.str("cid") }; val cur = curOf(r)
     val parts = (if (c == null) emptyList() else splitCash(Ledger(inv, customers).owedOn(h, c), r.num("amt"), cur, r.num("eq"), rates)).map { JsonMerge(it, shipWorth(inv[it.str("inv")], it.num("amt"), cur, ships, rates)) }
-    writeReceipt(blankReceipt(cur).with("date" to r.str("date"), "from" to r.str("cust"), "phone" to customers.find(r.str("cust"))?.str("phone").orEmpty(), "amt" to plain(r.num("amt")), "ref" to r.str("dl"), "for" to "تحصيل عند التسليم — ${r.str("ship")}",
-        "bl" to h?.str("bl").orEmpty(), "emp" to user().name, "notes" to if (r.str("holder") == "car") "قبضه الناقل: ${cashHolder(r)}" else ""), parts, null, inv, true) { no -> putCash(r.with("rc" to no)) }
+    writeReceipt(blankReceipt(cur).with("date" to r.str("date"), "from" to r.str("cust"), "phone" to customers.find(r.str("cust"))?.str("phone").orEmpty(), "amt" to plain(r.num("amt")), "ref" to r.str("dl"), "for" to Tongue.write("تحصيل عند التسليم — ${r.str("ship")}"),
+        "bl" to h?.str("bl").orEmpty(), "emp" to user().name, "notes" to if (r.str("holder") == "car") Tongue.write("قبضه الناقل: ${term(cashHolder(r))}") else ""), parts, null, inv, true) { no -> putCash(r.with("rc" to no)) }
 }
 /** وصل هذا التحصيل: المربوط به، أو الذي أُنشئ له وانقطع الرد قبل ربطه (مرجعه رقم التسليم، وللعميل نفسه وبالمبلغ نفسه) */
 private suspend fun Portist.receiptOf(r: Doc): Doc? {
@@ -209,7 +209,7 @@ suspend fun Portist.remitCash(id: String, rid: String, net0: Double, fee0: Doubl
     val r = writes.withLock {
         val r = cash(id); if (r.docs("rems").any { it.str("id") == rid }) return@withLock r
         if (net < 0 || fee < 0 || net + fee <= 0) throw ApiException("اكتب مبلغاً أكبر من صفر")
-        if (net + fee > codHeld(r) + .004) throw ApiException("المجموع أكبر من المبلغ الباقي عند ${cashHolder(r)}، وهو ${money(codHeld(r), curOf(r))}")
+        if (net + fee > codHeld(r) + .004) throw ApiException("المجموع أكبر من المبلغ الباقي عند ${term(cashHolder(r))}، وهو ${money(codHeld(r), curOf(r))}")
         r.with("rems" to r.docs("rems") + doc("id" to rid, "date" to date.ifEmpty { today() }, "net" to net, "fee" to fee, "method" to method, "by" to user().name)).also { putCash(it) }
     }
     log("توريد تحصيل", "${r.str("ship")} · ${r.str("cust")} · ${money(net, curOf(r))}" + if (fee > 0) " + ${money(fee, curOf(r))}" else "")
