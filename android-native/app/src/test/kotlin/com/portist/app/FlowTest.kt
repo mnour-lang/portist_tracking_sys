@@ -44,6 +44,18 @@ abstract class Flow {
     }
 }
 
+/** «التنزيلات» في الاختبار: يحفظ الملفات في مجلد مؤقت لتُقرأ بعدها */
+class FakeMedia : android.content.ContentProvider() {
+    override fun onCreate() = true
+    override fun insert(u: android.net.Uri, v: android.content.ContentValues?) = android.net.Uri.withAppendedPath(u, v!!.getAsString("_display_name")).also { files[it.lastPathSegment!!] = java.io.File.createTempFile("download", "") }
+    override fun openFile(u: android.net.Uri, mode: String) = android.os.ParcelFileDescriptor.open(files.getValue(u.lastPathSegment!!), android.os.ParcelFileDescriptor.MODE_READ_WRITE or android.os.ParcelFileDescriptor.MODE_TRUNCATE)
+    override fun query(u: android.net.Uri, a: Array<out String>?, b: String?, c: Array<out String>?, d: String?) = null
+    override fun getType(u: android.net.Uri) = null
+    override fun delete(u: android.net.Uri, a: String?, b: Array<out String>?) = 0
+    override fun update(u: android.net.Uri, v: android.content.ContentValues?, a: String?, b: Array<out String>?) = 0
+    companion object { val files = HashMap<String, java.io.File>() }
+}
+
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class TourTest : Flow() {
@@ -216,5 +228,19 @@ class DashTest : Flow() {
         tap("المالية"); tap("PST-0001", true); see("تسجيل دفعة"); icon("خيارات الفاتورة"); tap("إشعار دائن أو مدين"); see("والحد الأقصى"); type("المبلغ", "99999"); see("أكبر من"); type("المبلغ", "150"); type("سبب الإشعار", "نقص في البضاعة"); shot("99-note")
         yes("إصدار الإشعار"); see("صدر الإشعار"); see("الفاتورة الأصلية"); idle(); shot("a0-cn"); tap("الفاتورة الأصلية", true); see("إشعارات دائنة"); idle(); shot("a1-inv")
         back(); icon("خيارات الفاتورة"); tap("إلغاء الإشعار"); see("إلغاء الإشعار؟"); yes("إلغاء الإشعار"); see("أُلغي الإشعار"); idle(); see("ملغاة"); shot("a2-void")
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class AuditTest : Flow() {
+    @Test fun auditAndExport() {
+        login(); tap("المزيد"); r.onNodeWithText("فحص التطابق المحاسبي").performScrollTo(); shot("80-more"); tap("فحص التطابق المحاسبي"); see("دفعة يدوية بدون وصل"); see("لا أخطاء في الحسابات"); shot("81-audit")
+        tap("PST-0004", true); see("أجور شحن بحري"); back(); see("فجوات التسلسل"); back()
+        r.onNodeWithText("ملفات للمحاسب").performScrollTo(); tap("ملفات للمحاسب"); see("أرصدة العملاء"); tap("الشهر الماضي"); shot("82-export"); tap("كل الفترات"); tap("مشاركة")
+        val files = sent().getParcelableArrayListExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM)!!; assertEquals(4, files.size)
+        val inv = r.activity.contentResolver.openInputStream(files[0])!!.bufferedReader().readText(); assertTrue(inv, inv.startsWith("\uFEFF\"Invoice No\"") && "\"PST-0004\"" in inv && inv.lines().size == 6)
+        idle(); tap("تكاليف الشحنات"); org.robolectric.Robolectric.buildContentProvider(FakeMedia::class.java).create("media"); tap("حفظ على الجوال"); see("ملفات حُفظت في التنزيلات")
+        assertEquals(setOf("invoices", "receipts", "customer-balances"), FakeMedia.files.keys.map { it.removePrefix("portist-").substringBefore("-20") }.toSet()); assertTrue(FakeMedia.files.values.all { it.length() > 50 })
     }
 }

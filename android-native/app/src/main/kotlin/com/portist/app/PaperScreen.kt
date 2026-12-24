@@ -74,11 +74,11 @@ suspend fun AppModel.sheet(kind: String, id: String, sub: String, d: Data): Shee
 // ---------- الإخراج إلى التطبيقات الأخرى ----------
 private const val WA = "com.whatsapp"; private const val WAB = "com.whatsapp.w4b"
 private fun Context.has(pkg: String) = try { packageManager.getPackageInfo(pkg, 0); true } catch (_: android.content.pm.PackageManager.NameNotFoundException) { false }
-private fun Context.out(f: File): Uri = FileProvider.getUriForFile(this, "$packageName.files", f)
+internal fun Context.out(f: File): Uri = FileProvider.getUriForFile(this, "$packageName.files", f)
 fun papers(ctx: Context) = File(ctx.cacheDir, "papers")
 
 /** pkg: تطبيق بعينه، أو فارغ لقائمة المشاركة */
-private fun send(ctx: Context, files: List<Uri>, mime: String, text: String, pkg: String): Boolean {
+internal fun send(ctx: Context, files: List<Uri>, mime: String, text: String, pkg: String): Boolean {
     val i = Intent(if (files.size > 1) Intent.ACTION_SEND_MULTIPLE else Intent.ACTION_SEND).setType(if (files.isEmpty()) "text/plain" else mime).putExtra(Intent.EXTRA_TEXT, text)
     if (files.isNotEmpty()) {
         if (files.size > 1) i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(files)) else i.putExtra(Intent.EXTRA_STREAM, files[0])

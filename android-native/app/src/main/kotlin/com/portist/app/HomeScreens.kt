@@ -1,6 +1,7 @@
 package com.portist.app
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -74,19 +75,39 @@ import com.portist.core.*
     Row(verticalAlignment = Alignment.CenterVertically) { Icon(icon, null, tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(14.dp)); Column(Modifier.weight(1f)) { Text(title, style = MaterialTheme.typography.titleSmall); if (sub.isNotEmpty()) Muted(sub) }; if (badge > 0) Badge { Text("$badge") } }
 }
 
+/** روابط متجاورة في لوح واحد تحت عنوانها */
+class Go(val icon: ImageVector, val title: String, val sub: String = "", val badge: Long = 0, val open: () -> Unit)
+@Composable fun Links(title: String, list: List<Go>) {
+    if (list.isEmpty()) return
+    if (title.isNotEmpty()) Head(title)
+    Panel(pad = 0) { list.forEachIndexed { i, x ->
+        if (i > 0) HorizontalDivider(Modifier.padding(start = 54.dp), color = LocalSignals.current.line)
+        Row(Modifier.fillMaxWidth().clickable(onClick = x.open).heightIn(min = 60.dp).padding(16.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) { Icon(x.icon, null, tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(14.dp)); Column(Modifier.weight(1f)) { Text(x.title, style = MaterialTheme.typography.titleSmall); if (x.sub.isNotEmpty()) Muted(x.sub) }; if (x.badge > 0) Badge { Text("${x.badge}") } }
+    } }
+}
+
 @Composable fun MoreScreen(model: AppModel, d: Data, u: User, nav: NavController) {
     var out by remember { mutableStateOf(false) }; val tk = d.inbox.obj("tk")
-    Page("المزيد") { p -> Column(Modifier.padding(p).verticalScroll(rememberScrollState()).padding(16.dp, 0.dp), Arrangement.spacedBy(10.dp)) {
+    Page("المزيد") { p -> Column(Modifier.padding(p).verticalScroll(rememberScrollState()).padding(16.dp, 0.dp), Arrangement.spacedBy(8.dp)) {
         SyncNote(d)
-        if (u.can("ch")) Entry(Icons.AutoMirrored.Outlined.Chat, "الدردشة", "محادثات الفريق", d.inbox.long("ch")) { nav.go("chats") }
-        if (u.can("tk", "tkm")) Entry(Icons.Outlined.TaskAlt, "المهام", "${tk.long("open")} مفتوحة", tk.long("over")) { nav.go("tasks") }
-        if (u.can("cust", "inv", "rc", "ship")) Entry(Icons.Outlined.Groups, "العملاء", "${d.customers.all.size} في الدليل", 0) { nav.go("customers") }
-        if (u.can("rc", "deliver", "bal") && d.cod.isNotEmpty()) d.cod.values.count { cashOpen(it, d.receipts) }.let { n -> Entry(Icons.Outlined.Payments, "تحصيلات التسليم", if (n == 0) "لا شيء للمتابعة" else counted(n, "تحصيل واحد للمتابعة", "تحصيلان للمتابعة", "تحصيلات للمتابعة", "تحصيلاً للمتابعة"), n.toLong()) { nav.go("cod") } }
-        if (u.can("users")) Entry(Icons.Outlined.ManageAccounts, "المستخدمون", if (d.users.isEmpty()) "الحسابات والصلاحيات" else counted(d.users.size, "حساب واحد", "حسابان", "حسابات", "حساباً"), 0) { nav.go("users") }
-        Entry(Icons.Outlined.Settings, "الإعدادات", if (u.can("settings")) "كلمة السر والعملات والسياسة المحاسبية" else "كلمة السر", 0) { nav.go("settings") }
-        Head("الحساب", Modifier.padding(top = 8.dp))
+        Links("", buildList {
+            if (u.can("ch")) add(Go(Icons.AutoMirrored.Outlined.Chat, "الدردشة", "محادثات الفريق", d.inbox.long("ch")) { nav.go("chats") })
+            if (u.can("tk", "tkm")) add(Go(Icons.Outlined.TaskAlt, "المهام", "${tk.long("open")} مفتوحة", tk.long("over")) { nav.go("tasks") })
+            if (u.can("cust", "inv", "rc", "ship")) add(Go(Icons.Outlined.Groups, "العملاء", "${d.customers.all.size} في الدليل") { nav.go("customers") })
+        })
+        Links("المحاسبة", buildList {
+            if (u.can("rc", "deliver", "bal") && d.cod.isNotEmpty()) d.cod.values.count { cashOpen(it, d.receipts) }.let { n -> add(Go(Icons.Outlined.Payments, "تحصيلات التسليم", if (n == 0) "لا شيء للمتابعة" else counted(n, "تحصيل واحد للمتابعة", "تحصيلان للمتابعة", "تحصيلات للمتابعة", "تحصيلاً للمتابعة"), n.toLong()) { nav.go("cod") }) }
+            if (u.can("audit")) add(Go(Icons.Outlined.FactCheck, "فحص التطابق المحاسبي", "الفواتير مقابل الوصولات وتوزيعها") { nav.go("audit") })
+            if (u.can("backup")) add(Go(Icons.Outlined.TableView, "ملفات للمحاسب", "الفواتير والوصولات والأرصدة والتكاليف في Excel") { nav.go("export") })
+        })
+        Links("الإدارة", buildList {
+            if (u.can("users")) add(Go(Icons.Outlined.ManageAccounts, "المستخدمون", if (d.users.isEmpty()) "الحسابات والصلاحيات" else counted(d.users.size, "حساب واحد", "حسابان", "حسابات", "حساباً")) { nav.go("users") })
+            if (u.can("users")) add(Go(Icons.Outlined.History, "سجل العمليات", "من عدّل ماذا ومتى") { nav.go("activity") })
+            add(Go(Icons.Outlined.Settings, "الإعدادات", if (u.can("settings")) "كلمة السر والعملات والطباعة والسياسة المحاسبية" else "كلمة السر") { nav.go("settings") })
+        })
+        Head("الحساب")
         Panel { Text(u.name, style = MaterialTheme.typography.titleSmall); Muted(if (u.admin) "مدير" else "موظف"); Muted("آخر مزامنة ${if (d.syncedAt > 0) clock(d.syncedAt) else "لم تتم بعد"}"); Muted("إصدار التطبيق ${ltr(BuildConfig.VERSION_NAME)}") }
-        OutlinedButton({ out = true }, Modifier.fillMaxWidth().height(48.dp), shape = MaterialTheme.shapes.medium) { Text("تسجيل الخروج", color = MaterialTheme.colorScheme.error) }
+        OutlinedButton({ out = true }, Modifier.fillMaxWidth().padding(top = 4.dp).height(48.dp), shape = MaterialTheme.shapes.medium) { Text("تسجيل الخروج", color = MaterialTheme.colorScheme.error) }
         Spacer(Modifier.height(16.dp))
     } }
     if (out) Confirm("تسجيل الخروج؟", "تُمسح البيانات المحفوظة على هذا الجوال، وتبقى بياناتك على الخادم كما هي.", "خروج", true, { out = false }) { model.signOut() }

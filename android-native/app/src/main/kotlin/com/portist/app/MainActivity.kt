@@ -106,6 +106,8 @@ fun NavController.go(vararg parts: String) {
             composable("receipt/{c}") { ReceiptScreen(model, d, u, it.arg("c"), nav) }
             composable("receiptedit/{k}") { ReceiptEditScreen(model, d, it.arg("k"), nav) }
             composable("dash") { DashScreen(model, d, u, nav) }
+            composable("audit") { AuditScreen(model, d, nav) }
+            composable("export") { ExportScreen(model, d, u, back) }
             composable("cod") { CollectionsScreen(model, d, u, nav) }
             composable("customers") { CustomersScreen(model, d, u, nav) }
             composable("customer/{id}") { CustomerScreen(model, d, u, it.arg("id"), nav) }

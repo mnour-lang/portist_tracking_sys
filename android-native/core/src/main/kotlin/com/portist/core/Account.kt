@@ -27,7 +27,7 @@ fun allocatedValue(r: Doc): Map<String, Double> {
     return m
 }
 private fun worth(e: Doc) = if (e.str("cv").isNotEmpty()) e.num("cv") else e.num("amt")
-private fun foreignParts(r: Doc) = r.docs("alApplied").filter { it.str("icu").isNotEmpty() && it.str("icu") != curOf(r) }
+internal fun foreignParts(r: Doc) = r.docs("alApplied").filter { it.str("icu").isNotEmpty() && it.str("icu") != curOf(r) }
 /** دفعة لم توزَّع على فاتورة: رصيد دائن للعميل */
 fun unallocated(r: Doc): Double = if (!validReceipt(r) || !moneyReceipt(r)) 0.0 else maxOf(0.0, r2(r.num("t") - allocated(r).values.sum()))
 
