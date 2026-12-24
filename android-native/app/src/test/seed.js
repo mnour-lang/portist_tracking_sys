@@ -14,6 +14,7 @@ setTimeout(async () => {
     await call('usave', { user: U('u2', 'ليلى', 'layla', false, ['ship', 'deliver', 'wh', 'cm', 'tk', 'ch']) });
     const C = [['c1', 'مؤسسة الريان للتجارة', 'RY-01', '+905550000001'], ['c2', 'شركة البيان', 'BN-02', '+905550000002'], ['c3', 'معرض السلام', 'SL-03', '']];
     await call('kvput', { ops: C.map(([id, name, code, phone]) => ({ k: 'pst_cust', id, v: { id, name, code, phone, aliases: [], addr: 'إسطنبول', ts: 1 } })) });
+    await call('usave', { user: { ...U('u3', 'أبو خالد', 'rayan', false, []), role: 'cust', custIds: ['c1'], fin: true } });
     const cons = (id, cust, goods, pk, cbm, kg, rcN, dl = []) => ({ id, cust, goods, pk: String(pk), cbm: String(cbm), kg: String(kg), sm: '', inv: '', rcN, rcP: '+967700000001', rcC: 'عدن', dl });
     const S = [
       ['SH-0001', 'tr', -3, 'إسطنبول', 'عدن', [cons('k1', C[0][1], 'أقمشة ومفروشات', 40, 6.2, 820, 'خالد')]],

@@ -5,7 +5,20 @@ import java.net.ServerSocket
 import java.util.concurrent.TimeUnit
 
 /** التطبيق كما هو، متصلاً بخادم محلي بدل الموقع */
-class TestApp : PortistApp() { override val server get() = LocalServer.url; override val rateSources get() = listOf(com.portist.core.RateSource("open.er-api.com", FakeRates.url, "", "")) }
+open class TestApp : PortistApp() { override val server get() = LocalServer.url; override val rateSources get() = listOf(com.portist.core.RateSource("open.er-api.com", FakeRates.url, "", "")) }
+
+/** التطبيق متصلاً بالخادم عبر سلك يقطعه الاختبار ويعيده */
+class WireApp : TestApp() { override val server get() = Wire.url }
+object Wire {
+    private val live = java.util.Collections.synchronizedSet(HashSet<java.net.Socket>()); @Volatile private var up = true
+    val url: String by lazy {
+        val to = java.net.URI(LocalServer.url).port; val s = ServerSocket(0); val run = { b: () -> Unit -> kotlin.concurrent.thread(isDaemon = true) { try { b() } catch (_: java.io.IOException) {} } }
+        run { while (true) { val c = s.accept(); if (!up) { c.close(); continue }; val t = java.net.Socket("localhost", to); live += listOf(c, t); for ((a, b) in listOf(c to t, t to c)) run { try { a.getInputStream().copyTo(b.getOutputStream()) } finally { a.close(); b.close(); live -= setOf(a, b) } } } }
+        "http://localhost:${s.localPort}/api"
+    }
+    fun cut() { up = false; live.toList().forEach { it.close() } }
+    fun mend() { up = true }
+}
 
 /** بديل محلي لمصدر أسعار الصرف */
 object FakeRates {

@@ -23,13 +23,14 @@ import com.portist.core.*
     var info by remember { mutableStateOf<CargoInfo?>(null) }; info?.let { CargoShare(model, it) { info = null } }
     Page("المستودع", fab = { ExtendedFloatingActionButton({ Text("استلام حمولة") }, { Icon(Icons.Outlined.Add, "استلام حمولة") }, { nav.go("load", "new") }) }) { p -> Refresh(model, d) {
         LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { SyncNote(d) }
-            item { Panel { Muted("الموجود الآن"); Text("${qty(inn.sumOf { it.num("pk") })} قطعة", style = MaterialTheme.typography.headlineSmall); Muted("${qty(r3(inn.sumOf { it.num("cbm") }))} م³، ${qty(r2(inn.sumOf { it.num("kg") }))} كغ") } }
+            item { SyncNote(d) }; if (d.ops.isNotEmpty()) item { Waiting(d, nav) }
+            items(d.ops.filter { it.kind == FieldOp.Kind.LOAD }, { it.id }) { o -> val r = o.args.obj("load"); Panel(onClick = { nav.go("photos", "WH", o.id, r.str("cu")) }) { Text("${r.str("cu")} ← ${r.str("rcN")}", style = MaterialTheme.typography.titleMedium); Muted("${piecesText(loadTotals(r.docs("lines")).pk)}، ${ltr(r.str("date"))}"); Pending(if (o.waiting) "يُولَّد كودها عند الإرسال" else "لم يقبلها الخادم") } }
+            item { Panel { Muted("الموجود الآن"); Text(piecesText(inn.sumOf { it.num("pk") }), style = MaterialTheme.typography.headlineSmall); Muted("${qty(r3(inn.sumOf { it.num("cbm") }))} م³، ${qty(r2(inn.sumOf { it.num("kg") }))} كغ") } }
             item { SearchBox(q, { q = it }, "كود الحمولة أو العميل أو المستلم") }; item { Chips(listOf(Triple("in", "في المستودع", inn.size as Int?), Triple("ld", "محمّلة", all.size - inn.size), Triple("all", "الكل", all.size)), f) { f = it } }
             items(list, { it.str("id") }) { r -> val s = loadedIn(r, d.ships)
                 Panel(onClick = { nav.go("load", r.str("id")) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) { Text(ltr(r.str("code")), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Tag(if (s == null) "في المستودع" else ltr(s), if (s == null) Tone.PLAIN else Tone.DONE); IconButton({ info = loadInfo(d, r) }) { Icon(Icons.Outlined.Share, "مشاركة الحمولة ${r.str("code")}", tint = MaterialTheme.colorScheme.primary) } }
-                    Text("${r.str("cu")} ← ${r.str("rcN")}${r.str("rcC").let { if (it.isEmpty()) "" else "، $it" }}"); Row { Muted("${qty(r.num("pk"))} قطعة، ${qty(r.num("cbm"))} م³، ${qty(r.num("kg"))} كغ", Modifier.weight(1f)); Muted(ltr(r.str("date"))) }
+                    Text("${r.str("cu")} ← ${r.str("rcN")}${r.str("rcC").let { if (it.isEmpty()) "" else "، $it" }}"); Row { Muted("${piecesText(r.num("pk"))}، ${qty(r.num("cbm"))} م³، ${qty(r.num("kg"))} كغ", Modifier.weight(1f)); Muted(ltr(r.str("date"))) }
                     LoadPay(r, Modifier.padding(top = 6.dp))
                 } }
             if (list.isEmpty() && !d.refreshing) item { Empty(if (all.isEmpty()) "المستودع فارغ" else "لا نتائج مطابقة", if (all.isEmpty()) "سجّل أول حمولة عند استلامها" else "جرّب كلمة أخرى أو التبويب الآخر") }
@@ -63,11 +64,17 @@ import com.portist.core.*
     fun setLine(i: Int, k: String): (String) -> Unit = { v -> r = r.with("lines" to lines.mapIndexed { j, l -> if (i == j) l.with(k to v) else l }) }
     suspend fun fresh() = model.api.kv("pst_wh")["pst_wh"]!!.also { if (!isNew && it[id]?.long("ts") != saved?.long("ts")) { model.refresh(true); throw ApiException("عُدّلت الحمولة من جهاز آخر. ارجع وافتحها من جديد ثم أعد التعديل") } }
     fun save() = model.act(busy) {
+        val clean = r.with("pr" to latinDigits(r.str("pr")), "pd" to latinDigits(r.str("pd")), "lines" to lines.map { l -> listOf("n", "l", "w", "h", "kg").fold(l) { a, k -> a.with(k to latinDigits(a.str(k)).trim()) } })
+        if (isNew) {
+            model.api.checkLoad(clean, d.customers); val op = FieldOp.load(u, clean); val s = model.outbox.submit(op)?.load; nav.popBackStack()
+            if (s == null) { model.say(LATER); nav.go("photos", "WH", op.id, r.str("cu").trim()) } else { model.say("حُفظت الحمولة ${ltr(s.str("code"))}"); nav.go("photos", "WH", s.str("id"), s.str("code")); model.refresh() }
+            return@act
+        }
         val all = fresh()
         if (ship != null) { model.api.saveLoadAmounts(id, r.str("pr"), r.str("pd"), r.str("pcu")); model.say("حُفظت المبالغ"); nav.popBackStack(); model.refresh(); return@act }
-        val s = model.api.saveLoad(r.with("pr" to latinDigits(r.str("pr")), "pd" to latinDigits(r.str("pd")), "lines" to lines.map { l -> listOf("n", "l", "w", "h", "kg").fold(l) { a, k -> a.with(k to latinDigits(a.str(k)).trim()) } }), d.customers, all)
+        val s = model.api.saveLoad(clean, d.customers, all)
         model.api.rememberReceiver(s.str("cu"), Receiver(s.str("rcN"), s.str("rcP"), s.str("rcC"), s.str("rcA")))
-        model.say("حُفظت الحمولة ${ltr(s.str("code"))}"); nav.popBackStack(); if (isNew) nav.go("photos", "WH", s.str("id"), s.str("code")); model.refresh()
+        model.say("حُفظت الحمولة ${ltr(s.str("code"))}"); nav.popBackStack(); model.refresh()
     }
     FormPage(if (isNew) "استلام حمولة" else ltr(r.str("code")), { nav.popBackStack() }, if (isNew) "حفظ وتصوير البضاعة" else if (ship != null) "حفظ المبالغ" else "حفظ", busy.value, { if (ship == null && (cust == null || cust.str("code").isBlank())) newCustomer = cust ?: newCustomer(d, r.str("cu").trim()).with("phone" to r.str("snP"), "addr" to r.str("snA")) else save() },
         edit && r.str("cu").isNotBlank() && t.pk > 0, actions = { if (!isNew) { CommentsButton(u, Record.LOAD, id, r.str("code"), nav); if (edit && ship == null) MenuButton("خيارات الحمولة", listOf(Triple("حذف الحمولة", true) { del = true })) } }) {
@@ -80,7 +87,7 @@ import com.portist.core.*
         saved?.let { x -> val same = (r.keys + x.keys - setOf("lines", "ts", "ver")).all { k -> r.str(k) == x.str(k) } && (x.docs("lines").isEmpty() || r.docs("lines") == x.docs("lines"))
             OutlinedButton({ info = loadInfo(d, x) }, Modifier.fillMaxWidth().height(48.dp), enabled = same && !busy.value, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("مشاركة المعلومات والصور") }; if (!same) Muted("احفظ التعديلات أولاً لتتمكن من مشاركتها") }
         if (ship != null) {
-            Panel { Line("العميل المرسل", r.str("cu")); Line("هاتف المرسل", r.str("snP").let { if (it.isEmpty()) "" else ltr(it) }); Line("المستلم", listOf(r.str("rcN"), r.str("rcC")).filter { it.isNotEmpty() }.joinToString("، ")); Line("هاتف المستلم", r.str("rcP").let { if (it.isEmpty()) "" else ltr(it) }); Line("البضاعة", r.str("goods")); Line("القطع", "${qty(t.pk)} قطعة، ${qty(t.cbm)} م³، ${qty(t.kg)} كغ"); Line("تاريخ الاستلام", ltr(r.str("date"))); Line("ملاحظات", r.str("nt")) }
+            Panel { Line("العميل المرسل", r.str("cu")); Line("هاتف المرسل", r.str("snP").let { if (it.isEmpty()) "" else ltr(it) }); Line("المستلم", listOf(r.str("rcN"), r.str("rcC")).filter { it.isNotEmpty() }.joinToString("، ")); Line("هاتف المستلم", r.str("rcP").let { if (it.isEmpty()) "" else ltr(it) }); Line("البضاعة", r.str("goods")); Line("القطع", "${piecesText(t.pk)}، ${qty(t.cbm)} م³، ${qty(t.kg)} كغ"); Line("تاريخ الاستلام", ltr(r.str("date"))); Line("ملاحظات", r.str("nt")) }
             Amounts(model, d, r) { r = it }; return@FormPage
         }
         CustomerField("العميل المرسل", r.str("cu"), { v -> choose(v, d.customers.find(v)) }, d.customers)
@@ -95,7 +102,7 @@ import com.portist.core.*
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Field("طول", l.str("l"), setLine(i, "l"), Modifier.weight(1f), number = true); Field("عرض", l.str("w"), setLine(i, "w"), Modifier.weight(1f), number = true); Field("ارتفاع", l.str("h"), setLine(i, "h"), Modifier.weight(1f), number = true) }
         } }
         OutlinedButton({ r = r.with("lines" to lines + blank) }, Modifier.fillMaxWidth().height(48.dp), shape = MaterialTheme.shapes.medium) { Text("إضافة سطر") }
-        Text("الإجمالي ${qty(t.pk)} قطعة، ${qty(t.cbm)} م³، ${qty(t.kg)} كغ", style = MaterialTheme.typography.titleSmall)
+        Text("الإجمالي ${piecesText(t.pk)}، ${qty(t.cbm)} م³، ${qty(t.kg)} كغ", style = MaterialTheme.typography.titleSmall)
         Field("وصف البضاعة", r.str("goods"), set("goods")); Head("المستلم"); ReceiverFields(r, cust, d) { r = it }
         Amounts(model, d, r) { r = it }; Field("ملاحظات", r.str("nt"), set("nt"), lines = 2)
     }

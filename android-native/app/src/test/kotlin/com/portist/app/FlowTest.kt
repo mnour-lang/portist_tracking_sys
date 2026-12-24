@@ -19,7 +19,7 @@ abstract class Flow {
     protected fun shot(n: String) { r.waitForIdle(); captureScreenRoboImage("build/shots/$n.png") }
     protected fun see(t: String, sub: Boolean = true) = try { r.waitUntilAtLeastOneExists(hasText(t, sub), 25_000) } catch (e: ComposeTimeoutException) {
         val now = r.onAllNodes(SemanticsMatcher("نص") { it.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Text) }).fetchSemanticsNodes().joinToString(" | ") { n -> n.config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString("") }
-        throw AssertionError("لم يظهر «$t». الظاهر الآن: $now", e)
+        runCatching { shot("fail-${javaClass.simpleName}") }; throw AssertionError("لم يظهر «$t». الظاهر الآن: $now", e)
     }
     protected fun tap(t: String, sub: Boolean = false) { see(t, sub); r.onAllNodes(hasText(t, sub) and hasClickAction()).onFirst().performClick() }
     /** يمرّر حتى يظهر العنصر ثم يضغطه */
@@ -49,7 +49,7 @@ abstract class Flow {
         while (x == null) { check(System.currentTimeMillis() < end) { "لم تُفتح نافذة الاختيار" }; Thread.sleep(50); r.waitForIdle(); x = a.nextStartedActivityForResult }
         r.runOnUiThread { a.receiveResult(x.intent, android.app.Activity.RESULT_OK, android.content.Intent().setData(android.net.Uri.fromFile(f))) }; r.waitForIdle()
     }
-    protected fun login(who: String = "demo", land: String = "متأخرة عن موعد الوصول") {
+    protected fun login(who: String = "demo", land: String = "ما يحتاج إجراء") {
         see("اسم الدخول")
         r.onNodeWithText("اسم الدخول").performTextInput(who); r.onNodeWithText("كلمة السر").performTextInput("test1234")
         r.onNodeWithText("دخول").performClick(); see(land)
@@ -102,14 +102,14 @@ class PayTest : Flow() {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DarkTest : Flow() {
     @Config(qualifiers = "ar-w400dp-h860dp-night-xhdpi")
-    @Test fun dark() { login(); shot("17-dark-home"); tap("لوحة المؤشرات"); see("إيرادات الفترة"); idle(); shot("a3-dark-dash"); back(); tap("المالية"); tap("التكاليف"); see("صافي ربح"); scrollTo("SH-0004"); tap("SH-0004", true); see("بنود التكاليف"); shot("60-dark-costs"); back(); tap("الفواتير"); icon("فاتورة جديدة"); see("حفظ وإصدار"); shot("61-dark-invoice"); back(); tap("المزيد"); tap("المستخدمون", true); icon("مستخدم جديد"); see("الصلاحيات"); shot("62-dark-user") }
+    @Test fun dark() { login(); shot("17-dark-home"); tap("لوحة المؤشرات"); see("إيرادات الفترة"); idle(); shot("a3-dark-dash"); back(); tap("المالية"); tap("التكاليف"); see("الربح المُحقَّق"); scrollTo("SH-0004"); tap("SH-0004", true); see("بنود التكاليف"); shot("60-dark-costs"); back(); tap("الفواتير"); icon("فاتورة جديدة"); see("حفظ وإصدار"); shot("61-dark-invoice"); back(); tap("المزيد"); tap("المستخدمون", true); icon("مستخدم جديد"); see("الصلاحيات"); shot("62-dark-user") }
 }
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SessionTest : Flow() {
     @Test fun recreateAndSignOut() {
-        login(); r.activityRule.scenario.recreate(); see("متأخرة عن موعد الوصول")
+        login(); r.activityRule.scenario.recreate(); see("ما يحتاج إجراء")
         tap("المزيد"); find("تسجيل الخروج"); see("تُمسح البيانات"); tap("خروج"); see("اسم الدخول"); login()
     }
 }
@@ -153,7 +153,7 @@ class QuoteTest : Flow() {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CostTest : Flow() {
     @Test fun costsAndPosting() {
-        login(); tap("المالية"); tap("التكاليف"); see("صافي ربح"); shot("40-costs"); tap("الموردون", true); see("مكتب الميناء"); shot("41-suppliers"); tap("الأرباح"); scrollTo("SH-0004"); tap("SH-0004", true); see("بنود التكاليف"); shot("42-shipfin")
+        login(); tap("المالية"); tap("التكاليف"); see("الربح المُحقَّق"); shot("40-costs"); tap("الموردون", true); see("مكتب الميناء"); shot("41-suppliers"); tap("الأرباح"); scrollTo("SH-0004"); tap("SH-0004", true); see("بنود التكاليف"); shot("42-shipfin")
         icon("إضافة تكلفة"); see("تكلفة جديدة"); tap("النوع"); tap("أجرة الشحن الدولي"); see("يحل محل أجرة الشحنة"); tap("أجرة الشحن الدولي"); r.onAllNodes(hasText("تخليص جمركي") and hasClickAction()).onLast().performClick(); type("المبلغ", "200"); type("المورد", "مكتب الميناء"); shot("43-cost-new"); tap("حفظ التكلفة"); see("حُفظت التكلفة"); see("بنود التكاليف (3)", true)
         scrollTo("النقل السريع"); r.onAllNodesWithContentDescription("خيارات التكلفة")[0].performClick(); tap("تسجيل دفعة"); see("المتبقي"); shot("44-cost-pay"); yes("حفظ الدفعة"); see("سُجّلت الدفعة"); back(); back()
         tap("الشحنات"); scrollTo("SH-0004"); r.onAllNodes(hasText("SH-0004", true) and hasClickAction()).onFirst().performClick(); see("تخليص الذمم والترحيل"); shot("45-ship-money"); tap("تخليص الذمم والترحيل", true); see("للمراجعة"); shot("46-settle")

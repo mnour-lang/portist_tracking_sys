@@ -82,6 +82,12 @@ fun r3(v: Double): Double = Math.round(v * 1000) / 1000.0
 
 private fun df(p: String) = DecimalFormat(p, DecimalFormatSymbols(Locale.US))
 fun qty(v: Double): String = df("#,##0.###").format(v)
+/** العدد ومعدوده: مفرد ومثنى، ثم الجمع من 3 إلى 10، ثم التمييز المنصوب */
+fun counted(n: Int, one: String, two: String, few: String, many: String) = when { n == 1 -> one; n == 2 -> two; n % 100 in 3..10 -> "${qty(n.toDouble())} $few"; else -> "${qty(n.toDouble())} $many" }
+fun packsText(n: Double) = if (n % 1 != 0.0) "${qty(n)} طرد" else counted(n.toInt(), "طرد واحد", "طردان", "طرود", "طرداً")
+/** «10 من 25 طرداً» */
+fun ofPacks(some: Double, all: Double) = "${qty(some)} من ${if (all > 2) packsText(all) else qty(all)}"
+fun piecesText(n: Double) = if (n % 1 != 0.0) "${qty(n)} قطعة" else counted(n.toInt(), "قطعة واحدة", "قطعتان", "قطع", "قطعة")
 /** يُعزل اتجاه النص كي لا ينقلب الرقم والعملة داخل العربية */
 fun money(v: Double, cur: String): String = "\u2066" + df("#,##0.00").format(r2(v) + 0.0) + (if (cur.isBlank()) "" else " $cur") + "\u2069"
 fun ltr(s: String): String = if (s.isEmpty()) "" else "\u2066$s\u2069"

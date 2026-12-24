@@ -19,6 +19,8 @@ enum class InvStatus(val key: String, val label: String) {
 
 data class User(val id: String, val name: String, val login: String, val admin: Boolean, val role: String, val perms: Set<String>) {
     fun can(vararg p: String) = admin || p.any { it in perms }
+    /** حساب عميل: لا يرى إلا بوابته */
+    val customer get() = role == "cust"
     companion object {
         fun of(d: Doc) = User(d.str("id"), d.str("name").ifEmpty { d.str("user") }, d.str("user"), d.bool("admin"), d.str("role"), d.strs("perms").toSet())
     }

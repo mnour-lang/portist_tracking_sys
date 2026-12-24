@@ -24,7 +24,6 @@ class Portist(internal val api: Api, private val me: () -> User?) {
         val j = try { api.anonymous("ulogin", "u" to login, "uh" to sha256("$salt|$password")) }
         catch (e: ApiException) { if (e.message!!.contains("غير مصرّح")) throw ApiException("اسم الدخول أو كلمة السر غير صحيحة") else throw e }
         val u = j.obj("user")
-        if (u.str("role") == "cust") throw ApiException("هذا التطبيق لموظفي الشركة. حسابات العملاء تدخل من الموقع")
         return Session(j.str("tok"), User.of(u), u)
     }
 
@@ -107,32 +106,41 @@ class Portist(internal val api: Api, private val me: () -> User?) {
         return saved
     }
 
-    /** يسجّل التسليم؛ والمبلغ المقبوض يُحفظ في «تحصيلات التسليم»، ومعه وصل استلام إن كان المستخدم يملك صلاحيته */
-    suspend fun deliver(sh: Doc, cargoId: String, f: DeliveryInput, owed: String): Delivered {
-        val c = cargoOf(sh).first { it.str("id") == cargoId }
+    /**
+     * يسجّل التسليم على آخر نسخة من الشحنة؛ والمبلغ المقبوض يُحفظ في «تحصيلات التسليم»، ومعه وصل استلام إن كان المستخدم يملك صلاحيته.
+     * key معرّف يُكتب مع كل أثر: إعادة المحاولة بالمعرّف نفسه بعد انقطاع الرد تكمل ما نقص ولا تكرر ما حُفظ.
+     */
+    suspend fun deliver(code: String, cargoId: String, f: DeliveryInput, owed: String, key: String = newId("d")): Delivered {
         if (f.packs <= 0) throw ApiException("اكتب عدد الطرود")
-        if (f.packs > leftPk(c)) throw ApiException("أكبر من المتبقي (${qty(leftPk(c))})")
         if (f.cash != null && f.cash.amount <= 0) throw ApiException("اكتب المبلغ المقبوض")
-        val seqs = api.call("kvget", "since" to 0, "keys" to listOf("pst_dseq")).docs("items").firstOrNull()
-        val used = (seqs?.num("v") ?: 0.0).toLong()
-        val inDocs = shipments().values.flatMap(::cargoOf).flatMap { it.docs("dl") }.mapNotNull { Regex("^DL-(\\d+)$").find(it.str("no"))?.groupValues?.get(1)?.toLongOrNull() }.maxOrNull() ?: 0
-        val n = maxOf(used, inDocs) + 1
-        put(doc("k" to "pst_dseq", "id" to "", "v" to n, "max" to 1))
-        val no = "DL-" + n.toString().padStart(4, '0')
-        val x = doc("no" to no, "date" to f.date, "pk" to f.packs, "by" to f.by.trim(), "idn" to f.idn.trim(), "note" to f.note.trim(), "owed" to owed, "paid" to (f.cash?.let { money(it.amount, it.cur) } ?: ""))
-        var d = sh.with("cons" to cargoOf(sh).map { if (it.str("id") == cargoId) it.with("dl" to it.docs("dl") + x) else it })
-        if (rawStage(d) == "dn") d = d.with("hist" to d.docs("hist").filter { it.str("st") != "dn" } + doc("st" to "dn", "date" to f.date))
-        val saved = saveShipment(d, "تسليم $no")
-        if (f.cash != null) {
-            val id = newId("cod")
-            try {
-                put(doc("k" to "pst_cod", "id" to id, "v" to doc("id" to id, "ship" to sh.str("code"), "cid" to cargoId, "cust" to c.str("cust"), "dl" to no, "date" to f.date, "by" to user().name, "rc" to "", "rems" to emptyList<Doc>(), "ts" to System.currentTimeMillis(),
-                    "amt" to f.cash.amount, "cur" to f.cash.cur, "holder" to if (f.cash.carrier.isBlank()) "staff" else "car", "car" to f.cash.carrier.trim(), "eq" to if (f.cash.eq > 0) r2(f.cash.eq) else "")))
-            } catch (e: ApiException) { return Delivered(saved, no, note = "سُجّل التسليم ${ltr(no)}، لكن تعذّر حفظ المبلغ المقبوض ${money(f.cash.amount, f.cash.cur)}: ${e.message}") }
-            log("قبض عند التسليم", "$no · ${sh.str("code")} · ${money(f.cash.amount, f.cash.cur)}")
-            if (user().can("rc")) try { return receiptForCash(id).let { Delivered(saved, no, it.no, it.note) } } catch (e: SessionExpired) { throw e } catch (e: ApiException) { return Delivered(saved, no, note = "سُجّل التسليم ${ltr(no)} والمبلغ، ولم يُنشأ وصل الاستلام: ${e.message}. أنشئه من «تحصيلات التسليم»") }
+        var no = ""; var saved = EMPTY; var c = EMPTY; var before = false
+        for (i in 0 until 3) {
+            val all = shipments(); val sh = all[code] ?: throw ApiException("الشحنة ${ltr(code)} غير موجودة. ربما حُذفت من جهاز آخر")
+            c = cargoOf(sh).firstOrNull { it.str("id") == cargoId } ?: throw ApiException("حُذفت هذه الحمولة من الشحنة ${ltr(code)}")
+            val done = c.docs("dl").firstOrNull { it.str("uid") == key }; if (done != null) { no = done.str("no"); saved = sh; before = true; break }
+            if (f.packs > leftPk(c)) throw ApiException(if (leftPk(c) > 0) "أكبر من المتبقي (${qty(leftPk(c))})" else "سُلّمت هذه الحمولة كاملة من قبل")
+            if (no.isEmpty()) {
+                val used = (api.call("kvget", "since" to 0, "keys" to listOf("pst_dseq")).docs("items").firstOrNull()?.num("v") ?: 0.0).toLong()
+                val inDocs = all.values.flatMap(::cargoOf).flatMap { it.docs("dl") }.mapNotNull { Regex("^DL-(\\d+)$").find(it.str("no"))?.groupValues?.get(1)?.toLongOrNull() }.maxOrNull() ?: 0
+                val n = maxOf(used, inDocs) + 1; put(doc("k" to "pst_dseq", "id" to "", "v" to n, "max" to 1)); no = "DL-" + n.toString().padStart(4, '0')
+            }
+            val x = doc("no" to no, "date" to f.date, "pk" to f.packs, "by" to f.by.trim(), "idn" to f.idn.trim(), "note" to f.note.trim(), "owed" to owed, "paid" to (f.cash?.let { money(it.amount, it.cur) } ?: ""), "uid" to key)
+            var d = sh.with("cons" to cargoOf(sh).map { if (it.str("id") == cargoId) it.with("dl" to it.docs("dl") + x) else it })
+            if (rawStage(d) == "dn") d = d.with("hist" to d.docs("hist").filter { it.str("st") != "dn" } + doc("st" to "dn", "date" to f.date))
+            // عُدّلت الشحنة بين القراءة والحفظ: يُعاد التسليم على نسختها الجديدة
+            try { saved = saveShipment(d, "تسليم $no"); break } catch (e: ConflictException) { if (i == 2) throw e }
         }
-        return Delivered(saved, no)
+        if (f.cash == null) return Delivered(saved, no)
+        val id = "cod$key"
+        // isNew: لا يكتب فوق تحصيل حُفظ في محاولة سابقة، فقد يكون المحاسب تابعه منذئذ
+        try { put(doc("k" to "pst_cod", "id" to id, "isNew" to 1, "v" to doc("id" to id, "ship" to code, "cid" to cargoId, "cust" to c.str("cust"), "dl" to no, "date" to f.date, "by" to user().name, "rc" to "", "rems" to emptyList<Doc>(), "ts" to System.currentTimeMillis(),
+            "amt" to f.cash.amount, "cur" to f.cash.cur, "holder" to if (f.cash.carrier.isBlank()) "staff" else "car", "car" to f.cash.carrier.trim(), "eq" to if (f.cash.eq > 0) r2(f.cash.eq) else ""))) }
+        catch (e: NetworkException) { throw e } catch (e: SessionExpired) { throw e }
+        catch (e: ApiException) { return Delivered(saved, no, note = "سُجّل التسليم ${ltr(no)}، لكن تعذّر حفظ المبلغ المقبوض ${money(f.cash.amount, f.cash.cur)}: ${e.message}") }
+        if (!before) log("قبض عند التسليم", "$no · $code · ${money(f.cash.amount, f.cash.cur)}")
+        if (!user().can("rc")) return Delivered(saved, no)
+        return try { receiptForCash(id).let { Delivered(saved, no, it.no, it.note) } } catch (e: SessionExpired) { throw e } catch (e: NetworkException) { throw e }
+        catch (e: ApiException) { Delivered(saved, no, note = "سُجّل التسليم ${ltr(no)} والمبلغ، ولم يُنشأ وصل الاستلام: ${e.message}. أنشئه من «تحصيلات التسليم»") }
     }
 
     // ---------- العملاء ----------
@@ -152,17 +160,21 @@ class Portist(internal val api: Api, private val me: () -> User?) {
     }
 
     // ---------- المستودع ----------
-    suspend fun saveLoad(r0: Doc, customers: Customers, all: Map<String, Doc>): Doc {
-        val cust = customers.find(r0.str("cu")) ?: customers.byCode(r0.str("cu")) ?: throw ApiException("اختر العميل المرسل من العملاء المسجلين")
+    /** فحص الحمولة قبل حفظها أو وضعها في قائمة الإرسال؛ يعيد عميلها المرسل وسطورها المكتوبة */
+    fun checkLoad(r: Doc, customers: Customers): Pair<Doc, List<Doc>> {
+        val cust = customers.find(r.str("cu")) ?: customers.byCode(r.str("cu")) ?: throw ApiException("اختر العميل المرسل من العملاء المسجلين")
         if (cust.str("code").isBlank()) throw ApiException("العميل بلا كود. عيّن له كوداً أولاً")
-        if (r0.str("rcN").isBlank()) throw ApiException("اكتب اسم المستلم")
-        val lines = r0.docs("lines").filter { it.num("n") != 0.0 || it.num("kg") != 0.0 || it.num("l") != 0.0 || it.str("u").isNotBlank() }
-        val t = loadTotals(lines)
-        if (t.pk <= 0) throw ApiException("أدخل عدد القطع")
-        checkAmounts(r0.num("pr"), r0.num("pd"))
+        if (r.str("rcN").isBlank()) throw ApiException("اكتب اسم المستلم")
+        val lines = r.docs("lines").filter { it.num("n") != 0.0 || it.num("kg") != 0.0 || it.num("l") != 0.0 || it.str("u").isNotBlank() }
+        if (loadTotals(lines).pk <= 0) throw ApiException("أدخل عدد القطع")
+        checkAmounts(r.num("pr"), r.num("pd")); return cust to lines
+    }
+    /** key: معرّف الحمولة الجديدة، يُحجز على الجوال قبل الإرسال كي لا تتكرر عند إعادة المحاولة */
+    suspend fun saveLoad(r0: Doc, customers: Customers, all: Map<String, Doc>, key: String = newId("c")): Doc {
+        val (cust, lines) = checkLoad(r0, customers); val t = loadTotals(lines)
         val isNew = r0.str("id").isEmpty()
         val code = r0.str("code").ifBlank { api.call("whnext", "cc" to cust.str("code")).str("code") }
-        val id = r0.str("id").ifEmpty { newId("c") }
+        val id = r0.str("id").ifEmpty { key }
         if (all.values.any { it.str("id") != id && norm(it.str("code")) == norm(code) }) throw ApiException("كود الحمولة مستخدم لحمولة أخرى")
         val r = r0.with("id" to id, "code" to code, "cu" to cust.str("name"), "cc" to cust.str("code"), "ci" to cust.str("id"), "lines" to lines,
             "pk" to t.pk, "cbm" to t.cbm, "kg" to t.kg, "by" to user().name, "ts" to System.currentTimeMillis(), "date" to r0.str("date").ifEmpty { today() })
@@ -185,9 +197,9 @@ class Portist(internal val api: Api, private val me: () -> User?) {
     }
 
     // ---------- الصور ----------
-    suspend fun photos(ship: String) = api.call("phlist", "ship" to ship).docs("items").map { Photo(it.str("id"), it.str("cid"), it.str("by"), it.long("ts")) }
+    suspend fun photos(ship: String) = api.call(if (user().customer) "ptlph" else "phlist", "ship" to ship).docs("items").map { Photo(it.str("id"), it.str("cid"), it.str("by"), it.long("ts")) }
     /** يعيد JPEG بترميز base64 دون البادئة */
-    suspend fun photo(id: String, thumb: Boolean) = (if (thumb) api.call("phget", "id" to id, "th" to 1) else api.call("phget", "id" to id)).str("d").substringAfter("base64,")
+    suspend fun photo(id: String, thumb: Boolean): String { val a = if (user().customer) "ptlphget" else "phget"; return (if (thumb) api.call(a, "id" to id, "th" to 1) else api.call(a, "id" to id)).str("d").substringAfter("base64,") }
     suspend fun addPhoto(ship: String, cid: String, name: String, full64: String, thumb64: String) {
         val p = "data:image/jpeg;base64,"
         api.call("phadd", "ship" to ship, "cid" to cid, "name" to name, "d" to p + full64, "t" to p + thumb64)

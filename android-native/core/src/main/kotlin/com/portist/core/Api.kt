@@ -21,7 +21,7 @@ class ExistsException : ApiException("الرقم مستخدم لسجل آخر")
 
 fun sha256(s: String): String = MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
 
-class Api(private val url: String, private val token: () -> String?) {
+class Api(private val url: String, internal val pause: Long = 800, private val token: () -> String?) {
     private val http = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).writeTimeout(60, TimeUnit.SECONDS)
         // لا إعادة تلقائية: إعادة طلب حفظ قد تُنشئ وصلاً أو تسليماً مكرراً
@@ -39,7 +39,7 @@ class Api(private val url: String, private val token: () -> String?) {
         val tries = if (action in READS) 3 else 1
         var last: ApiException? = null
         for (i in 0 until tries) {
-            if (i > 0) kotlinx.coroutines.delay(if (i == 1) 800L else 2500L)
+            if (i > 0) kotlinx.coroutines.delay(if (i == 1) pause else pause * 3)
             try { return@withContext once(body, t != null) } catch (e: NetworkException) { last = e }
         }
         throw last!!

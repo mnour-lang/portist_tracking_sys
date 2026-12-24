@@ -60,6 +60,12 @@ private fun financeTabs(u: User) = listOfNotNull(if (u.can("inv", "rc", "cust", 
     } }
 }
 
+/** بند فاتورة بأعمدته الظاهرة وحدها */
+@Composable fun InvoiceRow(all: List<Doc>, r: Doc, cur: String) = Panel {
+    Text(r.str("name").ifEmpty { "بند" }, style = MaterialTheme.typography.titleSmall)
+    all.filter { (it["v"] == null || shown(it)) && it.str("id") != "name" }.forEach { c -> if (c.str("t") == "calc") cell(all, r, c.str("id")).let { if (it != 0.0) Line(c.str("l"), money(it, cur)) } else r.str(c.str("id")).takeIf { it.isNotBlank() }?.let { v -> Line(c.str("l"), ltr(v + if (c.str("t") == "pct") "%" else "")) } }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun InvoiceScreen(model: AppModel, d: Data, u: User, code: String, nav: NavController) {
     val i = d.invoices[code]; var full by remember { mutableStateOf<Doc?>(null) }; val busy = remember { mutableStateOf(false) }; var pay by rememberSaveable { mutableStateOf(false) }; var adjust by rememberSaveable { mutableStateOf(false) }; var ask by remember { mutableStateOf("") }
@@ -75,11 +81,11 @@ private fun financeTabs(u: User) = listOfNotNull(if (u.can("inv", "rc", "cust", 
     }, bottom = { if (st == InvStatus.DRAFT && u.can("inv")) Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Button({ ask = "issue" }, Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 12.dp).height(52.dp), enabled = !busy.value && i!!.num("t") > 0, shape = MaterialTheme.shapes.medium) { Text("إصدار الفاتورة") } }
         else if (u.can("rc") && rem > .004) Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Button({ pay = true }, Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 12.dp).height(52.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("تسجيل دفعة") } } }) { p ->
         if (i == null) { Box(Modifier.padding(p)) { Empty("الفاتورة غير موجودة", "ربما حُذفت من جهاز آخر") }; return@Page }
-        val f = full ?: i; val all = f.docs("cols"); val cols = all.filter { (it["v"] == null || shown(it)) && it.str("id") != "name" }
+        val f = full ?: i; val all = f.docs("cols")
         LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { Panel { Row { Text(i.str("rcv"), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge); if (note) { Tag(if (credit) "إشعار دائن" else "إشعار مدين"); Spacer(Modifier.width(6.dp)) }; if (!credit || st == InvStatus.VOID) Tag(d.ledger.status(i).label, tone(d.ledger.status(i))) }; Spacer(Modifier.height(8.dp)); Line("الإجمالي", money(i.num("t"), cur)); if (!credit) Line("المدفوع", money(i.num("pd"), cur)); if (d.ledger.creditOf(code) > 0) Line("إشعارات دائنة", money(d.ledger.creditOf(code), cur)); if (rem > 0) Row(Modifier.padding(top = 6.dp)) { Text("المتبقي", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Text(money(rem, cur), color = LocalSignals.current.wait, style = MaterialTheme.typography.titleMedium) } } }
             item { Panel { Line("التاريخ", ltr(i.str("date"))); Line("الاستحقاق", i.str("due")); Line("المرجع", i.str("cref")); Line("رقم الفاتورة الرسمية", f.str("offno")); Line("الهاتف", ltr(f.str("rphone"))); Line("السبب", i.str("reason")); if (note && i.str("ref").isNotEmpty()) TextButton({ nav.go("invoice", i.str("ref")) }, contentPadding = PaddingValues(0.dp)) { Text("الفاتورة الأصلية ${ltr(i.str("ref"))}") }; Line("ملاحظات", f.str("notes")); if (i.str("ship").isNotEmpty()) TextButton({ nav.go("ship", i.str("ship")) }) { Text("فتح الشحنة ${ltr(i.str("ship"))}") } } }
-            if (full != null && f.docs("rows").isNotEmpty()) { item { Head("البنود") }; items(f.docs("rows")) { r -> Panel { Text(r.str("name").ifEmpty { "بند" }, style = MaterialTheme.typography.titleSmall); cols.forEach { c -> if (c.str("t") == "calc") cell(all, r, c.str("id")).let { if (it != 0.0) Line(c.str("l"), money(it, cur)) } else r.str(c.str("id")).takeIf { it.isNotBlank() }?.let { v -> Line(c.str("l"), ltr(v + if (c.str("t") == "pct") "%" else "")) } } } } }
+            if (full != null && f.docs("rows").isNotEmpty()) { item { Head("البنود") }; items(f.docs("rows")) { r -> InvoiceRow(all, r, cur) } }
             val ns = d.ledger.notesOf(code); if (ns.isNotEmpty()) { item { Head("الإشعارات") }; items(ns, { "n" + it.str("code") }) { InvoiceCard(it, d.ledger) { nav.go("invoice", it.str("code")) } } }
             val rs = f.strs("rcs"); if (rs.isNotEmpty() && u.can("rc", "cust", "audit")) { item { Head("الوصولات") }; items(rs) { n -> d.receipts[n]?.let { ReceiptCard(it) { nav.go("receipt", n) } } } }
         }

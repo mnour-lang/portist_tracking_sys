@@ -71,7 +71,8 @@ private fun LazyListScope.profits(d: Data, u: User, v: Doc, set: (Doc) -> Unit, 
 private fun LazyListScope.ledger(model: AppModel, d: Data, v: Doc, set: (Doc) -> Unit, busy: MutableState<Boolean>, nav: NavController) {
     val f = v.costFilter(); val every = d.costs.filtered(f.copy(paid = null), LocalDate.now()); val l = every.filter { f.paid == null || (costLeft(it.x) <= .004) == f.paid }; val open = every.count { costLeft(it.x) > .004 }
     item { FilterBar(d, v, f, set, listOf(Triple("0", "غير مدفوعة", open), Triple("1", "مدفوعة", every.size - open), Triple("", "الكل", every.size))) }
-    if (l.isNotEmpty()) item { Panel { l.totals().forEachIndexed { i, t -> if (i > 0) HorizontalDivider(Modifier.padding(vertical = 8.dp)); if (f.paid != false) Line("إجمالي التكاليف", money(t.all, t.cur)); Sum("غير مدفوع", if (t.left > .004) money(t.left, t.cur) else "لا شيء", if (t.left > .004) LocalSignals.current.wait else androidx.compose.ui.graphics.Color.Unspecified) } } }
+    if (l.isNotEmpty() && f.paid == false) item { Panel { Muted("غير مدفوع"); Text(dueText(l.totals().associate { it.cur to it.left }), style = MaterialTheme.typography.titleLarge, color = LocalSignals.current.wait) } }
+    else if (l.isNotEmpty()) item { Panel { l.totals().forEachIndexed { i, t -> if (i > 0) HorizontalDivider(Modifier.padding(vertical = 8.dp)); Line("إجمالي التكاليف", money(t.all, t.cur)); Sum("غير مدفوع", if (t.left > .004) money(t.left, t.cur) else "لا شيء", if (t.left > .004) LocalSignals.current.wait else androidx.compose.ui.graphics.Color.Unspecified) } } }
     items(l, { it.target + it.x.str("id") }) { CostCard(model, d, it, d.ships[it.target]?.let(::closed) == true, busy, nav, true) }
     if (l.isEmpty()) item { if (d.costs.isEmpty()) Empty("لا تكاليف مسجلة بعد", "أضف أول تكلفة من الزر أدناه") else Empty("لا تكاليف مطابقة", if (f.copy(paid = null).on) "غيّر التصفية أو أزلها" else "كل البنود في التبويب الآخر") }
 }
@@ -79,7 +80,7 @@ private fun LazyListScope.ledger(model: AppModel, d: Data, v: Doc, set: (Doc) ->
 @Composable private fun FilterBar(d: Data, v: Doc, f: CostFilter, set: (Doc) -> Unit, paid: List<Triple<String, String, Int?>>) {
     var open by remember { mutableStateOf(false) }; val on = f.copy(paid = null).on
     Column {
-        Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { Chips(paid, v.str("paid")) { set(v.with("paid" to it)) } }; BadgedBox({ if (on) Badge() }) { FilledTonalIconButton({ open = true }, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.FilterList, "تصفية السجل") } } }
+        Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { Chips(paid, v.str("paid")) { set(v.with("paid" to it)) } }; FilledTonalIconButton({ open = true }, shape = MaterialTheme.shapes.medium) { BadgedBox({ if (on) Badge() }) { Icon(Icons.Outlined.FilterList, "تصفية السجل") } } }
         if (on) Row(verticalAlignment = Alignment.CenterVertically) { Muted(listOf(if (f.target == "inv:") NO_SHIP else ltr(f.target), f.type, f.supplier, if (f.span == Span.ALL) "" else f.span.label).filter { it.isNotEmpty() }.joinToString("، "), Modifier.weight(1f)); TextButton({ set(v.without("target", "type", "supplier", "span")) }) { Text("إزالة التصفية") } }
     }
     if (open) {

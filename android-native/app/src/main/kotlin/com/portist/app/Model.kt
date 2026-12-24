@@ -23,6 +23,10 @@ data class Data(
     val customers: Customers = Customers(emptyMap()), val loads: Map<String, Doc> = emptyMap(), val currency: Currencies = Currencies(emptyMap()),
     val quotes: Map<String, Doc> = emptyMap(), val products: Map<String, Doc> = emptyMap(), val templates: Map<String, List<Doc>> = emptyMap(), val icosts: Map<String, Doc> = emptyMap(), val cod: Map<String, Doc> = emptyMap(), val policy: String = "cash", val users: List<Doc> = emptyList(),
     val inbox: Doc = EMPTY, val syncedAt: Long = 0, val refreshing: Boolean = false, val offline: Boolean = false,
+    /** بيانات بوابة العميل، لحساب العميل وحده */
+    val portal: Doc = EMPTY,
+    /** عملياتي التي لم تصل إلى الخادم بعد */
+    val ops: List<FieldOp> = emptyList(),
 ) {
     val ledger by lazy { Ledger(invoices, customers) }
     val currencies get() = currency.active
@@ -36,6 +40,7 @@ data class Data(
     fun foreignPaid(l: Collection<Doc>) = l.flatMap { sh -> ledger.links(sh).values.map { it.invoice }.filter { ledger.live(it) && it.num("pd") > 0 && curOf(it) != curOf(sh) } }.map { it.str("code") }.distinct()
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AppModel(app: Application) : AndroidViewModel(app) {
     private val a = app as PortistApp
     val api get() = a.portist
@@ -51,7 +56,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private var sig = ""
     private val images = object : LruCache<String, Bitmap>(24 * 1024) { override fun sizeOf(k: String, v: Bitmap) = v.byteCount / 1024 }
 
-    init { if (_user.value != null) viewModelScope.launch { loadCache(); InboxWorker.start(a) } }
+    val outbox get() = a.outbox
+
+    init {
+        if (_user.value != null) viewModelScope.launch { loadCache(); InboxWorker.start(a) }
+        viewModelScope.launch { _user.flatMapLatest { a.outbox.of(it?.id) }.collect { l -> _data.update { it.copy(ops = l) } } }
+        viewModelScope.launch { a.outbox.done.collect { x -> x.ship?.let(::putShip); x.load?.let { r -> _data.update { it.copy(loads = it.loads + (r.str("id") to r)) } } } }
+    }
 
     fun say(m: String) { _msg.trySend(m) }
 
@@ -78,10 +89,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** يحدّث الجلسة المحفوظة بعد تغيير حسابي أو كلمة سري */
     fun keepSession(raw: Doc?, token: String?) { val s = a.sessions.current ?: return; val n = Session(token ?: s.token, raw?.let(User::of) ?: s.user, raw ?: s.raw); a.sessions.save(n); _user.value = n.user }
 
+    fun selfDoc(): Doc = a.sessions.current?.raw ?: EMPTY
+
     private suspend fun loadCache() = withContext(Dispatchers.IO) {
         val c = a.cache
-        val d = Data(c.read("ships"), c.read("invoices"), c.read("receipts"), Customers(c.read("customers")), c.read("loads"), Currencies(c.read("currencies")), c.read("quotes"), c.read("products"), icosts = c.read("icosts"), cod = c.read("cod"), policy = c.read("policy")[""]?.str("v") ?: "cash", syncedAt = c.time)
-        _data.update { if (it.syncedAt == 0L) d.copy(refreshing = it.refreshing) else it }; _rates.value = kept("rates")
+        val d = Data(c.read("ships"), c.read("invoices"), c.read("receipts"), Customers(c.read("customers")), c.read("loads"), Currencies(c.read("currencies")), c.read("quotes"), c.read("products"), icosts = c.read("icosts"), cod = c.read("cod"), policy = c.read("policy")[""]?.str("v") ?: "cash", portal = c.read("portal")[""] ?: EMPTY, syncedAt = c.time)
+        _data.update { if (it.syncedAt == 0L) d.copy(refreshing = it.refreshing, ops = it.ops) else it }; _rates.value = kept("rates")
     }
 
     // ---------- أسعار الصرف من الإنترنت ----------
@@ -107,8 +120,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** يسأل الخادم عن توقيع التغيّر أولاً، ولا يجلب القوائم إلا إن تغيّر شيء */
     suspend fun refresh(force: Boolean = false) = sync.withLock {
         val u = _user.value ?: return@withLock
+        // العميل لا توقيع تغيّر له: تُجلب بوابته كاملة عند الفتح والسحب، ثم كل ثلاث دقائق
+        if (u.customer && !force && System.currentTimeMillis() - _data.value.syncedAt < 180_000) return@withLock
         if (force) _data.update { it.copy(refreshing = true) }
         try {
+            if (u.customer) {
+                val x = api.portal(); _data.update { it.copy(portal = x, offline = false, syncedAt = System.currentTimeMillis()) }; InboxWorker.seen(a, Portal(x).stages())
+                withContext(Dispatchers.IO) { a.cache.write("portal", mapOf("" to x)); a.cache.time = 0 }; return@withLock
+            }
             val s = api.signature()
             if (force || s != sig) coroutineScope {
                 val ships = async { api.shipments() }
@@ -117,7 +136,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 val kv = async { api.kv("pst_cust", "pst_wh", "pst_curr", "pst_qt", "pst_prod", "pst_tpl", "pst_icost", "pst_cod", "pst_revpol") }
                 val users = async { api.users() }
                 val k = kv.await(); val cus = k["pst_cust"]!!; val wh = k["pst_wh"]!!
-                val d = Data(ships.await(), inv.await(), rc.await(), Customers(cus), wh, Currencies(k["pst_curr"]!!), k["pst_qt"]!!, k["pst_prod"]!!, k["pst_tpl"]!!.mapValues { it.value.docs("v") }, k["pst_icost"]!!, k["pst_cod"]!!, k["pst_revpol"]!![""]?.str("v") ?: "cash", users.await(), _data.value.inbox, System.currentTimeMillis())
+                val d = Data(ships.await(), inv.await(), rc.await(), Customers(cus), wh, Currencies(k["pst_curr"]!!), k["pst_qt"]!!, k["pst_prod"]!!, k["pst_tpl"]!!.mapValues { it.value.docs("v") }, k["pst_icost"]!!, k["pst_cod"]!!, k["pst_revpol"]!![""]?.str("v") ?: "cash", users.await(), _data.value.inbox, System.currentTimeMillis(), ops = _data.value.ops)
                 _data.value = d; sig = s
                 // صلاحياتي قد يغيّرها المدير وأنا داخل
                 d.users.firstOrNull { it.str("id") == u.id }?.let { x -> if (User.of(x) != u) keepSession(x, null) }
@@ -131,7 +150,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** مزامنة هادئة أثناء بقاء التطبيق مفتوحاً */
     suspend fun poll() {
         while (true) {
-            if (_user.value != null) try { refresh(); a.sendCrash(); ratesTick() } catch (e: SessionExpired) { signOut(); say(e.message!!) } catch (_: ApiException) {}
+            if (_user.value != null) try { if (a.outbox.ready().isNotEmpty()) a.outbox.flush(); refresh(); a.sendCrash(); ratesTick() } catch (e: SessionExpired) { signOut(); say(e.message!!) } catch (_: ApiException) {}
             delay(20_000)
         }
     }

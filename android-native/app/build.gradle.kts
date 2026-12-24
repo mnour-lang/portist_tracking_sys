@@ -47,6 +47,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("com.google.zxing:core:3.5.3")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("androidx.work:work-testing:2.10.2")
     testImplementation("org.robolectric:robolectric:4.15.1")
     testImplementation("androidx.test.ext:junit:1.2.1")
     testImplementation("androidx.compose.ui:ui-test-junit4")

@@ -61,14 +61,16 @@ object Shrink {
     }
 }
 
-@Composable fun PhotosScreen(model: AppModel, u: User, ship: String, cid: String, title: String, back: () -> Unit) {
-    val ctx = LocalContext.current; val busy = remember { mutableStateOf(false) }; var list by remember { mutableStateOf<List<Photo>?>(null) }; var open by remember { mutableStateOf<Photo?>(null) }; var del by remember { mutableStateOf<Photo?>(null) }
+@Composable fun PhotosScreen(model: AppModel, d: Data, u: User, ship: String, cid: String, title: String, back: () -> Unit) {
+    val ctx = LocalContext.current; val busy = remember { mutableStateOf(false) }; var list by remember { mutableStateOf<List<Photo>?>(null) }; var open by remember { mutableStateOf<Photo?>(null) }; var del by remember { mutableStateOf<Photo?>(null) }; var sent by remember { mutableStateOf<FieldOp?>(null) }
     var shot by rememberSaveable { mutableStateOf("") }; val edit = if (ship == "WH") u.can("wh") else u.can("ship", "deliver", "wh")
-    suspend fun load() { list = model.api.photos(ship).filter { it.cid == cid } }
-    LaunchedEffect(ship, cid) { model.act(busy) { load() } }
-    fun upload(uris: List<Uri>) { if (uris.isNotEmpty()) model.act(busy) {
-        try { uris.forEachIndexed { i, x -> val (f, t) = withContext(Dispatchers.IO) { Shrink.run(ctx, x) }; model.api.addPhoto(ship, cid, "android-${System.currentTimeMillis()}-$i.jpg", f, t) }; model.say(if (uris.size == 1) "رُفعت الصورة" else "رُفعت ${uris.size} صور") } finally { try { load() } catch (_: NetworkException) {} }
-    } }
+    // ما لم يصل إلى الخادم: صور صُوّرت دون شبكة، وقد تكون الحمولة نفسها لم تصل بعد
+    val mine = d.ops.filter { it.kind == FieldOp.Kind.PHOTO && it.on(ship, cid) }; val unsent = d.ops.any { it.kind == FieldOp.Kind.LOAD && it.id == cid }
+    suspend fun load() { if (!unsent) list = model.api.photos(ship).filter { it.cid == cid } }
+    LaunchedEffect(ship, cid) { model.act(busy) { load() } }; val n = mine.count { it.waiting }; var before by remember { mutableIntStateOf(0) }
+    LaunchedEffect(n) { if (n < before) model.act { load() }; before = n }
+    val prep = remember { mutableStateOf(false) }; val idle = !busy.value && !prep.value
+    fun upload(uris: List<Uri>) { if (uris.isNotEmpty()) model.act(prep) { uris.forEach { x -> model.outbox.add(FieldOp.photo(u, ship, cid, title), withContext(Dispatchers.IO) { Shrink.run(ctx, x) }) } } }
     val cam = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { if (it && shot.isNotEmpty()) upload(listOf(Uri.parse(shot))) }
     val gal = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { upload(it) }
     Page("صور $title", back, busy = busy.value, bottom = { if (edit) Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 12.dp), Arrangement.spacedBy(10.dp)) {
@@ -76,13 +78,17 @@ object Shrink {
             val dir = File(ctx.cacheDir, "camera").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
             val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", File(dir, "${System.currentTimeMillis()}.jpg")); shot = uri.toString()
             try { cam.launch(uri) } catch (e: android.content.ActivityNotFoundException) { model.say("لا يوجد تطبيق كاميرا على هذا الجهاز") }
-        }, Modifier.weight(1f).height(52.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.PhotoCamera, null); Spacer(Modifier.width(8.dp)); Text("التقاط صورة") }
-        OutlinedButton({ gal.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f).height(52.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("من المعرض") }
+        }, Modifier.weight(1f).height(52.dp), enabled = idle, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.PhotoCamera, null); Spacer(Modifier.width(8.dp)); Text("التقاط صورة") }
+        OutlinedButton({ gal.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f).height(52.dp), enabled = idle, shape = MaterialTheme.shapes.medium) { Text("من المعرض") }
     } } }) { p ->
-        if (list?.isEmpty() == true) Box(Modifier.padding(p)) { Empty("لا صور لهذه الحمولة", "صوّر البضاعة لتوثيق حالتها. الصور داخلية ولا تظهر في الفواتير") }
-        LazyVerticalGrid(GridCells.Adaptive(108.dp), Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { items(list.orEmpty(), { it.id }) { x ->
+        if (mine.isEmpty() && (list?.isEmpty() == true || unsent)) Box(Modifier.padding(p)) { if (u.customer) Empty("لا صور بعد", "تظهر صور بضاعتك هنا فور إضافتها") else Empty("لا صور لهذه الحمولة", "صوّر البضاعة لتوثيق حالتها. لا تظهر الصور في الفواتير، ويراها العميل في حسابه إن كان له حساب دخول") }
+        LazyVerticalGrid(GridCells.Adaptive(108.dp), Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(mine, { it.id }) { o -> val b by produceState<Bitmap?>(null, o.id) { value = model.outbox.thumb(o.id) }
+                Box(Modifier.aspectRatio(1f).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant).clickable { sent = o }) { b?.let { Image(it.asImageBitmap(), "صورة لم تُرسل بعد", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }; Box(Modifier.align(Alignment.BottomStart).padding(6.dp)) { if (o.waiting) Tag("بانتظار الإرسال", Tone.WAIT) else Tag("لم تُقبل", Tone.BAD) } }
+            }
+            items(list.orEmpty(), { it.id }) { x ->
             val b by produceState<Bitmap?>(null, x.id) { value = model.image(x.id, true) }
-            Box(Modifier.aspectRatio(1f).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant).clickable(onClickLabel = "فتح الصورة") { open = x }) { b?.let { Image(it.asImageBitmap(), "صورة من ${x.by}", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
+            Box(Modifier.aspectRatio(1f).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant).clickable(onClickLabel = "فتح الصورة") { open = x }) { b?.let { Image(it.asImageBitmap(), if (x.by.isEmpty()) "صورة البضاعة" else "صورة من ${x.by}", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
         } }
     }
     open?.let { x -> Dialog({ open = null }, DialogProperties(usePlatformDefaultWidth = false)) {
@@ -93,5 +99,6 @@ object Shrink {
             Box(Modifier.weight(1f).fillMaxWidth().clip(androidx.compose.ui.graphics.RectangleShape).transformable(ts), Alignment.Center) { val i = b; if (i == null) CircularProgressIndicator() else Image(i.asImageBitmap(), "صورة البضاعة", Modifier.fillMaxSize().graphicsLayer { scaleX = z; scaleY = z; translationX = off.x; translationY = off.y }) }
         }
     } }
+    sent?.let { o -> Confirm("صورة لم تصل إلى الخادم", if (o.waiting) "تُرسل وحدها عند عودة الشبكة. إن حذفتها الآن فلن تُرسل." else "لم يقبلها الخادم: ${o.note}", "حذف", true, { sent = null }) { model.act(busy) { model.outbox.discard(o.id) } } }
     del?.let { x -> Confirm("حذف الصورة؟", "تُحذف نهائياً من الخادم.", "حذف", true, { del = null }) { open = null; model.act(busy) { model.api.deletePhoto(x.id); load(); model.say("حُذفت الصورة") } } }
 }

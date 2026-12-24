@@ -13,7 +13,7 @@ import kotlin.test.*
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 abstract class WithServer {
     private lateinit var proc: Process
-    private lateinit var url: String
+    protected lateinit var url: String; private set
     protected var ses: Session? = null
     protected val api by lazy { Api(url) { ses?.token } }
     protected val p by lazy { Portist(api) { ses?.user } }
@@ -70,10 +70,10 @@ class ServerTest : WithServer() {
         assertFailsWith<ConflictException> { p.moveStage(stale, Stage.TRANSIT) }
 
         val cid = cargoOf(sh)[0].str("id"); val day = LocalDate.now().toString()
-        assertFailsWith<ApiException> { p.deliver(sh, cid, DeliveryInput(11.0, day, "", "", ""), "") }
-        val (s1, n1) = p.deliver(sh, cid, DeliveryInput(4.0, day, "علي", "", ""), "")
+        assertFailsWith<ApiException> { p.deliver(sh.str("code"), cid, DeliveryInput(11.0, day, "", "", ""), "") }
+        val (s1, n1) = p.deliver(sh.str("code"), cid, DeliveryInput(4.0, day, "علي", "", ""), "")
         assertEquals("DL-0001", n1); assertEquals(Stage.ARRIVED, stageOf(s1))
-        val (_, n2) = p.deliver(s1, cid, DeliveryInput(6.0, day, "علي", "", "", Cash(250.0, "$", "أبو سعيد")), "")
+        val (_, n2) = p.deliver(s1.str("code"), cid, DeliveryInput(6.0, day, "علي", "", "", Cash(250.0, "$", "أبو سعيد")), "")
         assertEquals("DL-0002", n2)
         val srv = p.shipments()[sh.str("code")]!!
         assertEquals(Stage.SETTLING, stageOf(srv)); assertEquals(10.0, deliveredPk(cargoOf(srv)[0]))
@@ -116,7 +116,7 @@ class ServerTest : WithServer() {
         assertFailsWith<ApiException> { p.invoices() }
         val mine = p.shipments()[sh.str("code")]!!
         assertFalse("costs" in mine)
-        val (_, no) = p.deliver(mine, cargoOf(s2)[0].str("id"), DeliveryInput(1.0, "2026-12-23", "", "", ""), "")
+        val (_, no) = p.deliver(mine.str("code"), cargoOf(s2)[0].str("id"), DeliveryInput(1.0, "2026-12-23", "", "", ""), "")
         ses = null; ses = p.login("boss", "secret")
         val after = p.shipments()[sh.str("code")]!!
         assertEquals(1, after.docs("costs").size, "costs must survive a driver save")

@@ -90,9 +90,9 @@ class ReceiptServerTest : WithServer() {
     }
     @Test fun `cash on delivery from collection to cost`() = boss {
         rates(); var sh = p.saveCargo(p.createShipment(doc("cur" to "$")), doc("id" to newId("c"), "cust" to "زبون القبض", "pk" to "4", "dl" to emptyList<Doc>())); val cid = cargoOf(sh)[0].str("id"); val a = sent("زبون القبض", "100", "€", sh.str("code"), cid)
-        val d = p.deliver(sh, cid, DeliveryInput(2.0, "2025-02-01", "أحمد", "", "", Cash(60.0, "$", "أبو سعيد", 50.0)), ""); sh = d.ship; assertNull(d.note); assertEquals(50.0, pd(a)); val r = p.receipt(d.receipt); assertEquals("50", r.docs("alApplied").single().str("eq")); assertEquals(60.0, r.docs("alApplied").single().num("sv"))
+        val d = p.deliver(sh.str("code"), cid, DeliveryInput(2.0, "2025-02-01", "أحمد", "", "", Cash(60.0, "$", "أبو سعيد", 50.0)), ""); sh = d.ship; assertNull(d.note); assertEquals(50.0, pd(a)); val r = p.receipt(d.receipt); assertEquals("50", r.docs("alApplied").single().str("eq")); assertEquals(60.0, r.docs("alApplied").single().num("sv"))
         suspend fun cod() = p.kv("pst_cod").getValue("pst_cod").values.single { it.str("cid") == cid }
-        val rcs = p.receipts(); val c = cod(); val id = c.str("id"); assertEquals(d.receipt, c.str("rc")); assertEquals(60.0, codHeld(c)); assertEquals("أبو سعيد", cashHolder(c)); assertTrue(cashOpen(c, rcs)); fails("لهذا التحصيل") { p.receiptForCash(id) }
+        val rcs = p.receipts(); val c = cod(); val id = c.str("id"); assertEquals(d.receipt, c.str("rc")); assertEquals(60.0, codHeld(c)); assertEquals("أبو سعيد", cashHolder(c)); assertTrue(cashOpen(c, rcs)); assertEquals(d.receipt, p.receiptForCash(id).no, "لا وصل ثانٍ للتحصيل نفسه"); assertEquals(rcs.size, p.receipts().size)
 
         fails("أكبر من المبلغ الباقي") { p.remitCash(id, "r0", 55.0, 10.0, "cash", "") }; fails("أكبر من صفر") { p.remitCash(id, "r0", 0.0, 0.0, "cash", "") }
         assertNull(p.remitCash(id, "r1", 30.0, 0.0, "cash", "2025-02-03")); p.remitCash(id, "r1", 30.0, 0.0, "cash", "2025-02-03"); assertEquals(30.0, codHeld(cod()))

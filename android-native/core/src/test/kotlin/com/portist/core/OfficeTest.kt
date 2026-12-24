@@ -8,7 +8,7 @@ class OfficeTest : WithServer() {
     private suspend fun fails(part: String, b: suspend () -> Unit) { val m = assertFailsWith<ApiException> { b() }.message!!; assertTrue(part in m, "الرسالة: $m") }
     private suspend fun delivered(cust: String, freight: String = "1000"): Doc {
         val s = p.saveCargo(p.createShipment(doc("cur" to "$", "freight" to freight)), doc("id" to newId("c"), "cust" to cust, "pk" to "4", "cbm" to "2", "kg" to "50", "goods" to "أقمشة", "dl" to emptyList<Doc>()))
-        return p.deliver(s, cargoOf(s)[0].str("id"), DeliveryInput(4.0, "2025-02-01", "أحمد", "", ""), "").ship
+        return p.deliver(s.str("code"), cargoOf(s)[0].str("id"), DeliveryInput(4.0, "2025-02-01", "أحمد", "", ""), "").ship
     }
 
     @Test fun `invoice from draft to void`() = boss {
@@ -98,7 +98,7 @@ class OfficeTest : WithServer() {
         fails("كلمة سر") { p.saveUser(base, "", r) }; fails("6 أحرف") { p.saveUser(base, "123", r) }; fails("مستخدم") { p.saveUser(base.with("user" to "BOSS"), "123456", r) }
         assertNull(p.saveUser(base, "123456", r)); val sara = p.users().first { it.str("user") == "sara" }; assertNull(sara["hash"])
         enter("sara", "123456"); assertTrue(ses!!.user.can("inv")); assertFalse(ses!!.user.can("cost"))
-        fails("الحالية") { p.changePassword("bad", "abcdef") }; val tok = p.changePassword("123456", "abcdef"); ses = ses!!.copy(token = tok); p.invoices(); enter("sara", "abcdef")
+        fails("الحالية") { p.changePassword("bad", "abcdef", EMPTY) }; val tok = p.changePassword("123456", "abcdef", EMPTY); ses = ses!!.copy(token = tok); p.invoices(); enter("sara", "abcdef")
         enter("boss", "secret"); val r2 = UserRules(p.users(), ses!!.user)
         p.saveUser(sara.with("perms" to listOf("inv", "cost"), "name" to "سارة 2"), "", r2); enter("sara", "abcdef"); assertTrue(ses!!.user.can("cost")); assertEquals("سارة 2", ses!!.user.name)
         enter("boss", "secret"); val me = p.users().first { it.str("user") == "boss" }; assertTrue(r2.lastAdmin(me)); assertFalse(r2.canDelete(me)); fails("آخر مدير") { p.saveUser(me.with("admin" to false), "", r2) }

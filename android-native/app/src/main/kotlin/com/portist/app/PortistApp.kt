@@ -29,6 +29,7 @@ open class PortistApp : Application(), Configuration.Provider {
     val api by lazy { Api(server) { sessions.current?.token } }
     val portist by lazy { Portist(api) { sessions.current?.user } }
     val cache by lazy { Cache(File(filesDir, "cache")) }
+    val outbox by lazy { Outbox(this) }
 
     /** عطل أغلق التطبيق: يُحفظ هنا، ثم يذهب إلى سجل الأخطاء في خادم الشركة عند أول اتصال */
     private val crash by lazy { File(filesDir, "crash.txt") }
@@ -95,23 +96,35 @@ class InboxWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
     override suspend fun doWork(): Result {
         val app = applicationContext as PortistApp
         if (app.sessions.current == null) return Result.success()
+        if (app.sessions.current?.user?.customer == true) return shipments(app)
+        if (app.outbox.ready().isNotEmpty()) app.outbox.flush()
         val i = try { app.portist.inbox() } catch (e: NetworkException) { return Result.retry() } catch (e: ApiException) { return Result.success() }
         val prefs = app.getSharedPreferences("inbox", Context.MODE_PRIVATE)
         val now = listOf("ch" to i.long("ch"), "men" to i.long("men"), "tk" to i.obj("tk").long("open"))
         val texts = mapOf("ch" to "رسائل غير مقروءة", "men" to "إشارات إليك في التعليقات", "tk" to "مهام مفتوحة")
         val up = now.filter { (k, v) -> v > prefs.getLong(k, 0) }
         prefs.edit().apply { now.forEach { (k, v) -> putLong(k, v) } }.apply()
-        if (up.isNotEmpty() && !MainActivity.visible) notify(app, up.joinToString(" · ") { (k, v) -> "$v ${texts[k]}" })
+        if (up.isNotEmpty() && !MainActivity.visible) notify(app, 1, "Portist", up.joinToString(" · ") { (k, v) -> "$v ${texts[k]}" })
         return Result.success()
     }
-    private fun notify(app: PortistApp, text: String) {
-        val pi = android.app.PendingIntent.getActivity(app, 0, android.content.Intent(app, MainActivity::class.java), android.app.PendingIntent.FLAG_IMMUTABLE)
-        val n = androidx.core.app.NotificationCompat.Builder(app, CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle("Portist").setContentText(text).setContentIntent(pi).setAutoCancel(true).build()
-        val nm = app.getSystemService(NotificationManager::class.java)
-        if (nm.areNotificationsEnabled()) nm.notify(1, n)
+    /** لحساب العميل: إشعار عند انتقال شحنته إلى مرحلة جديدة، كإشعار الموقع. أول فحص يحفظ الحالة ولا يُشعر */
+    private suspend fun shipments(app: PortistApp): Result {
+        val now = try { Portal(app.portist.portal()).stages() } catch (e: NetworkException) { return Result.retry() } catch (e: ApiException) { return Result.success() }
+        val old = last(app); val up = if (old == null) emptyList() else Portal.changes(old, now); seen(app, now)
+        if (up.isNotEmpty() && !MainActivity.visible) notify(app, 1, "Portist", up.joinToString(" · "))
+        return Result.success()
     }
     companion object {
         const val CHANNEL = "inbox"
+        fun notify(app: PortistApp, id: Int, title: String, text: String) {
+            val pi = android.app.PendingIntent.getActivity(app, 0, android.content.Intent(app, MainActivity::class.java), android.app.PendingIntent.FLAG_IMMUTABLE)
+            val n = androidx.core.app.NotificationCompat.Builder(app, CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle(title).setContentText(text).setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(text)).setContentIntent(pi).setAutoCancel(true).build()
+            val nm = app.getSystemService(NotificationManager::class.java); if (nm.areNotificationsEnabled()) nm.notify(id, n)
+        }
+        private fun prefs(c: Context) = c.getSharedPreferences("inbox", Context.MODE_PRIVATE)
+        private fun last(c: Context): Map<String, String>? = prefs(c).getString("ships", null)?.let { s -> Json.parseToJsonElement(s).jsonObject.let { d -> d.keys.associateWith { d.str(it) } } }
+        /** ما رآه العميل في التطبيق لا يُشعَر به بعدها */
+        fun seen(c: Context, now: Map<String, String>) = prefs(c).edit().putString("ships", doc(*now.map { it.key to it.value }.toTypedArray()).toString()).apply()
         fun start(c: Context) = WorkManager.getInstance(c).enqueueUniquePeriodicWork("inbox", ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<InboxWorker>(15, TimeUnit.MINUTES).setConstraints(Constraints(requiredNetworkType = NetworkType.CONNECTED)).build())
         fun stop(c: Context) { WorkManager.getInstance(c).cancelUniqueWork("inbox"); c.getSharedPreferences("inbox", Context.MODE_PRIVATE).edit().clear().apply() }

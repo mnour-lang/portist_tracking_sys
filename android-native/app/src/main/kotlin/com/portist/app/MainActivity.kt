@@ -45,18 +45,27 @@ class MainActivity : ComponentActivity() {
     val user by model.user.collectAsStateWithLifecycle()
     val host = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { model.messages.collect { host.currentSnackbarData?.dismiss(); launch { host.showSnackbar(it, duration = if (it.length > 60) SnackbarDuration.Long else SnackbarDuration.Short) } } }
-    Scaffold(snackbarHost = { SnackbarHost(host, Modifier.imePadding().padding(bottom = 72.dp)) { s -> Snackbar(s, Modifier.clickable(onClickLabel = "إخفاء الرسالة") { s.dismiss() }) } }, contentWindowInsets = WindowInsets(0)) { p ->
-        Box(Modifier.padding(p)) { val u = user; if (u == null) LoginScreen(model) else Shell(model, u) }
+    Scaffold(snackbarHost = { SnackbarHost(host, Modifier.imePadding().padding(bottom = 72.dp + messageLift)) { s -> Snackbar(s, Modifier.clickable(onClickLabel = "إخفاء الرسالة") { s.dismiss() }) } }, contentWindowInsets = WindowInsets(0)) { p ->
+        Box(Modifier.padding(p)) { val u = user; if (u == null) LoginScreen(model) else if (u.customer) PortalShell(model, u) else Shell(model, u) }
     }
 }
 
-private data class Tab(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val badge: Long = 0)
+data class Tab(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val badge: Long = 0)
 fun NavBackStackEntry.arg(k: String) = arguments?.getString(k)?.let(android.net.Uri::decode).orEmpty()
 /** لمستان سريعتان على العنصر نفسه تفتحانه مرة واحدة، وصفحة من النوع نفسه لعنصر آخر تُفتح فوق الحالية ليعود إليها زر الرجوع */
 fun NavController.go(vararg parts: String) {
     val to = parts.joinToString("/") { android.net.Uri.encode(it) }; val e = currentBackStackEntry
     val now = e?.destination?.route?.replace(Regex("\\{(\\w+)\\}")) { android.net.Uri.encode(e.arg(it.groupValues[1])) }
     if (now != to) navigate(to)
+}
+
+/** شريط الأقسام أسفل الشاشة: يظهر في صفحات الأقسام نفسها فقط */
+@Composable fun BottomTabs(nav: NavController, tabs: List<Tab>) {
+    val here = nav.currentBackStackEntryAsState().value?.destination?.route
+    if (here in tabs.map { it.route }) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp) {
+        tabs.forEach { t -> NavigationBarItem(here == t.route, { nav.navigate(t.route) { popUpTo(nav.graph.findStartDestination().id) { saveState = true }; launchSingleTop = true; restoreState = true } },
+            { BadgedBox({ if (t.badge > 0) Badge { Text("${t.badge}") } }) { Icon(t.icon, null) } }, label = { Text(t.label, maxLines = 1) }) }
+    }
 }
 
 @Composable fun Shell(model: AppModel, u: User) {
@@ -69,13 +78,7 @@ fun NavController.go(vararg parts: String) {
         if (finance) add(Tab("money", "المالية", Icons.Outlined.ReceiptLong))
         add(Tab("more", "المزيد", Icons.Outlined.Menu, unread))
     }
-    val here = nav.currentBackStackEntryAsState().value?.destination?.route
-    Scaffold(contentWindowInsets = WindowInsets(0), bottomBar = {
-        if (here in tabs.map { it.route }) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp) {
-            tabs.forEach { t -> NavigationBarItem(here == t.route, { nav.navigate(t.route) { popUpTo(nav.graph.findStartDestination().id) { saveState = true }; launchSingleTop = true; restoreState = true } },
-                { BadgedBox({ if (t.badge > 0) Badge { Text("${t.badge}") } }) { Icon(t.icon, null) } }, label = { Text(t.label, maxLines = 1) }) }
-        }
-    }) { p ->
+    Scaffold(contentWindowInsets = WindowInsets(0), bottomBar = { BottomTabs(nav, tabs) }) { p ->
         val back: () -> Unit = { nav.popBackStack() }
         NavHost(nav, "home", Modifier.padding(p).consumeWindowInsets(p)) {
             composable("home") { HomeScreen(model, d, u, nav) }
@@ -87,7 +90,7 @@ fun NavController.go(vararg parts: String) {
             composable("shipedit/{c}") { ShipEditScreen(model, d, it.arg("c"), nav) }
             composable("cargo/{c}/{id}") { CargoScreen(model, d, it.arg("c"), it.arg("id"), back) }
             composable("deliver/{c}/{id}") { DeliverScreen(model, d, u, it.arg("c"), it.arg("id"), back) }
-            composable("photos/{ship}/{cid}/{t}") { PhotosScreen(model, u, it.arg("ship"), it.arg("cid"), it.arg("t"), back) }
+            composable("photos/{ship}/{cid}/{t}") { PhotosScreen(model, d, u, it.arg("ship"), it.arg("cid"), it.arg("t"), back) }
             composable("load/{id}") { LoadScreen(model, d, u, it.arg("id"), nav) }
             composable("invoice/{c}") { InvoiceScreen(model, d, u, it.arg("c"), nav) }
             composable("invoiceedit/{k}") { InvoiceEditScreen(model, d, u, it.arg("k"), nav) }
@@ -119,6 +122,7 @@ fun NavController.go(vararg parts: String) {
             composable("customer/{id}") { CustomerScreen(model, d, u, it.arg("id"), nav) }
             composable("customeredit/{id}") { CustomerEditScreen(model, d, it.arg("id"), back) }
             composable("paper/{k}/{id}/{s}") { PaperScreen(model, d, it.arg("k"), it.arg("id"), it.arg("s"), back) }
+            composable("outbox") { OutboxScreen(model, d, nav) }
             composable("tasks") { TasksScreen(model, d, u, nav) }
             composable("task/{id}") { TaskScreen(model, d, u, it.arg("id"), nav) }
             composable("rules") { RulesScreen(model, back) }

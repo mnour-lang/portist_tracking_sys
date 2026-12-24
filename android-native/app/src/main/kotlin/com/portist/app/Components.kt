@@ -2,6 +2,8 @@ package com.portist.app
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -35,10 +38,15 @@ fun clock(ts: Long): String = Instant.ofEpochMilli(ts).atZone(ZoneId.systemDefau
 fun route(sh: Doc): String { val f = sh.str("from").trim(); val t = sh.str("to").trim(); return if (f.isEmpty() && t.isEmpty()) "لم يُحدد المسار" else "${f.ifEmpty { "؟" }} ← ${t.ifEmpty { "؟" }}" }
 fun dueText(m: Map<String, Double>) = m.entries.joinToString(" + ") { money(it.value, it.key) }
 
+/** صفحات فيها زر إضافة عائم الآن: ترتفع الرسالة السفلية فوقه كي لا تغطيه */
+private var floating by mutableIntStateOf(0)
+val messageLift get() = if (floating > 0) 72.dp else 0.dp
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun Page(title: String, back: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}, fab: @Composable () -> Unit = {}, bottom: @Composable () -> Unit = {}, busy: Boolean = false, loading: Boolean = false, content: @Composable (PaddingValues) -> Unit) {
     // busy: حفظ جارٍ فلا رجوع قبل أن ينتهي. loading: جلب فقط
     if (busy) BackHandler {}
+    var tall by remember { mutableStateOf(false) }; if (tall) DisposableEffect(Unit) { floating++; onDispose { floating-- } }
     Scaffold(
         topBar = {
             Column {
@@ -47,7 +55,7 @@ fun dueText(m: Map<String, Double>) = m.entries.joinToString(" + ") { money(it.v
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, scrolledContainerColor = MaterialTheme.colorScheme.background))
                 if (busy || loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
-        }, floatingActionButton = fab, bottomBar = bottom, contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal), content = content)
+        }, floatingActionButton = { Box(Modifier.onSizeChanged { tall = it.height > 0 }) { fab() } }, bottomBar = bottom, contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal), content = content)
 }
 
 /** جلب ما تعرضه الصفحة عند فتحها، ثم كلما تغيّر أحد المفاتيح: لا يمنع الرجوع ولا بقية الأزرار */
@@ -86,9 +94,10 @@ fun tone(s: QuoteStatus) = when (s) { QuoteStatus.SENT -> Tone.WAIT; QuoteStatus
 fun tone(s: InvStatus) = when (s) { InvStatus.SENT, InvStatus.PARTIAL -> Tone.WAIT; InvStatus.PAID -> Tone.DONE; InvStatus.VOID -> Tone.BAD; InvStatus.DRAFT -> Tone.PLAIN }
 
 /** مسار الشحنة: خمس محطات، والمنجز منها ممتلئ */
-@Composable fun StageRail(sh: Doc, modifier: Modifier = Modifier) {
-    val steps = listOf("ld", "tr", "ar", "cu", "dn"); val at = steps.indexOf(rawStage(sh)).coerceAtLeast(0); val on = MaterialTheme.colorScheme.primary; val off = LocalSignals.current.line
-    Row(modifier.fillMaxWidth().semantics { contentDescription = "المرحلة ${at + 1} من 5: ${stageOf(sh).label}" }, Arrangement.spacedBy(4.dp)) {
+@Composable fun StageRail(sh: Doc, modifier: Modifier = Modifier) = StageRail(Stage.of(rawStage(sh)), modifier, stageOf(sh).label)
+@Composable fun StageRail(st: Stage, modifier: Modifier = Modifier, label: String = st.label) {
+    val steps = listOf("ld", "tr", "ar", "cu", "dn"); val at = steps.indexOf(st.key).coerceAtLeast(0); val on = MaterialTheme.colorScheme.primary; val off = LocalSignals.current.line
+    Row(modifier.fillMaxWidth().semantics { contentDescription = "المرحلة ${at + 1} من 5: $label" }, Arrangement.spacedBy(4.dp)) {
         steps.forEachIndexed { i, _ -> Box(Modifier.weight(1f).height(5.dp).background(if (i <= at) on else off, RoundedCornerShape(3.dp))) }
     }
 }
@@ -147,10 +156,13 @@ fun tone(s: InvStatus) = when (s) { InvStatus.SENT, InvStatus.PARTIAL -> Tone.WA
 
 /** حقل حر يقترح قيماً سابقة أثناء الكتابة؛ options: القيمة وشرحها؛ eager: يقترح قبل الكتابة أيضاً */
 @Composable fun SuggestField(label: String, value: String, set: (String) -> Unit, options: List<Pair<String, String>>, modifier: Modifier = Modifier, error: String? = null, eager: Boolean = false) {
-    var on by remember { mutableStateOf(false) }; val k = norm(value)
-    Column(modifier, Arrangement.spacedBy(6.dp)) {
+    var on by remember { mutableStateOf(false) }; val k = norm(value); val view = remember { BringIntoViewRequester() }
+    val list = if (on && (eager || k.isNotEmpty()) && options.none { norm(it.first) == k }) options.asSequence().filter { norm("${it.first} ${it.second}").contains(k) }.take(4).toList() else emptyList()
+    // حقل أسفل الشاشة: تظهر اقتراحاته فوق لوحة المفاتيح لا خلفها
+    LaunchedEffect(list.size) { if (list.isNotEmpty()) view.bringIntoView() }
+    Column(modifier.bringIntoViewRequester(view), Arrangement.spacedBy(6.dp)) {
         Field(label, value, set, Modifier.onFocusChanged { on = it.isFocused }, error = error)
-        if (on && (eager || k.isNotEmpty()) && options.none { norm(it.first) == k }) options.asSequence().filter { norm("${it.first} ${it.second}").contains(k) }.take(4).forEach { (v, sub) ->
+        list.forEach { (v, sub) ->
             Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { set(v) }.background(MaterialTheme.colorScheme.surfaceVariant).heightIn(min = 48.dp).padding(12.dp, 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Text(v, Modifier.weight(1f)); if (sub.isNotEmpty()) Muted(sub) }
         }
     }
@@ -161,7 +173,6 @@ fun tone(s: InvStatus) = when (s) { InvStatus.SENT, InvStatus.PARTIAL -> Tone.WA
 /** اسم يقرؤه قارئ الشاشة لعنصر بلا نص */
 fun Modifier.semanticsLabel(t: String) = semantics { contentDescription = t }
 /** العدد مع معدوده: فاتورة واحدة، فاتورتان، 3 فواتير، 11 فاتورة */
-fun counted(n: Int, one: String, two: String, few: String, many: String) = when { n == 1 -> one; n == 2 -> two; n % 100 in 3..10 -> "$n $few"; else -> "$n $many" }
 @Composable fun Pair2(content: @Composable RowScope.() -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(10.dp), content = content)
 @Composable fun Sum(label: String, value: String, color: Color = Color.Unspecified) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Text(value, style = MaterialTheme.typography.titleLarge, color = color) }
 /** لوحة تصعد من أسفل الشاشة */

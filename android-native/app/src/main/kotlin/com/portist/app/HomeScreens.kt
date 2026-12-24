@@ -57,7 +57,7 @@ import kotlinx.coroutines.withContext
     val todo = model.todo.filterKeys { it != Todo.ARRIVED }
     Page("أهلاً ${u.name}", actions = { IconButton({ nav.go("search") }) { Icon(Icons.Outlined.Search, "بحث في كل السجلات") } }) { p -> Refresh(model, d) {
         LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { SyncNote(d) }
+            item { SyncNote(d) }; if (d.ops.isNotEmpty()) item { Waiting(d, nav) }
             item {
                 Panel {
                     Row(Modifier.fillMaxWidth()) { Count(late.size, "متأخرة", Modifier.weight(1f), late.isNotEmpty()); Count(waiting.size, "تنتظر التسليم", Modifier.weight(1f)); if (u.can("wh")) Count(stock.size, "في المستودع", Modifier.weight(1f)) }
@@ -98,7 +98,7 @@ class Go(val icon: ImageVector, val title: String, val sub: String = "", val bad
 @Composable fun MoreScreen(model: AppModel, d: Data, u: User, nav: NavController) {
     var out by remember { mutableStateOf(false) }; val tk = d.inbox.obj("tk")
     Page("المزيد") { p -> Column(Modifier.padding(p).verticalScroll(rememberScrollState()).padding(16.dp, 0.dp), Arrangement.spacedBy(8.dp)) {
-        SyncNote(d)
+        SyncNote(d); Waiting(d, nav)
         Links("", buildList {
             if (u.can("ch")) add(Go(Icons.AutoMirrored.Outlined.Chat, "الدردشة", "محادثات الفريق", d.inbox.long("ch")) { nav.go("chats") })
             if (u.can("tk", "tkm")) add(Go(Icons.Outlined.TaskAlt, "المهام", "${tk.long("open")} مفتوحة", tk.long("over")) { nav.go("tasks") })
@@ -121,5 +121,5 @@ class Go(val icon: ImageVector, val title: String, val sub: String = "", val bad
         OutlinedButton({ out = true }, Modifier.fillMaxWidth().padding(top = 4.dp).height(48.dp), shape = MaterialTheme.shapes.medium) { Text("تسجيل الخروج", color = MaterialTheme.colorScheme.error) }
         Spacer(Modifier.height(16.dp))
     } }
-    if (out) Confirm("تسجيل الخروج؟", "تُمسح البيانات المحفوظة على هذا الجوال، وتبقى بياناتك على الخادم كما هي.", "خروج", true, { out = false }) { model.signOut() }
+    if (out) Confirm("تسجيل الخروج؟", (if (d.ops.isEmpty()) "" else "على هذا الجوال ${waitingText(d.ops.size)}. تبقى محفوظة فيه، وتُرسل عند دخولك منه من جديد.\n\n") + "تُمسح نسخة بيانات الشركة من هذا الجوال، وتبقى على الخادم كما هي.", "خروج", true, { out = false }) { model.signOut() }
 }

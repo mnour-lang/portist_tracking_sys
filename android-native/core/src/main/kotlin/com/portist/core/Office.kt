@@ -235,12 +235,13 @@ suspend fun Portist.saveUser(u0: Doc, password: String, rules: UserRules): Strin
     return j.str("tok").ifEmpty { null }
 }
 suspend fun Portist.deleteUser(u: Doc) { api.call("udel", "id" to u.str("id")); log("حذف مستخدم", u.str("user")) }
-suspend fun Portist.changePassword(old: String, new: String): String {
-    val me = users().firstOrNull { it.str("id") == user().id } ?: throw ApiException("الحساب غير موجود")
+/** self: بيانات الحساب من جلسته. حساب العميل لا يصل إلى قائمة المستخدمين فيُرسل بياناته هو */
+suspend fun Portist.changePassword(old: String, new: String, self: Doc): String {
+    val mine = user(); val me = (if (mine.customer) self else users().firstOrNull { it.str("id") == mine.id }) ?: throw ApiException("الحساب غير موجود")
     if (new.length < 6) throw ApiException("كلمة السر الجديدة 6 أحرف على الأقل")
     try { login(me.str("user"), old) } catch (e: ApiException) { throw if ("غير صحيحة" in e.message!!) ApiException("كلمة السر الحالية غير صحيحة") else e }
     val s = salt(); val tok = api.call("usave", "user" to me.without("super").with("salt" to s, "hash" to sha256("$s|$new"), "ts" to System.currentTimeMillis()), "self" to 1).str("tok")
-    log("تغيير كلمة السر", me.str("user"))
+    if (!mine.customer) log("تغيير كلمة السر", me.str("user"))
     return tok
 }
 /** سجل عمليات الموظفين، الأحدث أولاً */

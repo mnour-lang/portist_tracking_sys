@@ -117,11 +117,11 @@ fun addReceiver(c: Doc, r0: Receiver): Doc? {
     val o = l[i]; val m = o.copy(phone = r.phone.ifEmpty { o.phone }, city = r.city.ifEmpty { o.city }, address = r.address.ifEmpty { o.address })
     return if (m == o) null else withReceivers(c, l.toMutableList().also { it[i] = m })
 }
-/** يتبع حفظ حمولة؛ تعذّره لا يُفشلها */
-suspend fun Portist.rememberReceiver(customer: String, r: Receiver) {
+/** يتبع حفظ حمولة؛ تعذّره لا يُفشلها. later: عملية تُعاد من قائمة الإرسال، فانقطاع الاتصال يُكمَل لاحقاً */
+suspend fun Portist.rememberReceiver(customer: String, r: Receiver, later: Boolean = false) {
     if (r.name.isBlank()) return
     try { Customers(kv("pst_cust").getValue("pst_cust")).let { it.find(customer) ?: it.byCode(customer) }?.let { addReceiver(it, r) }?.let { put(op("pst_cust", it.str("id"), it.with("ts" to System.currentTimeMillis()))) } }
-    catch (e: SessionExpired) { throw e } catch (_: ApiException) {}
+    catch (e: SessionExpired) { throw e } catch (e: ApiException) { if (later && e is NetworkException) throw e }
 }
 
 private val FILLER = setOf("شركة", "مؤسسة", "محل", "متجر", "مكتب", "السيد", "ابو", "أبو", "ام", "للتجارة", "التجارية", "العامة", "co", "ltd", "company")

@@ -74,7 +74,7 @@ import java.util.Locale
 
 @Composable fun PasswordScreen(model: AppModel, back: () -> Unit) {
     var old by remember { mutableStateOf("") }; var a by remember { mutableStateOf("") }; var b by remember { mutableStateOf("") }; val busy = remember { mutableStateOf(false) }
-    FormPage("تغيير كلمة السر", back, "تغيير", busy.value, { model.act(busy) { val t = model.api.changePassword(old, a); if (t.isNotEmpty()) model.keepSession(null, t); model.say("تغيّرت كلمة السر"); back() } }, old.isNotEmpty() && a.length >= 6 && a == b) {
+    FormPage("تغيير كلمة السر", back, "تغيير", busy.value, { model.act(busy) { val t = model.api.changePassword(old, a, model.selfDoc()); if (t.isNotEmpty()) model.keepSession(null, t); model.say("تغيّرت كلمة السر"); back() } }, old.isNotEmpty() && a.length >= 6 && a == b) {
         SecretField("كلمة السر الحالية", old) { old = it }; SecretField("كلمة السر الجديدة", a, if (a.isNotEmpty() && a.length < 6) "6 أحرف على الأقل" else null) { a = it }; SecretField("تكرار الجديدة", b, if (b.isNotEmpty() && b != a) "لا تطابق الأولى" else null) { b = it }
     }
 }
