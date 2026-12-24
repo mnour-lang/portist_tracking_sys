@@ -266,6 +266,7 @@
 إعادة الإرسال	Send again	Yeniden gönder
 إعادة الختم الأصلي	Restore the original stamp	Orijinal kaşeye dön
 إعادة الختم الأصلي؟	Restore the original stamp?	Orijinal kaşeye dönülsün mü?
+إعادة الفحص	Check again	Yeniden denetle
 إعادة المحاولة	Try again	Yeniden dene
 إعادة تسمية عميل	Rename customer	Müşteriyi yeniden adlandır
 إعادة فتح	Reopen	Yeniden aç
@@ -370,7 +371,10 @@
 اسم المستلم غير مسجَّل	Consignee name is not registered	Alıcı adı kayıtlı değil
 اسم المنتج	Product name	Ürün adı
 اسم الناقل	Carrier name	Taşıyıcı adı
+اضبط التاريخ والوقت تلقائياً من إعدادات الهاتف، ثم أعد الفحص.	Set the date and time to automatic in the phone's settings, then check again.	Telefon ayarlarında tarih ve saati otomatik yapıp yeniden denetleyin.
 اعتماد	Confirm	Onayla
+افتح إعدادات الهاتف، ثم التطبيقات، ثم Portist، ثم استخدام البيانات، واسمح له بالواي فاي وبيانات الهاتف.	Open the phone's Settings, Apps, Portist, Data usage, and allow it to use Wi-Fi and mobile data.	Telefonda Ayarlar, Uygulamalar, Portist, Veri kullanımı bölümünü açıp Wi-Fi ve mobil veriye izin verin.
+افتح المتصفح وأكمل الدخول إلى الشبكة، ثم أعد الفحص.	Open the browser and sign in to the network, then check again.	Tarayıcıyı açıp ağda oturum açın, ardından yeniden denetleyin.
 اكتب اسم الدخول	Enter the username	Kullanıcı adını yazın
 اكتب اسم العملة	Enter the currency name	Para birimi adını girin
 اكتب اسم العمود	Enter the column name	Sütun adını yazın
@@ -426,6 +430,7 @@
 الإشعارات للفواتير الصادرة فقط	Notes can only be issued against issued invoices	Dekontlar yalnızca kesilmiş faturalar için verilir
 الإعدادات	Settings	Ayarlar
 الإلغاء لم يكتمل	Cancellation did not finish	İptal tamamlanmadı
+الإنترنت يعمل عليها، لكن الطريق إلى الخادم مقطوع في الراوتر أو عند مزوّد الإنترنت. استخدم بيانات الهاتف، وأرسل نتيجة الفحص إلى من يتابع النظام.	It has internet, but the way to the server is cut at the router or at the internet provider. Use mobile data, and send this result to whoever looks after the system.	İnternet var, ancak sunucuya giden yol modemde veya internet sağlayıcısında kesiliyor. Mobil veriyi kullanın ve sonucu sistemle ilgilenen kişiye gönderin.
 الإنجليزية	English	İngilizce
 الإيراد	Revenue	Gelir
 الإيراد يُحسب عند إصدار الفاتورة	Revenue counts when the invoice is issued	Gelir, fatura kesildiğinde sayılır
@@ -433,6 +438,8 @@
 الإيرادات	Revenues	Gelirler
 الإيرادات والتحصيل	Revenue and collection	Gelir ve tahsilat
 الإيرادات والتحصيل والذمم والأرباح	Revenue, collection, receivables and profits	Gelir, tahsilat, alacaklar ve kârlar
+الاتصال بالخادم متقطع	The connection to the server is unstable	Sunucu bağlantısı kararsız
+الاتصال بالخادم يعمل	The server can be reached	Sunucuya ulaşılıyor
 الاستحقاق	Due	Vade
 الاسم	Name	Ad
 الاسم أو الكود أو الهاتف	Name, code or phone	Ad, kod veya telefon
@@ -466,6 +473,7 @@
 التزامات للموردين	Supplier payables	Tedarikçi borçları
 التسليم للعملاء	Delivery to customers	Müşterilere teslimat
 التصفير للمدير فقط	Only an administrator can reset the data	Verileri yalnızca yönetici sıfırlayabilir
+التطبيق لا يصل إلى أي موقع من هذه الشبكة	The app cannot reach any site from this network	Uygulama bu ağdan hiçbir siteye ulaşamıyor
 التعليقات	Comments	Yorumlar
 التفاصيل	Details	Ayrıntılar
 التقاط صورة	Take photo	Fotoğraf çek
@@ -494,6 +502,8 @@
 الحمولة: {}	Consignment: {1}	Yük: {1}
 الخادم	Server	Sunucu
 الخادم لا يستجيب الآن ({})	The server is not responding now ({1})	Sunucu şu anda yanıt vermiyor ({1})
+الخادم يردّ بخطأ	The server answers with an error	Sunucu hata döndürüyor
+الخادم يردّ من هذه الشبكة.	The server answers from this network.	Sunucu bu ağdan yanıt veriyor.
 الختم	Stamp	Kaşe
 الختم الجديد	New stamp	Yeni kaşe
 الختم والتذييل والسياسة	Stamp, footer and policy	Kaşe, alt bilgi ve politika
@@ -527,6 +537,7 @@
 السعر لا يكون سالباً	The rate cannot be negative	Kur negatif olamaz
 السعر يُقترح تلقائياً في التكاليف والفواتير، ويمكن تعديله لكل مبلغ.	The rate is suggested automatically in costs and invoices, and can be changed for each amount.	Kur, maliyet ve faturalarda otomatik önerilir ve her tutar için değiştirilebilir.
 السلفة الضريبية	Tax advance	Vergi avansı
+الشبكة	Network	Ağ
 الشحن	Freight	Navlun
 الشحنات	Shipments	Sevkiyatlar
 الشحنات {}، الفواتير {}، الوصولات {}	Shipments {1}, invoices {2}, receipts {3}	Sevkiyat {1}, fatura {2}, makbuz {3}
@@ -739,7 +750,11 @@
 النقل للمدير فقط	Only an administrator can move files	Dosyaları yalnızca yönetici taşıyabilir
 النوع	Type	Tür
 الهاتف	Phone	Telefon
+الهاتف غير متصل بالإنترنت	The phone is not connected to the internet	Telefon internete bağlı değil
+الهاتف متصل بها، لكنها لا تصل إلى الإنترنت. جرّب شبكة أخرى أو بيانات الهاتف.	The phone is connected to it, but it does not reach the internet. Try another network or mobile data.	Telefon bu ağa bağlı ama ağ internete ulaşmıyor. Başka bir ağ veya mobil veri deneyin.
 الهاتف والبوليصة والمستلم والملاحظات	Phone, bill of lading, receiver and notes	Telefon, konşimento, teslim alan ve notlar
+الهاتف يقول إن فيها إنترنت، فقد يكون هو من يمنع التطبيق: افتح إعدادات الهاتف، ثم التطبيقات، ثم Portist، ثم استخدام البيانات، وتأكد أن الواي فاي وبيانات الهاتف مسموحان له.	The phone says it has internet, so the phone itself may be blocking the app: open Settings, Apps, Portist, Data usage, and make sure Wi-Fi and mobile data are allowed.	Telefon internet olduğunu söylüyor; uygulamayı telefon engelliyor olabilir: Ayarlar, Uygulamalar, Portist, Veri kullanımı bölümünü açıp Wi-Fi ve mobil veriye izin verildiğinden emin olun.
+الهاتف يمنع التطبيق من هذه الشبكة	The phone blocks the app on this network	Telefon, uygulamayı bu ağda engelliyor
 الهامش	Margin	Marj
 الهامش {}	Margin {1}	Marj {1}
 الهامش على إيراد الخدمات	Margin on service revenue	Hizmet gelirine göre marj
@@ -815,6 +830,7 @@
 بيانات الجهة المستلمة	Bill-to details	Alıcı bilgileri
 بيانات الدخول	Sign-in details	Giriş bilgileri
 بيانات المستخدم ناقصة	The user's details are incomplete	Kullanıcı bilgileri eksik
+بيانات الهاتف	Mobile data	Mobil veri
 بيانات الورقة لا تطابق الفاتورة المحفوظة	The paper does not match the saved invoice	Kâğıttaki bilgiler kayıtlı faturayla uyuşmuyor
 بيانات توزيع ناقصة، استكملها قبل التسليم	Distribution details are missing; complete them before delivery	Dağıtım bilgileri eksik; teslimden önce tamamlayın
 بيانات ناقصة	Some details are missing	Eksik bilgi var
@@ -832,6 +848,7 @@
 تاريخ الشحن	Shipping date	Sevk tarihi
 تاريخ المرحلة	Stage date	Aşama tarihi
 تاريخ الملف {}	File date {1}	Dosya tarihi {1}
+تاريخ الهاتف أو ساعته غير صحيح	The phone's date or time is wrong	Telefonun tarihi veya saati yanlış
 تاريخ الورقة	Document date	Belge tarihi
 تبقى مسجلة بحالة «ملغاة» ولا تدخل في رصيد العميل. لا يمكن التراجع عن الإلغاء.	It stays on record as “Cancelled” and does not count in the customer's balance. Cancellation cannot be undone.	“İptal edildi” olarak kayıtlı kalır ve müşterinin bakiyesine girmez. İptal geri alınamaz.
 تتضمن الشحنة رسوماً مدفوعة نيابة عن العميل: إيرادها يُفصل عن إيراد الخدمات والهامش محسوب على إيراد الخدمات فقط	This shipment includes charges paid on behalf of the customer: they are separated from service revenue and margin is computed on service revenue only	Bu sevkiyat müşteri adına ödenen masraflar içerir: hizmet gelirinden ayrılır, marj yalnızca hizmet gelirine göre hesaplanır
@@ -1304,6 +1321,7 @@
 رجوع	Back	Geri
 رجوع إلى الأعمدة	Back to columns	Sütunlara dön
 رد غير مفهوم من الخادم	The server's reply was not understood	Sunucunun yanıtı anlaşılamadı
+ردّ الخادم مرة ولم يردّ أخرى. أعد المحاولة، أو جرّب شبكة أخرى.	The server answered once and then did not. Try again, or use another network.	Sunucu bir kez yanıt verdi, sonra vermedi. Yeniden deneyin veya başka bir ağ kullanın.
 رسائل غير مقروءة	Unread messages	Okunmamış mesaj
 رسم الإنفاق الاستهلاكي	Consumption spending fee	Tüketim harcama vergisi
 رسوم ميناء وأرضيات	Port and demurrage fees	Liman ve ardiye ücretleri
@@ -1369,6 +1387,7 @@
 سُلّمت جزئياً	Partially delivered	Kısmen teslim edildi
 سُلّمت هذه الحمولة كاملة من قبل	This consignment has already been fully delivered	Bu yükün tamamı daha önce teslim edildi
 شام كاش	Sham Cash	Sham Cash
+شبكة أخرى	Another network	Başka bir ağ
 شحن بضاعة — {}	Shipping of goods — {1}	Mal nakliyesi — {1}
 شحن وجمارك	Shipping and customs	Nakliye ve gümrük
 شحنات بانتظار تخليص الذمم والترحيل	Shipments awaiting settlement and posting	Mutabakat ve kesinleştirme bekleyen sevkiyatlar
@@ -1383,6 +1402,7 @@
 شحنتان	2 shipments	2 sevkiyat
 شحنتك {}: {}	Your shipment {1}: {2}	{1} sevkiyatınız: {2}
 شحنتين	2 shipments	2 sevkiyat
+شغّل الواي فاي أو بيانات الهاتف، ثم أعد الفحص.	Turn on Wi-Fi or mobile data, then check again.	Wi-Fi'yi veya mobil veriyi açıp yeniden denetleyin.
 شكراً لثقتكم بنا	Thank you for your business	Bizi tercih ettiğiniz için teşekkürler
 شيك	Cheque	Çek
 صافي الربح	Net profit	Net kâr
@@ -1525,6 +1545,7 @@
 فتح الفاتورة	Open invoice	Faturayı aç
 فتح موقع المصدر	Open the source website	Kaynağın web sitesini aç
 فجوات التسلسل	Sequence gaps	Sıra boşlukları
+فحص الاتصال	Check connection	Bağlantıyı denetle
 فحص التطابق المحاسبي	Accounting reconciliation check	Muhasebe uyum kontrolü
 فرق صرف مقبوض	Exchange difference received	Alınan kur farkı
 فروق عملة محققة عند القبض	Realized FX gain/loss on collection	Tahsilatta gerçekleşen kur farkı
@@ -1651,6 +1672,7 @@
 لا ذمم مستحقة	No outstanding receivables	Bekleyen alacak yok
 لا رسائل بعد	No messages yet	Henüz mesaj yok
 لا سعر لها في المصدر: {}	The source has no rate for: {1}	Kaynakta kuru olmayanlar: {1}
+لا شبكة	No network	Ağ yok
 لا شحنات بعد	No shipments yet	Henüz sevkiyat yok
 لا شحنات في الفترة	No shipments in this period	Bu dönemde sevkiyat yok
 لا شحنات في هذه المرحلة	No shipments in this stage	Bu aşamada sevkiyat yok
@@ -1824,6 +1846,7 @@
 مشاركة الحمولة {}	Share consignment {1}	{1} yükünü paylaş
 مشاركة المعلومات والصور	Share details and photos	Bilgileri ve fotoğrafları paylaş
 مشاركة الملف	Share the file	Dosyayı paylaş
+مشاركة النتيجة	Share the result	Sonucu paylaş
 مشاركة معلومات الحمولة	Share consignment details	Yük bilgilerini paylaş
 مشاركة ملف CSV	Share a CSV file	CSV dosyası paylaş
 مشتركة	Shared	Ortak
@@ -1947,11 +1970,17 @@
 هذا ليس ملف نسخة احتياطية صالحاً	This is not a valid backup file	Bu geçerli bir yedek dosyası değil
 هذه الحمولة لم تعد في المستودع	This consignment is no longer in the warehouse	Bu yük artık depoda değil
 هذه السنة	This year	Bu yıl
+هذه الشبكة بلا إنترنت	This network has no internet	Bu ağda internet yok
+هذه الشبكة تطلب تسجيل الدخول	This network asks you to sign in	Bu ağ oturum açmanızı istiyor
+هذه الشبكة لا تصل إلى بعض عناوين الخادم، فيستخدم التطبيق ما يردّ منها.	This network does not reach some of the server's addresses, so the app uses the ones that answer.	Bu ağ sunucunun bazı adreslerine ulaşmıyor; uygulama yanıt verenleri kullanıyor.
+هذه الشبكة لا تصل إلى خادم النظام	This network does not reach the system's server	Bu ağ sistemin sunucusuna ulaşmıyor
+هل يصل التطبيق إلى الخادم من هذه الشبكة	Whether the app reaches the server from this network	Uygulama bu ağdan sunucuya ulaşıyor mu
 هوية المستلم أو هاتفه	Receiver's ID or phone	Teslim alanın kimliği veya telefonu
 و{} غيرها	and {1} more	ve {1} tane daha
 واتساب	WhatsApp	WhatsApp
 واتساب غير مثبّت على هذا الجهاز. اختر تطبيقاً آخر	WhatsApp is not installed on this device. Choose another app	WhatsApp bu cihazda yüklü değil. Başka bir uygulama seçin
 واتساب للأعمال	WhatsApp Business	WhatsApp Business
+واي فاي	Wi-Fi	Wi-Fi
 وحدة	unit	birim
 وذلك عن	Being	Açıklama
 ورقة حالة الشحنة	Shipment status sheet	Sevkiyat durum sayfası
@@ -1963,6 +1992,7 @@
 وصل استلام	Receipt voucher	Makbuz
 وصل استلام بعملة	Receipt in currency	Şu para biriminde makbuz:
 وصل الاستلام ملغى	The receipt is cancelled	Makbuz iptal edildi
+وصل التطبيق إلى الخادم، لكن رده غير سليم. أعد المحاولة بعد قليل، وإن تكرر فأرسل نتيجة الفحص إلى من يتابع النظام.	The app reached the server, but its answer is not valid. Try again in a while; if it keeps happening, send this result to whoever looks after the system.	Uygulama sunucuya ulaştı ama yanıt geçersiz. Biraz sonra yeniden deneyin; sürerse sonucu sistemle ilgilenen kişiye gönderin.
 وصل تسليم	Delivery receipt	Teslim makbuzu
 وصل تسليم بضاعة	Goods delivery receipt	Mal teslim makbuzu
 وصل جديد	New receipt	Yeni makbuz
@@ -1992,6 +2022,7 @@
 يدوية	Manual	Manuel
 يراها كل الموظفين	All staff can see it	Tüm personel görür
 يرى فواتيره ورصيده	Sees their invoices and balance	Faturalarını ve bakiyesini görür
+يسأل التطبيق الخادم من هذه الشبكة. قد يستغرق ذلك نصف دقيقة	The app is trying to reach the server from this network. This can take half a minute	Uygulama bu ağdan sunucuya ulaşmayı deniyor. Bu, yarım dakika sürebilir
 يصل إشعار للعملاء المرتبطين بالشحنة.	Customers linked to the shipment are notified.	Sevkiyata bağlı müşterilere bildirim gider.
 يصلك إشعار على الجوال عند انتقال شحنتك إلى مرحلة جديدة	You get a notification on the phone when your shipment moves to a new stage	Sevkiyatınız yeni bir aşamaya geçince telefonunuza bildirim gelir
 يضيف الناقص فقط ولا يغيّر الموجود	Adds only what is missing and never changes what exists	Yalnızca eksikleri ekler, var olanı değiştirmez

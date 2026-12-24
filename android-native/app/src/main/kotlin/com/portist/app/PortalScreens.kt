@@ -41,7 +41,7 @@ import com.portist.core.*
     var q by rememberSaveable { mutableStateOf("") }
     val ships = x.ships.filter { Portal.hit(q, it) }; val (done, open) = ships.partition(Portal::received); val stock = x.stock.filter { Portal.hitLoad(q, it) }; val many = x.customers.size > 1
     Page("شحناتي") { p -> Refresh(model, d) { LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { SyncNote(d) }
+        item { SyncNote(model, d) }
         if (x.ships.size + x.stock.size > 3) item { SearchBox(q, { q = it }, "رقم الشحنة أو البضاعة") }
         if (open.isNotEmpty()) { item { Head("شحنات جارية") }; items(open.sortedBy { it.str("eta").ifEmpty { "9" } }, { "s" + it.str("code") }) { MyShipCard(it) { nav.go("ship", it.str("code")) } } }
         if (stock.isNotEmpty()) { item { Head("في المستودع بانتظار التحميل") }; items(stock, { "w" + it.str("id") }) { MyLoadCard(it, many) { nav.go("photos", "WH", it.str("id"), it.str("goods").ifEmpty { it.str("code") }) } } }
@@ -91,7 +91,7 @@ private fun receiver(c: Doc) = listOf(c.str("rcN"), c.str("rcC")).filter { it.is
 }
 
 @Composable private fun MyBills(model: AppModel, d: Data, x: Portal, nav: NavController) = Page("الفواتير") { p -> Refresh(model, d) { LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    item { SyncNote(d) }
+    item { SyncNote(model, d) }
     items(x.balance, { it.first }) { (cur, t, pd) -> Panel { val due = r2(t - pd); Muted("المتبقي عليك"); Text(money(due, cur), style = MaterialTheme.typography.headlineSmall, color = if (due > .004) LocalSignals.current.wait else MaterialTheme.colorScheme.onSurface); Line("إجمالي الفواتير", money(t, cur)); Line("المدفوع", money(pd, cur)) } }
     items(x.invoices, { it.str("code") }) { i -> Panel(onClick = { nav.go("invoice", i.str("code")) }) {
         val due = Portal.remaining(i); val credit = i.num("t") < 0
@@ -112,11 +112,11 @@ private fun receiver(c: Doc) = listOf(c.str("rcN"), c.str("rcC")).filter { it.is
 }
 
 @Composable private fun MyAccount(model: AppModel, d: Data, x: Portal, u: User, nav: NavController) {
-    var out by remember { mutableStateOf(false) }
+    var out by remember { mutableStateOf(false) }; var check by rememberSaveable { mutableStateOf(false) }; if (check) CheckDrawer(model) { check = false }
     Page("حسابي") { p -> Column(Modifier.padding(p).verticalScroll(rememberScrollState()).padding(16.dp, 0.dp), Arrangement.spacedBy(10.dp)) {
-        SyncNote(d)
+        SyncNote(model, d)
         Panel { Text(u.name, style = MaterialTheme.typography.titleLarge); x.customers.forEach { c -> Line(c.str("name"), ltr(c.str("code"))) }; Muted("آخر تحديث ${if (d.syncedAt > 0) clock(d.syncedAt) else "لم يتم بعد"}"); Muted("إصدار التطبيق ${ltr(BuildConfig.VERSION_NAME)}") }
-        Links("", listOf(Go(Icons.Outlined.Lock, "تغيير كلمة السر") { nav.go("password") }))
+        Links("", listOf(Go(Icons.Outlined.Lock, "تغيير كلمة السر") { nav.go("password") }, Go(Icons.Outlined.NetworkCheck, "فحص الاتصال") { check = true }))
         LanguagePanel()
         Muted("يصلك إشعار على الجوال عند انتقال شحنتك إلى مرحلة جديدة")
         OutlinedButton({ out = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("تسجيل الخروج", color = MaterialTheme.colorScheme.error) }

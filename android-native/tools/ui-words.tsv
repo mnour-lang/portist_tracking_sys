@@ -272,6 +272,37 @@
 إظهار كلمة السر	Show password	Şifreyi göster
 جارٍ الدخول…	Signing in…	Giriş yapılıyor…
 دون اتصال	Offline	Çevrimdışı
+فحص الاتصال	Check connection	Bağlantıyı denetle
+هل يصل التطبيق إلى الخادم من هذه الشبكة	Whether the app reaches the server from this network	Uygulama bu ağdan sunucuya ulaşıyor mu
+يسأل التطبيق الخادم من هذه الشبكة. قد يستغرق ذلك نصف دقيقة	The app is trying to reach the server from this network. This can take half a minute	Uygulama bu ağdan sunucuya ulaşmayı deniyor. Bu, yarım dakika sürebilir
+مشاركة النتيجة	Share the result	Sonucu paylaş
+إعادة الفحص	Check again	Yeniden denetle
+الشبكة	Network	Ağ
+واي فاي	Wi-Fi	Wi-Fi
+بيانات الهاتف	Mobile data	Mobil veri
+شبكة أخرى	Another network	Başka bir ağ
+لا شبكة	No network	Ağ yok
+الاتصال بالخادم يعمل	The server can be reached	Sunucuya ulaşılıyor
+الخادم يردّ من هذه الشبكة.	The server answers from this network.	Sunucu bu ağdan yanıt veriyor.
+هذه الشبكة لا تصل إلى بعض عناوين الخادم، فيستخدم التطبيق ما يردّ منها.	This network does not reach some of the server's addresses, so the app uses the ones that answer.	Bu ağ sunucunun bazı adreslerine ulaşmıyor; uygulama yanıt verenleri kullanıyor.
+الهاتف غير متصل بالإنترنت	The phone is not connected to the internet	Telefon internete bağlı değil
+شغّل الواي فاي أو بيانات الهاتف، ثم أعد الفحص.	Turn on Wi-Fi or mobile data, then check again.	Wi-Fi'yi veya mobil veriyi açıp yeniden denetleyin.
+هذه الشبكة تطلب تسجيل الدخول	This network asks you to sign in	Bu ağ oturum açmanızı istiyor
+افتح المتصفح وأكمل الدخول إلى الشبكة، ثم أعد الفحص.	Open the browser and sign in to the network, then check again.	Tarayıcıyı açıp ağda oturum açın, ardından yeniden denetleyin.
+الاتصال بالخادم متقطع	The connection to the server is unstable	Sunucu bağlantısı kararsız
+ردّ الخادم مرة ولم يردّ أخرى. أعد المحاولة، أو جرّب شبكة أخرى.	The server answered once and then did not. Try again, or use another network.	Sunucu bir kez yanıt verdi, sonra vermedi. Yeniden deneyin veya başka bir ağ kullanın.
+الخادم يردّ بخطأ	The server answers with an error	Sunucu hata döndürüyor
+وصل التطبيق إلى الخادم، لكن رده غير سليم. أعد المحاولة بعد قليل، وإن تكرر فأرسل نتيجة الفحص إلى من يتابع النظام.	The app reached the server, but its answer is not valid. Try again in a while; if it keeps happening, send this result to whoever looks after the system.	Uygulama sunucuya ulaştı ama yanıt geçersiz. Biraz sonra yeniden deneyin; sürerse sonucu sistemle ilgilenen kişiye gönderin.
+تاريخ الهاتف أو ساعته غير صحيح	The phone's date or time is wrong	Telefonun tarihi veya saati yanlış
+اضبط التاريخ والوقت تلقائياً من إعدادات الهاتف، ثم أعد الفحص.	Set the date and time to automatic in the phone's settings, then check again.	Telefon ayarlarında tarih ve saati otomatik yapıp yeniden denetleyin.
+الهاتف يمنع التطبيق من هذه الشبكة	The phone blocks the app on this network	Telefon, uygulamayı bu ağda engelliyor
+افتح إعدادات الهاتف، ثم التطبيقات، ثم Portist، ثم استخدام البيانات، واسمح له بالواي فاي وبيانات الهاتف.	Open the phone's Settings, Apps, Portist, Data usage, and allow it to use Wi-Fi and mobile data.	Telefonda Ayarlar, Uygulamalar, Portist, Veri kullanımı bölümünü açıp Wi-Fi ve mobil veriye izin verin.
+هذه الشبكة لا تصل إلى خادم النظام	This network does not reach the system's server	Bu ağ sistemin sunucusuna ulaşmıyor
+الإنترنت يعمل عليها، لكن الطريق إلى الخادم مقطوع في الراوتر أو عند مزوّد الإنترنت. استخدم بيانات الهاتف، وأرسل نتيجة الفحص إلى من يتابع النظام.	It has internet, but the way to the server is cut at the router or at the internet provider. Use mobile data, and send this result to whoever looks after the system.	İnternet var, ancak sunucuya giden yol modemde veya internet sağlayıcısında kesiliyor. Mobil veriyi kullanın ve sonucu sistemle ilgilenen kişiye gönderin.
+التطبيق لا يصل إلى أي موقع من هذه الشبكة	The app cannot reach any site from this network	Uygulama bu ağdan hiçbir siteye ulaşamıyor
+الهاتف يقول إن فيها إنترنت، فقد يكون هو من يمنع التطبيق: افتح إعدادات الهاتف، ثم التطبيقات، ثم Portist، ثم استخدام البيانات، وتأكد أن الواي فاي وبيانات الهاتف مسموحان له.	The phone says it has internet, so the phone itself may be blocking the app: open Settings, Apps, Portist, Data usage, and make sure Wi-Fi and mobile data are allowed.	Telefon internet olduğunu söylüyor; uygulamayı telefon engelliyor olabilir: Ayarlar, Uygulamalar, Portist, Veri kullanımı bölümünü açıp Wi-Fi ve mobil veriye izin verildiğinden emin olun.
+هذه الشبكة بلا إنترنت	This network has no internet	Bu ağda internet yok
+الهاتف متصل بها، لكنها لا تصل إلى الإنترنت. جرّب شبكة أخرى أو بيانات الهاتف.	The phone is connected to it, but it does not reach the internet. Try another network or mobile data.	Telefon bu ağa bağlı ama ağ internete ulaşmıyor. Başka bir ağ veya mobil veri deneyin.
 لا توجد بيانات محفوظة بعد	No saved data yet	Henüz kayıtlı veri yok
 بحث في كل السجلات	Search all records	Tüm kayıtlarda ara
 تنتظر التسليم	Awaiting delivery	Teslim bekliyor

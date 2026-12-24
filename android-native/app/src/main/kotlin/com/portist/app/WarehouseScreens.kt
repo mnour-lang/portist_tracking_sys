@@ -28,7 +28,7 @@ import com.portist.core.*
     var info by remember { mutableStateOf<CargoInfo?>(null) }; info?.let { CargoShare(model, it) { info = null } }
     Page("المستودع", fab = { ExtendedFloatingActionButton({ Text("استلام حمولة") }, { Icon(Icons.Outlined.Add, "استلام حمولة") }, { nav.go("load", "new") }) }) { p -> Refresh(model, d) {
         LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { SyncNote(d) }; if (d.ops.isNotEmpty()) item { Waiting(d, nav) }
+            item { SyncNote(model, d) }; if (d.ops.isNotEmpty()) item { Waiting(d, nav) }
             items(d.ops.filter { it.kind == FieldOp.Kind.LOAD }, { it.id }) { o -> val r = o.args.obj("load"); Panel(onClick = { nav.go("photos", "WH", o.id, r.str("cu")) }) { Text("${r.str("cu")} ← ${r.str("rcN")}", style = MaterialTheme.typography.titleMedium); Muted("${piecesText(loadTotals(r.docs("lines")).pk)}، ${ltr(r.str("date"))}"); Pending(if (o.waiting) "يُولَّد كودها عند الإرسال" else "لم يقبلها الخادم") } }
             item { Panel { Muted("الموجود الآن"); Text(piecesText(inn.sumOf { it.num("pk") }), style = MaterialTheme.typography.headlineSmall); Muted("${qty(r3(inn.sumOf { it.num("cbm") }))} م³، ${qty(r2(inn.sumOf { it.num("kg") }))} كغ") } }
             item { SearchBox(q, { q = it }, "كود الحمولة أو العميل أو المستلم") }; item { Chips(listOf(Triple("in", "في المستودع", inn.size as Int?), Triple("ld", "محمّلة", all.size - inn.size), Triple("all", "الكل", all.size)), f) { f = it } }
