@@ -28,6 +28,8 @@ abstract class Flow {
     protected fun back() { r.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; r.waitForIdle() }
     protected fun type(label: String, v: String, nth: Int = 0) { r.waitForIdle(); val n = r.onAllNodes(hasText(label) and hasSetTextAction())[nth]; try { n.performScrollTo() } catch (_: AssertionError) {}; n.performTextReplacement(v); r.waitForIdle() }
     protected fun icon(d: String) { try { r.waitUntilAtLeastOneExists(hasContentDescription(d), 15_000) } catch (e: ComposeTimeoutException) { shot("fail"); throw e }; r.onAllNodesWithContentDescription(d).onFirst().performClick(); r.waitForIdle() }
+    /** ينتظر عنصراً بأي وصف */
+    protected fun await(m: SemanticsMatcher) = r.waitUntilAtLeastOneExists(m, 15_000)
     /** ينتظر اختفاء الرسالة السفلية: تغطي زر الإضافة ما دامت ظاهرة */
     protected fun gone(t: String) = r.waitUntil(15_000) { r.onAllNodesWithText(t, true).fetchSemanticsNodes().isEmpty() }
     /** ينتظر انتهاء الحفظ والمزامنة: الرجوع معطّل أثناءهما */
@@ -290,5 +292,43 @@ class BackupUiTest : Flow() {
         tap("استيراد ملف نسخة", true); choose(file); see("يُضاف 5 من 5"); shot("103-import"); top("إضافة الناقص"); see("اكتمل الاستيراد"); shot("104-imported"); yes("تم"); r.waitForIdle()
         tap("قبل تصفير", true); see("استعادة هذه النسخة"); yes("استعادة هذه النسخة"); see("كل ما سُجّل بعدها يختفي"); shot("105-restore"); yes("استعادة"); see("تمت الاستعادة"); idle(); see("قبل استعادة"); back(); back()
         find("سجل أخطاء النظام"); see("عطل تجريبي"); tap("عطل تجريبي", true); see("X.kt:1"); shot("106-syslog"); icon("مسح السجل"); see("تُحذف رسائل الأخطاء وحدها"); yes("مسح"); see("لا أخطاء مسجلة"); back(); tap("الشحنات"); see("SH-0001")
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class CommentsTest : Flow() {
+    @Test fun commentsAndTasksOnRecords() {
+        login(); tap("المالية"); tap("PST-0001", true); see("تسجيل دفعة"); icon("التعليقات"); see("اكتب ملاحظة يراها الفريق")
+        // إشارة إلى زميل ثم إرسال
+        icon("أشِر إلى زميل"); see("ليلى"); tap("ليلى"); r.waitForIdle(); val box = hasSetTextAction() and hasText("@ليلى", true); await(box); r.onNode(box).performTextInput("راجعي المبلغ"); icon("إرسال"); see("@ليلى راجعي المبلغ"); shot("110-comments")
+        icon("خيارات الرسالة"); see("تثبيت"); shot("111-comment-menu"); tap("تثبيت"); await(hasContentDescription("مثبّت"))
+        icon("خيارات الرسالة"); tap("تعديل"); see("تعديل تعليقك"); r.onNode(hasSetTextAction()).performTextReplacement("راجعي المبلغ والموعد"); icon("حفظ التعديل"); see("معدّل"); shot("112-pinned")
+        // مهمة على السجل نفسه، ثم فتح السجل منها
+        icon("مهام هذا السجل"); see("لا مهام على هذا السجل"); tap("مهمة جديدة"); type("العنوان", "تحصيل الدفعة"); shot("113-task-on-record"); tap("حفظ المهمة"); see("حُفظت المهمة"); see("راجعي المبلغ")
+        idle(); icon("مهام هذا السجل"); see("تحصيل الدفعة"); shot("114-record-tasks"); top("تحصيل الدفعة"); see("المسؤول"); gone("حُفظت المهمة"); back(); see("راجعي المبلغ والموعد"); icon("خيارات الرسالة"); tap("حذف"); see("يختفي عند كل الفريق"); yes("حذف"); see("اكتب ملاحظة يراها الفريق")
+        icon("مهام هذا السجل"); top("تحصيل الدفعة"); tap("PST-0001", true); see("تسجيل دفعة")
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class TasksTest : Flow() {
+    @Test fun groupsAndRules() {
+        login(); tap("المزيد"); find("المهام"); see("متأخرة (1)"); shot("115-tasks"); icon("المهام التلقائية"); see("وصول شحنة"); idle()
+        tap("وصول شحنة", true); see("المدير الأعلى"); find("حمولة راكدة"); see("بعد كم يوماً"); shot("116-rules"); tap("حفظ وتشغيل الآن"); see("أُنشئت"); see("مهمة"); idle(); see("تلقائية"); see("شحنة"); shot("117-auto")
+        r.onAllNodes(isToggleable()).onFirst().performClick(); see("المنجزة"); shot("118-done")
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ChatUiTest : Flow() {
+    @Test fun groupAndAttachment() {
+        login(); tap("المزيد"); tap("الدردشة", true); see("عام"); shot("119-chats"); icon("محادثة جديدة"); tap("مجموعة"); type("اسم المجموعة", "فريق الميناء"); tap("ليلى"); shot("120-new-group"); tap("إنشاء المجموعة"); see("ابدأ المحادثة برسالة"); see("ليلى"); see("سامر")
+        icon("إرفاق سجل"); see("شحنة"); r.onAllNodes(hasSetTextAction()).onLast().performTextInput("SH-0002"); r.waitUntil(10_000) { r.onAllNodes(hasText("SH-0003", true)).fetchSemanticsNodes().isEmpty() }; shot("121-pick-record"); top("SH-0002"); r.waitForIdle()
+        r.onNode(hasSetTextAction() and hasText("اكتب رسالة")).performTextInput("وصلت، ابدأوا التخليص"); shot("122-attached"); icon("إرسال"); see("وصلت، ابدأوا التخليص"); shot("123-group")
+        icon("خيارات الرسالة"); tap("حذف الرسالة"); see("تختفي عند كل من"); yes("حذف"); see("لا رسائل بعد")
+        r.onNode(hasSetTextAction()).performTextInput("أهلاً"); icon("إرسال"); see("أهلاً"); back(); see("فريق الميناء"); shot("124-chats")
     }
 }

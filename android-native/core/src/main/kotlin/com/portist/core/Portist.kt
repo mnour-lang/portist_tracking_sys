@@ -197,18 +197,8 @@ class Portist(internal val api: Api, private val me: () -> User?) {
     }
     suspend fun deletePhoto(id: String) { api.call("phdel", "id" to id) }
 
-    // ---------- المهام والتعليقات والدردشة ----------
+    /** ما ينتظر الموظف: رسائل وإشارات ومهام */
     suspend fun inbox() = api.call("inbox")
-    suspend fun tasks(all: Boolean) = api.call("tklist", "scope" to if (all) "all" else "mine").docs("items")
-    suspend fun staff() = api.call("tkstaff").docs("items")
-    suspend fun saveTask(t: Doc) { api.call("tksave", "task" to t) }
-    suspend fun deleteTask(id: String) { api.call("tkdel", "id" to id) }
-    suspend fun comments(type: String, id: String) = api.call("cmlist", "rt" to type, "rid" to id).docs("items")
-    suspend fun addComment(type: String, id: String, body: String) { api.call("cmadd", "rt" to type, "rid" to id, "body" to body) }
-    suspend fun chats() = api.call("chlist")
-    suspend fun messages(id: String) = api.call("chmsgs", "id" to id).docs("items")
-    suspend fun send(id: String, body: String) { api.call("chsend", "id" to id, "body" to body) }
-    suspend fun openDm(userId: String) = api.call("chnew", "kind" to "dm", "mem" to listOf(userId)).str("id")
 }
 
 internal fun JsonMerge(a: Doc, b: Doc): Doc = kotlinx.serialization.json.JsonObject(a + b)

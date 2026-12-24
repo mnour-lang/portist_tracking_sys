@@ -56,8 +56,8 @@ fun dueText(m: Map<String, Double>) = m.entries.joinToString(" + ") { money(it.v
 }
 
 /** نموذج إدخال: الزر ثابت أسفل الشاشة ويبقى ظاهراً فوق لوحة المفاتيح */
-@Composable fun FormPage(title: String, back: () -> Unit, save: String, busy: Boolean, onSave: () -> Unit, enabled: Boolean = true, second: String? = null, onSecond: () -> Unit = {}, summary: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    Page(title, back, busy = busy, bottom = {
+@Composable fun FormPage(title: String, back: () -> Unit, save: String, busy: Boolean, onSave: () -> Unit, enabled: Boolean = true, second: String? = null, onSecond: () -> Unit = {}, summary: (@Composable () -> Unit)? = null, loading: Boolean = false, actions: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
+    Page(title, back, actions, busy = busy, loading = loading, bottom = {
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(16.dp, 12.dp), Arrangement.spacedBy(10.dp)) {
                 summary?.invoke()

@@ -48,7 +48,7 @@ import com.portist.core.*
             if (!isNew && fresh[id]?.long("ts") != d.loads[id]?.long("ts")) { model.refresh(true); throw ApiException("عُدّلت الحمولة من جهاز آخر. ارجع وافتحها من جديد ثم أعد التعديل") }
             val s = model.api.saveLoad(num, d.customers, fresh); model.say("حُفظت الحمولة ${ltr(s.str("code"))}"); nav.popBackStack(); if (isNew) nav.go("photos", "WH", s.str("id"), s.str("code")); model.refresh()
         }
-    }, r.str("cu").isNotBlank() && t.pk > 0 && !ro) {
+    }, r.str("cu").isNotBlank() && t.pk > 0 && !ro, actions = { if (!isNew) CommentsButton(u, Record.LOAD, id, r.str("code"), nav) }) {
         if (ro) Panel { Text("محمّلة في الشحنة ${ltr(ship!!)}", style = MaterialTheme.typography.titleSmall); Muted("تُعدَّل بياناتها من الشحنة"); TextButton({ nav.go("ship", ship) }) { Text("فتح الشحنة") } }
         if (!isNew) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton({ if (ro) nav.go("photos", ship!!, d.loads[id]!!.str("cons"), r.str("code")) else nav.go("photos", "WH", id, r.str("code")) }, Modifier.weight(1f).height(48.dp), shape = MaterialTheme.shapes.medium) { Text("الصور") }

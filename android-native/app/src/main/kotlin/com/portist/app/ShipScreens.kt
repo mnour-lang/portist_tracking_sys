@@ -50,7 +50,7 @@ fun dial(ctx: Context, phone: String) { try { ctx.startActivity(Intent(Intent.AC
     val sh = d.ships[code]; val busy = remember { mutableStateOf(false) }; var menu by remember { mutableStateOf<Stage?>(null) }; var rm by remember { mutableStateOf<Doc?>(null) }; var del by remember { mutableStateOf(false) }; var info by remember { mutableStateOf<CargoInfo?>(null) }
     info?.let { CargoShare(model, it) { info = null } }
     Page(ltr(code), { nav.popBackStack() }, busy = busy.value, actions = {
-        if (u.can("cm") && u.can("ship", "deliver", "cost", "wh")) IconButton({ nav.go("comments", "shipment", code, code) }) { Icon(Icons.AutoMirrored.Outlined.Comment, "التعليقات") }
+        CommentsButton(u, Record.SHIPMENT, code, code, nav)
         if (sh != null && u.can("ship")) IconButton({ nav.go("shipedit", code) }) { Icon(Icons.Outlined.Edit, "تعديل الشحنة") }
         if (sh != null && u.can("ship_del") && !posted(sh) && cargoOf(sh).none { it.docs("dl").isNotEmpty() }) MenuButton("خيارات الشحنة", listOf(Triple("حذف الشحنة", true) { del = true }))
     }) { p ->

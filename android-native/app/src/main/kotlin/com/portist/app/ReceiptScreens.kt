@@ -93,10 +93,11 @@ private fun Doc.toShares() = keys.associateWith { obj(it).let { x -> Share(x.str
 
 @Composable fun ReceiptScreen(model: AppModel, d: Data, u: User, code: String, nav: NavController) {
     var r by remember { mutableStateOf<Doc?>(null) }; val busy = remember { mutableStateOf(false) }; var why by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(code, d.receipts[code]?.long("ts")) { model.act(busy) { r = model.api.receipt(code) } }
+    val load = loading(model, code, d.receipts[code]?.long("ts")) { r = model.api.receipt(code) }
     val void = r?.let { !validReceipt(it) } ?: false; val stuck = void && r?.let { allocated(it).isNotEmpty() } == true
     fun cancel(reason: String) = model.act(busy) { try { val s = model.api.voidReceipt(code, reason); model.say(s.note ?: "أُلغي الوصل ${ltr(code)}"); r = model.api.receipt(code) } finally { model.sync() } }
-    Page("وصل ${ltr(code)}", { nav.popBackStack() }, busy = busy.value, actions = {
+    Page("وصل ${ltr(code)}", { nav.popBackStack() }, busy = busy.value, loading = load, actions = {
+        if (r != null) CommentsButton(u, Record.RECEIPT, code, code, nav)
         if (r != null && !void && u.can("rc")) IconButton({ nav.go("receiptedit", "edit:$code") }) { Icon(Icons.Outlined.Edit, "تعديل الوصل") }
         if (r != null) IconButton({ nav.go("paper", "receipt", code, "-") }) { Icon(Icons.Outlined.Print, "طباعة ومشاركة") }
         if (r != null && !void && u.can("rc") && u.can("rc_void")) MenuButton("خيارات الوصل", listOf(Triple("إلغاء الوصل", true) { why = "" }))
