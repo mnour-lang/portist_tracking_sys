@@ -47,7 +47,8 @@ val LocalDesk = compositionLocalOf<Desk?> { null }
     if (desk == null || LocalConfiguration.current.screenWidthDp >= 380) { Logo(36.dp); Spacer(Modifier.width(10.dp)) }
     Column(Modifier.weight(1f)) {
         Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (sub.isNotEmpty()) Text(sub, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // أسماء عملاء البوابة قد تطول فتُقصّ، أما التاريخ والأعداد فيصغر خطها ولا تُقصّ
+        if (sub.isNotEmpty()) { val c = MaterialTheme.colorScheme.onSurfaceVariant; val s = MaterialTheme.typography.labelSmall; if (desk == null) Text(sub, color = c, style = s, maxLines = 1, overflow = TextOverflow.Ellipsis) else Figure(sub, s, c) }
     }
     actions(); if (desk != null) Shortcuts(desk)
 }
@@ -58,13 +59,13 @@ val LocalDesk = compositionLocalOf<Desk?> { null }
     BarIcon(Icons.Outlined.Search, "بحث في كل السجلات") { x.nav.go("search") }
     BarIcon(Icons.Outlined.PendingActions, "ما يحتاج إجراء", x.todo) { x.nav.go("todo") }
     if (x.user.can("ch")) BarIcon(Icons.AutoMirrored.Outlined.Chat, "الدردشة", x.chats) { x.nav.go("chats") }
-    if (make) Drawer("إنشاء جديد", { make = false }) { list.chunked(3).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+    if (make) Drawer("إنشاء جديد", { make = false }) { BoxWithConstraints { val fit = fitted(list.flatMap { tr(it.title).split(' ') }, MaterialTheme.typography.labelMedium, share(3, 16.dp)); Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { list.chunked(3).forEach { row -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
         row.forEach { g -> Column(Modifier.weight(1f).clip(MaterialTheme.shapes.medium).clickable(role = Role.Button) { make = false; g.open() }.padding(4.dp, 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
             Box(Modifier.size(52.dp).background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.large), Alignment.Center) { Icon(g.icon, null, tint = MaterialTheme.colorScheme.primary) }
-            Text(g.title, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2)
+            Text(g.title, style = fit, textAlign = TextAlign.Center, maxLines = 2)
         } }
         repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
-    } } }
+    } } } } }
 }
 
 /** زر في الشريط، وعدده إن وُجد. الضغط المطوّل يُظهر اسمه */

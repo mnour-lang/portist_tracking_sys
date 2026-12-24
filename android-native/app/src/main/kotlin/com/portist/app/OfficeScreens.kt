@@ -71,7 +71,7 @@ import com.portist.core.*
         LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item { SearchBox(q, { q = it }, "الموظف أو العملية أو الرقم") }
             items(list, { it.str("_id").ifEmpty { it.toString() } }) { x -> Panel(pad = 12) { Row { Text(x.str("a"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); Muted(clock(x.long("t"))) }; Muted("${own(x.str("n").ifEmpty { x.str("u") })}  ${x.str("r").removeSuffix(" · تطبيق أندرويد")}") } }
-            if (all != null && list.isEmpty()) item { Empty("لا نتائج مطابقة", "جرّب كلمة أخرى") }
+            if (all != null && list.isEmpty()) item { if (k.isEmpty()) Empty("لا عمليات بعد", "يظهر هنا كل ما يضيفه الفريق ويعدّله") else Empty("لا نتائج مطابقة", "جرّب كلمة أخرى") }
         }
     }
 }

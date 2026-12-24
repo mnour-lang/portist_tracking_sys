@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import com.portist.core.*
 import java.time.*
@@ -83,7 +84,7 @@ val LocalMessages = staticCompositionLocalOf { SnackbarHostState() }
                     navigationIcon = { IconButton(back, enabled = !busy) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "رجوع") } },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = paper, scrolledContainerColor = paper, actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant))
                 below?.invoke()
-                Box(Modifier.fillMaxWidth().height(2.dp)) { if (busy || loading) LinearProgressIndicator(Modifier.fillMaxSize(), gapSize = 0.dp) else HorizontalDivider(color = LocalSignals.current.line) }
+                Box(Modifier.fillMaxWidth().height(2.dp), Alignment.BottomCenter) { if (busy || loading) LinearProgressIndicator(Modifier.fillMaxSize(), gapSize = 0.dp) else HorizontalDivider(color = LocalSignals.current.line) }
             }
         }, floatingActionButton = { if (!typing) fab() }, bottomBar = bottom, snackbarHost = { Messages() }, contentWindowInsets = WindowInsets.safeDrawing) { p -> Box(Modifier.consumeWindowInsets(p)) { content(p) } }
 }
@@ -330,7 +331,8 @@ fun copyText(ctx: Context, text: String, secret: Boolean = false) {
 
 /** أسماء متجاورة بمقاس واحد: أكبر مقاس يتسع لأطولها، فلا تنكسر كلمة ولا تُقصّ مهما كانت اللغة وحجم خط الجوال. room: المتاح لكل اسم بالبكسل */
 @Composable fun fitted(names: List<String>, style: TextStyle, room: Int): TextStyle { val pen = rememberTextMeasurer(); val wide = remember(names, style, pen) { names.maxOf { pen.measure(it, style, softWrap = false).size.width } }
-    return if (wide > room && room > 0) style.copy(fontSize = style.fontSize * (room.toFloat() / wide), letterSpacing = 0.sp) else style }
+    if (wide <= room || room <= 0) return style
+    val k = room.toFloat() / wide; return style.copy(fontSize = style.fontSize * k, lineHeight = if (style.lineHeight.isSpecified) style.lineHeight * k else style.lineHeight, letterSpacing = 0.sp) }
 /** المتاح لكل اسم إن قُسم العرض عليها بالتساوي وبينها gap */
 @Composable fun BoxWithConstraintsScope.share(n: Int, gap: Dp) = constraints.maxWidth / n - with(LocalDensity.current) { gap.roundToPx() }
 

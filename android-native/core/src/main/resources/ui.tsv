@@ -1706,6 +1706,7 @@
 لا صور لهذه الحمولة	This consignment has no photos	Bu yükün fotoğrafı yok
 لا صور لهذه الحمولة. تُرسل المعلومات وحدها	This consignment has no photos. Only the details are sent	Bu yükün fotoğrafı yok. Yalnızca bilgiler gönderilir
 لا عملة في الجدول لها رمز ISO يعرفه المصدر	No currency in the table has an ISO code the source knows	Tablodaki hiçbir para biriminin kaynağın tanıdığı bir ISO kodu yok
+لا عمليات بعد	No activity yet	Henüz işlem yok
 لا فاتورة غير مسددة لهذه الحمولة، فيُسجَّل المبلغ رصيداً دائناً للعميل.	This consignment has no unpaid invoice, so the amount is recorded as the customer's credit balance.	Bu yükün ödenmemiş faturası yok; tutar müşterinin alacak bakiyesi olarak kaydedilir.
 لا فجوات في تسلسل الفواتير والوصولات	No gaps in the invoice and receipt sequence	Fatura ve makbuz sırasında boşluk yok
 لا فواتير بعد	No invoices yet	Henüz fatura yok
@@ -2047,6 +2048,7 @@
 يضيف الناقص فقط ولا يغيّر الموجود	Adds only what is missing and never changes what exists	Yalnızca eksikleri ekler, var olanı değiştirmez
 يضيف مبلغاً جديداً على العميل، ويُحصَّل بوصل استلام كأي فاتورة	Adds a new amount to the customer, collected by receipt like any invoice	Müşteriye yeni bir tutar ekler; her fatura gibi makbuzla tahsil edilir
 يظهر المورد هنا عند كتابة اسمه في التكلفة	A supplier appears here once its name is entered on a cost	Tedarikçi, adı bir maliyete yazılınca burada görünür
+يظهر هنا كل ما يضيفه الفريق ويعدّله	Everything the team adds or edits appears here	Ekibin eklediği ve düzenlediği her şey burada görünür
 يظهر هنا كل مبلغ يُقبض عند تسليم حمولة	Every amount collected on delivery appears here	Yük teslim edilirken alınan her tutar burada görünür
 يعادل {}	Equivalent to {1}	Karşılığı {1}
 يعادل بعملة الفاتورة	Equivalent in invoice currency	Fatura para birimindeki karşılığı
