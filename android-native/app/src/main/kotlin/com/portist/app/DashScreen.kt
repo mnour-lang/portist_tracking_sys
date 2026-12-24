@@ -4,8 +4,6 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,7 +25,6 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
-import java.util.Locale
 
 private fun YearMonth.label(style: TextStyle = TextStyle.SHORT) = month.getDisplayName(style, Ui.locale)
 /** سلسلتان: المفوتر والمحصَّل. لونان يفرّق بينهما المصابون بعمى الألوان في الوضعين الفاتح والداكن */
@@ -39,16 +36,19 @@ private fun YearMonth.label(style: TextStyle = TextStyle.SHORT) = month.getDispl
     LaunchedEffect(d.syncedAt, d.receipts) { val (all, ok) = model.fullReceipts(); full = all; whole = ok; ready = true }
     val curs = remember(d.invoices, full, d.ships) { currenciesUsed(d.invoices.values, full.values, d.ships.values) }; val cur = pick.takeIf { it in curs } ?: curs.firstOrNull() ?: "$"
     LaunchedEffect(d.invoices, d.ships, d.customers, d.policy, full, ready, cur, span) { if (ready) x = withContext(Dispatchers.Default) { dashboard(d.invoices.values, full.values, d.ships.values, d.customers, d.policy, cur, span, LocalDate.now(), costs) } }
-    Page("لوحة المؤشرات", { nav.popBackStack() }, busy = false) { p -> Refresh(model, d) { Column(Modifier.fillMaxSize().padding(p).verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp), Arrangement.spacedBy(10.dp)) {
+    Page("لوحة المؤشرات", { nav.popBackStack() }, busy = false) { p -> Refresh(model, d) { Column(Modifier.fillMaxSize().padding(p).verticalScroll(rememberScrollState()).padding(16.dp, 12.dp, 16.dp, 24.dp), Arrangement.spacedBy(10.dp)) {
         SyncNote(model, d); Chips(Span.entries.map { Triple(it, it.label, null) }, span) { span = it }
         if (curs.size > 1) Chips(curs.map { Triple(it, it, null) }, cur) { pick = it }
         val s = x; if (s == null) { Column(Modifier.fillMaxWidth().padding(top = 64.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) { CircularProgressIndicator(); Muted("جارٍ حساب المؤشرات…") }; return@Column }
         if (d.invoices.isEmpty() && full.isEmpty() && d.ships.isEmpty()) { Empty("لا بيانات بعد", "تظهر المؤشرات بعد أول فاتورة أو شحنة"); return@Column }
 
         if (!whole && !d.offline) Notice("", listOf("لم تكتمل الوصولات، فقد تنقص أرقام التحصيل والأرصدة. اسحب للأسفل للتحديث."))
+        // من يرى الفواتير والوصولات معاً: ما فُوتر في الفترة، وما قُبض منه على الشريط تحته
+        val lead = money && seesRc; if (lead) change(s.billed, s.billedBefore).let { ch -> DeepSum("إيرادات الفترة", brief(s.billed, cur), note = ch?.first?.takeIf { _ -> ch.second > 0 } ?: if (ch == null) "فواتير صادرة" else "", bad = ch?.first?.takeIf { _ -> ch.second < 0 }.orEmpty(), part = if (s.billed > 0) s.collected / s.billed else null,
+            facts = listOf("المحصَّل في الفترة" to brief(s.collected, cur), "نسبة التحصيل" to if (s.billed > 0) pct(s.collected / s.billed * 100) else "")) }
         val cards = buildList<@Composable (Modifier) -> Unit> {
-            if (money) add { Kpi("إيرادات الفترة", s.billed, cur, it, change(s.billed, s.billedBefore) ?: "فواتير صادرة" to 0) }
-            if (seesRc) add { Kpi("المحصَّل في الفترة", s.collected, cur, it, if (money && s.billed > 0) "نسبة التحصيل ${pct(s.collected / s.billed * 100)}" to 0 else change(s.collected, s.collectedBefore) ?: "وصولات مستلمة" to 0) }
+            if (money && !lead) add { Kpi("إيرادات الفترة", s.billed, cur, it, change(s.billed, s.billedBefore) ?: "فواتير صادرة" to 0) }
+            if (seesRc && !lead) add { Kpi("المحصَّل في الفترة", s.collected, cur, it, if (money && s.billed > 0) "نسبة التحصيل ${pct(s.collected / s.billed * 100)}" to 0 else change(s.collected, s.collectedBefore) ?: "وصولات مستلمة" to 0) }
             if (money) add { Kpi("المتبقي للتحصيل", s.due, cur, it, if (s.lateCount > 0) "متأخر ${money(s.late, cur)}" to -1 else if (s.credit > 0) "أرصدة دائنة ${money(s.credit, cur)}" to 0 else "لا متأخرات" to 0) { nav.go("customers") } }
             if (costs) add { Kpi("صافي ربح الشحنات", s.net, cur, it, (listOfNotNull(s.margin?.let { m -> "الهامش ${pct(m)}" }, counted(s.profits.size, "شحنة واحدة", "شحنتان", "شحنات", "شحنة").takeIf { s.profits.isNotEmpty() }).joinToString("، ").ifEmpty { "لا شحنات في الفترة" }) to 0, bad = s.net < 0) }
             if (costs) add { Kpi("التزامات للموردين", s.suppliers, cur, it, "المتبقي من تكاليف الشحنات" to 0) }
@@ -72,13 +72,13 @@ private fun change(now: Double, before: Double?): Pair<String, Int>? = if (befor
 /** note: السطر الصغير ودلالته (1 جيد، -1 يحتاج انتباهاً) */
 @Composable private fun Kpi(label: String, value: Double, cur: String?, m: Modifier, note: Pair<String, Int>, bad: Boolean = false, onClick: (() -> Unit)? = null) = Panel(m, onClick, 14) {
     Muted(label); val c = if (bad) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface; val style = MaterialTheme.typography.headlineSmall
-    BasicText(if (cur == null) "${value.toInt()}" else brief(value, cur), style = style.copy(color = c), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(13.sp, style.fontSize, 1.sp))
-    Spacer(Modifier.weight(1f)); Text(note.first, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = when (note.second) { 1 -> LocalSignals.current.done; -1 -> MaterialTheme.colorScheme.error; else -> MaterialTheme.colorScheme.onSurfaceVariant })
+    Figure(if (cur == null) "${value.toInt()}" else brief(value, cur), style, c)
+    Text(note.first, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = when (note.second) { 1 -> LocalSignals.current.done; -1 -> MaterialTheme.colorScheme.error; else -> MaterialTheme.colorScheme.onSurfaceVariant })
 }
 /** المبلغ كاملاً ما دام يتسع له نصف الشاشة: دون كسور من المليون، ومختصراً من 100 مليون */
 private fun brief(v: Double, cur: String) = Math.abs(v).let { if (it < 1e6) money(v, cur) else ltr((if (it < 1e8) qty(Math.round(v).toDouble()) else qty(Math.round(v / 1e4) / 100.0) + "M") + " $cur") }
 
-@Composable private fun Board(title: String, hint: String, content: @Composable ColumnScope.() -> Unit) = Panel { Text(title, style = MaterialTheme.typography.titleMedium); if (hint.isNotEmpty()) Muted(hint); Spacer(Modifier.height(8.dp)); content() }
+@Composable private fun Board(title: String, hint: String, content: @Composable ColumnScope.() -> Unit) = Panel { Title(title); if (hint.isNotEmpty()) Muted(hint); Spacer(Modifier.height(8.dp)); content() }
 @Composable private fun Bar(name: String, value: String, part: Double, bad: Boolean = false, sub: String = "", onClick: (() -> Unit)? = null) {
     val c = if (bad) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
     Column((if (onClick != null) Modifier.clip(MaterialTheme.shapes.small).clickable(onClick = onClick) else Modifier).fillMaxWidth().heightIn(min = 44.dp).padding(vertical = 6.dp)) {

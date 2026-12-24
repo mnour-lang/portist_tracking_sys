@@ -1,10 +1,12 @@
 package com.portist.app
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Comment
 import androidx.compose.material.icons.automirrored.outlined.Send
@@ -15,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
@@ -28,11 +31,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavController
 import com.portist.core.*
-import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.delay
 
 /* المهام والتعليقات والدردشة، وربطها بسجلات العمل */
 
@@ -50,7 +53,7 @@ private val TASK_ST = listOf("open" to "مفتوحة", "doing" to "قيد الت
 @Composable fun TasksScreen(model: AppModel, d: Data, u: User, nav: NavController) {
     var all by rememberSaveable { mutableStateOf(false) }; var list by remember { mutableStateOf<List<Doc>?>(null) }; val busy = remember { mutableStateOf(false) }; val t = today(); val men = d.inbox.long("men").toInt(); val tcm = d.inbox.long("tcm").toInt()
     val load = loading(model, all) { list = model.api.tasks(all) }
-    Page("المهام", { nav.popBackStack() }, busy = busy.value, loading = load, actions = { if (u.can("tkm")) IconButton({ nav.go("rules") }) { Icon(Icons.Outlined.AutoMode, "المهام التلقائية") } }, fab = { ExtendedFloatingActionButton({ Text("مهمة جديدة") }, { Icon(Icons.Outlined.Add, "مهمة جديدة") }, { nav.go("task", "new") }) }) { p -> LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Page("المهام", { nav.popBackStack() }, busy = busy.value, loading = load, actions = { if (u.can("tkm")) IconButton({ nav.go("rules") }) { Icon(Icons.Outlined.AutoMode, "المهام التلقائية") } }, fab = { Fab("مهمة جديدة") { nav.go("task", "new") } }) { p -> LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (u.can("tkm")) item { Chips(listOf(Triple(false, "مهامي", null as Int?), Triple(true, "كل الفريق", null)), all) { list = null; all = it } }
         if (men + tcm > 0) item { Notice("", listOfNotNull(if (men > 0) counted(men, "إشارة واحدة إليك في التعليقات لم تُقرأ", "إشارتان إليك في التعليقات لم تُقرآ", "إشارات إليك في التعليقات لم تُقرأ", "إشارة إليك في التعليقات لم تُقرأ") else null, if (tcm > 0) counted(tcm, "تعليق جديد على مهامك", "تعليقان جديدان على مهامك", "تعليقات جديدة على مهامك", "تعليقاً جديداً على مهامك") else null)) }
         val by = list.orEmpty().groupBy { dueOf(it, t) }
@@ -118,6 +121,8 @@ private class Feed(private val load: suspend () -> List<Doc>) { var list by muta
     LaunchedEffect(Unit) { model.act { f.again(); model.refresh() }; owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { while (true) { delay(every); try { f.again() } catch (_: ApiException) {} } } }
     return f
 }
+/** زاوية الفقاعة القريبة من صاحبها أضيق */
+private fun bubble(mine: Boolean) = RoundedCornerShape(16.dp, 16.dp, if (mine) 4.dp else 16.dp, if (mine) 16.dp else 4.dp)
 private val MENTION = Regex("@[^\\s@]+")
 @Composable private fun said(t: String) = buildAnnotatedString { append(t); MENTION.findAll(t).forEach { addStyle(SpanStyle(MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold), it.range.first, it.range.last + 1) } }
 
@@ -128,7 +133,7 @@ private val MENTION = Regex("@[^\\s@]+")
     LazyColumn(Modifier.weight(1f).fillMaxWidth(), st, PaddingValues(16.dp, 12.dp), reverseLayout = true, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Bottom)) { val l = list.orEmpty().asReversed(); itemsIndexed(l, { _, m -> m.str("id") }) { i, m -> val mine = m.str("uid") == me; val acts = menu(m); val on = day(m.long("ts"))
         Column(Modifier.fillMaxWidth()) {
             if (l.getOrNull(i + 1)?.let { day(it.long("ts")) } != on) Muted(dayName(on), Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp))
-            Row(Modifier.align(if (mine) Alignment.End else Alignment.Start).widthIn(max = 320.dp).background(if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)) {
+            Row(Modifier.align(if (mine) Alignment.End else Alignment.Start).widthIn(max = 320.dp).background(if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer, bubble(mine)).border(1.dp, if (mine) Color.Transparent else LocalSignals.current.line, bubble(mine))) {
                 Column(Modifier.weight(1f, false).padding(12.dp, 8.dp)) { if (!mine) Text(m.str("un"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary); Text(said(m.str("b").ifEmpty { m.str("body") }), style = LocalTextStyle.current.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content)); foot(m); Muted(listOf(hour(m.long("ts")), if (m.long("ed") > 0) "معدّل" else "", if (m.bool("pin")) "مثبّت" else "").filter { it.isNotEmpty() }.joinToString("، ")) }
                 if (acts.isNotEmpty()) MenuButton("خيارات الرسالة", acts)
             }
@@ -138,15 +143,15 @@ private val MENTION = Regex("@[^\\s@]+")
 /** نص والمؤشر في آخره: ليكتب المستخدم بعد ما أُدرج له لا قبله */
 private fun ends(t: String) = TextFieldValue(t, TextRange(t.length))
 /** above: ما سيُرسل مع النص، وtools: أزرار قبل الحقل */
-@Composable private fun Composer(text: TextFieldValue, set: (TextFieldValue) -> Unit, busy: Boolean, hint: String, label: String = "إرسال", above: @Composable () -> Unit = {}, tools: @Composable () -> Unit, send: () -> Unit) = Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(8.dp)) {
-    above(); Row(verticalAlignment = Alignment.CenterVertically) { tools(); OutlinedTextField(text, set, Modifier.weight(1f), placeholder = { Text(hint) }, maxLines = 5, shape = MaterialTheme.shapes.medium); Spacer(Modifier.width(8.dp))
+@Composable private fun Composer(text: TextFieldValue, set: (TextFieldValue) -> Unit, busy: Boolean, hint: String, label: String = "إرسال", above: @Composable () -> Unit = {}, tools: @Composable () -> Unit, send: () -> Unit) = Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Column { HorizontalDivider(color = LocalSignals.current.line); Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(8.dp)) {
+    above(); Row(verticalAlignment = Alignment.CenterVertically) { tools(); OutlinedTextField(text, set, Modifier.weight(1f), placeholder = { Text(hint, maxLines = 1) }, maxLines = 5, shape = MaterialTheme.shapes.medium, colors = boxes()); Spacer(Modifier.width(8.dp))
         FilledIconButton(send, Modifier.size(56.dp), enabled = text.text.isNotBlank() && !busy, shape = MaterialTheme.shapes.medium) { Icon(if (label == "إرسال") Icons.AutoMirrored.Outlined.Send else Icons.Outlined.Check, label) } }
-} }
+} } }
 /** سطر فوق حقل الكتابة يمكن التراجع عنه */
 @Composable private fun Attached(text: String, drop: () -> Unit) = Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) { Text(text, Modifier.weight(1f), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis); IconButton(drop) { Icon(Icons.Outlined.Close, "تراجع") } }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun People(title: String, list: List<Doc>, close: () -> Unit, pick: (Doc) -> Unit) = ModalBottomSheet(close) { LazyColumn(contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 32.dp)) { item { Head(title) }; if (list.isEmpty()) item { Muted("لا يوجد زملاء") }; items(list, { it.str("id") }) { s -> Text(s.str("name"), Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { pick(s) }.padding(8.dp, 14.dp)) } } }
+@Composable private fun People(title: String, list: List<Doc>, close: () -> Unit, pick: (Doc) -> Unit) = ModalBottomSheet(close) { LazyColumn(contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 32.dp)) { item { Head(title) }; if (list.isEmpty()) item { Muted("لا يوجد زملاء") }; items(list, { it.str("id") }) { s -> Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { pick(s) }.heightIn(min = 56.dp).padding(4.dp, 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Face(s.str("name")); Text(s.str("name")) } } } }
 
 /** type: نوع سجل أو task */
 @Composable fun CommentsScreen(model: AppModel, d: Data, u: User, type: String, id: String, title: String, nav: NavController) {
@@ -154,10 +159,10 @@ private fun ends(t: String) = TextFieldValue(t, TextRange(t.length))
     var people by remember { mutableStateOf(false) }; var jobs by remember { mutableStateOf(false) }; var del by remember { mutableStateOf("") }; val f = rememberFeed(model, 6000) { model.api.comments(type, id) }; val canTask = type != "task" && u.can("tk", "tkm")
     val load = loading(model, Unit) { staff = model.api.staff(); if (canTask) tasks = model.api.tasksOn(type, id) }
     Page("تعليقات ${if (Record.of(type) == null || type == "customer") own(title) else ltr(title)}", { nav.popBackStack() }, busy = busy.value, loading = load, actions = { if (canTask) IconButton({ jobs = true }) { val open = tasks.count { it.str("st") != "done" }; BadgedBox({ if (open > 0) Badge { Text("$open") } }) { Icon(Icons.Outlined.TaskAlt, "مهام هذا السجل") } } }, bottom = {
-        Composer(text, { text = it }, busy.value, "اكتب تعليقاً", if (edit.isEmpty()) "إرسال" else "حفظ التعديل", { if (edit.isNotEmpty()) Attached("تعديل تعليقك") { edit = ""; text = TextFieldValue() } }, { if (edit.isEmpty()) IconButton({ people = true }) { Icon(Icons.Outlined.AlternateEmail, "أشِر إلى زميل") } }) {
+        Composer(text, { text = it }, busy.value, "اكتب تعليقاً", if (edit.isEmpty()) "إرسال" else "حفظ التعديل", { if (edit.isNotEmpty()) Attached("تعديل تعليقك") { edit = ""; text = TextFieldValue() } }, { if (edit.isEmpty()) IconButton({ people = true }) { Icon(Icons.Outlined.AlternateEmail, "أشِر إلى زميل", tint = MaterialTheme.colorScheme.onSurfaceVariant) } }) {
             val b = text.text.trim(); model.act(busy) { if (edit.isEmpty()) model.api.addComment(type, id, b, names.toMap()) else model.api.editComment(edit, b); text = TextFieldValue(); edit = ""; names.clear(); f.again() } }
     }) { p -> val pinned = f.list.orEmpty().filter { it.bool("pin") }
-        Bubbles(f, u.id, "اكتب ملاحظة يراها الفريق على هذا السجل", p, if (pinned.isEmpty()) null else ({ Panel(Modifier.padding(16.dp, 0.dp), pad = 12) { pinned.forEach { m -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Icon(Icons.Outlined.PushPin, "مثبّت", Modifier.size(18.dp), MaterialTheme.colorScheme.primary); Text(said(m.str("body")), Modifier.weight(1f).padding(vertical = 4.dp), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium) } } } })) { m -> val cid = m.str("id")
+        Bubbles(f, u.id, "اكتب ملاحظة يراها الفريق على هذا السجل", p, if (pinned.isEmpty()) null else ({ Panel(Modifier.padding(16.dp, 12.dp, 16.dp, 0.dp), pad = 12) { pinned.forEach { m -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Icon(Icons.Outlined.PushPin, "مثبّت", Modifier.size(18.dp), MaterialTheme.colorScheme.primary); Text(said(m.str("body")), Modifier.weight(1f).padding(vertical = 4.dp), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium) } } } })) { m -> val cid = m.str("id")
             listOfNotNull(if (mayChange(m, u)) Triple("تعديل", false) { edit = cid; text = ends(m.str("body")) } else null, if (u.can("tkm")) Triple(if (m.bool("pin")) "إلغاء التثبيت" else "تثبيت", false) { model.act(busy) { model.api.pinComment(cid, !m.bool("pin")); f.again() } } else null, if (mayChange(m, u)) Triple("حذف", true) { del = cid } else null) }
     }
     if (people) People("أشِر إلى زميل", staff.filter { it.str("id") != u.id }, { people = false }) { s -> people = false; names[s.str("id")] = s.str("name"); text = ends(text.text.trimEnd().let { if (it.isEmpty()) "" else "$it " } + "@${s.str("name")} ") }
@@ -176,9 +181,9 @@ private fun ends(t: String) = TextFieldValue(t, TextRange(t.length))
     val busy = remember { mutableStateOf(false) }; var text by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }; var rt by rememberSaveable { mutableStateOf("") }; var rid by rememberSaveable { mutableStateOf("") }; var pick by remember { mutableStateOf(false) }; var del by remember { mutableStateOf("") }; var who by remember { mutableStateOf("") }
     val f = rememberFeed(model, 4000) { model.api.messages(id) }; val ref = Record.of(rt)?.let { it to rid }
     LaunchedEffect(Unit) { model.act { val j = model.api.chats(); j.docs("items").firstOrNull { it.str("id") == id }?.let { c -> who = when (c.str("kind")) { "gen" -> "يراها كل الموظفين"; "gp" -> { val m = c.strs("mem").toSet(); j.docs("staff").filter { it.str("id") in m }.joinToString("، ") { own(it.str("name")) } }; else -> "" } } } }
-    Page(title, { nav.popBackStack() }, busy = busy.value, bottom = {
-        Composer(text, { text = it }, busy.value, "اكتب رسالة", above = { ref?.let { (r, i) -> Attached("${r.label} ${d.nameOf(r, i)}") { rt = ""; rid = "" } } }, tools = { IconButton({ pick = true }) { Icon(Icons.Outlined.AddLink, "إرفاق سجل") } }) { val b = text.text.trim(); model.act(busy) { model.api.send(id, b, ref); text = TextFieldValue(); rt = ""; rid = ""; f.again() } }
-    }) { p -> Bubbles(f, u.id, "ابدأ المحادثة برسالة", p, if (who.isEmpty()) null else ({ Muted(who, Modifier.padding(16.dp, 0.dp, 16.dp, 8.dp)) }), { m -> m.str("ref").split("|", limit = 2).let { x -> Record.of(x[0])?.let { r -> x.getOrNull(1)?.let { RecordLink(d, r, it, nav) } } } }) { m -> if (m.str("uid") == u.id || u.admin) listOf(Triple("حذف الرسالة", true) { del = m.str("id") }) else emptyList() } }
+    Page(title, { nav.popBackStack() }, sub = who, busy = busy.value, bottom = {
+        Composer(text, { text = it }, busy.value, "اكتب رسالة", above = { ref?.let { (r, i) -> Attached("${r.label} ${d.nameOf(r, i)}") { rt = ""; rid = "" } } }, tools = { IconButton({ pick = true }) { Icon(Icons.Outlined.AddLink, "إرفاق سجل", tint = MaterialTheme.colorScheme.onSurfaceVariant) } }) { val b = text.text.trim(); model.act(busy) { model.api.send(id, b, ref); text = TextFieldValue(); rt = ""; rid = ""; f.again() } }
+    }) { p -> Bubbles(f, u.id, "ابدأ المحادثة برسالة", p, foot = { m -> m.str("ref").split("|", limit = 2).let { x -> Record.of(x[0])?.let { r -> x.getOrNull(1)?.let { RecordLink(d, r, it, nav) } } } }) { m -> if (m.str("uid") == u.id || u.admin) listOf(Triple("حذف الرسالة", true) { del = m.str("id") }) else emptyList() } }
     if (pick) RecordPicker(d, u, { pick = false }) { r, i -> pick = false; rt = r.key; rid = i }
     del.let { m -> if (m.isNotEmpty()) Confirm("حذف الرسالة؟", "تختفي عند كل من في المحادثة.", "حذف", true, { del = "" }) { model.act(busy) { model.api.deleteMessage(id, m); f.again() } } }
 }
@@ -196,11 +201,11 @@ private fun ends(t: String) = TextFieldValue(t, TextRange(t.length))
 @Composable fun ChatsScreen(model: AppModel, u: User, nav: NavController) {
     var j by remember { mutableStateOf(EMPTY) }; val busy = remember { mutableStateOf(false) }; var new by rememberSaveable { mutableStateOf(false) }
     val load = loading(model, Unit) { j = model.api.chats() }
-    Page("الدردشة", { nav.popBackStack() }, busy = busy.value, loading = load, fab = { ExtendedFloatingActionButton({ Text("محادثة جديدة") }, { Icon(Icons.Outlined.Add, "محادثة جديدة") }, { new = true }) }) { p -> LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { items(j.docs("items"), { it.str("id") }) { c -> val l = c.obj("last"); val n = chatName(c); val kind = c.str("kind")
+    Page("الدردشة", { nav.popBackStack() }, busy = busy.value, loading = load, fab = { Fab("محادثة جديدة") { new = true } }) { p -> LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { items(j.docs("items"), { it.str("id") }) { c -> val l = c.obj("last"); val n = chatName(c); val kind = c.str("kind")
         Panel(onClick = { nav.go("chat", c.str("id"), n) }) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(when (kind) { "gen" -> Icons.Outlined.Forum; "gp" -> Icons.Outlined.Groups; else -> Icons.Outlined.Person }, when (kind) { "gen" -> "محادثة عامة"; "gp" -> "مجموعة"; else -> "محادثة ثنائية" }, tint = MaterialTheme.colorScheme.primary)
-            Column(Modifier.weight(1f)) { Text(n, style = MaterialTheme.typography.titleSmall); Text(if (l.isEmpty()) "لا رسائل بعد" else own(if (kind == "dm") l.str("b") else "${l.str("by")}: ${l.str("b")}"), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Column(horizontalAlignment = Alignment.End) { if (l.isNotEmpty()) Muted(clock(l.long("ts"))); if (c.long("un") > 0) Badge { Text(c.str("un")) } } } }
+            when (kind) { "gen" -> Mark(Icons.Outlined.Forum, "محادثة عامة", MaterialTheme.colorScheme.primary); "gp" -> Mark(Icons.Outlined.Groups, "مجموعة", MaterialTheme.colorScheme.primary); else -> Face(n) }
+            Column(Modifier.weight(1f)) { Text(n, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(if (l.isEmpty()) "لا رسائل بعد" else own(if (kind == "dm") l.str("b") else "${l.str("by")}: ${l.str("b")}"), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Column(horizontalAlignment = Alignment.End) { if (l.isNotEmpty()) Muted(clock(l.long("ts"))); if (c.long("un") > 0) Badge(Modifier.padding(top = 2.dp), MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError) { Text(c.str("un")) } } } }
     } } }
     if (new) NewChat(j.docs("staff").filter { it.str("id") != u.id }, { new = false }) { name, who -> new = false; model.act(busy) { val id = if (name == null) model.api.openDm(who.first().str("id")) else model.api.newGroup(name, who.map { it.str("id") }); nav.go("chat", id, name?.trim() ?: who.first().str("name")) } }
 }
@@ -212,7 +217,7 @@ private fun ends(t: String) = TextFieldValue(t, TextRange(t.length))
         Text("محادثة جديدة", style = MaterialTheme.typography.titleLarge); Chips(listOf(Triple(false, "مع زميل", null as Int?), Triple(true, "مجموعة", null)), group) { group = it }
         if (group) Field("اسم المجموعة", name, { name = it.take(60) }); if (staff.isEmpty()) Muted("لا يوجد زملاء لهم صلاحية الدردشة")
         LazyColumn(Modifier.weight(1f, false)) { items(staff, { it.str("id") }) { s -> val id = s.str("id"); val m = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
-            Row((if (group) m.toggleable(id in on, role = Role.Checkbox) { on = if (it) on + id else on - id } else m.clickable { start(null, listOf(s)) }).heightIn(min = 52.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { if (group) Checkbox(id in on, null); Text(s.str("name")) } } }
+            Row((if (group) m.toggleable(id in on, role = Role.Checkbox) { on = if (it) on + id else on - id } else m.clickable { start(null, listOf(s)) }).heightIn(min = 56.dp).padding(4.dp, 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { if (group) Checkbox(id in on, null); Face(s.str("name")); Text(s.str("name")) } } }
         if (group) Button({ start(name, staff.filter { it.str("id") in on }) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = name.isNotBlank() && on.isNotEmpty(), shape = MaterialTheme.shapes.medium) { Text("إنشاء المجموعة") }
     }
 }

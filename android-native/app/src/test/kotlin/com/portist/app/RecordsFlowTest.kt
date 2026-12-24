@@ -30,7 +30,7 @@ abstract class RecordsFlow : Flow() {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CostCenterTest : RecordsFlow() {
     @Test fun profitsLedgerAndSuppliers() {
-        login(); tap("المالية"); tap("التكاليف"); see("الربح المُحقَّق"); shot("130-costs"); type("رقم الشحنة أو العميل أو البوليصة", "SH-0002"); see("من شحنة واحدة"); absent("SH-0004"); icon("مسح البحث"); pick("الترتيب", "الأعلى ربحاً"); shot("131-costs-order")
+        login(); tap("المالية"); tap("التكاليف"); see("الربح المُحقَّق"); shot("130-costs"); type("رقم أو عميل أو بوليصة", "SH-0002"); see("من شحنة واحدة"); absent("SH-0004"); icon("مسح البحث"); pick("الترتيب", "الأعلى ربحاً"); shot("131-costs-order")
         icon("طباعة ملخص الأرباح"); page(); shot("132-paper-profits"); back()
         tap("سجل التكاليف"); see("غير مدفوعة"); see("مكتب الميناء"); see("النقل السريع"); shot("133-ledger"); icon("تصفية السجل"); see("كل البنود"); type("المورد", "مكتب الميناء"); shot("134-filter"); yes("عرض النتائج"); see("إزالة التصفية"); absent("النقل السريع"); shot("135-filtered")
         icon("طباعة سجل التكاليف"); page(); shot("136-paper-ledger"); back(); icon("خيارات السجل"); tap("مشاركة ملف CSV")
@@ -139,10 +139,10 @@ class CargoFormTest : RecordsFlow() {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class FindTest : RecordsFlow() {
     @Test fun searchTodoQuickAndVerify() {
-        login(); see("ما يحتاج إجراء"); see("فواتير متأخرة عن الاستحقاق"); shot("170-home"); find("فواتير متأخرة عن الاستحقاق"); see("متأخرة يومين"); shot("171-todo"); icon("بحث في كل السجلات"); see("اكتب حرفين"); r.onNode(hasSetTextAction()).performTextInput("البيان"); see("الشحنات"); see("الفواتير"); see("العملاء"); shot("172-search"); open("PST-0005"); see("تسجيل دفعة"); back(); see("البيان"); back()
-        tap("فاتورة سريعة"); see("آخر ما صدر"); type("العميل", "شركة البيان"); type("الصنف أو الخدمة", "تغليف"); type("السعر", "40"); type("الكمية (1)", "3"); see("120.00"); shot("173-quick-invoice"); yes("إصدار الفاتورة"); see("صدرت الفاتورة"); see("تسجيل دفعة"); back()
+        login(); shot("170-home"); icon("ما يحتاج إجراء"); see("فواتير متأخرة عن الاستحقاق"); see("متأخرة يومين"); shot("171-todo"); back(); icon("بحث في كل السجلات"); see("اكتب حرفين"); r.onNode(hasSetTextAction()).performTextInput("البيان"); see("الشحنات"); see("الفواتير"); see("العملاء"); shot("172-search"); open("PST-0005"); see("تسجيل دفعة"); back(); see("البيان"); back()
+        icon("إنشاء جديد"); tap("فاتورة سريعة"); see("آخر ما صدر"); type("العميل", "شركة البيان"); type("الصنف أو الخدمة", "تغليف"); type("السعر", "40"); type("الكمية (1)", "3"); see("120.00"); shot("173-quick-invoice"); yes("إصدار الفاتورة"); see("صدرت الفاتورة"); see("تسجيل دفعة"); back()
         val code = ask { invoices().values.maxBy { it.long("ts") } }.also { assertEquals(120.0, it.num("t"), .001); assertEquals("sent", it.str("st")) }.str("code")
-        tap("وصل سريع"); type("استلمنا من", "شركة البيان"); type("المبلغ", "1000"); see("PST-0002"); shot("174-quick-receipt"); yes("إصدار الوصل"); see("صدر الوصل"); see("موزّع على الفواتير"); back(); assertTrue(ask { invoice("PST-0002") }.num("pd") > 900)
+        icon("إنشاء جديد"); tap("وصل سريع"); type("استلمنا من", "شركة البيان"); type("المبلغ", "1000"); see("PST-0002"); shot("174-quick-receipt"); yes("إصدار الوصل"); see("صدر الوصل"); see("موزّع على الفواتير"); back(); assertTrue(ask { invoice("PST-0002") }.num("pd") > 900)
         // رمز الورقة المطبوعة كما ترسمه الشاشة
         tap("المزيد"); find("التحقق من فاتورة مطبوعة"); see("صوّر رمز QR"); val d = ask { invoice(code) }; val b = PaperDraw(r.activity, invoicePaper(d, 0.0, Lang("ar")), Look("")).bitmap(0, 1800); tap("من صورة محفوظة"); choose(java.io.File.createTempFile("paper", ".png").apply { outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }); see("الفاتورة مطابقة"); shot("175-verify")
         tap("لصق نص الرمز"); type("نص الرمز", "PORTIST|$code|2020-01-01|9.00$|x"); yes("تحقق"); see("لا تطابق الفاتورة المحفوظة"); shot("176-verify-bad"); type("نص الرمز", "شيء آخر"); yes("تحقق"); see("ليس رمز فاتورة")

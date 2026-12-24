@@ -9,13 +9,32 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.filled.DirectionsBoat
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Today
+import androidx.compose.material.icons.filled.Warehouse
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -24,9 +43,13 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.*
 import com.portist.core.*
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private val model by viewModels<AppModel>()
@@ -47,12 +70,13 @@ class MainActivity : ComponentActivity() {
     val user by model.user.collectAsStateWithLifecycle()
     val host = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { model.messages.collect { host.currentSnackbarData?.dismiss(); launch { host.showSnackbar(tr(it), duration = if (it.length > 60) SnackbarDuration.Long else SnackbarDuration.Short) } } }
-    Scaffold(snackbarHost = { SnackbarHost(host, Modifier.imePadding().padding(bottom = 72.dp + messageLift)) { s -> Snackbar(s, Modifier.clickable(onClickLabel = tr("إخفاء الرسالة")) { s.dismiss() }) } }, contentWindowInsets = WindowInsets(0)) { p ->
-        Box(Modifier.padding(p)) { val u = user; if (u == null) LoginScreen(model) else if (u.customer) PortalShell(model, u) else Shell(model, u) }
-    }
+    CompositionLocalProvider(LocalMessages provides host) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Box { val u = user; val d by model.data.collectAsStateWithLifecycle(); LeaveGuard(u != null, d.ops.size); if (u == null) LoginScreen(model) else if (u.customer) PortalShell(model, u) else Shell(model, u) }
+    } }
 }
 
-data class Tab(val route: String, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val badge: Long = 0)
+/** on: الأيقونة ممتلئة حين يكون القسم مفتوحاً */
+class Tab(val route: String, val label: String, val icon: ImageVector, val on: ImageVector)
 fun NavBackStackEntry.arg(k: String) = arguments?.getString(k)?.let(android.net.Uri::decode).orEmpty()
 /** لمستان سريعتان على العنصر نفسه تفتحانه مرة واحدة، وصفحة من النوع نفسه لعنصر آخر تُفتح فوق الحالية ليعود إليها زر الرجوع */
 fun NavController.go(vararg parts: String) {
@@ -61,28 +85,38 @@ fun NavController.go(vararg parts: String) {
     if (now != to) navigate(to)
 }
 
-/** شريط الأقسام أسفل الشاشة: يظهر في صفحات الأقسام نفسها فقط */
+/** ينتقل إلى قسم كما يفعل شريط الأقسام: يعود إليه كما تُرك، والرجوع منه إلى القسم الأول */
+fun NavController.tab(route: String) = navigate(route) { popUpTo(graph.findStartDestination().id) { saveState = true }; launchSingleTop = true; restoreState = true }
+
+/** شريط الأقسام أسفل الشاشة: يظهر في صفحات الأقسام نفسها فقط، ويختفي أثناء الكتابة فتبقى المساحة للنتائج */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable fun BottomTabs(nav: NavController, tabs: List<Tab>) {
     val here = nav.currentBackStackEntryAsState().value?.destination?.route
-    if (here in tabs.map { it.route }) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 0.dp) {
-        tabs.forEach { t -> NavigationBarItem(here == t.route, { nav.navigate(t.route) { popUpTo(nav.graph.findStartDestination().id) { saveState = true }; launchSingleTop = true; restoreState = true } },
-            { BadgedBox({ if (t.badge > 0) Badge { Text("${t.badge}") } }) { Icon(t.icon, null) } }, label = { Text(t.label, maxLines = 1) }) }
-    }
+    if (here in tabs.map { it.route } && !WindowInsets.isImeVisible) Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Column {
+        HorizontalDivider(color = LocalSignals.current.line)
+        BoxWithConstraints(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(horizontal = 4.dp)) { val fit = fitted(tabs.map { tr(it.label) }, MaterialTheme.typography.labelSmall, share(tabs.size, 6.dp))
+        Row(Modifier.fillMaxWidth().selectableGroup()) { tabs.forEach { t -> val on = here == t.route; val c = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            Column(Modifier.weight(1f).clip(MaterialTheme.shapes.medium).selectable(on, role = Role.Tab) { nav.tab(t.route) }.heightIn(min = 64.dp).padding(vertical = 6.dp), Arrangement.spacedBy(2.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+                Box(Modifier.size(56.dp, 30.dp).background(if (on) MaterialTheme.colorScheme.primaryContainer else Color.Transparent, CircleShape), Alignment.Center) { Icon(if (on) t.on else t.icon, null, tint = c) }
+                Text(t.label, color = c, style = fit, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } } } }
+    } }
 }
 
 @Composable fun Shell(model: AppModel, u: User) {
     val nav = rememberNavController(); val d by model.data.collectAsStateWithLifecycle()
     val finance = u.can("inv", "rc", "cust", "bal", "cost", "audit", "qt")
-    val unread = d.inbox.long("ch") + d.inbox.long("men") + d.inbox.obj("tk").long("over")
     val tabs = buildList {
-        add(Tab("home", "اليوم", Icons.Outlined.Today)); add(Tab("ships", "الشحنات", Icons.Outlined.DirectionsBoat))
-        if (u.can("wh")) add(Tab("wh", "المستودع", Icons.Outlined.Warehouse))
-        if (finance) add(Tab("money", "المالية", Icons.Outlined.ReceiptLong))
-        add(Tab("more", "المزيد", Icons.Outlined.Menu, unread))
+        add(Tab("home", "اليوم", Icons.Outlined.Today, Icons.Filled.Today)); add(Tab("ships", "الشحنات", Icons.Outlined.DirectionsBoat, Icons.Filled.DirectionsBoat))
+        if (u.can("wh")) add(Tab("wh", "المستودع", Icons.Outlined.Warehouse, Icons.Filled.Warehouse))
+        if (finance) add(Tab("money", "المالية", Icons.AutoMirrored.Outlined.ReceiptLong, Icons.AutoMirrored.Filled.ReceiptLong))
+        add(Tab("more", "المزيد", Icons.Outlined.GridView, Icons.Filled.GridView))
     }
-    Scaffold(contentWindowInsets = WindowInsets(0), bottomBar = { BottomTabs(nav, tabs) }) { p ->
+    // العدد على أيقونة «ما يحتاج إجراء» يظهر في كل الأقسام، فيُحسب هنا لا في صفحته
+    LaunchedEffect(d.ships, d.invoices, d.receipts, d.cod, u) { model.todo = withContext(Dispatchers.Default) { todo(u, d.ships.values, d.ledger, d.cod.values, d.receipts, today()) } }
+    CompositionLocalProvider(LocalDesk provides Desk(nav, u, waitingCount(model.todo, d), d.inbox.long("ch").toInt())) { Scaffold(contentWindowInsets = WindowInsets(0), bottomBar = { BottomTabs(nav, tabs) }) { p ->
         val back: () -> Unit = { nav.popBackStack() }
-        NavHost(nav, "home", Modifier.padding(p).consumeWindowInsets(p)) {
+        Pages(nav, "home", tabs, Modifier.padding(p).consumeWindowInsets(p)) {
             composable("home") { HomeScreen(model, d, u, nav) }
             composable("ships") { ShipsScreen(model, d, u, nav) }
             composable("wh") { WarehouseScreen(model, d, u, nav) }
@@ -102,6 +136,7 @@ fun NavController.go(vararg parts: String) {
             composable("cost/{t}/{id}") { CostEditScreen(model, d, it.arg("t"), it.arg("id"), back) }
             composable("links") { LinksScreen(model, d, nav) }
             composable("search") { SearchScreen(d, u, nav) }
+            composable("todo") { TodoScreen(model, d, nav) }
             composable("quick/{k}") { QuickScreen(model, d, u, it.arg("k"), nav) }
             composable("verify") { VerifyScreen(model, nav) }
             composable("settle/{c}") { SettleScreen(model, d, u, it.arg("c"), nav) }
@@ -132,5 +167,13 @@ fun NavController.go(vararg parts: String) {
             composable("chats") { ChatsScreen(model, u, nav) }
             composable("chat/{id}/{n}") { ChatScreen(model, d, u, it.arg("id"), it.arg("n"), nav) }
         }
-    }
+    } }
+}
+
+/** الانتقال بين الأقسام تلاشٍ قصير، وفتح صفحة ينزلق من جهة القراءة ويعود إليها */
+@Composable fun Pages(nav: NavHostController, start: String, tabs: List<Tab>, modifier: Modifier, build: NavGraphBuilder.() -> Unit) {
+    fun AnimatedContentTransitionScope<NavBackStackEntry>.flat() = tabs.map { it.route }.let { initialState.destination.route in it && targetState.destination.route in it }
+    NavHost(nav, start, modifier,
+        enterTransition = { if (flat()) fadeIn(tween(120)) else fadeIn(tween(200)) + slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(240)) { it / 10 } }, exitTransition = { fadeOut(tween(120)) },
+        popEnterTransition = { fadeIn(tween(if (flat()) 120 else 200)) }, popExitTransition = { if (flat()) fadeOut(tween(120)) else fadeOut(tween(160)) + slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(200)) { it / 10 } }, builder = build)
 }

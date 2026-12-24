@@ -48,6 +48,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     val user: StateFlow<User?> = _user
     /** آخر حساب لقائمة «ما يحتاج إجراء»، كي لا تقفز الصفحة عند العودة إليها */
     var todo by mutableStateOf<Map<Todo, List<TodoItem>>>(emptyMap())
+    /** مرحلة لُمست في الشاشة الرئيسية، يفتح قسم الشحنات عليها ثم ينساها */
+    var shipFilter by mutableStateOf<String?>(null)
     private val _data = MutableStateFlow(Data())
     val data: StateFlow<Data> = _data
     private val _msg = Channel<String>(Channel.BUFFERED)

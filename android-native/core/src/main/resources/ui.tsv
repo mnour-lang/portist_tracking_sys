@@ -3,8 +3,10 @@
 6 أحرف على الأقل	At least 6 characters	En az 6 karakter
 {#} أخطاء تحتاج تصحيحاً	{1} errors to fix	Düzeltilecek {1} hata
 {#} أيام	{1} days	{1} gün
+{#} إشارات إليك	{1} mentions of you	Sizden {1} kez söz edildi
 {#} إشارات إليك في التعليقات	{1} mentions of you in comments	Yorumlarda sizden {1} söz edilme
 {#} إشارات إليك في التعليقات لم تُقرأ	{1} unread mentions of you in comments	Sizden söz eden {1} okunmamış yorum
+{#} إشارة إليك	{1} mentions of you	Sizden {1} kez söz edildi
 {#} إشارة إليك في التعليقات لم تُقرأ	{1} unread mentions of you in comments	Sizden söz eden {1} okunmamış yorum
 {#} باليت	{1} pallets	{1} palet
 {#} برميل	{1} barrels	{1} varil
@@ -23,7 +25,11 @@
 {#} خطأً يحتاج تصحيحاً	{1} errors to fix	Düzeltilecek {1} hata
 {#} رسائل غير مقروءة	{1} unread messages	{1} okunmamış mesaj
 {#} شحنات	{1} shipments	{1} sevkiyat
+{#} شحنات نشطة	{1} active shipments	{1} aktif sevkiyat
 {#} شحنة	{1} shipments	{1} sevkiyat
+{#} شحنة نشطة	{1} active shipments	{1} aktif sevkiyat
+{#} صلاحيات	{1} permissions	{1} yetki
+{#} صلاحية	{1} permissions	{1} yetki
 {#} صندوق	{1} boxes	{1} kutu
 {#} صور تُرسل مع المعلومات	{1} photos are sent with the details	{1} fotoğraf bilgilerle gönderilir
 {#} صورة تُرسل مع المعلومات	{1} photos are sent with the details	{1} fotoğraf bilgilerle gönderilir
@@ -43,8 +49,10 @@
 {#} عميلاً	{1} customers	{1} müşteri
 {#} عميلاً بلا كود	{1} customers without a code	Kodsuz {1} müşteri
 {#} فاتورة	{1} invoices	{1} fatura
+{#} فاتورة غير مسددة	{1} unpaid invoices	{1} ödenmemiş fatura
 {#} فاتورة متأخرة	{1} overdue invoices	{1} gecikmiş fatura
 {#} فواتير	{1} invoices	{1} fatura
+{#} فواتير غير مسددة	{1} unpaid invoices	{1} ödenmemiş fatura
 {#} فواتير متأخرة	{1} overdue invoices	{1} gecikmiş fatura
 {#} قطع	{1} pieces	{1} parça
 {#} قطعة	{1} pieces	{1} parça
@@ -72,6 +80,7 @@
 {} {}، التكاليف {}	{1} {2}, costs {3}	{1} {2}, maliyet {3}
 {} · {#} م³	{1} · {2} m³	{1} · {2} m³
 {} · تطبيق أندرويد	{1} · Android app	{1} · Android uygulaması
+{} · حتى {}	{1} · valid until {2}	{1} · geçerlilik {2}
 {} بالاسم فقط	{1} by name only	{1} yalnızca adla
 {} بتاريخ {}. يعود المبلغ إلى المتبقي على هذا البند.	{1} on {2}. The amount returns to what remains on this item.	{2} tarihli {1}. Tutar bu kalemin kalanına geri döner.
 {} بتاريخ {}: {}	{1} on {2}: {3}	{1}, {2}: {3}
@@ -175,7 +184,7 @@
 أمس	Yesterday	Dün
 أنشئ أول شحنة لتبدأ المتابعة	Create the first shipment to start tracking	Takibe başlamak için ilk sevkiyatı oluşturun
 أنشئ شحنة جديدة أولاً	Create a new shipment first	Önce yeni bir sevkiyat oluşturun
-أنشئ شحنة من تبويب الشحنات	Create a shipment from the Shipments tab	Sevkiyatlar sekmesinden sevkiyat oluşturun
+أنشئ شحنة من علامة + في الشريط العلوي	Create a shipment with the + in the top bar	Üst çubuktaki + ile sevkiyat oluşturun
 أنشئ عرضاً ثم حوّله إلى فاتورة عند قبوله	Create a quotation, then convert it to an invoice once accepted	Teklif oluşturun, kabul edilince faturaya dönüştürün
 أنشئ فاتورة من الزر أدناه	Create an invoice with the button below	Aşağıdaki düğmeyle fatura oluşturun
 أنشئ وصلاً من الزر أدناه	Create a receipt with the button below	Aşağıdaki düğmeyle makbuz oluşturun
@@ -183,7 +192,6 @@
 أو المعادل	Or the equivalent	Veya karşılığı
 أول مستخدم يجب أن يكون مديراً	The first user must be an administrator	İlk kullanıcı yönetici olmalı
 أولوية عالية	High priority	Yüksek öncelik
-أيام	days	gün
 أُرسلت عملية وتحتاج مراجعتك	An action was sent and needs your review	Bir işlem gönderildi ve incelemenizi gerektiriyor
 أُضيف	Added	Eklendi
 أُضيف {} من {}	{1} of {2} added	{2} içinden {1} eklendi
@@ -209,7 +217,6 @@
 إجمالي العرض صفر	The quotation total is zero	Teklifin toplamı sıfır
 إجمالي الفواتير	Total invoiced	Toplam fatura
 إجمالي غير الموزَّع {}. يظهر رصيداً دائناً في كشوف أصحابه	Total unallocated {1}. It appears as a credit balance in the statements of its owners	Toplam dağıtılmamış {1}. Sahiplerinin hesap özetinde alacak bakiyesi olarak görünür
-إخفاء	Hide	Gizle
 إخفاء التفاصيل	Hide details	Ayrıntıları gizle
 إخفاء الرسالة	Hide the message	Mesajı gizle
 إخفاء كلمة السر	Hide password	Şifreyi gizle
@@ -224,7 +231,9 @@
 إزالة التصفية	Remove the filter	Filtreyi kaldır
 إزالة العميل	Remove customer	Müşteriyi kaldır
 إشارات إليك في التعليقات	Mentions of you in comments	Yorumlarda sizden söz edildi
+إشارة واحدة إليك	1 mention of you	Sizden 1 kez söz edildi
 إشارة واحدة إليك في التعليقات لم تُقرأ	1 unread mention of you in comments	Sizden söz eden 1 okunmamış yorum
+إشارتان إليك	2 mentions of you	Sizden 2 kez söz edildi
 إشارتان إليك في التعليقات لم تُقرآ	2 unread mentions of you in comments	Sizden söz eden 2 okunmamış yorum
 إشعار دائن	Credit note	Alacak dekontu
 إشعار دائن أو مدين	Credit or debit note	Alacak veya borç dekontu
@@ -276,6 +285,7 @@
 إعادة فتح شحنة	Reopen a shipment	Sevkiyatı yeniden aç
 إعادة فتح شحنة مسلّمة للمدير فقط	Only an administrator can reopen a delivered shipment	Teslim edilmiş sevkiyatı yalnızca yönetici yeniden açabilir
 إغلاق	Close	Kapat
+إغلاق التطبيق؟	Close the app?	Uygulama kapatılsın mı?
 إكمال الإلغاء	Finish cancelling	İptali tamamla
 إلغاء الإشعار	Cancel note	Dekontu iptal et
 إلغاء الإشعار؟	Cancel the note?	Dekont iptal edilsin mi?
@@ -299,6 +309,7 @@
 إلى تاريخ	To date	Bitiş tarihi
 إنجاز {}	Finish {1}	Tamamla: {1}
 إنشاء المجموعة	Create group	Grubu oluştur
+إنشاء جديد	Create new	Yeni oluştur
 إنشاء حساب المدير	Create admin account	Yönetici hesabı oluştur
 إنشاء فاتورة للحمولة	Create an invoice for the consignment	Yük için fatura oluştur
 إنشاء وصل استلام	Create receipt	Makbuz oluştur
@@ -487,7 +498,6 @@
 الحاوية	Container	Konteyner
 الحجم	Volume	Hacim
 الحجم م³	Volume m³	Hacim m³
-الحساب	Account	Hesap
 الحساب غير موجود	Account not found	Hesap bulunamadı
 الحساب فعّال	Account is active	Hesap etkin
 الحسابات والصلاحيات	Accounts and permissions	Hesaplar ve yetkiler
@@ -539,6 +549,7 @@
 السلفة الضريبية	Tax advance	Vergi avansı
 الشبكة	Network	Ağ
 الشحن	Freight	Navlun
+الشحن {}	Shipped {1}	Sevk {1}
 الشحنات	Shipments	Sevkiyatlar
 الشحنات {}، الفواتير {}، الوصولات {}	Shipments {1}, invoices {2}, receipts {3}	Sevkiyat {1}, fatura {2}, makbuz {3}
 الشحنات النشطة	Active shipments	Aktif sevkiyatlar
@@ -697,7 +708,7 @@
 المستلم	Consignee	Alıcı
 المستلم الفعلي	Actual consignee	Fiili alıcı
 المستلم من الشركة	Received by (company)	Teslim alan (şirket)
-المستلم منه	Received from the customer	Müşteriden alınan
+المستلم منه	Amount received	Müşteriden alınan
 المستلم والعنوان	Consignee and address	Alıcı ve adres
 المستلم: {}	Consignee: {1}	Alıcı: {1}
 المستلمون المحفوظون	Saved receivers	Kayıtlı alıcılar
@@ -806,6 +817,7 @@
 بقي {}	{1} left	{1} kaldı
 بقية العمليات، كالفواتير والوصولات، تحتاج اتصالاً عند حفظها.	Everything else, such as invoices and receipts, needs a connection to be saved.	Fatura ve makbuz gibi diğer işlemler kaydedilirken bağlantı gerektirir.
 بلا اسم	No name	İsimsiz
+بلا تاريخ شحن	No shipping date	Sevk tarihi yok
 بلا رسالة	No message	Mesaj yok
 بلا رقم تبقى الفاتورة خارج ربح الشحنات، وتُسجَّل عليها التكاليف مباشرة	Without a number the invoice stays outside shipment profit, and costs are recorded on it directly	Numara olmadan fatura sevkiyat kârının dışında kalır ve maliyetler doğrudan ona kaydedilir
 بلا سعر	No rate	Kur yok
@@ -840,6 +852,7 @@
 تاريخ الإصدار مطلوب	Issue date is required	Düzenleme tarihi gerekli
 تاريخ الاستحقاق	Due date	Vade tarihi
 تاريخ الاستلام	Received on	Kabul tarihi
+تاريخ الاستلام {}	Received on {1}	Kabul tarihi {1}
 تاريخ البداية بعد تاريخ النهاية	The start date is after the end date	Başlangıç tarihi bitiş tarihinden sonra
 تاريخ التسليم	Delivery date	Teslim tarihi
 تاريخ التصدير مطلوب	Export date is required	İhracat tarihi gerekli
@@ -851,6 +864,8 @@
 تاريخ الهاتف أو ساعته غير صحيح	The phone's date or time is wrong	Telefonun tarihi veya saati yanlış
 تاريخ الورقة	Document date	Belge tarihi
 تبقى مسجلة بحالة «ملغاة» ولا تدخل في رصيد العميل. لا يمكن التراجع عن الإلغاء.	It stays on record as “Cancelled” and does not count in the customer's balance. Cancellation cannot be undone.	“İptal edildi” olarak kayıtlı kalır ve müşterinin bakiyesine girmez. İptal geri alınamaz.
+تبقى مسجّلاً على هذا الجوال.	You stay signed in on this phone.	Bu telefonda oturumunuz açık kalır.
+تبقى مسجّلاً، وتصلك الإشعارات كالمعتاد.	You stay signed in and still get your notifications.	Oturumunuz açık kalır, bildirimler gelmeye devam eder.
 تتضمن الشحنة رسوماً مدفوعة نيابة عن العميل: إيرادها يُفصل عن إيراد الخدمات والهامش محسوب على إيراد الخدمات فقط	This shipment includes charges paid on behalf of the customer: they are separated from service revenue and margin is computed on service revenue only	Bu sevkiyat müşteri adına ödenen masraflar içerir: hizmet gelirinden ayrılır, marj yalnızca hizmet gelirine göre hesaplanır
 تتغير أرباح كل الشحنات المعروضة لكل المستخدمين في الموقع والتطبيق: يُحسب الإيراد {}. القيم المثبتة بالترحيل لا تتغير.	The profits of all shipments change for every user on the website and the app: revenue counts {1}. Values frozen by posting do not change.	Tüm sevkiyatların kârı, web sitesi ve uygulamadaki her kullanıcı için değişir; gelirin sayılması: {1}. Kesinleştirmeyle sabitlenen değerler değişmez.
 تثبيت	Pin	Sabitle
@@ -944,6 +959,7 @@
 تظهر فواتيرك ووصولاتك هنا فور إصدارها	Your invoices and receipts appear here as soon as they are issued	Faturalarınız ve makbuzlarınız kesilir kesilmez burada görünür
 تظهر في القوائم	Appears in lists	Listelerde görünür
 تظهر في رسالة المشاركة حالة المستحق فقط، دون المبالغ	The shared message shows only the payment status, not the amounts	Paylaşılan mesajda yalnızca ödeme durumu görünür, tutarlar görünmez
+تظهر هنا الفواتير المتأخرة والحمولات بلا فاتورة والتحصيلات ومهامك	Overdue invoices, consignments without an invoice, collections and your tasks appear here	Vadesi geçen faturalar, faturasız yükler, tahsilatlar ve görevleriniz burada görünür
 تعادل {}	Equals {1}	Karşılığı {1}
 تعديل	Edit	Düzenle
 تعديل {}	Edit {1}	Düzenle: {1}
@@ -1044,7 +1060,6 @@
 تمت المراجعة	Reviewed	İncelendi
 تمّ	Done	Tamam
 تمّت	Done	Tamam
-تنتظر التسليم	Awaiting delivery	Teslim bekliyor
 تواريخ المراحل	Stage dates	Aşama tarihleri
 توريد {}	Handover: {1}	Teslim: {1}
 توريد تحصيل	Hand over a collection	Tahsilat teslimi
@@ -1331,18 +1346,18 @@
 رصيد دائن للعميل: {}	Customer credit balance: {1}	Müşteri alacak bakiyesi: {1}
 رفع بيانات الجهاز	Upload device data	Cihaz verilerini yükle
 رقم	Number	Sayı
-رقم أو عميل أو بوليصة أو بضاعة	Number, customer, bill of lading or goods	Numara, müşteri, konşimento veya mal
+رقم أو عميل أو بوليصة	Shipment, customer or B/L	Sevkiyat, müşteri, konşimento
+رقم أو عميل أو بوليصة أو بضاعة	Number, customer, B/L or goods	No, müşteri, konşimento, mal
+رقم أو عميل أو حاوية	Search shipments	Sevkiyatlarda ara
 رقم البوليصة	Bill of lading number	Konşimento numarası
 رقم البوليصة أو التتبع	Bill of lading or tracking number	Konşimento veya takip numarası
 رقم الحاوية	Container number	Konteyner numarası
 رقم الحوالة أو المرجع	Transfer number or reference	Havale no veya referans
 رقم الشحنة	Shipment number	Sevkiyat numarası
 رقم الشحنة أو البضاعة	Shipment number or goods	Sevkiyat no veya mal
-رقم الشحنة أو العميل أو البوليصة	Shipment number, customer or bill of lading	Sevkiyat no, müşteri veya konşimento
-رقم الشحنة أو العميل أو الحاوية	Shipment number, customer or container	Sevkiyat no, müşteri veya konteyner
 رقم الشيك	Cheque number	Çek numarası
 رقم العرض	Quotation no.	Teklif no
-رقم العرض أو العميل أو المرجع	Quotation number, customer or reference	Teklif no, müşteri veya referans
+رقم العرض أو العميل أو المرجع	Number, customer or reference	No, müşteri veya referans
 رقم العرض مستخدم لعرض آخر	Quotation number is used by another quotation	Teklif numarası başka bir teklifte kullanılıyor
 رقم الفاتورة	Invoice No	Fatura No
 رقم الفاتورة أو العميل	Invoice number or customer	Fatura no veya müşteri
@@ -1398,8 +1413,10 @@
 شحنة	Shipment	Sevkiyat
 شحنة أخرى…	Another shipment…	Başka bir sevkiyat…
 شحنة جديدة	New shipment	Yeni sevkiyat
+شحنة نشطة واحدة	1 active shipment	1 aktif sevkiyat
 شحنة واحدة	1 shipment	1 sevkiyat
 شحنتان	2 shipments	2 sevkiyat
+شحنتان نشطتان	2 active shipments	2 aktif sevkiyat
 شحنتك {}: {}	Your shipment {1}: {2}	{1} sevkiyatınız: {2}
 شحنتين	2 shipments	2 sevkiyat
 شغّل الواي فاي أو بيانات الهاتف، ثم أعد الفحص.	Turn on Wi-Fi or mobile data, then check again.	Wi-Fi'yi veya mobil veriyi açıp yeniden denetleyin.
@@ -1414,8 +1431,6 @@
 صدر الوصل {}	Receipt {1} issued	{1} makbuzu kesildi
 صدرت الفاتورة {}	Invoice {1} issued	{1} faturası kesildi
 صفر	Zero	Sıfır
-صلاحيات	Permissions	Yetkiler
-صلاحية	Permission	Yetki
 صلاحية واحدة	1 permission	1 yetki
 صلاحيتان	2 permissions	2 yetki
 صندوق	Box	Kutu
@@ -1460,7 +1475,6 @@
 عدد القطع	Number of pieces	Parça sayısı
 عرض	Width	Genişlik
 عرض {}	Show {1}	Göster: {1}
-عرض السجلات	Show records	Kayıtları göster
 عرض القائمة	Show the list	Listeyi göster
 عرض الكل ({})	Show all ({1})	Tümünü göster ({1})
 عرض النتائج	Show results	Sonuçları göster
@@ -1476,6 +1490,7 @@
 على الفاتورة دفعات. أزل توزيع وصولاتها عنها أولاً	The invoice has payments. Remove its receipt allocations first	Faturada ödemeler var. Önce makbuz dağıtımlarını kaldırın
 على من	Charged to	Kime ait
 على هذا الجوال {}. تبقى محفوظة فيه، وتُرسل عند دخولك منه من جديد.\n\n{}	On this phone: {1}. They stay saved on it and are sent when you sign in here again.\n\n{2}	Bu telefonda: {1}. Burada kayıtlı kalır ve yeniden giriş yaptığınızda gönderilir.\n\n{2}
+على هذا الجوال {}. تبقى محفوظة فيه، وتُرسل وحدها عند عودة الشبكة.	On this phone: {1}. They stay saved on it and are sent on their own when the network is back.	Bu telefonda: {1}. Burada kayıtlı kalır ve ağ geri gelince kendiliğinden gönderilir.
 على هذه الفاتورة إشعارات. ألغِ الإشعارات أولاً	This invoice has notes. Cancel the notes first	Bu faturanın dekontları var. Önce dekontları iptal edin
 عليه {}	Owes {1}	Borcu {1}
 عملة أخرى	Other currency	Diğer para birimi
@@ -1536,8 +1551,10 @@
 فاتورة غير موجودة في السجل	Invoice not found in the register	Fatura kayıtta yok
 فاتورة متأخرة	Overdue invoice	Gecikmiş fatura
 فاتورة واحدة	1 invoice	1 fatura
+فاتورة واحدة غير مسددة	1 unpaid invoice	1 ödenmemiş fatura
 فاتورة واحدة متأخرة	1 overdue invoice	1 gecikmiş fatura
 فاتورتان	2 invoices	2 fatura
+فاتورتان غير مسددتين	2 unpaid invoices	2 ödenmemiş fatura
 فاتورتان متأخرتان	2 overdue invoices	2 gecikmiş fatura
 فتح الشحنة	Open shipment	Sevkiyatı aç
 فتح الشحنة {}	Open shipment {1}	{1} sevkiyatını aç
@@ -1623,8 +1640,8 @@
 كلمة السر والعملات والطباعة والسياسة المحاسبية	Password, currencies, printing and accounting policy	Şifre, para birimleri, yazdırma ve muhasebe politikası
 كلمة سر جديدة	New password	Yeni şifre
 كمية وسعر	Quantity and price	Miktar ve fiyat
+كود أو عميل أو مستلم	Search consignments	Yüklerde ara
 كود الحمولة	Consignment code	Yük kodu
-كود الحمولة أو العميل أو المستلم	Consignment code, customer or receiver	Yük kodu, müşteri veya alıcı
 كود الحمولة مستخدم لحمولة أخرى	This code is used by another consignment	Bu kod başka bir yükte kullanılıyor
 كود العميل	Customer code	Müşteri kodu
 كود العميل {}	Customer code {1}	Müşteri kodu {1}
@@ -1682,12 +1699,14 @@
 لا شحنات نشطة	No active shipments	Aktif sevkiyat yok
 لا شحنة في مرحلة التحميل	No shipment is in the loading stage	Yükleme aşamasında sevkiyat yok
 لا شيء	None	Yok
+لا شيء بانتظارك	Nothing is waiting for you	Sizi bekleyen bir şey yok
 لا شيء للمتابعة	Nothing to follow up	Takip edilecek bir şey yok
 لا شيء للمراجعة	Nothing to review	İncelenecek bir şey yok
 لا صور بعد	No photos yet	Henüz fotoğraf yok
 لا صور لهذه الحمولة	This consignment has no photos	Bu yükün fotoğrafı yok
 لا صور لهذه الحمولة. تُرسل المعلومات وحدها	This consignment has no photos. Only the details are sent	Bu yükün fotoğrafı yok. Yalnızca bilgiler gönderilir
 لا عملة في الجدول لها رمز ISO يعرفه المصدر	No currency in the table has an ISO code the source knows	Tablodaki hiçbir para biriminin kaynağın tanıdığı bir ISO kodu yok
+لا عمليات بعد	No activity yet	Henüz işlem yok
 لا فاتورة غير مسددة لهذه الحمولة، فيُسجَّل المبلغ رصيداً دائناً للعميل.	This consignment has no unpaid invoice, so the amount is recorded as the customer's credit balance.	Bu yükün ödenmemiş faturası yok; tutar müşterinin alacak bakiyesi olarak kaydedilir.
 لا فجوات في تسلسل الفواتير والوصولات	No gaps in the invoice and receipt sequence	Fatura ve makbuz sırasında boşluk yok
 لا فواتير بعد	No invoices yet	Henüz fatura yok
@@ -1731,6 +1750,7 @@
 للمتابعة	To follow up	Takipte
 للمراجعة، ولا يمنع الترحيل	For review; does not block posting	İnceleme için; kesinleştirmeyi engellemez
 لم تتم بعد	Not done yet	Henüz yapılmadı
+لم تسجّل دخولك بعد.	You are not signed in yet.	Henüz giriş yapmadınız.
 لم تكتمل الوصولات، فقد تنقص أرقام التحصيل والأرصدة. اسحب للأسفل للتحديث.	Receipts are not complete, so collection and balance figures may be short. Pull down to refresh.	Makbuzlar tamamlanmadı; tahsilat ve bakiye rakamları eksik olabilir. Yenilemek için aşağı çekin.
 لم تُحدَّث الفاتورة {}: {}	Invoice {1} was not updated: {2}	{1} faturası güncellenemedi: {2}
 لم تُحدَّث من هذا الجوال بعد	Not updated from this phone yet	Bu telefondan henüz güncellenmedi
@@ -1790,7 +1810,6 @@
 مجموعة	Group	Grup
 محادثات الفريق	Team chats	Ekip sohbetleri
 محادثة	Conversation	Sohbet
-محادثة ثنائية	Private chat	Özel sohbet
 محادثة جديدة	New conversation	Yeni sohbet
 محادثة عامة	General chat	Genel sohbet
 محاسب	Accountant	Muhasebeci
@@ -1920,6 +1939,7 @@
 مُسح سجل الأخطاء	Error log cleared	Hata günlüğü temizlendi
 مُسلَّم / متبقٍ	Delivered / remaining	Teslim edilen / kalan
 ناقص سعر صرف	Exchange rate missing	Kur eksik
+نسبة التحصيل	Collection rate	Tahsilat oranı
 نسبة التحصيل {}	Collection rate {1}	Tahsilat oranı {1}
 نسبة من	Percentage of	Yüzdesi
 نسبة من {}	Percentage of {1}	Yüzdesi: {1}
@@ -2028,6 +2048,7 @@
 يضيف الناقص فقط ولا يغيّر الموجود	Adds only what is missing and never changes what exists	Yalnızca eksikleri ekler, var olanı değiştirmez
 يضيف مبلغاً جديداً على العميل، ويُحصَّل بوصل استلام كأي فاتورة	Adds a new amount to the customer, collected by receipt like any invoice	Müşteriye yeni bir tutar ekler; her fatura gibi makbuzla tahsil edilir
 يظهر المورد هنا عند كتابة اسمه في التكلفة	A supplier appears here once its name is entered on a cost	Tedarikçi, adı bir maliyete yazılınca burada görünür
+يظهر هنا كل ما يضيفه الفريق ويعدّله	Everything the team adds or edits appears here	Ekibin eklediği ve düzenlediği her şey burada görünür
 يظهر هنا كل مبلغ يُقبض عند تسليم حمولة	Every amount collected on delivery appears here	Yük teslim edilirken alınan her tutar burada görünür
 يعادل {}	Equivalent to {1}	Karşılığı {1}
 يعادل بعملة الفاتورة	Equivalent in invoice currency	Fatura para birimindeki karşılığı

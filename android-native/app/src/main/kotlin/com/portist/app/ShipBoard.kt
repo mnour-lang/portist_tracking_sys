@@ -26,7 +26,7 @@ fun canMove(sh: Doc, u: User) = u.can("ship") && !posted(sh) && rawStage(sh) != 
     LazyRow(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 0.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         items(COLUMNS, { it.key }) { st -> val l = by[st].orEmpty(); val shown = if (st == Stage.DELIVERED) l.take(DONE_SHOWN) else l
             Column(Modifier.width(290.dp).fillMaxHeight()) {
-                Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) { Text(st.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Text("${l.size}", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleSmall) }
+                Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) { Text(st.label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Tag("${l.size}", if (l.isEmpty()) Tone.PLAIN else tone(st)) }
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(shown, { it.str("code") }) { BoardCard(it, u, { open(it.str("code")) }, { move(it) }) }
                     if (l.isEmpty()) item { Muted("لا شحنات في هذه المرحلة", Modifier.padding(4.dp, 16.dp)) }
@@ -35,16 +35,14 @@ fun canMove(sh: Doc, u: User) = u.can("ship") && !posted(sh) && rawStage(sh) != 
             } }
     }
 }
-@Composable private fun BoardCard(sh: Doc, u: User, open: () -> Unit, move: () -> Unit) = Panel(onClick = open, pad = 12) {
-    val cons = cargoOf(sh); val days = if (isLate(sh, today())) lateDays(sh.str("eta"), today()).toInt() else 0; val done = cons.count(::fullyDelivered)
+@Composable private fun BoardCard(sh: Doc, u: User, open: () -> Unit, move: () -> Unit) = Panel(onClick = open, pad = 14, foot = if (canMove(sh, u)) listOf(Link("نقل إلى مرحلة أخرى", move)) else emptyList()) {
+    val cons = cargoOf(sh); val late = lateText(sh); val done = cons.count(::fullyDelivered)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(ltr(sh.str("code")), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-        if (days > 0) Tag("متأخرة ${counted(days, "يوماً", "يومين", "أيام", "يوماً")}", Tone.BAD); if (posted(sh)) Icon(Icons.Outlined.Lock, "مُرحَّلة", Modifier.padding(start = 6.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Muted(ltr(sh.str("code")), Modifier.weight(1f)); if (late.isNotEmpty()) Tag(late, Tone.BAD); if (posted(sh)) Icon(Icons.Outlined.Lock, "مُرحَّلة", Modifier.padding(start = 6.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    Text(if (cons.isEmpty()) "لا حمولات" else cons[0].str("cust").ifEmpty { "—" } + if (cons.size > 1) " +${cons.size - 1}" else "", style = MaterialTheme.typography.bodyMedium); Muted(route(sh))
-    Row { Muted(if (sh.str("eta").isEmpty()) "بلا موعد وصول" else "الوصول ${ltr(sh.str("eta"))}", Modifier.weight(1f)); Muted(MODES.firstOrNull { it.first == sh.str("mode") }?.second.orEmpty()) }
+    Text(route(sh), style = MaterialTheme.typography.titleSmall); Text(if (cons.isEmpty()) "لا حمولات" else cons[0].str("cust").ifEmpty { "—" } + if (cons.size > 1) " +${cons.size - 1}" else "", style = MaterialTheme.typography.bodyMedium)
+    Row(Modifier.padding(top = 4.dp)) { Muted(if (sh.str("eta").isEmpty()) "بلا موعد وصول" else "الوصول ${ltr(sh.str("eta"))}", Modifier.weight(1f)); Muted(modeName(sh)) }
     if (cons.isNotEmpty() && done > 0) { Muted("سُلّمت $done من ${cons.size}", Modifier.padding(top = 6.dp)); Row(Modifier.fillMaxWidth().padding(top = 4.dp).height(4.dp).background(LocalSignals.current.line, CircleShape)) { Box(Modifier.fillMaxWidth(done / cons.size.toFloat()).fillMaxHeight().background(LocalSignals.current.done, CircleShape)) } }
-    if (canMove(sh, u)) TextButton(move, Modifier.align(Alignment.End).heightIn(min = 48.dp)) { Text("نقل إلى مرحلة أخرى") }
 }
 
 private fun recorded(sh: Doc, s: Stage) = sh.docs("hist").firstOrNull { it.str("st") == s.key }?.str("date").orEmpty()

@@ -1,6 +1,7 @@
 package com.portist.app
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,8 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.portist.core.*
@@ -26,17 +27,22 @@ import com.portist.core.*
     var q by rememberSaveable { mutableStateOf("") }; var f by rememberSaveable { mutableStateOf("in") }; val k = norm(q); val all = d.loads.values; val inn = all.filter { loadedIn(it, d.ships) == null }
     val list = remember(d.loads, d.ships, k, f) { (when (f) { "in" -> inn; "ld" -> all.filter { loadedIn(it, d.ships) != null }; else -> all }).filter { k.isEmpty() || norm(listOf("code", "cu", "cc", "rcN", "rcP", "rcC", "goods").joinToString(" ") { x -> it.str(x) }).contains(k) }.sortedWith(compareByDescending<Doc> { it.str("date") }.thenByDescending { it.str("code") }) }
     var info by remember { mutableStateOf<CargoInfo?>(null) }; info?.let { CargoShare(model, it) { info = null } }
-    Page("المستودع", fab = { ExtendedFloatingActionButton({ Text("استلام حمولة") }, { Icon(Icons.Outlined.Add, "استلام حمولة") }, { nav.go("load", "new") }) }) { p -> Refresh(model, d) {
-        LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Page("المستودع", sub = if (inn.isEmpty()) "المستودع فارغ" else counted(inn.size, "حمولة واحدة", "حمولتان", "حمولات", "حمولة"), fab = { Fab("استلام حمولة") { nav.go("load", "new") } }) { p -> Refresh(model, d) {
+        LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, UNDER_NOTE, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { SyncNote(model, d) }; if (d.ops.isNotEmpty()) item { Waiting(d, nav) }
             items(d.ops.filter { it.kind == FieldOp.Kind.LOAD }, { it.id }) { o -> val r = o.args.obj("load"); Panel(onClick = { nav.go("photos", "WH", o.id, r.str("cu")) }) { Text("${r.str("cu")} ← ${r.str("rcN")}", style = MaterialTheme.typography.titleMedium); Muted("${piecesText(loadTotals(r.docs("lines")).pk)}، ${ltr(r.str("date"))}"); Pending(if (o.waiting) "يُولَّد كودها عند الإرسال" else "لم يقبلها الخادم") } }
-            item { Panel { Muted("الموجود الآن"); Text(piecesText(inn.sumOf { it.num("pk") }), style = MaterialTheme.typography.headlineSmall); Muted("${qty(r3(inn.sumOf { it.num("cbm") }))} م³، ${qty(r2(inn.sumOf { it.num("kg") }))} كغ") } }
-            item { SearchBox(q, { q = it }, "كود الحمولة أو العميل أو المستلم") }; item { Chips(listOf(Triple("in", "في المستودع", inn.size as Int?), Triple("ld", "محمّلة", all.size - inn.size), Triple("all", "الكل", all.size)), f) { f = it } }
+            if (all.isNotEmpty()) item { DeepSum("الموجود الآن", piecesText(inn.sumOf { it.num("pk") }), "${qty(r3(inn.sumOf { it.num("cbm") }))} م³، ${qty(r2(inn.sumOf { it.num("kg") }))} كغ") }
+            item { SearchBox(q, { q = it }, "كود أو عميل أو مستلم") }; item { Chips(listOf(Triple("in", "في المستودع", inn.size as Int?), Triple("ld", "محمّلة", all.size - inn.size), Triple("all", "الكل", all.size)), f) { f = it } }
             items(list, { it.str("id") }) { r -> val s = loadedIn(r, d.ships)
                 Panel(onClick = { nav.go("load", r.str("id")) }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { Text(ltr(r.str("code")), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Tag(if (s == null) "في المستودع" else ltr(s), if (s == null) Tone.PLAIN else Tone.DONE); IconButton({ info = loadInfo(d, r) }) { Icon(Icons.Outlined.Share, "مشاركة الحمولة ${r.str("code")}", tint = MaterialTheme.colorScheme.primary) } }
-                    Text("${own(r.str("cu"))} ← ${own(r.str("rcN"))}${r.str("rcC").let { if (it.isEmpty()) "" else "، ${own(it)}" }}"); Row { Muted("${piecesText(r.num("pk"))}، ${qty(r.num("cbm"))} م³، ${qty(r.num("kg"))} كغ", Modifier.weight(1f)); Muted(ltr(r.str("date"))) }
-                    LoadPay(r, Modifier.padding(top = 6.dp))
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Mark(Icons.Outlined.Inventory2); Column(Modifier.weight(1f)) { Text(r.str("cu"), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis); Muted(ltr(r.str("code"))) }; Tag(if (s == null) "في المستودع" else ltr(s), if (s == null) Tone.PLAIN else Tone.DONE) }
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            if (r.str("rcN").isNotEmpty()) Text("المستلم: ${own(r.str("rcN"))}${r.str("rcC").let { if (it.isEmpty()) "" else "، ${own(it)}" }}", style = MaterialTheme.typography.bodyMedium)
+                            Muted("${piecesText(r.num("pk"))}، ${qty(r.num("cbm"))} م³، ${qty(r.num("kg"))} كغ"); Muted("تاريخ الاستلام ${ltr(r.str("date"))}"); LoadPay(r, Modifier.padding(top = 6.dp))
+                        }
+                        IconButton({ info = loadInfo(d, r) }) { Icon(Icons.Outlined.Share, "مشاركة الحمولة ${r.str("code")}", tint = MaterialTheme.colorScheme.primary) }
+                    }
                 } }
             if (list.isEmpty() && !d.refreshing) item { Empty(if (all.isEmpty()) "المستودع فارغ" else "لا نتائج مطابقة", if (all.isEmpty()) "سجّل أول حمولة عند استلامها" else "جرّب كلمة أخرى أو التبويب الآخر") }
         }
@@ -49,10 +55,10 @@ import com.portist.core.*
     var on by rememberSaveable { mutableStateOf(emptyList<String>()) }; var q by rememberSaveable { mutableStateOf("") }; val k = norm(q); val sel = list.map { it.str("id") }.filter { it in on }
     val found = list.filter { r -> k.isEmpty() || norm(listOf("code", "cu", "cc", "rcN", "rcP", "rcC", "goods").joinToString(" ") { r.str(it) }).contains(k) }; val c = MaterialTheme.colorScheme
     ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(true)) { Column(Modifier.imePadding().navigationBarsPadding().padding(16.dp, 0.dp, 16.dp, 16.dp), Arrangement.spacedBy(12.dp)) {
-        Text("حمولات المستودع", style = MaterialTheme.typography.titleLarge); if (list.size > 5) SearchBox(q, { q = it }, "كود الحمولة أو العميل أو المستلم")
+        Text("حمولات المستودع", style = MaterialTheme.typography.titleLarge); if (list.size > 5) SearchBox(q, { q = it }, "كود أو عميل أو مستلم")
         LazyColumn(Modifier.weight(1f, false), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(found, { it.str("id") }) { r -> val id = r.str("id")
-                Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(if (id in on) c.primary.copy(alpha = .1f) else c.surfaceContainer).toggleable(id in on, role = Role.Checkbox) { on = if (it) on + id else on - id }.padding(4.dp, 10.dp, 14.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(if (id in on) c.primaryContainer else c.surfaceContainer).border(1.dp, if (id in on) c.primary else LocalSignals.current.line, MaterialTheme.shapes.medium).toggleable(id in on, role = Role.Checkbox) { on = if (it) on + id else on - id }.padding(4.dp, 10.dp, 14.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(id in on, null, Modifier.padding(10.dp)); Column(Modifier.weight(1f)) {
                         Row { Text(r.str("cu"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); Muted(ltr(r.str("code"))) }; if (r.str("rcN").isNotEmpty()) Muted("المستلم: ${own(r.str("rcN"))}${r.str("rcC").let { if (it.isEmpty()) "" else "، ${own(it)}" }}")
                         Muted("${piecesText(r.num("pk"))}، ${qty(r.num("cbm"))} م³، ${qty(r.num("kg"))} كغ")
@@ -103,31 +109,30 @@ import com.portist.core.*
     }
     FormPage(if (isNew) "استلام حمولة" else ltr(r.str("code")), { nav.popBackStack() }, if (isNew) "حفظ وتصوير البضاعة" else if (ship != null) "حفظ المبالغ" else "حفظ", busy.value, { if (ship == null && (cust == null || cust.str("code").isBlank())) newCustomer = cust ?: newCustomer(d, r.str("cu").trim()).with("phone" to r.str("snP"), "addr" to r.str("snA")) else save() },
         edit && r.str("cu").isNotBlank() && t.pk > 0, actions = { if (!isNew) { CommentsButton(u, Record.LOAD, id, r.str("code"), nav); if (edit && ship == null) MenuButton("خيارات الحمولة", listOf(Triple("حذف الحمولة", true) { del = true })) } }) {
-        if (ship != null) Panel { Text("محمّلة في الشحنة ${ltr(ship)}", style = MaterialTheme.typography.titleSmall); Muted("تُعدَّل بياناتها من الشحنة، وتبقى مبالغها هنا"); TextButton({ nav.go("ship", ship) }, shape = RectangleShape, contentPadding = PaddingValues(0.dp)) { Text("فتح الشحنة") } }
-        if (!isNew) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton({ if (ship != null) nav.go("photos", ship, saved.str("cons"), r.str("code")) else nav.go("photos", "WH", id, r.str("code")) }, Modifier.weight(1f).heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("الصور") }
-            if (ship == null && u.can("ship")) OutlinedButton({ pick = true }, Modifier.weight(1f).heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("تحميل في شحنة") }
-        }
-        // تُشارك النسخة المحفوظة، فيُعطَّل الزر ما دام في النموذج تعديل لم يُحفظ
+        if (ship != null) Panel(foot = listOf(Link("فتح الشحنة") { nav.go("ship", ship) })) { Title("محمّلة في الشحنة ${ltr(ship)}"); Muted("تُعدَّل بياناتها من الشحنة، وتبقى مبالغها هنا") }
+        // تُشارك النسخة المحفوظة، فلا مشاركة ما دام في النموذج تعديل لم يُحفظ
         saved?.let { x -> val same = (r.keys + x.keys - setOf("lines", "ts", "ver")).all { k -> r.str(k) == x.str(k) } && (x.docs("lines").isEmpty() || r.docs("lines") == x.docs("lines"))
-            OutlinedButton({ info = loadInfo(d, x) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = same && !busy.value, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("مشاركة المعلومات والصور") }; if (!same) Muted("احفظ التعديلات أولاً لتتمكن من مشاركتها") }
+            Actions(Triple(Icons.Outlined.PhotoCamera, "الصور") { if (ship != null) nav.go("photos", ship, x.str("cons"), r.str("code")) else nav.go("photos", "WH", id, r.str("code")) },
+                if (ship == null && u.can("ship")) Triple(Icons.Outlined.DirectionsBoat, "تحميل في شحنة") { pick = true } else null,
+                Triple(Icons.Outlined.Share, "مشاركة") { if (!same) model.say("احفظ التعديلات أولاً لتتمكن من مشاركتها") else if (!busy.value) info = loadInfo(d, x) }) }
         if (ship != null) {
-            Panel { Line("العميل المرسل", r.str("cu")); Line("هاتف المرسل", r.str("snP").let { if (it.isEmpty()) "" else ltr(it) }); Line("المستلم", listOf(r.str("rcN"), r.str("rcC")).filter { it.isNotEmpty() }.joinToString("، ") { own(it) }); Line("هاتف المستلم", r.str("rcP").let { if (it.isEmpty()) "" else ltr(it) }); Line("البضاعة", r.str("goods")); Line("القطع", "${piecesText(t.pk)}، ${qty(t.cbm)} م³، ${qty(t.kg)} كغ"); Line("تاريخ الاستلام", ltr(r.str("date"))); Line("ملاحظات", r.str("nt")) }
+            fun code(k: String) = r.str(k).let { if (it.isEmpty()) "" else ltr(it) }
+            Panel { Facts("العميل المرسل" to r.str("cu"), "هاتف المرسل" to code("snP"), "المستلم" to listOf(r.str("rcN"), r.str("rcC")).filter { it.isNotEmpty() }.joinToString("، ") { own(it) }, "هاتف المستلم" to code("rcP"), "البضاعة" to r.str("goods"), "القطع" to "${piecesText(t.pk)}، ${qty(t.cbm)} م³، ${qty(t.kg)} كغ", "تاريخ الاستلام" to code("date"), "ملاحظات" to r.str("nt")) }
             Amounts(model, d, r) { r = it }; return@FormPage
         }
         CustomerField("العميل المرسل", r.str("cu"), { v -> choose(v, d.customers.find(v)) }, d.customers)
-        if (edit && r.str("cu").isNotBlank() && (cust == null || cust.str("code").isBlank())) TextButton({ newCustomer = cust ?: newCustomer(d, r.str("cu").trim()).with("phone" to r.str("snP"), "addr" to r.str("snA")) }, shape = RectangleShape, contentPadding = PaddingValues(0.dp)) { Text(if (cust == null) "إضافته إلى العملاء" else "تعيين كود للعميل") }
+        if (edit && r.str("cu").isNotBlank() && (cust == null || cust.str("code").isBlank())) TextButton({ newCustomer = cust ?: newCustomer(d, r.str("cu").trim()).with("phone" to r.str("snP"), "addr" to r.str("snA")) }) { Text(if (cust == null) "إضافته إلى العملاء" else "تعيين كود للعميل") }
         Field("هاتف المرسل", r.str("snP"), set("snP"), phone = true); Field("عنوان المرسل", r.str("snA"), set("snA")); DateField("تاريخ الاستلام", r.str("date"), set("date"))
         if (isNew || u.admin) { Field("كود الحمولة", r.str("code"), set("code")); if (isNew) Muted("اتركه فارغاً ليُولَّد من كود العميل" + cust?.str("code").orEmpty().let { if (it.isBlank()) "" else "، مثل ${ltr("$it-001")}" }) }
         Head("القطع"); Muted("الأبعاد بالسنتيمتر، والوزن هو وزن السطر كله")
         lines.forEachIndexed { i, l -> var unit by remember { mutableStateOf(false) }; Panel(pad = 12) {
             Row(verticalAlignment = Alignment.CenterVertically) { Text("سطر ${i + 1}: ${qty(loadTotals(listOf(l)).cbm)} م³", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); if (lines.size > 1) IconButton({ r = r.with("lines" to lines.filterIndexed { j, _ -> j != i }) }) { Icon(Icons.Outlined.Close, "حذف السطر") } }
             Row(Modifier.padding(vertical = 6.dp), Arrangement.spacedBy(8.dp)) { Field("العدد", l.str("n"), setLine(i, "n"), Modifier.weight(1f), number = true); Field("النوع", shown(l.str("u"), UNITS), { setLine(i, "u")(stored(it, UNITS)) }, Modifier.weight(1f).onFocusChanged { unit = it.hasFocus }); Field("كغ", l.str("kg"), setLine(i, "kg"), Modifier.weight(1f), number = true) }
-            if (unit) Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { UNITS.filter { it != l.str("u") }.forEach { x -> SuggestionChip({ setLine(i, "u")(x) }, { Text(x) }) } }
+            if (unit) Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { UNITS.filter { it != l.str("u") }.forEach { x -> Hint(x) { setLine(i, "u")(x) } } }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Field("طول", l.str("l"), setLine(i, "l"), Modifier.weight(1f), number = true); Field("عرض", l.str("w"), setLine(i, "w"), Modifier.weight(1f), number = true); Field("ارتفاع", l.str("h"), setLine(i, "h"), Modifier.weight(1f), number = true) }
         } }
         OutlinedButton({ r = r.with("lines" to lines + blank) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("إضافة سطر") }
-        Text("الإجمالي ${piecesText(t.pk)}، ${qty(t.cbm)} م³، ${qty(t.kg)} كغ", style = MaterialTheme.typography.titleSmall)
+        Text("الإجمالي ${piecesText(t.pk)}، ${qty(t.cbm)} م³، ${qty(t.kg)} كغ", style = MaterialTheme.typography.titleMedium)
         Field("وصف البضاعة", r.str("goods"), set("goods")); Head("المستلم"); ReceiverFields(r, cust, d) { r = it }
         Amounts(model, d, r) { r = it }; Field("ملاحظات", r.str("nt"), set("nt"), lines = 2)
     }
@@ -136,6 +141,6 @@ import com.portist.core.*
     if (pick) ModalBottomSheet({ pick = false }) { val open = d.ships.values.filter { rawStage(it) == "ld" && !posted(it) }.sortedByDescending { it.str("code") }
         LazyColumn(contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 32.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item { Head("اختر الشحنة") }; if (open.isEmpty()) item { Empty("لا شحنة في مرحلة التحميل", "أنشئ شحنة جديدة أولاً") }
-            items(open) { s -> ShipCard(s, d, u) { pick = false; model.act(busy) { model.putShip(model.api.loadIntoShipment(d.loads[id]!!, s)); model.say("حُمّلت في ${ltr(s.str("code"))}"); nav.popBackStack(); model.refresh(true) } } }
+            items(open) { s -> ShipCard(s) { pick = false; model.act(busy) { model.putShip(model.api.loadIntoShipment(d.loads[id]!!, s)); model.say("حُمّلت في ${ltr(s.str("code"))}"); nav.popBackStack(); model.refresh(true) } } }
         } }
 }

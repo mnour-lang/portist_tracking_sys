@@ -54,7 +54,7 @@ abstract class Flow {
         while (x == null) { check(System.currentTimeMillis() < end) { "لم تُفتح نافذة الاختيار" }; Thread.sleep(50); r.waitForIdle(); x = a.nextStartedActivityForResult }
         r.runOnUiThread { a.receiveResult(x.intent, android.app.Activity.RESULT_OK, android.content.Intent().setData(android.net.Uri.fromFile(f))) }; r.waitForIdle()
     }
-    protected fun login(who: String = "demo", land: String = "ما يحتاج إجراء") {
+    protected fun login(who: String = "demo", land: String = "مسار الشحنات") {
         see("اسم الدخول")
         r.onNodeWithText("اسم الدخول").performTextInput(who); r.onNodeWithText("كلمة السر").performTextInput("test1234")
         r.onNodeWithText("دخول").performClick(); see(land)
@@ -88,6 +88,22 @@ class TourTest : Flow() {
     }
 }
 
+/** الشريط العلوي: ما يحتاج إجراء خلف أيقونته لا في الرئيسية، والإنشاء والبحث، والسؤال قبل الإغلاق */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class BarTest : Flow() {
+    @Test fun shortcutsAndLeaving() {
+        see("ادخل بحسابك"); back(); see("إغلاق التطبيق؟"); see("لم تسجّل دخولك بعد"); yes("تراجع")
+        login(); r.onAllNodesWithText("ما يحتاج إجراء").assertCountEquals(0); r.onAllNodesWithText("فواتير متأخرة عن الاستحقاق").assertCountEquals(0)
+        icon("ما يحتاج إجراء"); see("فواتير متأخرة عن الاستحقاق"); see("مهامك"); shot("70-todo"); scrollTo("تكاليف غير مدفوعة للموردين"); scrollTo("فواتير متأخرة عن الاستحقاق"); r.onAllNodes(hasText("PST-", true) and hasClickAction()).onFirst().performClick(); see("الإجمالي"); back(); see("فواتير متأخرة عن الاستحقاق"); back()
+        icon("إنشاء جديد"); see("استلام حمولة"); shot("71-create"); tap("عميل جديد"); see("حفظ"); back(); see("مسار الشحنات")
+        icon("بحث في كل السجلات"); see("ابحث في كل السجلات"); back(); r.onAllNodes(hasText("وصلت") and hasClickAction()).onFirst().performClick(); see("SH-0002"); r.onAllNodesWithText("SH-0003", true).assertCountEquals(0); r.onNode(isSelected() and hasText("وصلت")).assertIsDisplayed(); shot("72-ships-arrived")
+        icon("الدردشة"); see("عام"); back(); see("SH-0002"); back(); see("مسار الشحنات")
+        back(); see("إغلاق التطبيق؟"); shot("73-leave"); assertFalse(r.activity.isFinishing); yes("تراجع"); r.waitForIdle(); assertFalse(r.activity.isFinishing); see("مسار الشحنات")
+        back(); see("إغلاق التطبيق؟"); yes("إغلاق"); r.waitUntil(15_000) { r.activity.isFinishing }
+    }
+}
+
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PayTest : Flow() {
@@ -97,7 +113,7 @@ class PayTest : Flow() {
         r.onNodeWithText("الطرود المسلَّمة الآن").performTextReplacement("99"); see("أكبر من المتبقي"); r.onNodeWithText("تسجيل التسليم").assertIsNotEnabled()
         r.onNodeWithText("الطرود المسلَّمة الآن").performTextReplacement("5"); shot("12-deliver")
         r.onNodeWithText("تسجيل التسليم").performClick(); see("يبقى على العميل"); shot("13-confirm"); tap("تسليم رغم ذلك"); see("سُجّل التسليم"); back()
-        tap("المالية"); tap("PST-0001", true); see("تسجيل دفعة"); shot("14-invoice"); tap("تسجيل دفعة"); see("طريقة الدفع"); shot("15-pay")
+        tap("المالية"); tap("PST-0001", true); see("تسجيل دفعة"); clear(); shot("14-invoice"); tap("تسجيل دفعة"); see("طريقة الدفع"); shot("15-pay")
         r.onNode(hasText("المبلغ") and hasSetTextAction()).performTextReplacement("850"); r.onNodeWithText("حفظ الوصل").performScrollTo().performClick()
         see("حُفظ الوصل"); see("مدفوعة جزئياً"); shot("16-paid")
     }
@@ -114,7 +130,7 @@ class DarkTest : Flow() {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SessionTest : Flow() {
     @Test fun recreateAndSignOut() {
-        login(); r.activityRule.scenario.recreate(); see("ما يحتاج إجراء")
+        login(); r.activityRule.scenario.recreate(); see("مسار الشحنات")
         tap("المزيد"); find("تسجيل الخروج"); see("تُمسح نسخة بيانات الشركة"); yes("خروج"); see("اسم الدخول"); login()
     }
 }
@@ -160,7 +176,7 @@ class CostTest : Flow() {
     @Test fun costsAndPosting() {
         login(); tap("المالية"); tap("التكاليف"); see("الربح المُحقَّق"); shot("40-costs"); tap("الموردون", true); see("مكتب الميناء"); shot("41-suppliers"); tap("الأرباح"); scrollTo("SH-0004"); tap("SH-0004", true); see("بنود التكاليف"); shot("42-shipfin")
         icon("إضافة تكلفة"); see("تكلفة جديدة"); tap("النوع"); tap("أجرة الشحن الدولي"); see("يحل محل أجرة الشحنة"); tap("أجرة الشحن الدولي"); r.onAllNodes(hasText("تخليص جمركي") and hasClickAction()).onLast().performClick(); type("المبلغ", "200"); type("المورد", "مكتب الميناء"); shot("43-cost-new"); tap("حفظ التكلفة"); see("حُفظت التكلفة"); see("بنود التكاليف (3)", true)
-        scrollTo("النقل السريع"); r.onAllNodesWithContentDescription("خيارات التكلفة")[0].performClick(); tap("تسجيل دفعة"); see("المتبقي"); shot("44-cost-pay"); yes("حفظ الدفعة"); see("سُجّلت الدفعة"); back(); back()
+        scrollTo("النقل السريع"); clear(); r.onAllNodesWithContentDescription("خيارات التكلفة")[0].performClick(); tap("تسجيل دفعة"); see("المتبقي"); shot("44-cost-pay"); yes("حفظ الدفعة"); see("سُجّلت الدفعة"); back(); back()
         tap("الشحنات"); scrollTo("SH-0004"); r.onAllNodes(hasText("SH-0004", true) and hasClickAction()).onFirst().performClick(); see("تخليص الذمم والترحيل"); shot("45-ship-money"); tap("تخليص الذمم والترحيل", true); see("للمراجعة"); shot("46-settle")
         tap("تثبيت القيم وترحيل الشحنة"); see("تُثبَّت الفواتير"); yes("ترحيل"); see("القيم المالية مثبتة"); see("إعادة فتح الشحنة"); shot("47-posted")
     }
@@ -184,7 +200,7 @@ class OfficeUiTest : Flow() {
 class PaperTest : Flow() {
     private fun page(t: String) { r.waitUntilAtLeastOneExists(hasContentDescription(t), 20_000); Thread.sleep(900); r.waitForIdle() }
     @Test fun previewAndShare() {
-        login(); tap("المالية"); tap("الكل  ", true); scrollTo("PST-0005"); tap("PST-0005", true); icon("طباعة ومشاركة"); see("إرسال عبر واتساب"); page("الصفحة 1 من 1"); shot("70-paper-invoice")
+        login(); tap("المالية"); tap("الكل"); scrollTo("PST-0005"); tap("PST-0005", true); icon("طباعة ومشاركة"); see("إرسال عبر واتساب"); page("الصفحة 1 من 1"); shot("70-paper-invoice")
         icon("لغة المستند"); yes("الإنجليزية"); page("الصفحة 1 من 1"); shot("71-paper-en"); r.onAllNodesWithContentDescription("الصفحة 1 من 1").onFirst().performClick(); icon("إغلاق"); back(); back()
         tap("المزيد"); tap("العملاء", true); tap("شركة البيان", true); see("كشف حساب"); shot("72-customer"); tap("كشف حساب"); page("الصفحة 1 من 1"); shot("73-statement"); back(); back(); back()
         tap("الشحنات"); see("SH-0002"); r.onAllNodes(hasText("SH-0002", true) and hasClickAction()).onFirst().performClick(); see("نقل إلى"); scrollTo("استلمها"); shot("74-cargo"); icon("طباعة وصل التسليم DL-0001"); page("الصفحة 1 من 1"); shot("75-delivery"); back()
@@ -202,7 +218,7 @@ class WarehouseShareTest : Flow() {
     @Test fun shareFromWarehouse() {
         login(); tap("المستودع"); see("RY-01-001"); icon("مشاركة الحمولة RY-01-001"); see("${tr("الحالة")}: ${tr("في المستودع")}"); see("لا صور لهذه الحمولة"); shot("77-share-wh"); yes("إرسال عبر واتساب")
         sent().let { assertEquals(android.content.Intent.ACTION_SEND, it.action); assertTrue(it.getStringExtra(android.content.Intent.EXTRA_TEXT)!!.contains("${tr("المستحقات")}: ${tr("مدفوع جزء والمتبقي جزء")}")) }
-        tap("RY-01-001", true); see("تحميل في شحنة"); shot("78-load"); type("وصف البضاعة", "سجاد يدوي"); see("احفظ التعديلات أولاً"); type("وصف البضاعة", "سجاد"); r.onNodeWithText("مشاركة المعلومات والصور").performScrollTo().performClick(); see("مشاركة معلومات الحمولة")
+        tap("RY-01-001", true); see("تحميل في شحنة"); shot("78-load"); type("وصف البضاعة", "سجاد يدوي"); r.onNodeWithText("مشاركة").performScrollTo().performClick(); see("احفظ التعديلات أولاً"); clear(); type("وصف البضاعة", "سجاد"); r.onNodeWithText("مشاركة").performScrollTo().performClick(); see("مشاركة معلومات الحمولة")
     }
 }
 
@@ -270,7 +286,7 @@ class SetupTest : Flow() {
     @Test fun stampAndRates() {
         login(); tap("المزيد"); r.onNodeWithText("الإعدادات").performScrollTo().performClick(); see("متى يُحسب الإيراد"); scrollTo("تغيير الصورة"); shot("90-settings"); r.onAllNodesWithText("إعادة الختم الأصلي").assertCountEquals(0)
         tap("تغيير الصورة"); choose(java.io.File.createTempFile("stamp", ".png").apply { outputStream().use { o -> android.graphics.Bitmap.createBitmap(900, 450, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.MAGENTA) }.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o) } })
-        see("الختم الجديد"); shot("91-stamp"); yes("حفظ الختم"); see("تغيّر الختم"); scrollTo("إعادة الختم الأصلي"); idle(); tap("إعادة الختم الأصلي"); see("ختم الشركة الأصلي"); yes("إعادة"); see("عاد الختم الأصلي"); idle()
+        see("الختم الجديد"); shot("91-stamp"); yes("حفظ الختم"); see("تغيّر الختم"); scrollTo("إعادة الختم الأصلي"); idle(); clear(); tap("إعادة الختم الأصلي"); see("ختم الشركة الأصلي"); yes("إعادة"); see("عاد الختم الأصلي"); idle()
         scrollTo("العملات وأسعار الصرف"); tap("العملات وأسعار الصرف", true); see("لم تُحدَّث من هذا الجوال بعد"); shot("92-currencies"); tap("جلب الأسعار ومراجعتها"); see("مراجعة الأسعار الجديدة"); see("تطبيق على عملتين"); see("لا سعر لها في المصدر"); shot("93-rates")
         top("ليرة تركية"); see("تطبيق على عملة واحدة"); yes("تطبيق على عملة واحدة"); see("تحدّثت أسعار الصرف"); see("1 € = 1.25"); see("1 $ = 33.3333 ₺"); see("آخر تحديث من هذا الجوال")
     }

@@ -32,7 +32,7 @@ private fun about(cols: List<Doc>, c: Doc): String {
     Column(Modifier.imePadding().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding(), Arrangement.spacedBy(12.dp)) {
         if (now != null) { ColumnEditor(cols, now, { edit = "" }, set); return@Column }
         Column { Text("أعمدة الفاتورة", style = MaterialTheme.typography.titleLarge); Muted("العمود المخفي لا يُطبع ولا يدخل في الإجمالي.") }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("كمية وسعر" to { quickColumns() }, "شحن وجمارك" to { defaultColumns() }, "مبسطة للعميل" to { clientColumns(cols) }, "كل الأعمدة" to { fullColumns(cols) }).forEach { (n, c) -> SuggestionChip({ set(c()) }, { Text(n) }) } }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("كمية وسعر" to { quickColumns() }, "شحن وجمارك" to { defaultColumns() }, "مبسطة للعميل" to { clientColumns(cols) }, "كل الأعمدة" to { fullColumns(cols) }).forEach { (n, c) -> Hint(n) { set(c()) } } }
         Column {
             Head("الأعمدة", action = if (sort) "تم الترتيب" else "ترتيب") { sort = !sort }
             cols.forEach { c -> val id = c.str("id"); val l = c.str("l")

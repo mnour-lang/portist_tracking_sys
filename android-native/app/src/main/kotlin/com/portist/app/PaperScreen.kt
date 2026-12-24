@@ -118,11 +118,11 @@ private class PdfPrint(private val f: File, private val pages: Int) : PrintDocum
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { u -> if (u != null) file { f -> val ok = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openOutputStream(u, "wt")!!.use { o -> f.inputStream().use { it.copyTo(o) } } }.isSuccess }; model.say(if (ok) "حُفظ الملف" else "تعذر حفظ الملف في هذا المكان") } }
     val ready = art != null && !busy.value
     Page(when (kind) { "invoice" -> if (d.invoices[id]?.str("note").isNullOrEmpty()) "طباعة الفاتورة" else "طباعة الإشعار"; "receipt" -> "طباعة الوصل"; "quote" -> "طباعة عرض السعر"; "statement" -> "كشف حساب"; "delivery" -> "وصل تسليم"; "ops" -> "تقرير التسليم"; "profit" -> "تقرير الربحية"; "profits" -> "ملخص الأرباح"; "ledger" -> "سجل التكاليف"; else -> "حالة الشحنة" }, back, busy = busy.value, actions = { src?.let { s -> LangMenu(lang, s.langs) { lang = it } } }, bottom = {
-        Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Dock { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Button({ file { parcel = Parcel0(listOf(ctx.out(it)), "application/pdf", art!!.first.say) } }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = ready, shape = MaterialTheme.shapes.medium) { Text("إرسال عبر واتساب", maxLines = 1) }
-            Tool(Icons.Outlined.Share, "مشاركة", ready) { file { if (!send(ctx, listOf(ctx.out(it)), "application/pdf", art!!.first.say, "")) model.say("لا يوجد تطبيق للمشاركة") } }
-            Tool(Icons.Outlined.Print, "طباعة", ready) { file { f -> val a = art!!; try { (ctx.getSystemService(Context.PRINT_SERVICE) as PrintManager).print(f.name, PdfPrint(f, a.second.count), PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4.let { if (a.first.land) it.asLandscape() else it.asPortrait() }).build()) } catch (e: Exception) { model.say("الطباعة غير متاحة على هذا الجهاز") } } }
-            Tool(Icons.Outlined.Download, "حفظ الملف", ready) { file { try { saver.launch(it.name) } catch (_: ActivityNotFoundException) { model.say("لا يوجد تطبيق ملفات على هذا الجهاز") } } }
+            Tool(Icons.Outlined.Share, "مشاركة", 52.dp, ready) { file { if (!send(ctx, listOf(ctx.out(it)), "application/pdf", art!!.first.say, "")) model.say("لا يوجد تطبيق للمشاركة") } }
+            Tool(Icons.Outlined.Print, "طباعة", 52.dp, ready) { file { f -> val a = art!!; try { (ctx.getSystemService(Context.PRINT_SERVICE) as PrintManager).print(f.name, PdfPrint(f, a.second.count), PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4.let { if (a.first.land) it.asLandscape() else it.asPortrait() }).build()) } catch (e: Exception) { model.say("الطباعة غير متاحة على هذا الجهاز") } } }
+            Tool(Icons.Outlined.Download, "حفظ الملف", 52.dp, ready) { file { try { saver.launch(it.name) } catch (_: ActivityNotFoundException) { model.say("لا يوجد تطبيق ملفات على هذا الجهاز") } } }
         } }
     }) { p ->
         val a = art
@@ -137,7 +137,6 @@ private class PdfPrint(private val f: File, private val pages: Int) : PrintDocum
     zoom?.let { i -> art?.let { a -> if (i < a.second.count) Zoom(a.second, i) { zoom = null } } }
 }
 @Composable private fun picture(a: PaperDraw, i: Int, px: Int) = produceState<Bitmap?>(null, a, i) { value = withContext(Dispatchers.Default) { try { a.bitmap(i, px) } catch (_: OutOfMemoryError) { null } } }
-@Composable private fun Tool(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, on: Boolean, go: () -> Unit) = FilledTonalIconButton(go, Modifier.size(52.dp), enabled = on, shape = MaterialTheme.shapes.medium) { Icon(icon, label) }
 @Composable private fun LangMenu(now: String, langs: List<Pair<String, String>>, set: (String) -> Unit) { var open by remember { mutableStateOf(false) }
     Box { TextButton({ open = true }) { Icon(Icons.Outlined.Translate, "لغة المستند", Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); Text(langs.firstOrNull { it.first == now }?.second ?: now) }; DropdownMenu(open, { open = false }) { langs.forEach { (k, n) -> DropdownMenuItem({ Text(n) }, { open = false; set(k) }, trailingIcon = { if (k == now) Icon(Icons.Outlined.Check, "المختارة") }) } } } }
 

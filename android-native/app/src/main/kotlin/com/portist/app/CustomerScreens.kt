@@ -3,13 +3,13 @@ package com.portist.app
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -33,31 +33,28 @@ private fun seesMoney(u: User) = u.can("rc", "cust", "audit")
     val list = remember(d.customers, k) { d.customers.all.values.filter { k.isEmpty() || norm(listOf(it.str("name"), it.str("code"), it.str("phone")).plus(it.strs("aliases")).joinToString(" ")).contains(k) }.sortedBy { norm(it.str("name")) } }
     var acc by remember { mutableStateOf<Map<String, Account>>(emptyMap()) }
     val load = loading(model, d.invoices, d.receipts, d.ships, d.customers) { if (seesMoney(u)) { val (rc, _) = model.fullReceipts(); acc = withContext(Dispatchers.Default) { accountsOf(d.customers, d.invoices.values, rc.map { (n, r) -> r.with("code" to n) }, d.ships.values) } } }
-    Page("العملاء", { nav.popBackStack() }, busy = busy.value, loading = load && acc.isEmpty(), fab = { if (u.can("cust")) ExtendedFloatingActionButton({ Text("عميل جديد") }, { Icon(Icons.Outlined.Add, "عميل جديد") }, { nav.go("customeredit", "new") }) }) { p -> LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Page("العملاء", { nav.popBackStack() }, busy = busy.value, loading = load && acc.isEmpty(), fab = { if (u.can("cust")) Fab("عميل جديد") { nav.go("customeredit", "new") } }) { p -> LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { SearchBox(q, { q = it }, "الاسم أو الكود أو الهاتف") }
-        if (bare > 0 && u.can("cust")) item { Panel { Text(counted(bare, "عميل واحد بلا كود", "عميلان بلا كود", "عملاء بلا كود", "عميلاً بلا كود"), style = MaterialTheme.typography.titleSmall); Muted("الكود يدخل في تسمية حمولات المستودع"); TextButton({ model.act(busy) { val n = model.api.generateCodes(); model.sync(); model.say("أُضيفت أكواد لـ ${counted(n, "عميل واحد", "عميلين", "عملاء", "عميلاً")}") } }, enabled = !busy.value, shape = RectangleShape, contentPadding = PaddingValues(0.dp)) { Text("توليد أكواد تلقائية") } } }
+        if (bare > 0 && u.can("cust")) item { Panel(foot = if (busy.value) emptyList() else listOf(Link("توليد أكواد تلقائية") { model.act(busy) { val n = model.api.generateCodes(); model.sync(); model.say("أُضيفت أكواد لـ ${counted(n, "عميل واحد", "عميلين", "عملاء", "عميلاً")}") } })) { Text(counted(bare, "عميل واحد بلا كود", "عميلان بلا كود", "عملاء بلا كود", "عميلاً بلا كود"), style = MaterialTheme.typography.titleSmall); Muted("الكود يدخل في تسمية حمولات المستودع") } }
         items(list, { it.str("id") }) { c -> val a = acc[c.str("id")]
-            Panel(onClick = { nav.go("customer", c.str("id")) }) {
-                Row(verticalAlignment = Alignment.CenterVertically) { Text(c.str("name"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); Muted(c.str("code").let { if (it.isBlank()) "بلا كود" else ltr(it) }) }
-                if (c.strs("aliases").isNotEmpty()) Muted("سابقاً: ${c.strs("aliases").joinToString("، ") { own(it) }}"); if (c.str("phone").isNotEmpty()) Muted(ltr(c.str("phone")))
+            Panel(onClick = { nav.go("customer", c.str("id")) }) { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { Face(c.str("name")); Column(Modifier.weight(1f)) {
+                Text(c.str("name"), style = MaterialTheme.typography.titleMedium); Muted(listOf(c.str("code").let { if (it.isBlank()) "بلا كود" else ltr(it) }, ltr(c.str("phone"))).filter { it.isNotEmpty() }.joinToString(" · "))
+                if (c.strs("aliases").isNotEmpty()) Muted("سابقاً: ${c.strs("aliases").joinToString("، ") { own(it) }}")
                 if (a != null) { Muted(listOf(counted(a.invoices.size, "فاتورة واحدة", "فاتورتان", "فواتير", "فاتورة") to a.invoices.size, counted(a.receipts.size, "وصل واحد", "وصلان", "وصولات", "وصلاً") to a.receipts.size, counted(a.cargo.size, "حمولة واحدة", "حمولتان", "حمولات", "حمولة") to a.cargo.size).filter { it.second > 0 }.joinToString("، ") { it.first }.ifEmpty { "لا حركة بعد" }); Balances(a) }
-            } }
+            } } } }
         if (list.isEmpty()) item { Empty(if (d.customers.all.isEmpty()) "الدليل فارغ" else "لا نتائج مطابقة", "أضف العميل أو جرّب اسماً آخر") }
     } }
 }
 
 @Composable fun CustomerScreen(model: AppModel, d: Data, u: User, id: String, nav: NavController) {
     val c = d.customers.all[id]; val ctx = LocalContext.current; val inv = remember(d.invoices, c) { c?.let(d.ledger::ofCustomer).orEmpty().sortedByDescending { it.str("date") } }; val due = d.ledger.due(inv); var del by remember { mutableStateOf(false) }; val busy = remember { mutableStateOf(false) }; val recv = receiversOf(c)
-    Page(c?.str("name") ?: "عميل", { nav.popBackStack() }, busy = busy.value, actions = { if (c != null) CommentsButton(u, Record.CUSTOMER, id, c.str("name"), nav); if (u.can("cust") && c != null) IconButton({ nav.go("customeredit", id) }) { Icon(Icons.Outlined.Edit, "تعديل العميل") }; if (c != null) MenuButton("خيارات العميل", listOfNotNull(copyLink(model, "customer", c.str("code").ifEmpty { c.str("name") }), if (u.can("cust")) Triple("حذف العميل", true) { del = true } else null)) }) { p -> if (c != null) LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Panel { if (u.can("bal", "cust", "rc")) { Muted("الرصيد المستحق"); Text(if (due.isEmpty()) "لا شيء" else dueText(due), style = MaterialTheme.typography.headlineSmall, color = if (due.isEmpty()) MaterialTheme.colorScheme.onSurface else LocalSignals.current.wait) }; Line("الكود", ltr(c.str("code"))); Line("الهاتف", c.str("phone").let { if (it.isEmpty()) "" else ltr(it) }); Line("العنوان", c.str("addr")); Line("البريد", c.str("email")); Line("الرقم الضريبي", c.str("tax")); Line("سابقاً", c.strs("aliases").joinToString("، ") { own(it) }); Line("ملاحظات", c.str("notes")); Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {
-            if (seesMoney(u)) Button({ nav.go("paper", "statement", id, "-") }, Modifier.weight(1f).heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("كشف حساب") }
-            if (c.str("phone").isNotEmpty()) OutlinedButton({ dial(ctx, c.str("phone")) }, Modifier.weight(1f).heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.Call, null); Spacer(Modifier.width(8.dp)); Text("اتصال") } }
-            if (u.can("rc", "inv")) Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {
-                if (u.can("inv")) OutlinedButton({ nav.go("invoiceedit", "cust:$id") }, Modifier.weight(1f).heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("فاتورة جديدة") }
-                if (u.can("rc")) OutlinedButton({ nav.go("receiptedit", "cust:$id") }, Modifier.weight(1f).heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("وصل استلام") } } } }
-        if (recv.isNotEmpty()) item { Panel { Text("المستلمون المحفوظون", style = MaterialTheme.typography.titleSmall); Spacer(Modifier.height(4.dp)); recv.forEach { r -> Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(r.name); listOf(r.city, r.address).filter { it.isNotEmpty() }.joinToString("، ") { own(it) }.let { if (it.isNotEmpty()) Muted(it) } }; if (r.phone.isNotEmpty()) IconButton({ dial(ctx, r.phone) }) { Icon(Icons.Outlined.Call, "اتصال بـ ${own(r.name)}", tint = MaterialTheme.colorScheme.primary) } } } } }
+    Page(c?.str("name") ?: "عميل", { nav.popBackStack() }, sub = ltr(c?.str("code").orEmpty()), busy = busy.value, actions = { if (c != null) CommentsButton(u, Record.CUSTOMER, id, c.str("name"), nav); if (u.can("cust") && c != null) IconButton({ nav.go("customeredit", id) }) { Icon(Icons.Outlined.Edit, "تعديل العميل") }; if (c != null) MenuButton("خيارات العميل", listOfNotNull(copyLink(model, "customer", c.str("code").ifEmpty { c.str("name") }), if (u.can("cust")) Triple("حذف العميل", true) { del = true } else null)) }) { p -> if (c != null) LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (u.can("bal", "cust", "rc")) item { val t = today(); val late = d.ledger.due(inv.filter { i -> d.ledger.remaining(i) > .004 && i.str("due").let { it.isNotEmpty() && it < t } }); DeepSum("الرصيد المستحق", if (due.isEmpty()) "لا شيء" else dueText(due), bad = if (late.isEmpty()) "" else "متأخر ${dueText(late)}") }
+        item { Actions(if (seesMoney(u)) Triple(Icons.Outlined.Description, "كشف حساب") { nav.go("paper", "statement", id, "-") } else null, if (u.can("inv")) Triple(Icons.AutoMirrored.Outlined.ReceiptLong, "فاتورة جديدة") { nav.go("invoiceedit", "cust:$id") } else null, if (u.can("rc")) Triple(Icons.Outlined.Payments, "وصل استلام") { nav.go("receiptedit", "cust:$id") } else null, if (c.str("phone").isNotEmpty()) Triple(Icons.Outlined.Call, "اتصال") { dial(ctx, c.str("phone")) } else null) }
+        if (listOf("phone", "addr", "email", "tax", "notes").any { c.str(it).isNotBlank() } || c.strs("aliases").isNotEmpty()) item { Panel { Facts("الهاتف" to ltr(c.str("phone")), "الرقم الضريبي" to c.str("tax"), "العنوان" to c.str("addr"), "البريد" to c.str("email"), "سابقاً" to c.strs("aliases").joinToString("، ") { own(it) }, "ملاحظات" to c.str("notes")) } }
+        if (recv.isNotEmpty()) item { Panel { Title("المستلمون المحفوظون"); recv.forEach { r -> Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(r.name); listOf(r.city, r.address).filter { it.isNotEmpty() }.joinToString("، ") { own(it) }.let { if (it.isNotEmpty()) Muted(it) } }; if (r.phone.isNotEmpty()) IconButton({ dial(ctx, r.phone) }) { Icon(Icons.Outlined.Call, "اتصال بـ ${own(r.name)}", tint = MaterialTheme.colorScheme.primary) } } } } }
         val sh = d.ships.values.filter { s -> cargoOf(s).any { d.customers.key(it.str("cust")) == id } }.sortedByDescending { it.str("code") }.take(10)
-        if (sh.isNotEmpty()) { item { Head("آخر الشحنات") }; items(sh, { "s" + it.str("code") }) { ShipCard(it, d, u) { nav.go("ship", it.str("code")) } } }; if (inv.isNotEmpty()) { item { Head("الفواتير") }; items(inv, { "i" + it.str("code") }) { InvoiceCard(it, d.ledger) { nav.go("invoice", it.str("code")) } } }
+        if (sh.isNotEmpty()) { item { Head("آخر الشحنات") }; items(sh, { "s" + it.str("code") }) { ShipCard(it) { nav.go("ship", it.str("code")) } } }; if (inv.isNotEmpty()) { item { Head("الفواتير") }; items(inv, { "i" + it.str("code") }) { InvoiceCard(it, d.ledger) { nav.go("invoice", it.str("code")) } } }
     } }
     if (del && c != null) Confirm("حذف «${own(c.str("name"))}»؟", "يُحذف من الدليل نهائياً. لا يُحذف عميل له فواتير أو وصولات أو حمولات.", "حذف", true, { del = false }) { model.act(busy) { model.api.deleteCustomer(id); nav.popBackStack(); model.sync(); model.say("حُذف العميل") } }
 }

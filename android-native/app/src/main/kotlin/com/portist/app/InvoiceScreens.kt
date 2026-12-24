@@ -1,8 +1,6 @@
 package com.portist.app
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -86,7 +84,7 @@ private fun pairs(cols: List<Doc>): List<List<Doc>> { val out = mutableListOf<Li
 
 @Composable private fun RowEditor(i: Int, r: Doc, cols: List<Doc>, cur: String, d: Data, removable: Boolean, set: (Doc) -> Unit, remove: () -> Unit) = Panel {
     val names = remember(d.products) { d.products.keys.map { it to "" } }; val use = cols.filter { shown(it) && it.str("id") != "name" }
-    Row(verticalAlignment = Alignment.CenterVertically) { Text("بند ${i + 1}", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); if (removable) IconButton(remove) { Icon(Icons.Outlined.DeleteOutline, "حذف البند ${i + 1}") } }
+    Row(Modifier.heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically) { Text("بند ${i + 1}", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); if (removable) IconButton(remove) { Icon(Icons.Outlined.DeleteOutline, "حذف البند ${i + 1}") } }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SuggestField("الوصف", r.str("name"), { v ->
             // المنتج المعروف يملأ البند إن كان ما زال فارغاً

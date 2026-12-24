@@ -17,27 +17,23 @@ fun LazyListScope.quotesTab(d: Data, q: String, setQ: (String) -> Unit, f: Strin
     val t = today(); val k = norm(q); val all = d.quotes.values.map { it to quoteStatus(it, t) }; val open = all.filter { it.second == QuoteStatus.DRAFT || it.second == QuoteStatus.SENT }
     val worth = LinkedHashMap<String, Double>(); open.forEach { (x, _) -> worth.merge(x.str("cur"), quoteSum(x).total) { a, b -> r2(a + b) } }
     val list = all.filter { (x, s) -> (f.isEmpty() || s.key == f) && (k.isEmpty() || norm(listOf("code", "cu", "cc", "ref").joinToString(" ") { x.str(it) }).contains(k)) }.sortedWith(compareByDescending<Pair<Doc, QuoteStatus>> { it.first.str("date") }.thenByDescending { it.first.str("code") })
-    item { Panel { Muted("${counted(open.size, "عرض مفتوح واحد", "عرضان مفتوحان", "عروض مفتوحة", "عرضاً مفتوحاً")} بقيمة"); Text(if (worth.isEmpty()) "لا شيء" else dueText(worth), style = MaterialTheme.typography.headlineSmall) } }
+    item { DeepSum("${counted(open.size, "عرض مفتوح واحد", "عرضان مفتوحان", "عروض مفتوحة", "عرضاً مفتوحاً")} بقيمة", if (worth.isEmpty()) "لا شيء" else dueText(worth)) }
     item { SearchBox(q, setQ, "رقم العرض أو العميل أو المرجع") }
-    item { Chips(listOf(Triple("", "الكل", all.size as Int?)) + QuoteStatus.entries.map { s -> Triple(s.key, s.label, all.count { it.second == s }) }, f, setF) }
-    items(list, { "q" + it.first.str("id") }) { (x, s) -> Panel(onClick = { nav.go("quote", x.str("id")) }) {
-        Row(verticalAlignment = Alignment.CenterVertically) { Text(ltr(x.str("code")), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Tag(s.label, tone(s)) }
-        Text(x.str("cu")); if (x.str("ref").isNotBlank()) Muted(x.str("ref")); Row { Muted("حتى ${ltr(x.str("valid"))}", Modifier.weight(1f)); Text(money(quoteSum(x).total, x.str("cur")), style = MaterialTheme.typography.titleSmall) }
-    } }
+    item { Chips(listOf(Triple("", "الكل", all.size as Int?)) + QuoteStatus.entries.map { s -> Triple(s.key, s.label, all.count { it.second == s }) }, f) { setF(it) } }
+    items(list, { "q" + it.first.str("id") }) { (x, s) -> RecordCard(x.str("cu").ifEmpty { "بلا اسم" }, money(quoteSum(x).total, x.str("cur")), "${ltr(x.str("code"))} · حتى ${ltr(x.str("valid"))}", { nav.go("quote", x.str("id")) }, more = { if (x.str("ref").isNotBlank()) Muted(x.str("ref")) }) { Tag(s.label, tone(s)) } }
     if (list.isEmpty()) item { Empty(if (all.isEmpty()) "لا توجد عروض أسعار بعد" else "لا نتائج مطابقة", if (all.isEmpty()) "أنشئ عرضاً ثم حوّله إلى فاتورة عند قبوله" else "جرّب رقماً أو حالة أخرى") }
 }
 
 @Composable fun QuoteScreen(model: AppModel, d: Data, u: User, id: String, nav: NavController) {
     val q = d.quotes[id]; val busy = remember { mutableStateOf(false) }; var ask by remember { mutableStateOf("") }
     val can = q != null && u.can("inv") && q.str("inv").isEmpty() && q.str("st") != "rejected" && quoteSum(q).total > 0
-    Page(ltr(q?.str("code") ?: "عرض سعر"), { nav.popBackStack() }, busy = busy.value, actions = { if (q != null) { IconButton({ nav.go("quoteedit", id) }) { Icon(Icons.Outlined.Edit, "تعديل العرض") }; IconButton({ nav.go("paper", "quote", id, "-") }) { Icon(Icons.Outlined.Print, "طباعة ومشاركة") }; MenuButton("خيارات العرض", listOf(Triple("حذف العرض", true) { ask = "del" })) } },
-        bottom = { if (can) Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Button({ ask = "conv" }, Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp, 12.dp).heightIn(min = 52.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("تحويل إلى فاتورة") } } }) { p ->
+    Page(ltr(q?.str("code") ?: "عرض سعر"), { nav.popBackStack() }, busy = busy.value, actions = { if (q != null) { IconButton({ nav.go("paper", "quote", id, "-") }) { Icon(Icons.Outlined.Print, "طباعة ومشاركة") }; IconButton({ nav.go("quoteedit", id) }) { Icon(Icons.Outlined.Edit, "تعديل العرض") }; MenuButton("خيارات العرض", listOf(Triple("حذف العرض", true) { ask = "del" })) } },
+        bottom = { if (can) Dock { Button({ ask = "conv" }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Text("تحويل إلى فاتورة") } } }) { p ->
         if (q == null) { Box(Modifier.padding(p)) { Empty("العرض غير موجود", "ربما حُذف من جهاز آخر") }; return@Page }
         val s = quoteSum(q); val cur = q.str("cur"); val st = quoteStatus(q, today())
-        LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { Panel { Row { Text(q.str("cu"), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge); Tag(st.label, tone(st)) }; Spacer(Modifier.height(8.dp)); Line("المجموع", money(s.sub, cur)); if (s.disc > 0) Line("الخصم", money(-s.disc, cur)); if (s.tax > 0) Line("الضريبة ${ltr(plain(q.num("taxp")) + "%")}", money(s.tax, cur)); Sum("الإجمالي", money(s.total, cur)) } }
-            if (q.str("inv").isNotEmpty()) item { Panel(onClick = { nav.go("invoice", q.str("inv")) }) { Text("تحوّل إلى الفاتورة ${ltr(q.str("inv"))}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) } }
-            item { Panel { Line("التاريخ", ltr(q.str("date"))); Line("صالح حتى", ltr(q.str("valid"))); Line("المرجع", q.str("ref")); Line("الهاتف", ltr(q.str("ph"))); Line("ملاحظات", q.str("notes")); Line("الشروط", q.str("terms")); Line("أعدّه", q.str("by")) } }
+        LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item { DeepSum("الإجمالي", money(s.total, cur), name = q.str("cu"), facts = if (s.disc > 0 || s.tax > 0) listOf("المجموع" to money(s.sub, cur), "الخصم" to if (s.disc > 0) money(-s.disc, cur) else "", "الضريبة ${ltr(plain(q.num("taxp")) + "%")}" to if (s.tax > 0) money(s.tax, cur) else "") else emptyList(), tag = { DeepTag(st.label, tone(st) == Tone.BAD) }) }
+            item { Panel(foot = if (q.str("inv").isEmpty()) emptyList() else listOf(Link("تحوّل إلى الفاتورة ${ltr(q.str("inv"))}") { nav.go("invoice", q.str("inv")) })) { Facts("التاريخ" to ltr(q.str("date")), "صالح حتى" to ltr(q.str("valid")), "المرجع" to q.str("ref"), "الهاتف" to ltr(q.str("ph")), "أعدّه" to q.str("by"), "ملاحظات" to q.str("notes"), "الشروط" to q.str("terms")) } }
             item { Head("البنود") }
             items(q.docs("lines")) { l -> Panel { Text(l.str("n"), style = MaterialTheme.typography.titleSmall); Row { Muted("${listOf(qty(l.num("q")), term(l.str("u"))).filter { it.isNotBlank() }.joinToString(" ")} × ${money(l.num("p"), "")}", Modifier.weight(1f)); Text(money(lineTotal(l), cur)) } } }
         }
@@ -66,7 +62,7 @@ fun LazyListScope.quotesTab(d: Data, q: String, setQ: (String) -> Unit, f: Strin
         Pair2 { Pick("العملة", cur, (d.currencies + cur).distinct().map { it to it }, set("cur"), Modifier.weight(1f)); Pick("الحالة", q.str("st"), QuoteStatus.manual.map { it.key to it.label }, set("st"), Modifier.weight(1f)) }
         Head("البنود")
         lines.forEachIndexed { i, l -> Panel {
-            Row(verticalAlignment = Alignment.CenterVertically) { Text("بند ${i + 1}", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); if (lineTotal(l) != 0.0) Text(money(lineTotal(l), cur)); if (lines.size > 1) IconButton({ q = q.with("lines" to lines.filterIndexed { k, _ -> k != i }) }) { Icon(Icons.Outlined.DeleteOutline, "حذف البند ${i + 1}") } }
+            Row(Modifier.heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically) { Text("بند ${i + 1}", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); if (lineTotal(l) != 0.0) Text(money(lineTotal(l), cur)); if (lines.size > 1) IconButton({ q = q.with("lines" to lines.filterIndexed { k, _ -> k != i }) }) { Icon(Icons.Outlined.DeleteOutline, "حذف البند ${i + 1}") } }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SuggestField("الوصف", l.str("n"), { v -> line(i, l.with("n" to v).let { x -> d.products[v.trim()]?.str("unit")?.takeIf { it.isNotEmpty() && l.str("p").isEmpty() }?.let { x.with("p" to it) } ?: x }) }, names)
                 Pair2 { Field("الكمية", l.str("q"), { line(i, l.with("q" to it)) }, Modifier.weight(1f), number = true); Field("الوحدة", l.str("u"), { line(i, l.with("u" to it)) }, Modifier.weight(1f)); Field("السعر", l.str("p"), { line(i, l.with("p" to it)) }, Modifier.weight(1.2f), number = true) }

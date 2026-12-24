@@ -18,11 +18,11 @@ import com.portist.core.*
 // ---------- المستخدمون ----------
 @Composable fun UsersScreen(model: AppModel, d: Data, u: User, nav: NavController) {
     val rules = UserRules(d.users, u); val list = d.users.sortedWith(compareByDescending<Doc> { rules.top(it) }.thenByDescending { it.bool("admin") }.thenBy { it.str("role") }.thenBy { norm(it.str("name")) })
-    Page("المستخدمون", { nav.popBackStack() }, actions = { IconButton({ nav.go("activity") }) { Icon(Icons.Outlined.History, "سجل العمليات") } }, fab = { ExtendedFloatingActionButton({ Text("مستخدم جديد") }, { Icon(Icons.Outlined.PersonAdd, "مستخدم جديد") }, { nav.go("user", "new") }) }) { p -> Refresh(model, d) {
-        LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Page("المستخدمون", { nav.popBackStack() }, actions = { IconButton({ nav.go("activity") }) { Icon(Icons.Outlined.History, "سجل العمليات") } }, fab = { Fab("مستخدم جديد", Icons.Outlined.PersonAdd) { nav.go("user", "new") } }) { p -> Refresh(model, d) {
+        LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(list, { it.str("id") }) { x -> val cust = x.str("role") == "cust"
-                Panel(onClick = if (rules.canEdit(x)) { { nav.go("user", x.str("id")) } } else null) { Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { Text(x.str("name").ifEmpty { x.str("user") }, style = MaterialTheme.typography.titleSmall); Muted(ltr(x.str("user")) + if (cust) "، ${x.strs("custIds").mapNotNull { d.customers.all[it]?.str("name") }.joinToString("، ") { own(it) }}" else if (!x.bool("admin")) "، ${counted(x.strs("perms").size, "صلاحية واحدة", "صلاحيتان", "صلاحيات", "صلاحية")}" else "") }
+                Panel(onClick = if (rules.canEdit(x)) { { nav.go("user", x.str("id")) } } else null) { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    Face(x.str("name").ifEmpty { x.str("user") }); Column(Modifier.weight(1f)) { Text(x.str("name").ifEmpty { x.str("user") }, style = MaterialTheme.typography.titleMedium); Muted(ltr(x.str("user")) + if (cust) "، ${x.strs("custIds").mapNotNull { d.customers.all[it]?.str("name") }.joinToString("، ") { own(it) }}" else if (!x.bool("admin")) "، ${counted(x.strs("perms").size, "صلاحية واحدة", "صلاحيتان", "صلاحيات", "صلاحية")}" else "") }
                     if (!rules.active(x)) Tag("موقوف", Tone.BAD) else if (rules.top(x)) Tag("المدير الأعلى", Tone.DONE) else if (x.bool("admin")) Tag("مدير", Tone.DONE) else Tag(if (cust) "حساب عميل" else "موظف")
                 } } }
             if (list.isEmpty()) item { Empty("لا توجد بيانات", "اسحب للأسفل للتحديث") }
@@ -56,7 +56,7 @@ import com.portist.core.*
             Panel { Toggle("يرى فواتيره ورصيده", x.bool("fin"), { x = x.with("fin" to it) }) }
         } else if (!x.bool("admin") && !top) {
             Head("الصلاحيات (${perms.size})")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { PRESETS.forEach { (n, s) -> SuggestionChip({ x = x.with("perms" to PERMS.map { it.first }.filter { it in s }) }, { Text(n) }) } }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { PRESETS.forEach { (n, s) -> Hint(n) { x = x.with("perms" to PERMS.map { it.first }.filter { it in s }) } } }
             Panel { PERMS.forEach { (k, l) -> Toggle(l, k in perms, { on -> x = x.with("perms" to if (on) perms + k else perms - k) }) } }
         }
         if (!isNew && rules.canDelete(old)) TextButton({ del = true }, Modifier.fillMaxWidth()) { Text("حذف المستخدم", color = MaterialTheme.colorScheme.error) }
@@ -68,10 +68,10 @@ import com.portist.core.*
     var all by remember { mutableStateOf<List<Doc>?>(null) }; var q by rememberSaveable { mutableStateOf("") }; val k = norm(q)
     val load = loading(model, Unit) { all = model.api.activity() }
     Page("سجل العمليات", back, loading = load) { p -> val list = all.orEmpty().filter { k.isEmpty() || norm("${it.str("n")} ${it.str("a")} ${it.str("r")}").contains(k) }
-        LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item { SearchBox(q, { q = it }, "الموظف أو العملية أو الرقم") }
             items(list, { it.str("_id").ifEmpty { it.toString() } }) { x -> Panel(pad = 12) { Row { Text(x.str("a"), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); Muted(clock(x.long("t"))) }; Muted("${own(x.str("n").ifEmpty { x.str("u") })}  ${x.str("r").removeSuffix(" · تطبيق أندرويد")}") } }
-            if (all != null && list.isEmpty()) item { Empty("لا نتائج مطابقة", "جرّب كلمة أخرى") }
+            if (all != null && list.isEmpty()) item { if (k.isEmpty()) Empty("لا عمليات بعد", "يظهر هنا كل ما يضيفه الفريق ويعدّله") else Empty("لا نتائج مطابقة", "جرّب كلمة أخرى") }
         }
     }
 }
