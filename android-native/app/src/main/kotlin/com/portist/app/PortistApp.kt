@@ -27,7 +27,11 @@ open class PortistApp : Application(), Configuration.Provider {
     protected open val server: String get() = BuildConfig.API_URL
     val site get() = server.removeSuffix("/api")
     open val rateSources: List<RateSource> get() = RATE_SOURCES
-    val api by lazy { Api(server) { sessions.current?.token } }
+    /** موقع غير موقع الشركة: يقول فحص الاتصال به هل في الشبكة إنترنت */
+    open val outside: String get() = Checkup.OUTSIDE
+    /** عناوين الخادم التي ردّت على هذا الجوال، فيبدأ بها بعد إعادة تشغيله */
+    private val roads by lazy { getSharedPreferences("net", Context.MODE_PRIVATE) }
+    val api by lazy { Api(server, known = roads.getString("ok", null).orEmpty(), keep = { roads.edit().putString("ok", it).apply() }) { sessions.current?.token } }
     val portist by lazy { Portist(api) { sessions.current?.user } }
     val cache by lazy { Cache(File(filesDir, "cache")) }
     val outbox by lazy { Outbox(this) }

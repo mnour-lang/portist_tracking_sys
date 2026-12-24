@@ -40,7 +40,7 @@ private fun YearMonth.label(style: TextStyle = TextStyle.SHORT) = month.getDispl
     val curs = remember(d.invoices, full, d.ships) { currenciesUsed(d.invoices.values, full.values, d.ships.values) }; val cur = pick.takeIf { it in curs } ?: curs.firstOrNull() ?: "$"
     LaunchedEffect(d.invoices, d.ships, d.customers, d.policy, full, ready, cur, span) { if (ready) x = withContext(Dispatchers.Default) { dashboard(d.invoices.values, full.values, d.ships.values, d.customers, d.policy, cur, span, LocalDate.now(), costs) } }
     Page("لوحة المؤشرات", { nav.popBackStack() }, busy = false) { p -> Refresh(model, d) { Column(Modifier.fillMaxSize().padding(p).verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp), Arrangement.spacedBy(10.dp)) {
-        SyncNote(d); Chips(Span.entries.map { Triple(it, it.label, null) }, span) { span = it }
+        SyncNote(model, d); Chips(Span.entries.map { Triple(it, it.label, null) }, span) { span = it }
         if (curs.size > 1) Chips(curs.map { Triple(it, it, null) }, cur) { pick = it }
         val s = x; if (s == null) { Column(Modifier.fillMaxWidth().padding(top = 64.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) { CircularProgressIndicator(); Muted("جارٍ حساب المؤشرات…") }; return@Column }
         if (d.invoices.isEmpty() && full.isEmpty() && d.ships.isEmpty()) { Empty("لا بيانات بعد", "تظهر المؤشرات بعد أول فاتورة أو شحنة"); return@Column }

@@ -202,10 +202,10 @@ fun Modifier.semanticsLabel(t: String) = tr(t).let { s -> semantics { contentDes
 @Composable fun Sheet(title: String, close: () -> Unit, save: String, enabled: Boolean, onSave: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Drawer(title, close) {
     content(); Button(onSave, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = enabled, shape = MaterialTheme.shapes.medium) { Text(save) }
 }
-/** تنبيه داخل الصفحة: كهرماني للمراجعة، وأحمر لما يمنع المتابعة */
-@Composable fun Notice(title: String, lines: List<String>, bad: Boolean = false) {
+/** تنبيه داخل الصفحة: كهرماني للمراجعة، وأحمر لما يمنع المتابعة، وأخضر لما تمّ */
+@Composable fun Notice(title: String, lines: List<String>, bad: Boolean = false, good: Boolean = false) {
     if (lines.isEmpty()) return
-    val bg = if (bad) MaterialTheme.colorScheme.error.copy(alpha = .1f) else LocalSignals.current.waitBg; val fg = if (bad) MaterialTheme.colorScheme.error else LocalSignals.current.wait
+    val s = LocalSignals.current; val red = MaterialTheme.colorScheme.error; val (bg, fg) = if (bad) red.copy(alpha = .1f) to red else if (good) s.doneBg to s.done else s.waitBg to s.wait
     Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(bg).padding(16.dp, 12.dp), Arrangement.spacedBy(6.dp)) { if (title.isNotEmpty()) Text(title, color = fg, style = MaterialTheme.typography.titleSmall); lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) } }
 }
 @Composable fun MenuButton(label: String, items: List<Triple<String, Boolean, () -> Unit>>) {

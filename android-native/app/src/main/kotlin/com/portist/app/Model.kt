@@ -116,6 +116,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** بعد حفظ ناجح: يجلب النتيجة، وانقطاع الاتصال هنا لا يعني فشل الحفظ */
     suspend fun sync() { try { refresh(true) } catch (_: NetworkException) {} }
     fun refreshNow() = act { refresh(true) }
+    /** يفحص الطريق إلى الخادم من هذه الشبكة. وإن وصل بعد انقطاع حدّث المعروض فوراً */
+    suspend fun checkup(): Pair<Net, Checkup> { val c = a.api.checkup(a.outside); if (c.ok && _data.value.offline) { _data.update { it.copy(offline = false) }; act { sync() } }; return network(a) to c }
 
     /** يسأل الخادم عن توقيع التغيّر أولاً، ولا يجلب القوائم إلا إن تغيّر شيء */
     suspend fun refresh(force: Boolean = false) = sync.withLock {

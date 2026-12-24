@@ -42,7 +42,7 @@ private fun financeTabs(u: User) = listOfNotNull(if (u.can("inv", "rc", "cust", 
     Page("المالية", busy = busy.value, actions = { if (tab == "cost") CostActions(model, d, v, busy, nav) }, fab = { add?.let { (t, go) -> ExtendedFloatingActionButton({ Text(t) }, { Icon(Icons.Outlined.Add, t) }, go) } }) { p -> Column(Modifier.fillMaxSize().padding(p)) {
         if (tabs.size > 1) SecondaryTabRow(tabs.indexOfFirst { it.first == tab }.coerceAtLeast(0), containerColor = MaterialTheme.colorScheme.background) { tabs.forEach { (id, n) -> Tab(id == tab, { tab = id; q = "" }, Modifier.height(48.dp)) { Text(n, style = MaterialTheme.typography.titleSmall) } } }
         Refresh(model, d) { LazyColumn(Modifier.fillMaxSize(), key(tab) { androidx.compose.foundation.lazy.rememberLazyListState() }, contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { SyncNote(d) }
+            item { SyncNote(model, d) }
             when (tab) {
                 "qt" -> quotesTab(d, q, { q = it }, qs, { qs = it }, nav)
                 "cost" -> costCenter(model, d, u, v, { v = it }, busy, nav, fins)

@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.portist.core.*
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +30,7 @@ import kotlinx.coroutines.withContext
 @Composable fun LoginScreen(model: AppModel) {
     var login by rememberSaveable { mutableStateOf("") }; var pw by remember { mutableStateOf("") }; var show by remember { mutableStateOf(false) }
     val busy = remember { mutableStateOf(false) }; val ready = login.isNotBlank() && pw.isNotEmpty() && !busy.value
+    val d by model.data.collectAsStateWithLifecycle(); var check by rememberSaveable { mutableStateOf(false) }; if (check) CheckDrawer(model) { check = false }
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.Center) {
         LanguageChips(Modifier.padding(bottom = 32.dp))
         Image(painterResource(R.drawable.logo), null, Modifier.size(76.dp).clip(MaterialTheme.shapes.large))
@@ -41,10 +43,15 @@ import kotlinx.coroutines.withContext
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { if (ready) model.signIn(login, pw, busy) }))
         Spacer(Modifier.height(20.dp))
         Button({ model.signIn(login, pw, busy) }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = ready, shape = MaterialTheme.shapes.medium) { Text(if (busy.value) "جارٍ الدخول…" else "دخول") }
+        if (d.offline) TextButton({ check = true }, Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp)) { Text("فحص الاتصال") }
     }
 }
 
-@Composable fun SyncNote(d: Data) { if (d.offline) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Tag("دون اتصال", Tone.WAIT); Spacer(Modifier.width(8.dp)); Muted(if (d.syncedAt > 0) "البيانات من آخر مزامنة ${clock(d.syncedAt)}" else "لا توجد بيانات محفوظة بعد") } }
+/** انقطع الوصول إلى الخادم: وقت ما هو معروض، وزر يقول ما المانع. وتبقى نافذة الفحص مفتوحة بعد عودة الاتصال */
+@Composable fun SyncNote(model: AppModel, d: Data) {
+    var check by rememberSaveable { mutableStateOf(false) }; if (check) CheckDrawer(model) { check = false }
+    if (d.offline) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Tag("دون اتصال", Tone.WAIT); Spacer(Modifier.width(8.dp)); Muted(if (d.syncedAt > 0) "البيانات من آخر مزامنة ${clock(d.syncedAt)}" else "لا توجد بيانات محفوظة بعد", Modifier.weight(1f)); TextButton({ check = true }) { Text("فحص الاتصال") } }
+}
 
 @Composable fun HomeScreen(model: AppModel, d: Data, u: User, nav: NavController) {
     val t = today(); val ships = d.ships.values
@@ -58,7 +65,7 @@ import kotlinx.coroutines.withContext
     val todo = model.todo.filterKeys { it != Todo.ARRIVED }
     Page("أهلاً ${own(u.name)}", actions = { IconButton({ nav.go("search") }) { Icon(Icons.Outlined.Search, "بحث في كل السجلات") } }) { p -> Refresh(model, d) {
         LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { SyncNote(d) }; if (d.ops.isNotEmpty()) item { Waiting(d, nav) }
+            item { SyncNote(model, d) }; if (d.ops.isNotEmpty()) item { Waiting(d, nav) }
             item {
                 Panel {
                     Row(Modifier.fillMaxWidth()) { Count(late.size, "متأخرة", Modifier.weight(1f), late.isNotEmpty()); Count(waiting.size, "تنتظر التسليم", Modifier.weight(1f)); if (u.can("wh")) Count(stock.size, "في المستودع", Modifier.weight(1f)) }
@@ -97,9 +104,9 @@ class Go(val icon: ImageVector, val title: String, val sub: String = "", val bad
 }
 
 @Composable fun MoreScreen(model: AppModel, d: Data, u: User, nav: NavController) {
-    var out by remember { mutableStateOf(false) }; val tk = d.inbox.obj("tk")
+    var out by remember { mutableStateOf(false) }; val tk = d.inbox.obj("tk"); var check by rememberSaveable { mutableStateOf(false) }; if (check) CheckDrawer(model) { check = false }
     Page("المزيد") { p -> Column(Modifier.padding(p).verticalScroll(rememberScrollState()).padding(16.dp, 0.dp), Arrangement.spacedBy(8.dp)) {
-        SyncNote(d); Waiting(d, nav)
+        SyncNote(model, d); Waiting(d, nav)
         Links("", buildList {
             if (u.can("ch")) add(Go(Icons.AutoMirrored.Outlined.Chat, "الدردشة", "محادثات الفريق", d.inbox.long("ch")) { nav.go("chats") })
             if (u.can("tk", "tkm")) add(Go(Icons.Outlined.TaskAlt, "المهام", "${tk.long("open")} مفتوحة", tk.long("over")) { nav.go("tasks") })
@@ -116,6 +123,7 @@ class Go(val icon: ImageVector, val title: String, val sub: String = "", val bad
             if (u.can("users")) add(Go(Icons.Outlined.History, "سجل العمليات", "من عدّل ماذا ومتى") { nav.go("activity") })
             if (u.can("users")) add(Go(Icons.Outlined.BugReport, "سجل أخطاء النظام", "أخطاء الخادم والموقع والتطبيق") { nav.go("syslog") })
             add(Go(Icons.Outlined.Settings, "الإعدادات", if (u.can("settings")) "كلمة السر والعملات والطباعة والسياسة المحاسبية" else "كلمة السر") { nav.go("settings") })
+            add(Go(Icons.Outlined.NetworkCheck, "فحص الاتصال", "هل يصل التطبيق إلى الخادم من هذه الشبكة") { check = true })
         })
         Head("الحساب")
         Panel { Text(u.name, style = MaterialTheme.typography.titleSmall); Muted(if (u.admin) "مدير" else "موظف"); Muted("آخر مزامنة ${if (d.syncedAt > 0) clock(d.syncedAt) else "لم تتم بعد"}"); Muted("إصدار التطبيق ${ltr(BuildConfig.VERSION_NAME)}") }
