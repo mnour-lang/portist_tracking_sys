@@ -22,9 +22,9 @@ import java.time.LocalDate
 
 // ---------- فحص التطابق المحاسبي ----------
 @Composable fun AuditScreen(model: AppModel, d: Data, nav: NavController) {
-    var parts by remember { mutableStateOf<List<AuditPart>?>(null) }; var old by remember { mutableStateOf(false) }; val busy = remember { mutableStateOf(false) }
-    LaunchedEffect(d.invoices, d.receipts) { model.act(busy) { val (rc, ok) = model.fullReceipts(); old = !ok; parts = withContext(Dispatchers.Default) { audit(d.invoices, rc) } } }
-    Page("فحص التطابق المحاسبي", { nav.popBackStack() }, busy = busy.value) { p -> Refresh(model, d) { LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    var parts by remember { mutableStateOf<List<AuditPart>?>(null) }; var old by remember { mutableStateOf(false) }
+    val load = loading(model, d.invoices, d.receipts) { val (rc, ok) = model.fullReceipts(); old = !ok; parts = withContext(Dispatchers.Default) { audit(d.invoices, rc) } }
+    Page("فحص التطابق المحاسبي", { nav.popBackStack() }, loading = load) { p -> Refresh(model, d) { LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val l = parts ?: return@LazyColumn; val bad = l.sumOf { x -> x.list.count { it.bad } }; val info = l.sumOf { it.list.size } - bad
         item { Muted("يقارن الفواتير بالوصولات وتوزيعها. اضغط أي ملاحظة لفتح مستندها.") }
         if (old) item { Notice("", listOf("تعذر جلب آخر الوصولات، فالنتيجة من آخر نسخة على الجوال. اسحب للأسفل للمحاولة من جديد")) }

@@ -5,8 +5,8 @@ import kotlinx.coroutines.sync.withLock
 /* الفواتير والعروض والتكاليف والترحيل والمستخدمون والإعدادات على الخادم */
 
 
-private fun op(k: String, id: String, v: Any?) = doc("k" to k, "id" to id, "v" to v)
-private fun del(k: String, id: String) = doc("k" to k, "id" to id, "del" to true)
+internal fun op(k: String, id: String, v: Any?) = doc("k" to k, "id" to id, "v" to v)
+internal fun del(k: String, id: String) = doc("k" to k, "id" to id, "del" to true)
 
 // ---------- الفواتير ----------
 /** نتيجة الحفظ: الفاتورة كما على الخادم، وتنبيه إن تعذّر تحديث دليل العملاء أو المنتجات */
@@ -258,5 +258,3 @@ suspend fun Portist.saveCurrency(c: Doc, now: Currencies) {
 }
 suspend fun Portist.savePolicy(v: String) { put(op("pst_revpol", "", v)); log("تعديل السياسة المحاسبية", v) }
 suspend fun Portist.saveFooter(v: String) { put(op("pst_foot", "", v)); log("تعديل تذييل المستندات", "") }
-suspend fun Portist.snapshots(): List<Doc> = api.call("snaplist").docs("items")
-suspend fun Portist.takeSnapshot() { api.call("snapnow"); log("نسخة احتياطية على الخادم", "") }

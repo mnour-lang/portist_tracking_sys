@@ -37,15 +37,22 @@ import java.io.File
 /** تصغير الصورة وتصحيح دورانها بالمقاسات نفسها المستخدمة في الموقع: 1280 بكسل وأقل من 700 ألف حرف */
 object Shrink {
     fun run(ctx: Context, uri: Uri): Pair<String, String> {
+        val b = load(ctx, uri, 1280)
+        var full = jpeg(b, 1280, 80); if (full.length > 700_000) full = jpeg(b, 1280, 60); if (full.length > 700_000) full = jpeg(b, 1000, 50)
+        return full to jpeg(b, 240, 70)
+    }
+    /** صورة الختم كما يحفظها الموقع: أطول ضلع 300 بكسل، وتبقى شفافيتها */
+    fun stamp(ctx: Context, uri: Uri): Bitmap { val b = load(ctx, uri, 300); val k = minOf(1f, 300f / maxOf(b.width, b.height)); return if (k == 1f) b else Bitmap.createScaledBitmap(b, maxOf(1, (b.width * k).toInt()), maxOf(1, (b.height * k).toInt()), true) }
+    fun png(b: Bitmap): String = Base64.encodeToString(ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray(), Base64.NO_WRAP)
+
+    private fun load(ctx: Context, uri: Uri, max: Int): Bitmap {
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, o) }
         if (o.outWidth <= 0) throw ApiException("تعذر قراءة الصورة")
-        var s = 1; while (maxOf(o.outWidth, o.outHeight) / (s * 2) >= 1280) s *= 2
+        var s = 1; while (maxOf(o.outWidth, o.outHeight) / (s * 2) >= max) s *= 2
         val raw = ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = s }) } ?: throw ApiException("تعذر قراءة الصورة")
         val deg = try { ctx.contentResolver.openInputStream(uri)?.use { ExifInterface(it).rotationDegrees } ?: 0 } catch (e: Exception) { 0 }
-        val b = if (deg == 0) raw else Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, Matrix().apply { postRotate(deg.toFloat()) }, true)
-        var full = jpeg(b, 1280, 80); if (full.length > 700_000) full = jpeg(b, 1280, 60); if (full.length > 700_000) full = jpeg(b, 1000, 50)
-        return full to jpeg(b, 240, 70)
+        return if (deg == 0) raw else Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, Matrix().apply { postRotate(deg.toFloat()) }, true)
     }
     private fun jpeg(b: Bitmap, max: Int, q: Int): String {
         val k = minOf(1f, max.toFloat() / maxOf(b.width, b.height)); val w = maxOf(1, (b.width * k).toInt()); val h = maxOf(1, (b.height * k).toInt())

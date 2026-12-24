@@ -63,9 +63,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun signIn(login: String, pw: String, busy: MutableState<Boolean>) = act(busy) {
-        val s = api.login(login.trim(), pw); a.sessions.save(s); _user.value = s.user; InboxWorker.start(a); refresh(true)
+        val s = api.login(login.trim(), pw); a.sessions.save(s); _user.value = s.user; InboxWorker.start(a); refresh(true); a.sendCrash()
     }
-    fun signOut() { a.sessions.clear(); a.cache.clear(); images.evictAll(); sig = ""; rcFull = null; _data.value = Data(); _user.value = null; InboxWorker.stop(a) }
+    fun signOut() { a.sessions.clear(); a.cache.clear(); images.evictAll(); sig = ""; rcFull = null; _rates.value = EMPTY; _data.value = Data(); _user.value = null; InboxWorker.stop(a) }
 
     /** يحدّث الجلسة المحفوظة بعد تغيير حسابي أو كلمة سري */
     fun keepSession(raw: Doc?, token: String?) { val s = a.sessions.current ?: return; val n = Session(token ?: s.token, raw?.let(User::of) ?: s.user, raw ?: s.raw); a.sessions.save(n); _user.value = n.user }
@@ -73,7 +73,23 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private suspend fun loadCache() = withContext(Dispatchers.IO) {
         val c = a.cache
         val d = Data(c.read("ships"), c.read("invoices"), c.read("receipts"), Customers(c.read("customers")), c.read("loads"), Currencies(c.read("currencies")), c.read("quotes"), c.read("products"), icosts = c.read("icosts"), cod = c.read("cod"), policy = c.read("policy")[""]?.str("v") ?: "cash", syncedAt = c.time)
-        _data.update { if (it.syncedAt == 0L) d.copy(refreshing = it.refreshing) else it }
+        _data.update { if (it.syncedAt == 0L) d.copy(refreshing = it.refreshing) else it }; _rates.value = kept("rates")
+    }
+
+    // ---------- أسعار الصرف من الإنترنت ----------
+    private val _rates = MutableStateFlow(EMPTY)
+    /** آخر تحديث من هذا الجوال: at و src و date، و auto للتحديث اليومي */
+    val rates: StateFlow<Doc> = _rates
+    private var ratesNext = 0L
+    suspend fun keepRates(d: Doc) { _rates.value = d; keep("rates", d) }
+    suspend fun onlineRates() = onlineRates(a.rateSources)
+    suspend fun applyRates(l: List<RateChange>, r: OnlineRates): Int { val n = if (l.isEmpty()) 0 else api.applyRates(l, r.source); keepRates(_rates.value.with("at" to System.currentTimeMillis(), "src" to r.source.name, "date" to r.date)); if (n > 0) sync(); return n }
+    /** مرة كل يوم ما دام التطبيق مفتوحاً، ولا يمسّ العملات الثابتة */
+    private suspend fun ratesTick() {
+        val r = _rates.value; val now = System.currentTimeMillis()
+        if (!r.bool("auto") || _user.value?.can("settings") != true || now - r.long("at") < 20 * 3_600_000L || now < ratesNext) return
+        ratesNext = now + 30 * 60_000L; val o = onlineRates(); val n = applyRates(rateChanges(_data.value.currency, o.rates).first.filter { !it.fixed }, o)
+        if (n > 0) say("تحدّثت أسعار الصرف من الإنترنت")
     }
 
     /** بعد حفظ ناجح: يجلب النتيجة، وانقطاع الاتصال هنا لا يعني فشل الحفظ */
@@ -107,7 +123,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** مزامنة هادئة أثناء بقاء التطبيق مفتوحاً */
     suspend fun poll() {
         while (true) {
-            if (_user.value != null) try { refresh() } catch (e: SessionExpired) { signOut(); say(e.message!!) } catch (_: ApiException) {}
+            if (_user.value != null) try { refresh(); a.sendCrash(); ratesTick() } catch (e: SessionExpired) { signOut(); say(e.message!!) } catch (_: ApiException) {}
             delay(20_000)
         }
     }

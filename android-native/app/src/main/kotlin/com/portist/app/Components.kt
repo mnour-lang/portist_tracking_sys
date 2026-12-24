@@ -36,7 +36,8 @@ fun route(sh: Doc): String { val f = sh.str("from").trim(); val t = sh.str("to")
 fun dueText(m: Map<String, Double>) = m.entries.joinToString(" + ") { money(it.value, it.key) }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun Page(title: String, back: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}, fab: @Composable () -> Unit = {}, bottom: @Composable () -> Unit = {}, busy: Boolean = false, content: @Composable (PaddingValues) -> Unit) {
+@Composable fun Page(title: String, back: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}, fab: @Composable () -> Unit = {}, bottom: @Composable () -> Unit = {}, busy: Boolean = false, loading: Boolean = false, content: @Composable (PaddingValues) -> Unit) {
+    // busy: حفظ جارٍ فلا رجوع قبل أن ينتهي. loading: جلب فقط
     if (busy) BackHandler {}
     Scaffold(
         topBar = {
@@ -44,9 +45,14 @@ fun dueText(m: Map<String, Double>) = m.entries.joinToString(" + ") { money(it.v
                 TopAppBar(title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) }, actions = actions,
                     navigationIcon = { if (back != null) IconButton(back, enabled = !busy) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "رجوع") } },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background, scrolledContainerColor = MaterialTheme.colorScheme.background))
-                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (busy || loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         }, floatingActionButton = fab, bottomBar = bottom, contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal), content = content)
+}
+
+/** جلب ما تعرضه الصفحة عند فتحها، ثم كلما تغيّر أحد المفاتيح: لا يمنع الرجوع ولا بقية الأزرار */
+@Composable fun loading(model: AppModel, vararg keys: Any?, run: suspend () -> Unit): Boolean {
+    var n by remember { mutableIntStateOf(0) }; LaunchedEffect(*keys) { n++; model.act { try { run() } finally { n-- } } }; return n > 0
 }
 
 /** نموذج إدخال: الزر ثابت أسفل الشاشة ويبقى ظاهراً فوق لوحة المفاتيح */
@@ -152,6 +158,8 @@ fun tone(s: InvStatus) = when (s) { InvStatus.SENT, InvStatus.PARTIAL -> Tone.WA
 @Composable fun Toggle(label: String, on: Boolean, set: (Boolean) -> Unit, hint: String = "", enabled: Boolean = true) = Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).toggleable(on, enabled, androidx.compose.ui.semantics.Role.Switch, set).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
     Column(Modifier.weight(1f).padding(vertical = 4.dp)) { Text(label); if (hint.isNotEmpty()) Muted(hint) }; Spacer(Modifier.width(12.dp)); Switch(on, null, enabled = enabled)
 }
+/** اسم يقرؤه قارئ الشاشة لعنصر بلا نص */
+fun Modifier.semanticsLabel(t: String) = semantics { contentDescription = t }
 /** العدد مع معدوده: فاتورة واحدة، فاتورتان، 3 فواتير، 11 فاتورة */
 fun counted(n: Int, one: String, two: String, few: String, many: String) = when { n == 1 -> one; n == 2 -> two; n % 100 in 3..10 -> "$n $few"; else -> "$n $many" }
 @Composable fun Pair2(content: @Composable RowScope.() -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(10.dp), content = content)

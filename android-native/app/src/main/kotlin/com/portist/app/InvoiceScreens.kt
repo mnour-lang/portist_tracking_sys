@@ -30,7 +30,7 @@ fun Doc.flags(k: String, n: Int): List<Boolean> = (this[k] as? JsonArray).orEmpt
     LaunchedEffect(Unit) { if (f.isEmpty()) model.act(busy) { f = when (kind) { "copy" -> copyInvoice(model.api.invoice(part[1])); "unlock" -> model.api.unlockInvoice(part[1]); else -> model.api.invoice(part[1]) } } }
     if (f.isEmpty()) { Page("الفاتورة", { nav.popBackStack() }, busy = busy.value) {}; return }
     val isNew = f.str("code").isEmpty(); val draft = f.str("st").ifEmpty { "draft" } == "draft"; val cols = f.docs("cols"); val rows = f.docs("rows").ifEmpty { listOf(EMPTY) }; val cur = f.str("cur"); val total = invoiceTotal(cols, rows)
-    var more by rememberSaveable { mutableStateOf(false) }; var pickCols by remember { mutableStateOf(false) }; var leave by remember { mutableStateOf(false) }; val first = rememberSaveable(saver = DocSaver) { f }
+    var more by rememberSaveable { mutableStateOf(false) }; var pickCols by rememberSaveable { mutableStateOf(false) }; var leave by remember { mutableStateOf(false) }; val first = rememberSaveable(saver = DocSaver) { f }
     fun set(k: String): (String) -> Unit = { f = f.with(k to it) }
     fun row(i: Int, r: Doc) { f = f.with("rows" to rows.mapIndexed { k, x -> if (k == i) r else x }) }
     fun save(st: String) = model.act(busy) {
@@ -61,7 +61,7 @@ fun Doc.flags(k: String, n: Int): List<Boolean> = (this[k] as? JsonArray).orEmpt
         }
     }
     if (leave) Confirm("مغادرة دون حفظ؟", "تُفقد التعديلات التي كتبتها في هذه الفاتورة.", "مغادرة", true, { leave = false }) { nav.popBackStack() }
-    if (pickCols) ColumnsSheet(cols, d.templates, { pickCols = false }) { f = f.with("cols" to it) }
+    if (pickCols) ColumnsSheet(model, cols, d.templates, { pickCols = false }) { f = f.with("cols" to it) }
 }
 
 @Composable fun PrintOptions(f: Doc, set: (Doc) -> Unit) {
@@ -94,15 +94,5 @@ private fun pairs(cols: List<Doc>): List<List<Doc>> { val out = mutableListOf<Li
         pairs(use.filter { it.str("t") != "calc" }).forEach { two -> Pair2 { two.forEach { c -> val id = c.str("id"); val text = c.str("t") == "text"; Field(c.str("l"), r.str(id), { set(r.with(id to it)) }, Modifier.weight(1f), number = !text, rate = c.str("t") == "pct", suffix = if (c.str("t") == "pct") "%" else null) }; if (two.size == 1 && two[0].str("l").length <= LONG) Spacer(Modifier.weight(1f)) } }
         use.filter { it.str("t") == "calc" }.forEach { c -> cell(cols, r, c.str("id")).let { if (it != 0.0) Line(c.str("l"), money(it, cur)) } }
         rowTotal(cols, r).let { if (it != 0.0 && use.count(::summed) > 1) Line("مجموع البند", money(it, cur)) }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable private fun ColumnsSheet(cols: List<Doc>, saved: Map<String, List<Doc>>, close: () -> Unit, set: (List<Doc>) -> Unit) = ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(true)) {
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding(), Arrangement.spacedBy(8.dp)) {
-        Text("أعمدة الفاتورة", style = MaterialTheme.typography.titleLarge); Muted("العمود المخفي لا يُطبع ولا يدخل في الإجمالي.")
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { (listOf("كمية وسعر" to quickColumns(), "شحن وجمارك" to defaultColumns()) + saved.filter { it.value.isNotEmpty() }.toList()).forEach { (n, c) -> SuggestionChip({ set(c) }, { Text(n) }) } }
-        cols.forEach { c -> if (c.str("id") != "name") Toggle(c.str("l"), shown(c), { v -> set(cols.map { if (it.str("id") == c.str("id")) it.with("v" to if (v) 1 else 0) else it }) }) }
-        Button(close, Modifier.fillMaxWidth().height(52.dp), shape = MaterialTheme.shapes.medium) { Text("تم") }
     }
 }

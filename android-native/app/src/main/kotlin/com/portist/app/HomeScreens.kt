@@ -103,6 +103,7 @@ class Go(val icon: ImageVector, val title: String, val sub: String = "", val bad
         Links("الإدارة", buildList {
             if (u.can("users")) add(Go(Icons.Outlined.ManageAccounts, "المستخدمون", if (d.users.isEmpty()) "الحسابات والصلاحيات" else counted(d.users.size, "حساب واحد", "حسابان", "حسابات", "حساباً")) { nav.go("users") })
             if (u.can("users")) add(Go(Icons.Outlined.History, "سجل العمليات", "من عدّل ماذا ومتى") { nav.go("activity") })
+            if (u.can("users")) add(Go(Icons.Outlined.BugReport, "سجل أخطاء النظام", "أخطاء الخادم والموقع والتطبيق") { nav.go("syslog") })
             add(Go(Icons.Outlined.Settings, "الإعدادات", if (u.can("settings")) "كلمة السر والعملات والطباعة والسياسة المحاسبية" else "كلمة السر") { nav.go("settings") })
         })
         Head("الحساب")

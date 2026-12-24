@@ -67,6 +67,6 @@ class Api(private val url: String, private val token: () -> String?) {
     }
 
     private companion object {
-        val READS = setOf("list", "rlist", "get", "rget", "shlist", "kvget", "sig", "inbox", "phlist", "phget", "tklist", "chlist", "cmlist", "tkstaff", "usalt", "ulist", "snaplist", "next")
+        val READS = setOf("list", "rlist", "get", "rget", "shlist", "kvget", "sig", "inbox", "phlist", "phget", "tklist", "chlist", "cmlist", "tkstaff", "usalt", "ulist", "snaplist", "snapget", "syslog", "blobstat", "next")
     }
 }

@@ -30,4 +30,19 @@ class ReportTest : WithSite(23) {
                 assertEquals(site.first(), app.first(), "$k $i"); assertTrue(app.all { it.size == app[0].size }); if (k == "bal") assertEquals(site.drop(1).sortedBy { it.toString() }, app.drop(1).sortedBy { it.toString() }, "$k $i") else assertEquals(site, app, "$k $i") } }
         assertEquals("\uFEFF\"a\",\"say \"\"hi\"\"\"\r\n\"1.5\",\"\"", csv(listOf(listOf("a", "say \"hi\""), listOf(1.5, null))))
     }
+
+    @Test fun `online rates and column editing`() {
+        val rate = List(120) { k -> val cur = DEFAULT_CURRENCIES.mapValues { (_, c) -> c.with("rate" to pick("", "0", "0.03", "1.08", "0,25"), "iso" to pick(c.str("iso"), c.str("iso"), "", "XX$k")) }
+            doc("kind" to "rates", "db" to doc("pst_curr" to cur), "rates" to doc("USD" to 1, "EUR" to rnd.nextInt(8000, 9999) / 1e4, "TRY" to rnd.nextInt(300, 480) / 10.0, "SYP" to 13002.5, "AED" to 3.6725, "GBP" to rnd.nextDouble(.6, .9), "SAR" to 3.75)) }
+        site(rate).forEachIndexed { i, s -> val c = rate[i]; val (l, miss) = rateChanges(Currencies(c.obj("db").obj("pst_curr").mapValues { it.value as Doc }), c.obj("rates"))
+            assertEquals(s.jsonObject["rows"]!!.jsonArray.map { r -> r.jsonArray.map { it.jsonPrimitive.doubleOrNull ?: it.jsonPrimitive.contentOrNull } }, l.map { listOf(it.cur.str("tok"), it.old, it.new, it.percent) }, "أسعار $i"); assertEquals(s.jsonObject["miss"], js(miss)) }
+
+        val ids = defaultColumns().size
+        val edit = List(200) { doc("kind" to "edit", "cols" to pick(defaultColumns(), quickColumns(), defaultColumns() + newColumn()), "steps" to List(rnd.nextInt(1, 7)) { listOf(pick("t", "t", "mu", "md", "v"), rnd.nextInt(ids), "") }.map { (k, i, _) -> listOf(k, i, when (k) { "t" -> pick("text", "num", "pct", "calc"); "v" -> pick(true, false); else -> "" }) }) }
+        site(edit).forEachIndexed { i, s -> var l = edit[i].docs("cols")
+            for (x in edit[i]["steps"]!!.jsonArray) { val (k, n, v) = x.jsonArray; val id = l[n.jsonPrimitive.int].str("id"); l = when (k.jsonPrimitive.content) { "mu" -> moveColumn(l, id, true); "md" -> moveColumn(l, id, false); "v" -> l.map { if (it.str("id") == id) it.with("v" to if (v.jsonPrimitive.boolean) 1 else 0) else it }; else -> retype(l, id, v.jsonPrimitive.content) } }
+            assertEquals(s.jsonArray.toList(), l, "أعمدة $i ${edit[i]["steps"]}") }
+        val c = defaultColumns(); fun p(vararg x: Pair<String, Any?>) = c[4].with(*x).let { n -> columnProblem(c.map { if (it.str("id") == "amt") n else it }, n) }
+        assertNull(p()); assertEquals("اكتب اسم العمود", p("l" to " ")); assertEquals("اختر العمود الذي يُحسب منه", p("a" to "name")); assertTrue("من نفسه" in p("b" to "amt")!!); assertNull(p("b" to FIXED, "bc" to 2))
+    }
 }

@@ -102,7 +102,9 @@ fun NavController.go(vararg parts: String) {
             composable("settings") { SettingsScreen(model, d, u, nav) }
             composable("password") { PasswordScreen(model, back) }
             composable("currencies") { CurrenciesScreen(model, d, back) }
-            composable("backups") { BackupsScreen(model, back) }
+            composable("backups") { BackupsScreen(model, u, nav) }
+            composable("reset") { ResetScreen(model, d, back) }
+            composable("syslog") { SystemLogScreen(model, back) }
             composable("receipt/{c}") { ReceiptScreen(model, d, u, it.arg("c"), nav) }
             composable("receiptedit/{k}") { ReceiptEditScreen(model, d, it.arg("k"), nav) }
             composable("dash") { DashScreen(model, d, u, nav) }

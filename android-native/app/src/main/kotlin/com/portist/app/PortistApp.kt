@@ -25,12 +25,18 @@ open class PortistApp : Application(), Configuration.Provider {
     val sessions by lazy { SessionStore(this) }
     /** الاختبارات توجّهه إلى خادم محلي */
     protected open val server: String get() = BuildConfig.API_URL
+    open val rateSources: List<RateSource> get() = RATE_SOURCES
     val api by lazy { Api(server) { sessions.current?.token } }
     val portist by lazy { Portist(api) { sessions.current?.user } }
     val cache by lazy { Cache(File(filesDir, "cache")) }
 
+    /** عطل أغلق التطبيق: يُحفظ هنا، ثم يذهب إلى سجل الأخطاء في خادم الشركة عند أول اتصال */
+    private val crash by lazy { File(filesDir, "crash.txt") }
+    private fun watchCrashes() { val old = Thread.getDefaultUncaughtExceptionHandler(); Thread.setDefaultUncaughtExceptionHandler { t, e -> runCatching { crash.writeText(e.stackTraceToString().take(1500)) }; old?.uncaughtException(t, e) } }
+    suspend fun sendCrash() { val s = runCatching { crash.takeIf { it.exists() }?.readText() }.getOrNull() ?: return; try { portist.reportCrash("تطبيق أندرويد ${BuildConfig.VERSION_NAME}: ${s.lineSequence().first()}", s); crash.delete() } catch (_: ApiException) {} }
+
     override fun onCreate() {
-        super.onCreate()
+        super.onCreate(); watchCrashes()
         getSystemService(NotificationManager::class.java)
             .createNotificationChannel(NotificationChannel(InboxWorker.CHANNEL, "المهام والرسائل", NotificationManager.IMPORTANCE_DEFAULT))
     }

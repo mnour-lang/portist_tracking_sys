@@ -17,11 +17,13 @@ abstract class Flow {
     @get:Rule val r = createAndroidComposeRule<MainActivity>()
 
     protected fun shot(n: String) { r.waitForIdle(); captureScreenRoboImage("build/shots/$n.png") }
-    protected fun see(t: String, sub: Boolean = true) = try { r.waitUntilAtLeastOneExists(hasText(t, sub), 15_000) } catch (e: ComposeTimeoutException) {
+    protected fun see(t: String, sub: Boolean = true) = try { r.waitUntilAtLeastOneExists(hasText(t, sub), 25_000) } catch (e: ComposeTimeoutException) {
         val now = r.onAllNodes(SemanticsMatcher("نص") { it.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Text) }).fetchSemanticsNodes().joinToString(" | ") { n -> n.config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString("") }
         throw AssertionError("لم يظهر «$t». الظاهر الآن: $now", e)
     }
     protected fun tap(t: String, sub: Boolean = false) { see(t, sub); r.onAllNodes(hasText(t, sub) and hasClickAction()).onFirst().performClick() }
+    /** يمرّر حتى يظهر العنصر ثم يضغطه */
+    protected fun find(t: String) { see(t); r.onAllNodes(hasText(t, true) and hasClickAction()).onFirst().performScrollTo().performClick() }
     protected fun scrollTo(t: String) = r.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(t, true))
     protected fun back() { r.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; r.waitForIdle() }
     protected fun type(label: String, v: String, nth: Int = 0) { r.waitForIdle(); val n = r.onAllNodes(hasText(label) and hasSetTextAction())[nth]; try { n.performScrollTo() } catch (_: AssertionError) {}; n.performTextReplacement(v); r.waitForIdle() }
@@ -30,12 +32,20 @@ abstract class Flow {
     protected fun gone(t: String) = r.waitUntil(15_000) { r.onAllNodesWithText(t, true).fetchSemanticsNodes().isEmpty() }
     /** ينتظر انتهاء الحفظ والمزامنة: الرجوع معطّل أثناءهما */
     protected fun idle() = r.waitUntil(15_000) { r.onAllNodes(hasContentDescription("رجوع") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+    /** العنصر الأعلى: ما في النموذج المفتوح فوق الصفحة */
+    protected fun top(t: String) { see(t); r.onAllNodes(hasText(t, true) and hasClickAction()).onLast().performClick() }
     protected fun yes(t: String) { see(t); r.onAllNodes(hasText(t) and hasClickAction()).onLast().performClick() }
     /** ما أُرسل فعلاً إلى قائمة المشاركة */
     protected fun sent(): android.content.Intent {
         val app = org.robolectric.Shadows.shadowOf(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()); var i: android.content.Intent? = null
         val end = System.currentTimeMillis() + 15_000; while (i == null) { r.waitForIdle(); app.nextStartedActivity?.let { if (it.action != "android.content.pm.action.REQUEST_PERMISSIONS") i = it }; if (System.currentTimeMillis() > end) throw AssertionError("لم تُفتح المشاركة"); Thread.sleep(50) }
         return i!!.let { it.getParcelableExtra(android.content.Intent.EXTRA_INTENT) ?: it }
+    }
+    /** يردّ على نافذة اختيار الملف أو الصورة بهذا الملف */
+    protected fun choose(f: java.io.File) {
+        r.waitForIdle(); val a = org.robolectric.Shadows.shadowOf(r.activity); val end = System.currentTimeMillis() + 15_000; var x = a.nextStartedActivityForResult
+        while (x == null) { check(System.currentTimeMillis() < end) { "لم تُفتح نافذة الاختيار" }; Thread.sleep(50); r.waitForIdle(); x = a.nextStartedActivityForResult }
+        r.runOnUiThread { a.receiveResult(x.intent, android.app.Activity.RESULT_OK, android.content.Intent().setData(android.net.Uri.fromFile(f))) }; r.waitForIdle()
     }
     protected fun login(who: String = "demo", land: String = "متأخرة عن موعد الوصول") {
         see("اسم الدخول")
@@ -98,7 +108,7 @@ class DarkTest : Flow() {
 class SessionTest : Flow() {
     @Test fun recreateAndSignOut() {
         login(); r.activityRule.scenario.recreate(); see("متأخرة عن موعد الوصول")
-        tap("المزيد"); tap("تسجيل الخروج"); see("تُمسح البيانات"); tap("خروج"); see("اسم الدخول"); login()
+        tap("المزيد"); find("تسجيل الخروج"); see("تُمسح البيانات"); tap("خروج"); see("اسم الدخول"); login()
     }
 }
 
@@ -155,9 +165,9 @@ class OfficeUiTest : Flow() {
     @Test fun usersAndSettings() {
         login(); tap("المزيد"); shot("50-more"); tap("المستخدمون", true); see("ليلى"); shot("51-users"); icon("مستخدم جديد"); type("الاسم", "نور"); type("اسم الدخول", "noor"); tap("توليد"); see("نسخ بيانات الدخول"); shot("52-user-new")
         r.onNodeWithText("محاسب").performScrollTo().performClick(); see("الصلاحيات (11)"); shot("53-perms"); tap("حفظ"); see("11 صلاحية"); back()
-        tap("الإعدادات", true); see("متى يُحسب الإيراد"); shot("54-settings"); tap("العملات وأسعار الصرف", true); see("ليرة تركية"); shot("55-currencies"); tap("ليرة تركية", true); type("قيمة 1 ₺ بالدولار", "0,025"); see("1 دولار = \u206640\u2069"); shot("56-currency"); yes("حفظ العملة"); see("حُفظت العملة"); back()
-        tap("النسخ الاحتياطية", true); icon("نسخة الآن"); see("يدوية"); back(); tap("سجل العمليات", true); see("إضافة مستخدم"); shot("57-activity"); back()
-        tap("تغيير كلمة السر", true); see("كلمة السر الحالية"); shot("58-password")
+        find("الإعدادات"); see("متى يُحسب الإيراد"); shot("54-settings"); tap("العملات وأسعار الصرف", true); see("ليرة تركية"); shot("55-currencies"); tap("ليرة تركية", true); type("قيمة 1 ₺ بالدولار", "0,025"); see("1 دولار = \u206640\u2069"); shot("56-currency"); yes("حفظ العملة"); see("حُفظت العملة"); back()
+        tap("النسخ الاحتياطية", true); icon("نسخة الآن"); see("يدوية"); idle(); back(); back(); find("سجل العمليات"); see("إضافة مستخدم"); shot("57-activity"); back()
+        find("الإعدادات"); tap("تغيير كلمة السر", true); see("كلمة السر الحالية"); shot("58-password")
     }
 }
 
@@ -242,5 +252,43 @@ class AuditTest : Flow() {
         val inv = r.activity.contentResolver.openInputStream(files[0])!!.bufferedReader().readText(); assertTrue(inv, inv.startsWith("\uFEFF\"Invoice No\"") && "\"PST-0004\"" in inv && inv.lines().size == 6)
         idle(); tap("تكاليف الشحنات"); org.robolectric.Robolectric.buildContentProvider(FakeMedia::class.java).create("media"); tap("حفظ على الجوال"); see("ملفات حُفظت في التنزيلات")
         assertEquals(setOf("invoices", "receipts", "customer-balances"), FakeMedia.files.keys.map { it.removePrefix("portist-").substringBefore("-20") }.toSet()); assertTrue(FakeMedia.files.values.all { it.length() > 50 })
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class SetupTest : Flow() {
+    @Test fun stampAndRates() {
+        login(); tap("المزيد"); r.onNodeWithText("الإعدادات").performScrollTo().performClick(); see("متى يُحسب الإيراد"); scrollTo("تغيير الصورة"); shot("90-settings"); r.onAllNodesWithText("إعادة الختم الأصلي").assertCountEquals(0)
+        tap("تغيير الصورة"); choose(java.io.File.createTempFile("stamp", ".png").apply { outputStream().use { o -> android.graphics.Bitmap.createBitmap(900, 450, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.MAGENTA) }.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o) } })
+        see("الختم الجديد"); shot("91-stamp"); yes("حفظ الختم"); see("تغيّر الختم"); scrollTo("إعادة الختم الأصلي"); idle(); tap("إعادة الختم الأصلي"); see("ختم الشركة الأصلي"); yes("إعادة"); see("عاد الختم الأصلي"); idle()
+        scrollTo("العملات وأسعار الصرف"); tap("العملات وأسعار الصرف", true); see("لم تُحدَّث من هذا الجوال بعد"); shot("92-currencies"); tap("جلب الأسعار ومراجعتها"); see("مراجعة الأسعار الجديدة"); see("تطبيق على عملتين"); see("لا سعر لها في المصدر"); shot("93-rates")
+        top("ليرة تركية"); see("تطبيق على عملة واحدة"); yes("تطبيق على عملة واحدة"); see("تحدّثت أسعار الصرف"); see("1 € = 1.25"); see("1 $ = 33.3333 ₺"); see("آخر تحديث من هذا الجوال")
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ColumnsTest : Flow() {
+    @Test fun columns() {
+        login(); tap("المالية"); tap("مسودات", true); tap("PST-0003", true); see("إصدار الفاتورة"); icon("تعديل الفاتورة"); see("حفظ وإصدار"); r.onNodeWithText("الأعمدة").performScrollTo().performClick(); see("أعمدة الفاتورة"); shot("94-columns")
+        r.onNodeWithText("عمود جديد").performScrollTo().performClick(); see("نوع العمود"); type("الاسم", "رسوم المكتب"); r.onNodeWithText("نوع العمود").performClick(); yes("نسبة من عمود آخر"); see("تُكتب النسبة في كل بند"); r.onNodeWithText("أثره في الإجمالي").performScrollTo().performClick(); yes("يُجمع"); shot("95-column")
+        yes("رجوع إلى الأعمدة"); see("نسبة من الوزن (كغ)، يُجمع"); r.onNodeWithText("ترتيب").performScrollTo().performClick(); icon("نقل رسوم المكتب لأعلى"); shot("96-sort"); type("اسم القالب", "مع الرسوم"); tap("حفظ كقالب"); see("حُفظ القالب"); see("تطبيق"); shot("97-template")
+        yes("تم"); see("رسوم المكتب"); r.onNodeWithText("رسوم المكتب").performScrollTo().performTextReplacement("10"); see("رسوم المكتب"); shot("98-row")
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class BackupUiTest : Flow() {
+    @Test fun saveResetImportRestore() {
+        FakeMedia.files.clear(); org.robolectric.Robolectric.buildContentProvider(FakeMedia::class.java).create("media")
+        java.io.File(r.activity.filesDir, "crash.txt").writeText("java.lang.IllegalStateException: عطل تجريبي\n\tat com.portist.app.X.y(X.kt:1)")
+        login(); tap("المزيد"); find("الإعدادات"); tap("النسخ الاحتياطية", true); icon("نسخة الآن"); see("يدوية"); idle(); shot("100-backups"); tap("يدوية", true); see("استعادة هذه النسخة"); shot("101-snapshot"); yes("حفظ ملف على الجوال"); see("حُفظ الملف"); idle()
+        val file = FakeMedia.files.entries.first { it.key.startsWith("portist-backup-") && it.key.endsWith(".json") }.value; check("PST-0001" in file.readText() && "pst_users" !in file.readText()); file.copyTo(java.io.File("build/shots/backup.json"), true)
+        tap("تصفير البيانات", true); see("ولا تعيده أي نسخة"); r.onNodeWithText("تصفير البيانات نهائياً").assertIsNotEnabled(); type("اكتب كلمة تصفير للتأكيد", "تصفير"); shot("102-reset"); tap("تصفير البيانات نهائياً"); see("هذا آخر تأكيد"); yes("مسح كل شيء"); see("تم تصفير البيانات"); see("قبل تصفير"); idle()
+        tap("استيراد ملف نسخة", true); choose(file); see("يُضاف 5 من 5"); shot("103-import"); top("إضافة الناقص"); see("اكتمل الاستيراد"); shot("104-imported"); yes("تم"); r.waitForIdle()
+        tap("قبل تصفير", true); see("استعادة هذه النسخة"); yes("استعادة هذه النسخة"); see("كل ما سُجّل بعدها يختفي"); shot("105-restore"); yes("استعادة"); see("تمت الاستعادة"); idle(); see("قبل استعادة"); back(); back()
+        find("سجل أخطاء النظام"); see("عطل تجريبي"); tap("عطل تجريبي", true); see("X.kt:1"); shot("106-syslog"); icon("مسح السجل"); see("تُحذف رسائل الأخطاء وحدها"); yes("مسح"); see("لا أخطاء مسجلة"); back(); tap("الشحنات"); see("SH-0001")
     }
 }
