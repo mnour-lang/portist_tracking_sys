@@ -8,7 +8,7 @@ async function coStaff(){if(CO.staff.length)return CO.staff;try{CO.staff=(await 
 const coName=id=>{const s=CO.staff.find(x=>x.id===id);return s?s.name:''};
 /* ---- الشارة والاستعلام الدوري ---- */
 function coBadge(){const b=CO.box,n=(b.men||0)+(b.tcm||0)+(b.tk.over||0)+(b.tk.today||0),e=$('kBadge');if(e){e.textContent=n>99?'99+':n;e.style.display=n?'':'none'}const s=$('sd_k');if(s)s.title=n?(_t('لديك')+' '+n+' '+_t('تنبيه')):''}
-async function coPoll(){if((!coCan()&&!chCan())||document.hidden)return;try{const r=await api('inbox');if(r&&r.tk){const k=JSON.stringify(r);if(k!==CO.sig){CO.sig=k;CO.box=r;coBadge();if(typeof chBadge==='function')chBadge();if(S.mode==='k'&&!$('mTk').classList.contains('on'))coDraw();if($('mCo').classList.contains('on')&&CO.ref)coThread(true)}}}catch(e){}}
+async function coPoll(){if((!coCan()&&!chCan()&&!dnCan())||document.hidden)return;try{const r=await api('inbox');if(r&&r.tk){const k=JSON.stringify(r);if(k!==CO.sig){CO.sig=k;CO.box=r;coBadge();if(typeof chBadge==='function')chBadge();dnBadge();if(S.mode==='k'&&!$('mTk').classList.contains('on'))coDraw();if($('mCo').classList.contains('on')&&CO.ref)coThread(true)}}}catch(e){}}
 function coSyncNav(){const v=coCan();['sd_k'].forEach(id=>{const e=$(id);if(e)e.style.display=v?'':'none'});const on=S.mode==='k';$('sd_k')&&$('sd_k').classList.toggle('on',on);if(typeof mnSync==='function')mnSync()}
 setInterval(coPoll,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)coPoll()});
 /* ---- صفحة المهام ---- */

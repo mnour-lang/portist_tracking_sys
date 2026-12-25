@@ -113,7 +113,12 @@ class InboxWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
         val up = now.filter { (k, v) -> v > prefs.getLong(k, 0) }
         prefs.edit().apply { now.forEach { (k, v) -> putLong(k, v) } }.apply()
         if (up.isNotEmpty() && !MainActivity.visible) notify(app, 1, "Portist", up.joinToString(" · ") { (k, v) -> "$v ${texts[k]}" })
-        return Result.success()
+        deliveries(app); return Result.success()
+    }
+    /** لكل إشعار تسليم تنبيهه، ولمسه يفتحه. وما زاد عن ثلاثة معاً يُجمع في تنبيه واحد */
+    private suspend fun deliveries(app: PortistApp) { val u = app.sessions.current?.user ?: return; if (!u.can("ship", "deliver")) return
+        val l = try { news(app, u, app.portist.notices()) } catch (_: ApiException) { return }; if (l.isEmpty() || MainActivity.visible) return
+        if (l.size > 3) notify(app, 3, "إشعارات التسليم", newsText(l.size), "notices") else l.forEach { notify(app, noticeId(it.no), it.title, it.text, "notice/${it.no}") }
     }
     /** لحساب العميل: إشعار عند انتقال شحنته إلى مرحلة جديدة، كإشعار الموقع. أول فحص يحفظ الحالة ولا يُشعر */
     private suspend fun shipments(app: PortistApp): Result {
@@ -124,15 +129,24 @@ class InboxWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
     }
     companion object {
         const val CHANNEL = "inbox"
-        fun notify(app: PortistApp, id: Int, title: String, text: String) {
-            val pi = android.app.PendingIntent.getActivity(app, 0, android.content.Intent(app, MainActivity::class.java), android.app.PendingIntent.FLAG_IMMUTABLE)
+        /** open: الصفحة التي يفتحها لمسه */
+        fun notify(app: PortistApp, id: Int, title: String, text: String, open: String = "") {
+            val to = android.content.Intent(app, MainActivity::class.java); if (open.isNotEmpty()) to.putExtra(MainActivity.OPEN, open).addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            // رقم لكل تنبيه: أندرويد يعدّ طلبين مختلفي الصفحة واحداً إن تساوى رقمهما
+            val pi = android.app.PendingIntent.getActivity(app, if (open.isEmpty()) 0 else id, to, android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
             val n = androidx.core.app.NotificationCompat.Builder(app, CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle(show(title).text).setContentText(show(text).text).setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(show(text).text)).setContentIntent(pi).setAutoCancel(true).build()
             val nm = app.getSystemService(NotificationManager::class.java); if (nm.areNotificationsEnabled()) nm.notify(id, n)
         }
+        private fun noticeId(no: String) = 1000 + (no.filter(Char::isDigit).toIntOrNull() ?: 0)
+        /** ما استجد في إشعارات التسليم منذ آخر مرة رآها هذا الجوال، ويُعدّ معروفاً بعدها */
+        @Synchronized fun news(c: Context, u: User, l: List<DeliveryNotice>): List<News> { val out = l.news(last(c, "dlv"), u); keep(c, "dlv", l.known(u)); return out }
+        /** فُتح الإشعار في التطبيق، فلا داعي لتنبيهه */
+        fun clear(c: Context, no: String) = c.getSystemService(NotificationManager::class.java).cancel(noticeId(no))
         private fun prefs(c: Context) = c.getSharedPreferences("inbox", Context.MODE_PRIVATE)
-        private fun last(c: Context): Map<String, String>? = prefs(c).getString("ships", null)?.let { s -> Json.parseToJsonElement(s).jsonObject.let { d -> d.keys.associateWith { d.str(it) } } }
+        private fun keep(c: Context, k: String, now: Map<String, String>) = prefs(c).edit().putString(k, doc(*now.map { it.key to it.value }.toTypedArray()).toString()).apply()
+        private fun last(c: Context, k: String = "ships"): Map<String, String>? = prefs(c).getString(k, null)?.let { s -> Json.parseToJsonElement(s).jsonObject.let { d -> d.keys.associateWith { d.str(it) } } }
         /** ما رآه العميل في التطبيق لا يُشعَر به بعدها */
-        fun seen(c: Context, now: Map<String, String>) = prefs(c).edit().putString("ships", doc(*now.map { it.key to it.value }.toTypedArray()).toString()).apply()
+        fun seen(c: Context, now: Map<String, String>) = keep(c, "ships", now)
         fun start(c: Context) = WorkManager.getInstance(c).enqueueUniquePeriodicWork("inbox", ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<InboxWorker>(15, TimeUnit.MINUTES).setConstraints(Constraints(requiredNetworkType = NetworkType.CONNECTED)).build())
         fun stop(c: Context) { WorkManager.getInstance(c).cancelUniqueWork("inbox"); c.getSharedPreferences("inbox", Context.MODE_PRIVATE).edit().clear().apply() }

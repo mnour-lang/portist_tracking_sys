@@ -90,7 +90,7 @@ class LeaveTest : FasterFlow() {
         // الفاتورة لها مسودة على الخادم، فالزر هنا باسم آخر
         tap("المالية"); tap("الفواتير"); icon("فاتورة جديدة"); see("حفظ وإصدار"); type("العميل", "شركة البيان"); back(); see("الفاتورة لم تُحفظ بعد"); shot("267-leave-invoice"); yes("حفظ على الجوال"); see("PST-0001"); icon("فاتورة جديدة"); see("مسودة لم تكتمل"); clear(); icon("حذف المسودة"); see("حذف المسودة؟"); yes("حذف"); drafts(0); absent("مسودة لم تكتمل"); back(); see("PST-0001")
         // تسليم لم يكتمل يعود لحمولته وحدها
-        tap("الشحنات"); open("SH-0002"); deliver("قطع غيار"); type("الطرود المسلَّمة الآن", "4"); type("ملاحظة", "بقي الباقي في المستودع"); icon("رجوع"); see("التسليم لم يُسجَّل بعد"); yes("حفظ كمسودة"); see("نقل إلى"); deliver("قطع غيار"); see("مسودة لم تكتمل"); clear(); yes("متابعة"); r.waitForIdle(); box("الطرود المسلَّمة الآن").assert(hasText("4")); box("ملاحظة").assert(hasText("بقي الباقي في المستودع")); back(); back()
+        tap("الشحنات"); open("SH-0002"); deliver("قطع غيار"); type("الطرود المسلَّمة الآن", "4"); type("ملاحظة", "بقي الباقي في المستودع"); icon("رجوع"); see("التسليم لم يُسجَّل بعد"); yes("حفظ كمسودة"); see("الحمولات (2)"); deliver("قطع غيار"); see("مسودة لم تكتمل"); clear(); yes("متابعة"); r.waitForIdle(); box("الطرود المسلَّمة الآن").assert(hasText("4")); box("ملاحظة").assert(hasText("بقي الباقي في المستودع")); back(); back()
         // المسودات لصاحبها وحده، وتبقى بعد خروجه
         tap("المزيد"); find("تسجيل الخروج"); see("على هذا الجوال مسودة واحدة لم تكتمل"); shot("268-sign-out"); yes("خروج"); login("layla"); tap("الشحنات"); open("SH-0002"); deliver("قطع غيار"); absent("مسودة لم تكتمل"); assertEquals(1, saved().size); assertEquals(1, stored().size)
     }
@@ -160,7 +160,7 @@ class ToChatLimitedTest : FasterFlow() {
 class NextStepTest : FasterFlow() {
     @Test fun resultThenItsPaper() {
         login(); tap("الشحنات"); open("SH-0002"); deliver("قطع غيار"); type("الطرود المسلَّمة الآن", "5"); yes("تسجيل التسليم"); tap("تسليم رغم ذلك")
-        see("سُجّل التسليم"); see("استلم ماجد 5 طرود، والباقي 10"); see("إرسال وصل التسليم"); shot("280-delivered"); yes("طباعة"); see("وصل تسليم"); page(); shot("281-delivery-paper"); back(); see("نقل إلى"); absent("إرسال وصل التسليم")
+        see("سُجّل التسليم"); see("استلم ماجد 5 طرود، والباقي 10"); see("إرسال وصل التسليم"); shot("280-delivered"); yes("طباعة"); see("وصل تسليم"); page(); shot("281-delivery-paper"); back(); see("الحمولات (2)"); absent("إرسال وصل التسليم")
         // تسليم الباقي مع قبض المبلغ: وصلان، ثم «تم» يعيد إلى الشحنة
         deliver("قطع غيار"); r.onAllNodes(isToggleable())[0].performScrollTo().performClick(); on("المبلغ"); keys("100"); yes("تسجيل التسليم"); tap("تسليم رغم ذلك"); see("استلم ماجد 10 طرود، ولم يبقَ شيء"); see("أُنشئ وصل الاستلام"); see("إرسال وصل الاستلام"); shot("282-delivered-paid"); yes("تم"); gone("إرسال وصل التسليم"); see("سُلّمت"); back()
         tap("المالية"); tap("PST-0001", true); see("تسجيل دفعة"); clear(); tap("تسجيل دفعة"); see("طريقة الدفع"); type("المبلغ", "850"); yes("حفظ الوصل"); see("حُفظ الوصل"); see("من مؤسسة الريان للتجارة"); see("إرسال الوصل"); shot("283-paid"); yes("تم"); gone("إرسال الوصل"); see("مدفوعة جزئياً")

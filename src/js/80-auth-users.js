@@ -126,7 +126,7 @@ $('bLogout').addEventListener('click',()=>{closeMenu();logout('')});
 function logDraw(){const q=nk($('logq').value),L=LS.get('pst_log',[]).slice().reverse().filter(x=>!q||nk([x.u,x.n,x.a,x.r].join(' ')).includes(q)).slice(0,300);
   $('logList').innerHTML=L.length?("<div class=\"lsG lsL h\"><span>"+_t("الوقت")+"</span><span>"+_t("المستخدم")+"</span><span>"+_t("العملية")+"</span><span>"+_t("المرجع")+"</span></div>")+L.map(x=>`<div class="lsG lsL"><span dir="ltr" class="mu" style="text-align:start">${new Date(x.t).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'})}</span><span data-l="${_t("المستخدم")}"><b>${esc(x.n||x.u)}</b></span><span data-l="${_t("العملية")}">${esc(_t(x.a))}</span><span data-l="${_t("المرجع")}" class="mu">${esc(x.r)}</span></div>`).join(''):("<div class=\"empty\">"+_t("لا عمليات مسجلة")+".</div>")}
 $('bLog').addEventListener('click',()=>{closeMenu();if(!need('users'))return;$('logq').value='';logDraw();$('mLog').classList.add('on')});$('logq').addEventListener('input',logDraw);
-document.addEventListener('beforeinput',e=>{const t=e.target;if(!ME||!t.closest)return;if(!can('ship')&&(t.closest('#shEd .rg')||t.closest('#shCons')||t.closest('#cmBody')))e.preventDefault()},true);
+document.addEventListener('beforeinput',e=>{const t=e.target;if(!ME||!t.closest)return;if(!can('ship')&&!(can('deliver')&&t.closest('#shDl'))&&(t.closest('#shEd .rg')||t.closest('#shCons')||t.closest('#cmBody')))e.preventDefault()},true);
 
 const BANKS=[
 {n:'Kuveyt Türk Katılım Bankası A.Ş.',sw:'KTEFTRISXXX',i:{TL:'TR51 0020 5000 0957 8840 2000 04',USD:'TR29 0020 5000 0957 8840 2001 09',EUR:'TR02 0020 5000 0957 8840 2001 10',CAD:'TR61 0020 5000 0957 8840 2001 15'}},

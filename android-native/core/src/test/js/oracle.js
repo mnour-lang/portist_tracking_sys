@@ -20,10 +20,13 @@ const starts = ['function normNum(', 'const num=', 'const r2=', 'const DEF=', 'f
   'const DSTC=', 'const balDue=', 'const dlTxt=', 'function consBal(', 'function shBalDue(', 'function shFinOf(', 'function shFinCell(', 'function shFinTotal(', 'function shOpsReport0(', 'const ALB=', 'function shWarn(', 'function shProfitAll0(', 'function shProfitReport0(',
   // ما يحتاج إجراء، والبحث العام، ومراجعة ربط الفواتير، والأسماء القريبة
   'function shTodo(', 'const COD_K=', 'function codRcDoc(', 'const codRems=', 'const codHeld=', 'const codList=', 'const codRcVoid=', 'const codNoRc=', 'const codHolder=', 'function gsDo(', 'function lkReview(', 'function lev(', 'function custNear(', 'function shStepDates(', 'const custOf=', 'const rcvList=', 'const rcvFind=', 'function rcvSave(',
+  // إشعارات التسليم
+  'const shDate=', 'const chTime=', 'const dnL=', 'const DNK=', 'const DNF=', 'const DNI=', 'const dnEnd=', 'const dnTime=', 'const dnAmt=', 'const dnLeft=', 'const dnAddr=', 'const dnPk=', 'const dnWhy=', 'function dnMsg(', 'function dnHello(', 'function dnPaper(',
   'const CCS=', 'function ccFiltered(', 'function ccTotals(', 'function ccLedgerReport(', 'function ccProfitData(', 'function ccSup(', 'function icProfit('];
 const sync = s => s.replace(/\basync /g, '').replace(/\bawait /g, '');
 const all = Object.values(files).map(l => l.join('\n')).join('\n'), between = (a, b) => { const i = all.indexOf(a), j = all.indexOf(b, i); if (i < 0 || j < 0) throw new Error('لم يُعثر على ' + a); return all.slice(i, j); };
-const code = starts.map(grab).join('\n') + '\n' + sync(grab('async function runAudit(')) + '\nconst ACX=(()=>{' + between(' const inR=d=>{const a=$(', ' const FN={inv:') + 'return D})();';
+// إشعارات التسليم المنتظرة يرسلها الخادم، ولها في التطبيق سطرها الخاص فوق قوائم «ما يحتاج إجراء»
+const code = 'const dnTodo=()=>[];\n' + starts.map(grab).join('\n') + '\n' + sync(grab('async function runAudit(')) + '\nconst ACX=(()=>{' + between(' const inR=d=>{const a=$(', ' const FN={inv:') + 'return D})();';
 const i18 = files['00-i18n.js'].join('\n'), words = i18.slice(0, i18.indexOf('const docBase='));
 const click = "$('colList').addEventListener('click',", colClick = 'const colClick=' + between(click, "$('addCol')").slice(click.length).trim().replace(/\);$/, ';');
 const run = new Function('cases', `
@@ -34,7 +37,7 @@ const run = new Function('cases', `
   const SHST = [['ld', 'محمّلة'], ['tr', 'في الطريق'], ['ar', 'وصلت'], ['cu', 'تخليص جمركي'], ['dn', 'سُلّمت'], ['fs', 'تخليص الذمم المالية']].map(([k, a]) => Object.defineProperty([k], 1, { get: () => _t(a), enumerable: true })), named = m => new Proxy(m, { get: (o, k) => typeof o[k] === 'string' ? _t(o[k]) : o[k] }), SHN = named(Object.fromEntries(SHST.map(x => [x[0], x[1]]))), SHM = named({ sea: 'بحري', air: 'جوي', land: 'بري' }), shToday = () => DB.today;
   const LS = { get: (k, d) => DB[k] === undefined ? d : DB[k] }, lsInv = () => DB.pst_inv || {}, shAI = lsInv, RCL = () => DB.pst_rc || {}, CU = { get: () => DB.pst_cust || {}, set: v => { DB.pst_cust = v; CKM.v = -1; } };
   let CKM = { v: -1, m: {} }; const can = p => !(DB.deny || []).includes(p), need = can, loadAll = () => ALL, curList = () => Object.values(DB.pst_curr || {});
-  const render = () => {}, colPanel = render, TODO = {}, CL = { u: () => '' }; let SHTODO_G = [], SHTODO_N = 0, SH = null;
+  const render = () => {}, colPanel = render, TODO = {}, CL = { u: () => '' }; let SHTODO_G = [], SHTODO_N = 0, SH = null, ME = null;
   ${code}
   ${colClick}
   return cases.map(c => { IXV++; DB = c.db || {}; SHIXC = { ref: null, v: -1, m: null }; SHCXC = { ref: null, v: -1, m: null };
@@ -71,6 +74,8 @@ const run = new Function('cases', `
     if (c.kind === 'csv') { el('acx_from').value = c.from; el('acx_to').value = c.to; return Object.fromEntries(Object.keys(ACX).map(k => [k, ACX[k](ALL)])); }
     if (c.kind === 'rates') { const r = fxCompute({ rates: c.rates }); return { rows: r.rows.map(x => [x.c.tok, x.old, x.nw, x.ch]), miss: r.miss }; }
     if (c.kind === 'edit') { S.cols = c.cols; for (const [k, i, v] of c.steps) if (k === 'mu' || k === 'md') colClick({ target: { closest: () => ({ dataset: { [k]: i } }) } }); else colEv({ target: { dataset: { k }, value: v, checked: v, closest: () => ({ dataset: { c: i } }) } }, true); return S.cols; }
+    if (c.kind === 'noticepaper') return dnPaper(c.n);
+    if (c.kind === 'notice') { ME = { name: c.me }; return { msg: dnMsg(c.n), hello: dnHello(c.n), paper: dnPaper(c.n) }; }
     if (c.kind === 'load') return whMsg(c.r);
     if (c.kind === 'cargo') return whMsgCons(c.h, c.h.cons[c.i]);
     const F = shFin(c.h), L = shLinks(c.h);

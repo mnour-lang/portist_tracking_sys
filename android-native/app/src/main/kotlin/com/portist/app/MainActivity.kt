@@ -2,6 +2,7 @@ package com.portist.app
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -23,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.DirectionsBoat
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.filled.Warehouse
 import androidx.compose.material.icons.outlined.*
@@ -56,14 +58,17 @@ class MainActivity : ComponentActivity() {
     private val ask = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
     override fun attachBaseContext(c: Context) = super.attachBaseContext(Ui.wrap(c))
     override fun onCreate(s: Bundle?) {
-        super.onCreate(s); enableEdgeToEdge()
+        super.onCreate(s); enableEdgeToEdge(); if (s == null) take(intent)
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { model.poll() } }
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { model.user.collect { if (it != null && s == null && Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS) } } }
         setContent { PortistTheme { Root(model) } }
     }
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); take(i) }
+    /** لُمس تنبيه على الجوال: تُفتح صفحته فور دخول صاحبه */
+    private fun take(i: Intent) { i.getStringExtra(OPEN)?.let { model.open = it } }
     override fun onStart() { super.onStart(); visible = true }
     override fun onStop() { visible = false; super.onStop() }
-    companion object { @Volatile var visible = false }
+    companion object { @Volatile var visible = false; const val OPEN = "open" }
 }
 
 @Composable fun Root(model: AppModel) {
@@ -75,8 +80,8 @@ class MainActivity : ComponentActivity() {
     } }
 }
 
-/** on: الأيقونة ممتلئة حين يكون القسم مفتوحاً */
-class Tab(val route: String, val label: String, val icon: ImageVector, val on: ImageVector)
+/** on: الأيقونة ممتلئة حين يكون القسم مفتوحاً. count: ما لم يُفتح فيه بعد */
+class Tab(val route: String, val label: String, val icon: ImageVector, val on: ImageVector, val count: Int = 0)
 fun NavBackStackEntry.arg(k: String) = arguments?.getString(k)?.let(android.net.Uri::decode).orEmpty()
 /** لمستان سريعتان على العنصر نفسه تفتحانه مرة واحدة، وصفحة من النوع نفسه لعنصر آخر تُفتح فوق الحالية ليعود إليها زر الرجوع */
 fun NavController.go(vararg parts: String) {
@@ -97,7 +102,7 @@ fun NavController.tab(route: String) = navigate(route) { popUpTo(graph.findStart
         BoxWithConstraints(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).padding(horizontal = 4.dp)) { val fit = fitted(tabs.map { tr(it.label) }, MaterialTheme.typography.labelSmall, share(tabs.size, 6.dp))
         Row(Modifier.fillMaxWidth().selectableGroup()) { tabs.forEach { t -> val on = here == t.route; val c = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
             Column(Modifier.weight(1f).clip(MaterialTheme.shapes.medium).selectable(on, role = Role.Tab) { nav.tab(t.route) }.heightIn(min = 64.dp).padding(vertical = 6.dp), Arrangement.spacedBy(2.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-                Box(Modifier.size(56.dp, 30.dp).background(if (on) MaterialTheme.colorScheme.primaryContainer else Color.Transparent, CircleShape), Alignment.Center) { Icon(if (on) t.on else t.icon, null, tint = c) }
+                Box(Modifier.size(56.dp, 30.dp).background(if (on) MaterialTheme.colorScheme.primaryContainer else Color.Transparent, CircleShape), Alignment.Center) { Icon(if (on) t.on else t.icon, null, tint = c); if (t.count > 0) Badge(Modifier.align(Alignment.TopEnd), MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError) { Text(if (t.count > 99) "+99" else "${t.count}") } }
                 Text(t.label, color = c, style = fit, maxLines = 1, overflow = TextOverflow.Ellipsis)
             } } } }
     } }
@@ -105,9 +110,10 @@ fun NavController.tab(route: String) = navigate(route) { popUpTo(graph.findStart
 
 @Composable fun Shell(model: AppModel, u: User) {
     val nav = rememberNavController(); val d by model.data.collectAsStateWithLifecycle()
-    val finance = u.can("inv", "rc", "cust", "bal", "cost", "audit", "qt")
+    val finance = u.can(*FINANCE)
     val tabs = buildList {
         add(Tab("home", "اليوم", Icons.Outlined.Today, Icons.Filled.Today)); add(Tab("ships", "الشحنات", Icons.Outlined.DirectionsBoat, Icons.Filled.DirectionsBoat))
+        if (u.courier) add(Tab("notices", "التسليم", Icons.Outlined.Place, Icons.Filled.Place, d.unopened))
         if (u.can("wh")) add(Tab("wh", "المستودع", Icons.Outlined.Warehouse, Icons.Filled.Warehouse))
         if (finance) add(Tab("money", "المالية", Icons.AutoMirrored.Outlined.ReceiptLong, Icons.AutoMirrored.Filled.ReceiptLong))
         add(Tab("more", "المزيد", Icons.Outlined.GridView, Icons.Filled.GridView))
@@ -121,6 +127,9 @@ fun NavController.tab(route: String) = navigate(route) { popUpTo(graph.findStart
             composable("ships") { ShipsScreen(model, d, u, nav) }
             composable("wh") { WarehouseScreen(model, d, u, nav) }
             composable("money") { MoneyScreen(model, d, u, nav) }
+            composable("notices") { NoticesScreen(model, d, u, nav) }
+            composable("notice/{no}") { NoticeScreen(model, d, u, it.arg("no"), nav) }
+            composable("noticeedit/{ship}/{cid}") { NoticeEditScreen(model, d, u, it.arg("ship"), it.arg("cid"), nav) }
             composable("more") { MoreScreen(model, d, u, nav) }
             composable("ship/{c}") { ShipScreen(model, d, u, it.arg("c"), nav) }
             composable("shipedit/{c}") { ShipEditScreen(model, d, it.arg("c"), nav) }
@@ -136,7 +145,7 @@ fun NavController.tab(route: String) = navigate(route) { popUpTo(graph.findStart
             composable("cost/{t}/{id}") { CostEditScreen(model, d, it.arg("t"), it.arg("id"), back) }
             composable("links") { LinksScreen(model, d, nav) }
             composable("search") { SearchScreen(d, u, nav) }
-            composable("todo") { TodoScreen(model, d, nav) }
+            composable("todo") { TodoScreen(model, d, u, nav) }
             composable("quick/{k}") { QuickScreen(model, d, u, it.arg("k"), nav) }
             composable("verify") { VerifyScreen(model, nav) }
             composable("settle/{c}") { SettleScreen(model, d, u, it.arg("c"), nav) }
@@ -167,7 +176,8 @@ fun NavController.tab(route: String) = navigate(route) { popUpTo(graph.findStart
             composable("chats") { ChatsScreen(model, u, nav) }
             composable("chat/{id}/{n}") { ChatScreen(model, d, u, it.arg("id"), it.arg("n"), nav) }
         }
-        model.after?.let { AfterSheet(model, it, nav) }
+        model.after?.let { AfterSheet(model, it, nav) }; if (model.issued.isNotEmpty()) IssuedSheet(model, d, u, model.issued, nav)
+        LaunchedEffect(model.open) { model.open?.let { model.open = null; if (it == "notices") nav.notices(u) else nav.go(*it.split('/').toTypedArray()) } }
     } }
 }
 

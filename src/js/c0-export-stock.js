@@ -196,6 +196,8 @@ async function routeTo(h,boot){
       case 'exports':if(need('xs'))setMode('x');break;
       case 'warehouse':if(need('wh'))whOpen();break;
       case 'tasks':if(coCan())coOpen();else nf();break;
+      case 'notices':if(dnCan())await dnOpenPage();else nf();break;
+      case 'notice':if(!dnCan()){nf();break}await dnOpenPage();if(p[1])await dnView(p[1]);break;
       case 'chat':if(chCan())chOpen(p[1]||'');else nf();break;
       case 'settings':setMode('g');break;
       case 'quick':enterQuick();break;

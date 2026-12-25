@@ -112,6 +112,15 @@ class OutboxTest : WithServer() {
         p.deleteShipment(cargo("عميل محذوف").str("code")); assertEquals(b, FieldOp.of(b.toDoc())); assertNull(FieldOp.of(b.toDoc().with("kind" to "OLD")))
     }
 
+    @Test fun `contact with a consignee`() = boss {
+        val to = Agent("", "سائق", "")
+        everyCut({ val sh = cargo("عميل"); val n = p.issueNotices(sh.str("code"), listOf(cargoOf(sh)[0].str("id")), to, false, "").single(); FieldOp.call(me, n, " غداً 11 ") }) { o, d, m ->
+            val n = p.notice(o.args.str("no"))!!; assertEquals(NoticeStep.CALLED, n.reach, m); assertEquals("غداً 11", n.d.obj("call").str("note"), m); assertEquals(NoticeStep.CALLED, d.notice!!.reach, m)
+        }
+        // أُلغي الإشعار أثناء انقطاع الشبكة: يُرفض بسببه ولا يضيع
+        val sh = cargo("عميل"); val n = p.issueNotices(sh.str("code"), listOf(cargoOf(sh)[0].str("id")), to, false, "").single(); val o = FieldOp.call(me, n, ""); assertTrue(o.on(n.ship, n.cid)); assertEquals(o, FieldOp.of(o.toDoc())); p.cancelNotice(n.no, ""); relay.mend(); fails("هذا الإشعار ملغى") { phone.perform(o) { null } }
+    }
+
     @Test fun `accountant handled the cash before the driver came back online`() = boss {
         p.saveUser(doc("name" to "سائق", "user" to "taxi", "perms" to listOf("deliver"), "admin" to false), "123456", UserRules(p.users(), me)); val sh = cargo("عميل السائق"); bill("عميل السائق", sh, "80"); enter("taxi", "123456")
         val o = FieldOp.deliver(me, sh.str("code"), cargoOf(sh)[0], DeliveryInput(10.0, "2025-02-05", "", "", "", Cash(80.0, "$", "")), ""); relay.mend(); phone.perform(o) { null }; enter("boss", "secret"); val cod = cods().single { it.str("ship") == sh.str("code") }; val n = p.receiptForCash(cod.str("id")).no; p.remitCash(cod.str("id"), "r1", 80.0, 0.0, "cash", "")
