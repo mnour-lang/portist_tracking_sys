@@ -58,6 +58,8 @@ val UNDER_NOTE = 4.dp
 }
 
 private const val FIRST = 5
+/** بطاقات التسليم في الشاشة الأولى: أكثر منها يدفع بقية اليوم إلى أسفل */
+private const val GIVE = 3
 /** اليوم والتاريخ بترتيب لغة الواجهة */
 private fun dayName() = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern(when (Ui.lang) { "ar" -> "EEEE، d MMMM"; "tr" -> "d MMMM EEEE"; else -> "EEEE, d MMMM" }, Ui.locale))
 
@@ -67,17 +69,21 @@ private fun dayName() = java.time.LocalDate.now().format(java.time.format.DateTi
     val waiting = ships.filter { stageOf(it) in listOf(Stage.ARRIVED, Stage.CUSTOMS) }.sortedBy { it.str("eta") }
     val transit = ships.filter { stageOf(it) in listOf(Stage.LOADED, Stage.TRANSIT) && !isLate(it, t) }.sortedBy { it.str("eta").ifEmpty { "9" } }
     val stock = d.loads.values.filter { loadedIn(it, d.ships) == null }; val due = if (u.can("bal", "rc")) d.ledger.due(d.invoices.values) else emptyMap()
+    val out = d.notices.filter { it.open }; val give = out.filter { it.mine }
     var open by rememberSaveable { mutableStateOf(emptyList<String>()) }; fun ships(f: String) { model.shipFilter = f; nav.tab("ships") }
     fun LazyListScope.group(title: String, l: List<Doc>) { if (l.isEmpty()) return; val all = title in open || l.size <= FIRST
         item(title) { Head(title, action = if (all) null else "عرض الكل (${l.size})") { open = open + title } }; items(if (all) l else l.take(FIRST), { it.str("code") }) { ShipCard(it) { nav.go("ship", it.str("code")) } } }
     Page("اليوم", sub = dayName()) { p -> Refresh(model, d) {
         LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, UNDER_NOTE, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { SyncNote(model, d) }; if (d.ops.isNotEmpty()) item { Waiting(d, nav) }
+            // من عليه تسليم يبدأ يومه به
+            if (give.isNotEmpty()) { item("give") { Head("المطلوب منك تسليمه", action = if (give.size > GIVE) "عرض الكل (${give.size})" else null) { nav.notices(u) } }; items(give.take(GIVE), { it.no }) { NoticeCard(it, nav) } }
             if (ships.isNotEmpty()) item { Pipeline(by, late.size, ::ships) }
             if (due.isNotEmpty() || u.can("wh")) item { Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) {
                 if (due.isNotEmpty()) Tile("المتبقي للتحصيل", Modifier.weight(1.3f), { nav.tab("money") }) { due.forEach { (c, v) -> Figure(money(v, c)) } }
                 if (u.can("wh")) Tile("في المستودع", Modifier.weight(1f), { nav.tab("wh") }) { Figure(counted(stock.size, "حمولة واحدة", "حمولتان", "حمولات", "حمولة")); Muted("${qty(r3(stock.sumOf { it.num("cbm") }))} م³") }
             } }
+            if (give.isEmpty() && out.isNotEmpty()) item { Entry(Icons.Outlined.Place, "إشعارات التسليم", noticesText(out), 0) { nav.notices(u) } }
             if (u.can("inv", "bal", "rc", "cost")) item { Entry(Icons.Outlined.Insights, "لوحة المؤشرات", "الإيرادات والتحصيل والذمم والأرباح", 0) { nav.go("dash") } }
             group("متأخرة عن موعد الوصول", late); group("وصلت وتنتظر التسليم", waiting); group("قادمة", transit)
             if (late.isEmpty() && waiting.isEmpty() && transit.isEmpty() && !d.refreshing) item { Empty("لا شحنات نشطة", if (u.can("ship")) "أنشئ شحنة من علامة + في الشريط العلوي" else "تظهر الشحنات هنا فور إنشائها", Icons.Outlined.DirectionsBoat) }
@@ -132,6 +138,7 @@ class Go(val icon: ImageVector, val title: String, val sub: String = "", val bad
         Links("", buildList {
             if (u.can("ch")) add(Go(Icons.AutoMirrored.Outlined.Chat, "الدردشة", "محادثات الفريق", d.inbox.long("ch")) { nav.go("chats") })
             if (u.can("tk", "tkm")) add(Go(Icons.Outlined.TaskAlt, "المهام", "${tk.long("open")} مفتوحة", tk.long("over") + d.inbox.long("men")) { nav.go("tasks") })
+            if (u.notices && !u.courier) add(Go(Icons.Outlined.Place, "إشعارات التسليم", noticesText(d.notices), d.unopened.toLong()) { nav.go("notices") })
             if (u.can("cust", "inv", "rc", "ship")) add(Go(Icons.Outlined.Groups, "العملاء", "${d.customers.all.size} في الدليل") { nav.go("customers") })
         })
         Links("المحاسبة", buildList {

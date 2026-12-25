@@ -81,6 +81,7 @@ val LocalDesk = compositionLocalOf<Desk?> { null }
 private fun creations(u: User, nav: NavController) = buildList {
     if (u.can("ship")) add(Go(Icons.Outlined.DirectionsBoat, "شحنة جديدة") { nav.go("shipedit", "new") })
     if (u.can("wh")) add(Go(Icons.Outlined.Inventory2, "استلام حمولة") { nav.go("load", "new") })
+    if (u.can("ship")) add(Go(Icons.Outlined.Place, "إشعار تسليم") { nav.go("noticeedit", "any", "-") })
     if (u.can("inv")) { add(Go(Icons.Outlined.Bolt, "فاتورة سريعة") { nav.go("quick", "inv") }); add(Go(Icons.AutoMirrored.Outlined.ReceiptLong, "فاتورة جديدة") { nav.go("invoiceedit", "new") }) }
     if (u.can("rc")) add(Go(Icons.Outlined.Payments, "وصل سريع") { nav.go("quick", "rc") })
     if (u.can("qt")) add(Go(Icons.Outlined.RequestQuote, "عرض سعر جديد") { nav.go("quoteedit", "new") })
@@ -90,16 +91,18 @@ private fun creations(u: User, nav: NavController) = buildList {
 }
 
 // ---------- ما يحتاج إجراء ----------
-/** عدد ما ينتظر المستخدم: سجلات القوائم، ومهامه المتأخرة ومهام اليوم، والإشارات إليه */
-fun waitingCount(list: Map<Todo, List<TodoItem>>, d: Data) = list.values.sumOf { it.size } + mine(d).sum()
+/** عدد ما ينتظر المستخدم: سجلات القوائم، ومهامه المتأخرة ومهام اليوم، والإشارات إليه، والحمولات المطلوب منه تسليمها */
+fun waitingCount(list: Map<Todo, List<TodoItem>>, d: Data) = list.values.sumOf { it.size } + mine(d).sum() + toGive(d).size
+private fun toGive(d: Data) = d.notices.filter { it.mine && it.open }
 private fun mine(d: Data) = d.inbox.obj("tk").let { listOf(it.long("over").toInt(), it.long("today").toInt(), d.inbox.long("men").toInt()) }
 private fun Todo.icon() = when (this) { Todo.SETTLE -> Icons.Outlined.Lock; Todo.CASH -> Icons.Outlined.Payments; Todo.UNBILLED -> Icons.AutoMirrored.Outlined.ReceiptLong; Todo.OVERDUE -> Icons.Outlined.EventBusy; Todo.DRAFT -> Icons.Outlined.EditNote; Todo.ARRIVED -> Icons.Outlined.Anchor; Todo.COSTS -> Icons.Outlined.Storefront }
 private const val SHOWN = 4
 
-@Composable fun TodoScreen(model: AppModel, d: Data, nav: NavController) {
-    val list = model.todo; var open by rememberSaveable { mutableStateOf(emptyList<Todo>()) }; val (over, now, men) = mine(d)
+@Composable fun TodoScreen(model: AppModel, d: Data, u: User, nav: NavController) {
+    val list = model.todo; var open by rememberSaveable { mutableStateOf(emptyList<Todo>()) }; val (over, now, men) = mine(d); val give = toGive(d)
     Page("ما يحتاج إجراء", { nav.popBackStack() }) { p -> Refresh(model, d) { LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, UNDER_NOTE, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { SyncNote(model, d) }
+        if (give.isNotEmpty()) item { Entry(Icons.Outlined.Place, "إشعارات التسليم", noticesText(give), give.size.toLong()) { if (give.size == 1) nav.go("notice", give[0].no) else nav.notices(u) } }
         if (over + now + men > 0) item { Entry(Icons.Outlined.TaskAlt, "مهامك", listOfNotNull("$over متأخرة".takeIf { over > 0 }, "$now لليوم".takeIf { now > 0 }, counted(men, "إشارة واحدة إليك", "إشارتان إليك", "إشارات إليك", "إشارة إليك").takeIf { men > 0 }).joinToString("، "), (over + now + men).toLong()) { nav.go("tasks") } }
         items(list.entries.toList(), { it.key.name }) { (t, l) -> val all = t in open
             Panel(pad = 0, foot = if (l.size > SHOWN && !all) listOf(Link("عرض الكل (${l.size})") { open = open + t }) else emptyList()) {
@@ -109,7 +112,7 @@ private const val SHOWN = 4
                 } }
                 Spacer(Modifier.height(6.dp))
             } }
-        if (list.isEmpty() && over + now + men == 0 && !d.refreshing) item { Empty("لا شيء بانتظارك", "تظهر هنا الفواتير المتأخرة والحمولات بلا فاتورة والتحصيلات ومهامك", Icons.Outlined.TaskAlt) }
+        if (list.isEmpty() && over + now + men == 0 && give.isEmpty() && !d.refreshing) item { Empty("لا شيء بانتظارك", "تظهر هنا الفواتير المتأخرة والحمولات بلا فاتورة والتحصيلات ومهامك", Icons.Outlined.TaskAlt) }
     } } }
 }
 /** الشاشة التي يُنجَز فيها المطلوب */

@@ -74,6 +74,11 @@ class Bars(val items: List<Bar>) : Block { override fun texts() = items.flatMap 
 /** ترويسة ملوّنة لقسم، وفيها نسبة إنجازه */
 class Band(val title: String, val parts: List<String>, val share: Double, val color: Int) : Block { override fun texts() = listOf(title) + parts }
 class Points(val items: List<String>) : Block { override fun texts() = items }
+/** من تصله البضاعة: اسمه كبيراً وتحته هاتفه وعنوانه. missing: خانة لم تُسجَّل */
+class Line0(val s: String, val missing: Boolean = false)
+class Person(val label: String, val name: String, val lines: List<Line0>) : Block { override fun texts() = listOf(label, name) + lines.map { it.s } }
+/** حكم واحد بارز بلونه، وما يتبعه في آخر السطر */
+class Verdict(val s: String, val tail: String, val tone: MarkTone) : Block { override fun texts() = listOf(s, tail) }
 
 enum class MarkTone { GREEN, AMBER, RED }
 class Mark(val s: String, val tone: MarkTone)
@@ -283,7 +288,7 @@ fun statusPaper(sh: Doc, c: Doc, today: String, g: Lang): Paper {
 // ---------- رسائل واتساب ----------
 /** كلمات الرسالة بلغة الواجهة كما في الموقع، والبيانات كما هي */
 typealias Say = (String) -> String
-private fun wh(v: Double, d: Int = 3) = java.text.DecimalFormat("#,##0" + if (d > 0) "." + "#".repeat(d) else "", java.text.DecimalFormatSymbols(java.util.Locale.US)).apply { roundingMode = RoundingMode.HALF_UP }.format(v)
+internal fun wh(v: Double, d: Int = 3) = java.text.DecimalFormat("#,##0" + if (d > 0) "." + "#".repeat(d) else "", java.text.DecimalFormatSymbols(java.util.Locale.US)).apply { roundingMode = RoundingMode.HALF_UP }.format(v)
 private class Msg(private val t: Say, first: String) { private val l = arrayListOf(first); fun add(k: String, v: String) { if (v.isNotBlank()) l += "${t(k)}: ${v.trim()}" }; override fun toString() = l.joinToString("\n") }
 /** المستحقات كلمةً دون أرقام، لأن الرسالة قد تصل لغير صاحبها */
 fun loadPayWord(r: Doc): String { val p = r.num("pr"); val d = r.num("pd"); return if (p <= 0) "" else if (d <= 0) "غير مدفوعة" else if (d >= p - .005) "مدفوعة بالكامل" else "مدفوع جزء والمتبقي جزء" }

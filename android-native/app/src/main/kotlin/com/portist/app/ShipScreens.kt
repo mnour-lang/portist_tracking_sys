@@ -3,17 +3,20 @@ package com.portist.app
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,7 +81,7 @@ fun dial(ctx: Context, phone: String) { try { ctx.startActivity(Intent(Intent.AC
         if (sh != null && u.can("ship", "deliver")) IconButton({ nav.go("paper", "ops", code, "-") }) { Icon(Icons.Outlined.Print, "طباعة تقرير التسليم") }
         CommentsButton(u, Record.SHIPMENT, code, code, nav)
         if (sh != null && u.can("ship")) IconButton({ nav.go("shipedit", code) }) { Icon(Icons.Outlined.Edit, "تعديل الشحنة") }
-        if (sh != null) MenuButton("خيارات الشحنة", listOfNotNull(copyLink(model, "shipments", code), if (u.can("ship_del") && !posted(sh) && cargoOf(sh).none { it.docs("dl").isNotEmpty() }) Triple("حذف الشحنة", true) { del = true } else null))
+        if (sh != null) MenuButton("خيارات الشحنة", listOfNotNull(if (u.can("ship") && cargoOf(sh).any(::noticeable)) Triple("إصدار إشعارات التسليم", false) { nav.go("noticeedit", code, "-") } else null, copyLink(model, "shipments", code), if (u.can("ship_del") && !posted(sh) && cargoOf(sh).none { it.docs("dl").isNotEmpty() }) Triple("حذف الشحنة", true) { del = true } else null))
     }) { p ->
         if (sh == null) { Box(Modifier.padding(p)) { Empty("الشحنة غير موجودة", "ربما حُذفت من جهاز آخر") }; return@Page }
         val st = stageOf(sh); val at = Stage.manual.indexOfFirst { it.key == rawStage(sh) }; val cons = cargoOf(sh)
@@ -98,6 +101,9 @@ fun dial(ctx: Context, phone: String) { try { ctx.startActivity(Intent(Intent.AC
             if (u.can("cost") || posted(sh) || (rawStage(sh) == "dn" && u.can("post", "bal"))) item { Column { ShipMoney(model, d, u, sh, nav) } }
             item { Head("الحمولات (${cons.size})", action = if (u.can("ship") && !posted(sh)) "إضافة حمولة" else null) { nav.go("cargo", code, "new") } }
             if (u.can("ship") && u.can("wh") && !posted(sh) && stock.isNotEmpty()) item { OutlinedButton({ pick = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.Warehouse, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("إضافة من المستودع (${stock.size})") } }
+            // وصلت الشحنة: الخطوة التالية أن يعرف موظف التسليم بحمولاتها
+            val bare = cons.count { noticeable(it) && d.notice(code, it.str("id")) == null }
+            if (u.can("ship") && bare > 0 && (st == Stage.ARRIVED || st == Stage.CUSTOMS)) item { OutlinedButton({ nav.go("noticeedit", code, "-") }, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.Place, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("إصدار إشعارات التسليم ($bare)") } }
             items(cons, { it.str("id") }) { c -> CargoCard(model, d, u, sh, c, nav, { info = cargoInfo(d, sh, c) }, { talk = it }, { rm = c }) }
             if (cons.isEmpty()) item { Empty("لا حمولات في هذه الشحنة", "أضف حمولة، أو حمّلها من المستودع") }
         }
@@ -127,12 +133,13 @@ private fun code1(s: String) = if (s.isEmpty()) "" else ltr(s)
 
 @Composable private fun CargoCard(model: AppModel, d: Data, u: User, sh: Doc, c: Doc, nav: NavController, share: () -> Unit, talk: (Talk) -> Unit, remove: () -> Unit) {
     val done = deliveredPk(c); val full = fullyDelivered(c); var more by remember { mutableStateOf(false) }; val code = sh.str("code"); val id = c.str("id"); val ctx = LocalContext.current
-    val inv = if (u.can("bal")) d.ledger.ofCargo(sh, c) else emptyList(); val due = d.ledger.due(inv); val sending = d.ops.deliveries(code, c)
+    val inv = if (u.can("bal")) d.ledger.ofCargo(sh, c) else emptyList(); val due = d.ledger.due(inv); val sending = d.ops.deliveries(code, c); val note = d.notice(code, id)
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) { Text(c.str("cust").ifEmpty { "بلا اسم" }, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Tag(if (full) "سُلّمت" else if (done > 0) "تسليم جزئي" else "لم تُسلَّم", if (full) Tone.DONE else if (done > 0) Tone.WAIT else Tone.PLAIN)
             Box { IconButton({ more = true }) { Icon(Icons.Outlined.MoreVert, "خيارات الحمولة", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                 DropdownMenu(more, { more = false }) {
                     DropdownMenuItem({ Text("مشاركة المعلومات والصور") }, { more = false; share() }); DropdownMenuItem({ Text("ورقة حالة الشحنة") }, { more = false; nav.go("paper", "status", code, id) })
+                    if (u.can("ship") && noticeable(c)) DropdownMenuItem({ Text(if (note == null) "إصدار إشعار تسليم" else "تعديل إشعار التسليم") }, { more = false; nav.go("noticeedit", code, id) })
                     if (u.can("inv") && !closed(sh) && c.str("cust").isNotBlank()) DropdownMenuItem({ Text("إنشاء فاتورة للحمولة") }, { more = false; nav.go("invoiceedit", "cargo:$code:$id") })
                     if (u.can("ship") && !posted(sh)) { DropdownMenuItem({ Text("تعديل الحمولة") }, { more = false; nav.go("cargo", code, id) }); if (c.docs("dl").isEmpty()) DropdownMenuItem({ Text("حذف الحمولة", color = MaterialTheme.colorScheme.error) }, { more = false; remove() }) }
                 } } }
@@ -140,6 +147,8 @@ private fun code1(s: String) = if (s.isEmpty()) "" else ltr(s)
         Text(listOfNotNull(if (done > 0) "سُلّم ${ofPacks(done, c.num("pk"))}" else packsText(c.num("pk")), c.num("cbm").takeIf { it > 0 }?.let { "${qty(it)} م³" }, c.num("kg").takeIf { it > 0 }?.let { "${qty(it)} كغ" }).joinToString("، "), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleSmall)
         if (u.can("bal")) Text(if (inv.none(d.ledger::live)) "لم تُفوتَر" else if (due.isEmpty()) "مسدّدة" else "المتبقي ${dueText(due)}", color = if (due.isNotEmpty()) LocalSignals.current.wait else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleSmall)
         if (c.str("rcN").isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) { Text("المستلم: ${own(c.str("rcN"))}${c.str("rcC").let { if (it.isEmpty()) "" else "، ${own(it)}" }}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); if (c.str("rcP").isNotEmpty()) IconButton({ dial(ctx, c.str("rcP")) }) { Icon(Icons.Outlined.Call, "اتصال بالمستلم", tint = MaterialTheme.colorScheme.primary) } }
+        note?.let { n -> Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { nav.go("notice", n.no) }.heightIn(min = 48.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Icon(Icons.Outlined.Place, null, Modifier.size(20.dp), MaterialTheme.colorScheme.primary)
+            Column(Modifier.weight(1f)) { Text("إشعار ${ltr(n.no)} مع ${own(n.toName)}", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall); Muted(n.status) }; Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(20.dp), MaterialTheme.colorScheme.outline) } }
         c.docs("dl").forEach { x -> Row(verticalAlignment = Alignment.CenterVertically) { Muted("${ltr(x.str("no"))} بتاريخ ${ltr(x.str("date"))}: ${packsText(x.num("pk"))}${x.str("by").let { if (it.isEmpty()) "" else "، استلمها ${own(it)}" }}", Modifier.weight(1f)); IconButton({ nav.go("paper", "delivery", code, "$id/${x.str("no")}") }) { Icon(Icons.Outlined.Print, "طباعة وصل التسليم ${x.str("no")}", tint = MaterialTheme.colorScheme.primary) } } }
         sending.forEach { x -> Pending("تسليم ${packsText(x.args.num("pk"))} بانتظار الإرسال") }
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(8.dp)) {
@@ -205,8 +214,10 @@ private fun code1(s: String) = if (s.isEmpty()) "" else ltr(s)
     var cash by rememberSaveable { mutableStateOf(false) }; var amt by rememberSaveable { mutableStateOf("") }; var cur by rememberSaveable { mutableStateOf(due.keys.firstOrNull() ?: sh.str("cur").ifEmpty { "$" }) }; var car by rememberSaveable { mutableStateOf("") }; var byCar by rememberSaveable { mutableStateOf(false) }; var eq0 by rememberSaveable { mutableStateOf<String?>(null) }
     val far = if (cash) owed.firstOrNull { it.cur != cur }?.cur else null; val eq = eq0 ?: far?.let { d.currency.rate(cur, it) }?.let { if (it > 0 && parseNum(amt) > 0) plain(r2(parseNum(amt) * it)) else "" }.orEmpty()
     val over = parseNum(pk) > left; val after = if (cash) dueAfter(owed, splitCash(owed, parseNum(amt), cur, if (far != null) parseNum(eq) else 0.0, d.currency)) else due
+    // من لا يقرأ الفواتير تصله الحالة المالية مع إشعاره
+    val final = d.notice(code, id)?.due; val unpaid = final?.takeIf { owed.isEmpty() && !cash && (it.state == Settled.UNPAID || it.state == Settled.PART) }
     val early = rawStage(sh).let { it == "ld" || it == "tr" }
-    val warn = listOfNotNull("الشحنة لم تصل بعد حسب حالتها «${stageOf(sh).label}».".takeIf { early }, (if (u.can("bal")) "يبقى على العميل ${dueText(after)}." else "على العميل رصيد غير مسدّد.").takeIf { after.isNotEmpty() }).joinToString("\n")
+    val warn = listOfNotNull("الشحنة لم تصل بعد حسب حالتها «${stageOf(sh).label}».".takeIf { early }, (if (u.can("bal")) "يبقى على العميل ${dueText(after)}." else "على العميل رصيد غير مسدّد.").takeIf { after.isNotEmpty() }, unpaid?.let { "الحالة المالية النهائية: ${it.state.label}." }).joinToString("\n")
     val chain = rememberChain(); val draft = rememberDraft(model, "التسليم لم يُسجَّل بعد", doc("pk" to pk, "date" to date, "by" to by, "idn" to idn, "note" to note, "cash" to cash, "amt" to amt, "cur" to cur, "car" to car, "byCar" to byCar, "eq" to eq0.orEmpty()), "deliver:$code:$id", c.str("cust")) { x ->
         pk = x.str("pk"); date = x.str("date"); by = x.str("by"); idn = x.str("idn"); note = x.str("note"); cash = x.bool("cash"); amt = x.str("amt"); cur = x.str("cur"); car = x.str("car"); byCar = x.bool("byCar"); eq0 = x.str("eq").ifEmpty { null } }
     fun save() = model.act(busy) {
@@ -218,6 +229,7 @@ private fun code1(s: String) = if (s.isEmpty()) "" else ltr(s)
     }
     FormPage("تسليم حمولة", back, "تسجيل التسليم", busy.value, { if (warn.isNotEmpty()) ask = true else save() }, parseNum(pk) > 0 && !over && (!cash || (parseNum(amt) > 0 && (far == null || parseNum(eq) > 0) && (!byCar || car.isNotBlank()))), draft = draft, chain = chain) {
         Panel { Text(c.str("cust"), style = MaterialTheme.typography.titleMedium); Muted("${own(c.str("goods"))}  ${ltr(code)}"); Text("المتبقي للتسليم ${ofPacks(left, c.num("pk"))}") }
+        final?.let { FinalPanel(it, true) }
         Field("الطرود المسلَّمة الآن", pk, { pk = it }, number = true, error = if (over) "أكبر من المتبقي (${qty(left)})" else null); DateField("تاريخ التسليم", date, { date = it })
         Field("اسم المستلم", by, { by = it }); Field("هوية المستلم أو هاتفه", idn, { idn = it }); Field("ملاحظة", note, { note = it })
         Panel {

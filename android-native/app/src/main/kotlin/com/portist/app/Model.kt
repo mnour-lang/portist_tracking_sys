@@ -27,6 +27,8 @@ data class Data(
     val portal: Doc = EMPTY,
     /** عملياتي التي لم تصل إلى الخادم بعد */
     val ops: List<FieldOp> = emptyList(),
+    /** إشعارات التسليم: المرسلة إليّ، وكلها لمن يصدرها أو يتابع التحصيل */
+    val notices: List<DeliveryNotice> = emptyList(),
 ) {
     val ledger by lazy { Ledger(invoices, customers) }
     val currencies get() = currency.active
@@ -54,6 +56,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var shoot = ""
     /** ما حُفظ الآن وله ورقة تُرسل */
     var after by mutableStateOf<After?>(null)
+    /** إشعارات تسليم صدرت الآن ويبقى إرسالها إلى موظفها */
+    var issued by mutableStateOf(emptyList<DeliveryNotice>())
+    /** صفحة طلبها تنبيه لُمس على الجوال، تُفتح ثم تُنسى */
+    var open by mutableStateOf<String?>(null)
     private val _data = MutableStateFlow(Data())
     val data: StateFlow<Data> = _data
     private val _msg = Channel<String>(Channel.BUFFERED)
@@ -68,7 +74,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     init {
         if (_user.value != null) viewModelScope.launch { loadCache(); InboxWorker.start(a) }
         viewModelScope.launch { _user.flatMapLatest { a.outbox.of(it?.id) }.collect { l -> _data.update { it.copy(ops = l) } } }
-        viewModelScope.launch { a.outbox.done.collect { x -> x.ship?.let(::putShip); x.load?.let { r -> _data.update { it.copy(loads = it.loads + (r.str("id") to r)) } } } }
+        viewModelScope.launch { a.outbox.done.collect { x -> x.ship?.let(::putShip); x.load?.let { r -> _data.update { it.copy(loads = it.loads + (r.str("id") to r)) } }; x.notice?.let(::putNotice) } }
     }
 
     fun say(m: String) { _msg.trySend(m) }
@@ -91,7 +97,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun signIn(login: String, pw: String, busy: MutableState<Boolean>) = act(busy) {
         val s = api.login(login.trim(), pw); a.sessions.save(s); _user.value = s.user; InboxWorker.start(a); if (a.outbox.ready().isNotEmpty()) a.outbox.send(); refresh(true); a.sendCrash()
     }
-    fun signOut() { a.sessions.clear(); a.cache.clear(); images.evictAll(); sig = ""; rcFull = null; _rates.value = EMPTY; todo = emptyMap(); after = null; _data.value = Data(); _user.value = null; InboxWorker.stop(a) }
+    fun signOut() { a.sessions.clear(); a.cache.clear(); images.evictAll(); sig = ""; rcFull = null; _rates.value = EMPTY; todo = emptyMap(); after = null; issued = emptyList(); open = null; _data.value = Data(); _user.value = null; InboxWorker.stop(a) }
 
     /** يحدّث الجلسة المحفوظة بعد تغيير حسابي أو كلمة سري */
     fun keepSession(raw: Doc?, token: String?) { val s = a.sessions.current ?: return; val n = Session(token ?: s.token, raw?.let(User::of) ?: s.user, raw ?: s.raw); a.sessions.save(n); _user.value = n.user }
@@ -100,7 +106,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun loadCache() = withContext(Dispatchers.IO) {
         val c = a.cache
-        val d = Data(c.read("ships"), c.read("invoices"), c.read("receipts"), Customers(c.read("customers")), c.read("loads"), Currencies(c.read("currencies")), c.read("quotes"), c.read("products"), icosts = c.read("icosts"), cod = c.read("cod"), policy = c.read("policy")[""]?.str("v") ?: "cash", portal = c.read("portal")[""] ?: EMPTY, syncedAt = c.time)
+        val d = Data(c.read("ships"), c.read("invoices"), c.read("receipts"), Customers(c.read("customers")), c.read("loads"), Currencies(c.read("currencies")), c.read("quotes"), c.read("products"), icosts = c.read("icosts"), cod = c.read("cod"), policy = c.read("policy")[""]?.str("v") ?: "cash", portal = c.read("portal")[""] ?: EMPTY, syncedAt = c.time, notices = c.read("notices").values.map(::DeliveryNotice))
         _data.update { if (it.syncedAt == 0L) d.copy(refreshing = it.refreshing, ops = it.ops) else it }; _rates.value = kept("rates")
     }
 
@@ -144,12 +150,15 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 val rc = async { if (u.can("rc", "cust", "audit")) api.receipts() else emptyMap() }
                 val kv = async { api.kv("pst_cust", "pst_wh", "pst_curr", "pst_qt", "pst_prod", "pst_tpl", "pst_icost", "pst_cod", "pst_revpol") }
                 val users = async { api.users() }
+                val dlv = async { if (u.notices) try { api.notices() } catch (e: NetworkException) { throw e } catch (e: SessionExpired) { throw e } catch (e: ApiException) { _data.value.notices } else emptyList() }
                 val k = kv.await(); val cus = k["pst_cust"]!!; val wh = k["pst_wh"]!!
-                val d = Data(ships.await(), inv.await(), rc.await(), Customers(cus), wh, Currencies(k["pst_curr"]!!), k["pst_qt"]!!, k["pst_prod"]!!, k["pst_tpl"]!!.mapValues { it.value.docs("v") }, k["pst_icost"]!!, k["pst_cod"]!!, k["pst_revpol"]!![""]?.str("v") ?: "cash", users.await(), _data.value.inbox, System.currentTimeMillis(), ops = _data.value.ops)
+                val d = Data(ships.await(), inv.await(), rc.await(), Customers(cus), wh, Currencies(k["pst_curr"]!!), k["pst_qt"]!!, k["pst_prod"]!!, k["pst_tpl"]!!.mapValues { it.value.docs("v") }, k["pst_icost"]!!, k["pst_cod"]!!, k["pst_revpol"]!![""]?.str("v") ?: "cash", users.await(), _data.value.inbox, System.currentTimeMillis(), ops = _data.value.ops, notices = dlv.await())
                 _data.value = d; sig = s
                 // صلاحياتي قد يغيّرها المدير وأنا داخل
                 d.users.firstOrNull { it.str("id") == u.id }?.let { x -> if (User.of(x) != u) keepSession(x, null) }
-                withContext(Dispatchers.IO) { a.cache.run { write("ships", d.ships); write("invoices", d.invoices); write("receipts", d.receipts); write("customers", cus); write("loads", wh); write("currencies", k["pst_curr"]!!); write("quotes", d.quotes); write("products", d.products); write("icosts", d.icosts); write("cod", d.cod); write("policy", k["pst_revpol"]!!); time = 0 } }
+                // خبر وصل والتطبيق مفتوح: سطر قصير يكفي، فالقائمة نفسها تحدّثت. وإن أُغلقت الشاشة أثناء الجلب تُرك للتنبيه
+                if (MainActivity.visible) InboxWorker.news(a, u, d.notices).let { l -> if (!force && l.isNotEmpty()) say(if (l.size == 1) "${l[0].title}: ${l[0].text}" else newsText(l.size)) }
+                withContext(Dispatchers.IO) { a.cache.run { write("notices", d.notices.associate { it.no to it.d }); write("ships", d.ships); write("invoices", d.invoices); write("receipts", d.receipts); write("customers", cus); write("loads", wh); write("currencies", k["pst_curr"]!!); write("quotes", d.quotes); write("products", d.products); write("icosts", d.icosts); write("cod", d.cod); write("policy", k["pst_revpol"]!!); time = 0 } }
             }
             val box = try { api.inbox() } catch (e: SessionExpired) { throw e } catch (e: ApiException) { _data.value.inbox }
             _data.update { it.copy(inbox = box, offline = false, syncedAt = System.currentTimeMillis()) }
@@ -174,6 +183,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         try { api.fullReceipts(list, have).also { n -> rcFull = n; if (n != have) withContext(Dispatchers.IO) { a.cache.write("rcfull", n) } } to true }
         catch (e: SessionExpired) { signOut(); say(e.message!!); have to false } catch (_: ApiException) { have to false }
     }
+    fun putNotice(n: DeliveryNotice) { _data.update { x -> x.copy(notices = if (x.notices.any { it.no == n.no }) x.notices.map { if (it.no == n.no) n else it } else listOf(n) + x.notices) } }
+    /** فتح الموظف إشعاره، ويصل ذلك إلى من أصدره. دون شبكة يصل عند فتحه من جديد */
+    fun opened(n: DeliveryNotice) { InboxWorker.clear(a, n.no); if (n.mine && n.fresh) viewModelScope.launch { try {
+        api.openedNotices(listOf(n.no)); putNotice(DeliveryNotice(n.d.with("seen" to System.currentTimeMillis(), "k" to if (n.reach == NoticeStep.NEW) NoticeStep.SEEN.key else n.reach.key)))
+    } catch (_: ApiException) {} } }
     fun putShip(d: Doc) { _data.update { it.copy(ships = it.ships + (d.str("code") to d)) } }
 
     suspend fun image(id: String, thumb: Boolean): Bitmap? {

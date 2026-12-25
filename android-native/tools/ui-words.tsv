@@ -1434,3 +1434,70 @@
 إيران	Iran	İran
 أمريكا وكندا	USA and Canada	ABD ve Kanada
 على هذا الجوال {}. تجدها عند دخولك منه من جديد.\n\n	On this phone: {1}. You will find them when you sign in here again.\n\n	Bu telefonda: {1}. Buradan yeniden girdiğinizde bulursunuz.\n\n
+المطلوب منك تسليمه	For you to deliver	Teslim edecekleriniz
+لا شيء بانتظار التسليم	Nothing awaiting delivery	Teslim bekleyen yok
+مستلم أو عميل أو رقم شحنة	Consignee, customer or shipment no.	Alıcı, müşteri veya sevkiyat no
+تنتقل الإشعارات بين القوائم وحدها مع كل تسليم	Notices move between the lists on their own with each delivery	Bildirimler her teslimatla listeler arasında kendiliğinden geçer
+لا إشعارات تسليم	No delivery notices	Teslimat bildirimi yok
+أصدر إشعاراً لكل حمولة وصلت، فيصل موظف التسليم ليتواصل مع المستلم ويسلّمه	Issue a notice for each consignment that arrived. It reaches the delivery agent, who contacts the consignee and delivers it	Ulaşan her yük için bir bildirim düzenleyin. Teslimat görevlisine ulaşır, o da alıcıyla iletişime geçip teslim eder
+تظهر هنا الحمولات المطلوب منك تسليمها	Consignments for you to deliver appear here	Teslim edeceğiniz yükler burada görünür
+بيانات المستلم	Consignee details	Alıcı bilgileri
+حُفظت بيانات المستلم	Consignee details saved	Alıcı bilgileri kaydedildi
+خيارات الإشعار	Notice options	Bildirim seçenekleri
+إرسال نص الإشعار عبر واتساب	Send the notice text on WhatsApp	Bildirim metnini WhatsApp ile gönder
+ربما أُرسل إلى موظف آخر	It may have been sent to someone else	Başka bir görevliye gönderilmiş olabilir
+التواصل مع المستلم بانتظار الإرسال	Contact with the consignee is waiting to be sent	Alıcıyla iletişim kaydı gönderilmeyi bekliyor
+سُلّمت الحمولة	Consignment delivered	Yük teslim edildi
+لا يحتاج أي إجراء	No action needed	İşlem gerekmiyor
+الموعد المتفق عليه أو ملاحظة	Agreed time or a note	Kararlaştırılan zaman veya not
+اختياري، ويظهر في صفحة الإشعار.	Optional. It shows on the notice page.	İsteğe bağlı. Bildirim sayfasında görünür.
+اختياري، ويصل إلى {}.	Optional. {1} will see it.	İsteğe bağlı. {1} görür.
+تبقى الحمولة في شحنتها كما هي، ويمكن إصدار إشعار جديد لها.	The consignment stays in its shipment as it is, and a new notice can be issued for it.	Yük sevkiyatında olduğu gibi kalır ve onun için yeni bildirim düzenlenebilir.
+متابعة الإشعار	Notice progress	Bildirimin durumu
+أُرسل إليك	Sent to you	Size gönderildi
+أُرسل إلى {}	Sent to {1}	Gönderildi: {1}
+مع {}	With {1}	Görevli: {1}
+التواصل مع المستلم	Contact the consignee	Alıcıyla iletişim
+الإشعار لم يصدر بعد	The notice is not issued yet	Bildirim henüz düzenlenmedi
+يصدر الإشعار لحمولة داخل شحنة لم تُسلَّم بعد	A notice is issued for a consignment in a shipment that is not delivered yet	Bildirim, sevkiyattaki henüz teslim edilmemiş yük için düzenlenir
+تعذر تجهيز الإشعار	The notice could not be prepared	Bildirim hazırlanamadı
+إصدار الإشعارات يحتاج الاتصال بالخادم	Issuing notices needs a connection to the server	Bildirim düzenlemek için sunucu bağlantısı gerekir
+يصدر لكل حمولة إشعار مستقل برقمه، فلكل حمولة مستلمها.	Each consignment gets its own numbered notice, as each has its own consignee.	Her yükün alıcısı ayrı olduğundan, her birine kendi numarasıyla ayrı bildirim düzenlenir.
+لا يوجد موظف يملك صلاحية تسجيل التسليم. فعّلها له من صفحة المستخدمين ليصله الإشعار في حسابه.	No staff member has the delivery permission. Turn it on from the users page so the notice reaches their account.	Teslim kaydetme yetkisi olan personel yok. Bildirimin hesabına ulaşması için yetkiyi kullanıcılar sayfasından açın.
+إظهار المبالغ في الإشعار	Show amounts in the notice	Bildirimde tutarları göster
+الإجمالي والمدفوع والمتبقي	Total, paid and remaining	Toplam, ödenen ve kalan
+الحالة المالية النهائية تظهر دائماً: مدفوعة بالكامل، أو باقي جزء، أو غير مدفوعة. وتتحدّث مع كل دفعة.	The final payment status always shows: fully paid, partly unpaid or unpaid. It updates with every payment.	Nihai ödeme durumu her zaman görünür: tamamı ödendi, bir kısmı ödenmedi veya ödenmedi. Her ödemeyle güncellenir.
+ليس لهذا الشخص حساب في النظام: أرسل له الإشعار على واتساب أو اطبعه.	This person has no account in the system: send the notice on WhatsApp or print it.	Bu kişinin sistemde hesabı yok: bildirimi WhatsApp ile gönderin veya yazdırın.
+تجده في صفحة «إشعارات التسليم».	It is on the “Delivery notices” page.	“Teslimat bildirimleri” sayfasında bulabilirsiniz.
+ظهر في حساب الموظف على الموقع والتطبيق. أرسله على واتساب أيضاً ليراه فوراً.	It now shows in the agent's account on the site and the app. Send it on WhatsApp too so they see it at once.	Artık görevlinin site ve uygulama hesabında görünüyor. Hemen görmesi için WhatsApp ile de gönderin.
+إصدار إشعارات التسليم	Issue delivery notices	Teslimat bildirimleri düzenle
+إصدار إشعارات التسليم ({})	Issue delivery notices ({1})	Teslimat bildirimleri düzenle ({1})
+إصدار الإشعارات ({})	Issue notices ({1})	Bildirimleri düzenle ({1})
+تعديل إشعار التسليم	Change delivery notice	Teslimat bildirimini değiştir
+تعديل إشعار {}	Change notice {1}	{1} bildirimini değiştir
+طباعة إشعار التسليم	Print delivery notice	Teslimat bildirimini yazdır
+إلغاء إشعار التسليم	Cancel delivery notice	Teslimat bildirimini iptal et
+إلغاء إشعار التسليم {}	Cancel delivery notice {1}	{1} teslimat bildirimini iptal et
+أُلغي إشعار التسليم	Delivery notice cancelled	Teslimat bildirimi iptal edildi
+صدر إشعار التسليم {}	Delivery notice {1} issued	{1} teslimat bildirimi düzenlendi
+، لم يُفتح بعد	, not opened yet	, henüz açılmadı
+، لم يُفتح منها {}	, {1} not opened	, {1} açılmadı
+، لم يُفتح منهما {}	, {1} not opened	, {1} açılmadı
+المتبقي للتحصيل {}	Left to collect: {1}	Tahsil edilecek: {1}
+{}، دُفع منها {}	{1}, of which {2} is paid	{1}, ödenen {2}
+كما في النظام {}، وتتحدّث مع كل دفعة	As in the system at {1}; updates with every payment	Sistemdeki durum ({1}); her ödemeyle güncellenir
+{} (أنت)	{1} (you)	{1} (siz)
+يُلغى الإشعار السابق ويحل محله إشعار جديد: {}	The earlier notice is cancelled and a new one replaces it: {1}	Önceki bildirim iptal edilir, yerine yenisi geçer: {1}
+ينقص: {}	Missing: {1}	Eksik: {1}
+{} مع {}	{1} with {2}	{1}, görevli: {2}
+إشعار {} مع {}	Notice {1} with {2}	{1} bildirimi, görevli: {2}
+إرسال {} عبر واتساب	Send {1} on WhatsApp	WhatsApp ile gönder: {1}
+طباعة {}	Print {1}	Yazdır: {1}
+الحالة المالية النهائية: {}.	Final payment status: {1}.	Nihai ödeme durumu: {1}.
+سلّمها {}	delivered by {1}	teslim eden: {1}
+تواصل مع {}، {}	Contact with {1}, {2}	{1} ile iletişim, {2}
+إشعار واحد بانتظار التسليم|إشعاران بانتظار التسليم|إشعارات بانتظار التسليم|إشعاراً بانتظار التسليم	1 notice awaiting delivery|notices awaiting delivery	Teslim bekleyen 1 bildirim|Teslim bekleyen {1} bildirim
+تحديث واحد في إشعارات التسليم|تحديثان في إشعارات التسليم|تحديثات في إشعارات التسليم|تحديثاً في إشعارات التسليم	1 update in delivery notices|updates in delivery notices	Teslimat bildirimlerinde 1 güncelleme|Teslimat bildirimlerinde {1} güncelleme
+|صدر إشعاران|إشعارات صدرت|إشعاراً صدرت	1 notice issued|notices issued	1 bildirim düzenlendi|bildirim düzenlendi
+-السلام عليكم {}،\nمعكم {} من Portist Lojistik. لديكم بضاعة جاهزة للتسليم: {}.{}\nنرجو تأكيد العنوان والوقت المناسب للتسليم.
+-العنوان المسجّل لدينا
