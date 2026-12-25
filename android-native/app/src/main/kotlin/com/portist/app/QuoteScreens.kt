@@ -44,7 +44,7 @@ fun LazyListScope.quotesTab(d: Data, q: String, setQ: (String) -> Unit, f: Strin
 
 @Composable fun QuoteEditScreen(model: AppModel, d: Data, id: String, nav: NavController) {
     val base = rememberSaveable(saver = DocSaver) { d.quotes[id] ?: EMPTY }; val first = rememberSaveable(saver = DocSaver) { if (base.isEmpty()) blankQuote(d.quotes, d.currencies.first()) else base }
-    var q by rememberSaveable(stateSaver = DocSaver) { mutableStateOf(first) }; val busy = remember { mutableStateOf(false) }; var more by rememberSaveable { mutableStateOf(false) }; var leave by remember { mutableStateOf(false) }
+    var q by rememberSaveable(stateSaver = DocSaver) { mutableStateOf(first) }; val busy = remember { mutableStateOf(false) }; var more by rememberSaveable { mutableStateOf(false) }; val chain = rememberChain()
     val lines = q.docs("lines").ifEmpty { listOf(blankLine()) }; val s = quoteSum(q); val cur = q.str("cur"); val names = remember(d.products) { d.products.keys.map { it to "" } }
     fun set(k: String): (String) -> Unit = { q = q.with(k to it) }
     fun line(i: Int, l: Doc) { q = q.with("lines" to lines.mapIndexed { k, x -> if (k == i) l else x }) }
@@ -52,11 +52,10 @@ fun LazyListScope.quotesTab(d: Data, q: String, setQ: (String) -> Unit, f: Strin
         val c = d.customers.find(v) ?: d.customers.byCode(v); q = q.with("cu" to if (c != null && norm(v) == norm(c.str("code"))) c.str("name") else v)
         if (c != null) for ((a, b) in listOf("cc" to "code", "ph" to "phone", "ad" to "addr", "ml" to "email", "tx" to "tax")) q = q.with(a to c.str(b))
     }
-    val quit = { if (q != first) leave = true else { nav.popBackStack(); Unit } }
-    androidx.activity.compose.BackHandler(!busy.value) { quit() }
-    FormPage(if (base.isEmpty()) "عرض سعر جديد" else "تعديل ${ltr(q.str("code"))}", quit, "حفظ العرض", busy.value, {
-        model.act(busy) { val r = model.api.saveQuote(q, base.takeIf { it.isNotEmpty() }); model.sync(); nav.popBackStack(); if (base.isEmpty()) nav.go("quote", r.str("id")); model.say("حُفظ العرض ${ltr(r.str("code"))}") }
-    }, q.str("cu").isNotBlank(), summary = { Sum("الإجمالي", money(s.total, cur)) }) {
+    val draft = rememberDraft(model, "عرض السعر لم يُحفظ بعد", q, if (base.isEmpty()) "quote" else "", q.str("cu")) { q = it }
+    FormPage(if (base.isEmpty()) "عرض سعر جديد" else "تعديل ${ltr(q.str("code"))}", { nav.popBackStack() }, "حفظ العرض", busy.value, {
+        model.act(busy) { val r = model.api.saveQuote(q, base.takeIf { it.isNotEmpty() }); draft.done(); model.sync(); nav.popBackStack(); if (base.isEmpty()) nav.go("quote", r.str("id")); model.say("حُفظ العرض ${ltr(r.str("code"))}") }
+    }, q.str("cu").isNotBlank(), summary = { Sum("الإجمالي", money(s.total, cur)) }, draft = draft, chain = chain) {
         CustomerField("العميل", q.str("cu"), ::customer, d.customers); Field("الموضوع أو المرجع", q.str("ref"), set("ref"))
         Pair2 { DateField("التاريخ", q.str("date"), set("date"), Modifier.weight(1f)); DateField("صالح حتى", q.str("valid"), set("valid"), Modifier.weight(1f)) }
         Pair2 { Pick("العملة", cur, (d.currencies + cur).distinct().map { it to it }, set("cur"), Modifier.weight(1f)); Pick("الحالة", q.str("st"), QuoteStatus.manual.map { it.key to it.label }, set("st"), Modifier.weight(1f)) }
@@ -64,15 +63,14 @@ fun LazyListScope.quotesTab(d: Data, q: String, setQ: (String) -> Unit, f: Strin
         lines.forEachIndexed { i, l -> Panel {
             Row(Modifier.heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically) { Text("بند ${i + 1}", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); if (lineTotal(l) != 0.0) Text(money(lineTotal(l), cur)); if (lines.size > 1) IconButton({ q = q.with("lines" to lines.filterIndexed { k, _ -> k != i }) }) { Icon(Icons.Outlined.DeleteOutline, "حذف البند ${i + 1}") } }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SuggestField("الوصف", l.str("n"), { v -> line(i, l.with("n" to v).let { x -> d.products[v.trim()]?.str("unit")?.takeIf { it.isNotEmpty() && l.str("p").isEmpty() }?.let { x.with("p" to it) } ?: x }) }, names)
+                SuggestField("الوصف", l.str("n"), { v -> line(i, l.with("n" to v).let { x -> d.products[v.trim()]?.str("unit")?.takeIf { it.isNotEmpty() && l.str("p").isEmpty() }?.let { x.with("p" to it) } ?: x }) }, names, name = "line$i")
                 Pair2 { Field("الكمية", l.str("q"), { line(i, l.with("q" to it)) }, Modifier.weight(1f), number = true); Field("الوحدة", l.str("u"), { line(i, l.with("u" to it)) }, Modifier.weight(1f)); Field("السعر", l.str("p"), { line(i, l.with("p" to it)) }, Modifier.weight(1.2f), number = true) }
             }
         } }
-        OutlinedButton({ q = q.with("lines" to lines + blankLine()) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(8.dp)); Text("إضافة بند") }
+        OutlinedButton({ q = q.with("lines" to lines + blankLine()); chain.wanted = "line${lines.size}" }, Modifier.fillMaxWidth().heightIn(min = 48.dp).foot(), shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(8.dp)); Text("إضافة بند") }
         Pair2 { Field("الخصم", q.str("disc"), set("disc"), Modifier.weight(1f), number = true, suffix = cur, error = if (q.num("disc") > s.sub + .005) "أكبر من المجموع" else null); Field("الضريبة", q.str("taxp"), set("taxp"), Modifier.weight(1f), rate = true, suffix = "%") }
         Field("ملاحظات", q.str("notes"), set("notes"), lines = 2); Field("الشروط", q.str("terms"), set("terms"), lines = 2)
         TextButton({ more = !more }) { Icon(if (more) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null); Spacer(Modifier.width(6.dp)); Text(if (more) "إخفاء التفاصيل" else "تفاصيل إضافية للطباعة") }
         if (more) { Field("رقم العرض", q.str("code"), set("code")); Field("الهاتف", q.str("ph"), set("ph"), phone = true); Field("العنوان", q.str("ad"), set("ad")); Field("البريد الإلكتروني", q.str("ml"), set("ml")); Field("الرقم الضريبي", q.str("tx"), set("tx")); PrintOptions(q) { q = it } }
     }
-    if (leave) Confirm("مغادرة دون حفظ؟", "تُفقد التعديلات التي كتبتها في هذا العرض.", "مغادرة", true, { leave = false }) { nav.popBackStack() }
 }

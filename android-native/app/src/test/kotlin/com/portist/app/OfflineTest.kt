@@ -35,9 +35,8 @@ class OfflineTest : RecordsFlow() {
         deliver(); see("المتبقي للتسليم 7 من 12"); back(); back()
         see("عملية واحدة بانتظار الإرسال"); scrollTo("SH-0003"); open("SH-0003"); yes("نقل إلى «في الطريق»"); r.waitForIdle(); yes("نقل"); see("نقل إلى «في الطريق» بانتظار الإرسال"); shot("192-pending-stage"); back()
         // حمولة جديدة وصورها قبل أن يعرفها الخادم
-        tap("المستودع"); icon("استلام حمولة"); see("سطر 1"); type("العميل المرسل", "شركة البيان"); type("العدد", "4"); type("اسم المستلم", "يوسف"); gone("حُفظت على الجوال"); yes("حفظ وتصوير البضاعة"); see("التقاط صورة"); see("صور شركة البيان")
-        val pic = java.io.File.createTempFile("load", ".png").apply { outputStream().use { o -> android.graphics.Bitmap.createBitmap(640, 480, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.rgb(180, 120, 60)) }.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o) } }
-        repeat(2) { r.waitForIdle(); r.onNodeWithText("من المعرض").performClick(); choose(pic); r.waitUntil(15_000) { r.onAllNodesWithText("لم تُرسل بعد").fetchSemanticsNodes().size == it + 1 } }; shot("193-pending-photos"); back()
+        tap("المستودع"); icon("استلام حمولة"); see("سطر 1"); type("العميل المرسل", "شركة البيان"); type("العدد", "4"); type("اسم المستلم", "يوسف"); gone("حُفظت على الجوال"); yes("حفظ وتصوير البضاعة"); see("صور شركة البيان")
+        repeat(2) { icon("التقاط صورة") }; tap("تم (2)"); r.waitUntil(15_000) { r.onAllNodesWithText("لم تُرسل بعد").fetchSemanticsNodes().size == 2 }; shot("193-pending-photos"); back()
         see("يُولَّد كودها عند الإرسال"); shot("194-pending-load"); see("5 عمليات بانتظار الإرسال"); open("5 عمليات بانتظار الإرسال"); see("تسليم 5 طرود لـمعرض السلام"); see("استلام 4 قطع من شركة البيان"); shot("195-queue")
         assertEquals("كل شيء مكتوب على الجوال، فلا يضيع بإغلاق التطبيق", listOf("DELIVER", "STAGE", "LOAD", "PHOTO", "PHOTO"), waiting().map { it.kind.name }); assertTrue(office { kv("pst_cod").getValue("pst_cod") }.isEmpty())
         tap("إرسال الآن"); see("لا يوجد اتصال بالخادم"); assertEquals(ListenableWorker.Result.retry(), runBlocking { TestListenableWorkerBuilder<OutboxWorker>(app).build().doWork() })

@@ -95,9 +95,10 @@ fun policyHint(d: Data) = if (d.policy == "inv") "الإيراد يُحسب عن
     val cur = x.str("cur").ifEmpty { base }; val foreign = cur != base; val sug = if (foreign) d.currency.rate(cur, base) else 0.0
     fun set(k: String): (String) -> Unit = { x = x.with(k to it) }
     val v = x.with("cur" to cur); val conv = costIn(v, base)
+    val draft = rememberDraft(model, "التكلفة لم تُحفظ بعد", doc("x" to x, "at" to pick, "paid" to paid, "day" to payDate), if (old.isEmpty()) "cost:$target0" else "", x.str("sup").ifBlank { term(x.str("type")) }) { x = it.obj("x"); pick = it.str("at"); paid = it.bool("paid"); payDate = it.str("day") }
     FormPage(if (old.isEmpty()) "تكلفة جديدة" else "تعديل التكلفة", back, "حفظ التكلفة", busy.value, {
-        model.act(busy) { model.api.saveCost(target, v, base, if (paid) true else if (was) false else null, payDate.ifEmpty { today() })?.let(model::putShip); if (target.startsWith("inv:")) model.sync(); model.say("حُفظت التكلفة"); back() }
-    }, target.isNotEmpty() && x.num("amt") > 0 && conv != null && x.str("type").isNotEmpty()) {
+        model.act(busy) { model.api.saveCost(target, v, base, if (paid) true else if (was) false else null, payDate.ifEmpty { today() })?.let(model::putShip); draft.done(); if (target.startsWith("inv:")) model.sync(); model.say("حُفظت التكلفة"); back() }
+    }, target.isNotEmpty() && x.num("amt") > 0 && conv != null && x.str("type").isNotEmpty(), draft = draft) {
         if (target0 == "any") SuggestField("الشحنة أو الفاتورة", pick, { pick = it }, targets, error = if (pick.isNotBlank() && target.isEmpty()) "اختر من الاقتراحات. الفاتورة المرتبطة بشحنة تُسجَّل تكلفتها على شحنتها" else null)
         Pick("النوع", x.str("type"), (COST_TYPES + x.str("type")).filter { it.isNotEmpty() }.distinct().map { it to it }, set("type"), Modifier.fillMaxWidth())
         if (sh != null && x.str("type") == COST_TYPES[0] && sh.num("freight") > 0 && costsOf(sh).none { it.str("type") == COST_TYPES[0] }) Notice("", listOf("هذا البند يحل محل أجرة الشحنة ${money(sh.num("freight"), base)} المحسوبة تلقائياً في التكاليف. اكتب الأجرة كاملة"))

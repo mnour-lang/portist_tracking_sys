@@ -28,17 +28,16 @@ fun Doc.flags(k: String, n: Int): List<Boolean> = (this[k] as? JsonArray).orEmpt
     LaunchedEffect(Unit) { if (f.isEmpty()) model.act(busy) { f = when (kind) { "copy" -> copyInvoice(model.api.invoice(part[1])); "unlock" -> model.api.unlockInvoice(part[1]); else -> model.api.invoice(part[1]) } } }
     if (f.isEmpty()) { Page("الفاتورة", { nav.popBackStack() }, busy = busy.value) {}; return }
     val isNew = f.str("code").isEmpty(); val draft = f.str("st").ifEmpty { "draft" } == "draft"; val cols = f.docs("cols"); val rows = f.docs("rows").ifEmpty { listOf(EMPTY) }; val cur = f.str("cur"); val total = invoiceTotal(cols, rows)
-    var more by rememberSaveable { mutableStateOf(false) }; var pickCols by rememberSaveable { mutableStateOf(false) }; var leave by remember { mutableStateOf(false) }; val first = rememberSaveable(saver = DocSaver) { f }
+    var more by rememberSaveable { mutableStateOf(false) }; var pickCols by rememberSaveable { mutableStateOf(false) }; val chain = rememberChain()
+    val draftBox = rememberDraft(model, if (isNew) "الفاتورة لم تُحفظ بعد" else "تعديل الفاتورة لم يُحفظ بعد", f, if (isNew) "invoice" else "", f.str("rcv")) { f = it }
     fun set(k: String): (String) -> Unit = { f = f.with(k to it) }
     fun row(i: Int, r: Doc) { f = f.with("rows" to rows.mapIndexed { k, x -> if (k == i) r else x }) }
     fun save(st: String) = model.act(busy) {
-        val s = model.api.saveInvoice(f, st); val code = s.invoice.str("code"); model.sync()
+        val s = model.api.saveInvoice(f, st); val code = s.invoice.str("code"); draftBox.done(); model.sync()
         model.say(s.note ?: if (st == "draft") "حُفظت المسودة ${ltr(code)}" else if (draft) "صدرت الفاتورة ${ltr(code)}" else "حُفظ التعديل"); nav.popBackStack(); if (isNew) nav.go("invoice", code)
     }
-    val quit = { if (f != first) leave = true else { nav.popBackStack(); Unit } }
-    androidx.activity.compose.BackHandler(!busy.value) { quit() }
-    FormPage(if (isNew) "فاتورة جديدة" else "تعديل ${ltr(f.str("code"))}", quit, if (draft) "حفظ وإصدار" else "حفظ التعديل", busy.value, { save(if (draft) "sent" else f.str("st")) }, f.str("rcv").isNotBlank(), if (draft) "حفظ كمسودة" else null, { save("draft") },
-        { Sum("الإجمالي", money(total, cur), if (total < 0) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color.Unspecified); if (f.num("pd") > 0) Muted("المدفوع ${money(f.num("pd"), cur)}") }) {
+    FormPage(if (isNew) "فاتورة جديدة" else "تعديل ${ltr(f.str("code"))}", { nav.popBackStack() }, if (draft) "حفظ وإصدار" else "حفظ التعديل", busy.value, { save(if (draft) "sent" else f.str("st")) }, f.str("rcv").isNotBlank(), if (draft) "حفظ كمسودة" else null, { save("draft") },
+        { Sum("الإجمالي", money(total, cur), if (total < 0) MaterialTheme.colorScheme.error else androidx.compose.ui.graphics.Color.Unspecified); if (f.num("pd") > 0) Muted("المدفوع ${money(f.num("pd"), cur)}") }, draft = draftBox, chain = chain) {
         CustomerField("العميل", f.str("rcv"), { f = f.withCustomer(it, d) }, d.customers)
         Pair2 { DateField("التاريخ", f.str("date"), set("date"), Modifier.weight(1f)); DateField("الاستحقاق", f.str("due"), set("due"), Modifier.weight(1f)) }
         Pick("العملة", cur, (d.currencies + cur).distinct().map { it to it }, set("cur"), Modifier.fillMaxWidth())
@@ -47,7 +46,7 @@ fun Doc.flags(k: String, n: Int): List<Boolean> = (this[k] as? JsonArray).orEmpt
         Head("البنود", action = "الأعمدة") { pickCols = true }
         hiddenSums(cols, rows).let { if (it.isNotEmpty()) Notice("", listOf("فيها أرقام لكنها مخفية فلا تدخل في الإجمالي: ${it.joinToString("، ") { l -> term(l) }}")) }
         rows.forEachIndexed { i, r -> RowEditor(i, r, cols, cur, d, rows.size > 1, { row(i, it) }) { f = f.with("rows" to rows.filterIndexed { k, _ -> k != i }) } }
-        OutlinedButton({ f = f.with("rows" to rows + EMPTY) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(8.dp)); Text("إضافة بند") }
+        OutlinedButton({ f = f.with("rows" to rows + EMPTY); chain.wanted = "row${rows.size}" }, Modifier.fillMaxWidth().heightIn(min = 48.dp).foot(), shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(8.dp)); Text("إضافة بند") }
 
         Field("ملاحظات", f.str("notes"), set("notes"), lines = 2)
         TextButton({ more = !more }) { Icon(if (more) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, null); Spacer(Modifier.width(6.dp)); Text(if (more) "إخفاء التفاصيل" else "تفاصيل إضافية للطباعة") }
@@ -58,7 +57,6 @@ fun Doc.flags(k: String, n: Int): List<Boolean> = (this[k] as? JsonArray).orEmpt
             PrintOptions(f) { f = it }
         }
     }
-    if (leave) Confirm("مغادرة دون حفظ؟", "تُفقد التعديلات التي كتبتها في هذه الفاتورة.", "مغادرة", true, { leave = false }) { nav.popBackStack() }
     if (pickCols) ColumnsSheet(model, cols, d.templates, { pickCols = false }) { f = f.with("cols" to it) }
 }
 
@@ -89,7 +87,7 @@ private fun pairs(cols: List<Doc>): List<List<Doc>> { val out = mutableListOf<Li
         SuggestField("الوصف", r.str("name"), { v ->
             // المنتج المعروف يملأ البند إن كان ما زال فارغاً
             val p = d.products[v.trim()]; set(if (p != null && r.none { (k, x) -> k != "name" && x.toString().trim('"').isNotBlank() }) p.with("name" to v) else r.with("name" to v))
-        }, names)
+        }, names, name = "row$i")
         pairs(use.filter { it.str("t") != "calc" }).forEach { two -> Pair2 { two.forEach { c -> val id = c.str("id"); val text = c.str("t") == "text"; Field(c.str("l"), r.str(id), { set(r.with(id to it)) }, Modifier.weight(1f), number = !text, rate = c.str("t") == "pct", suffix = if (c.str("t") == "pct") "%" else null) }; if (two.size == 1 && two[0].str("l").length <= LONG) Spacer(Modifier.weight(1f)) } }
         use.filter { it.str("t") == "calc" }.forEach { c -> cell(cols, r, c.str("id")).let { if (it != 0.0) Line(c.str("l"), money(it, cur)) } }
         rowTotal(cols, r).let { if (it != 0.0 && use.count(::summed) > 1) Line("مجموع البند", money(it, cur)) }

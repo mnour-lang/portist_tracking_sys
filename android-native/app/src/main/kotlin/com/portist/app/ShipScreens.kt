@@ -71,6 +71,7 @@ fun dial(ctx: Context, phone: String) { try { ctx.startActivity(Intent(Intent.AC
 
 @Composable fun ShipScreen(model: AppModel, d: Data, u: User, code: String, nav: NavController) {
     val sh = d.ships[code]; val busy = remember { mutableStateOf(false) }; var menu by remember { mutableStateOf<Stage?>(null) }; var rm by remember { mutableStateOf<Doc?>(null) }; var del by remember { mutableStateOf(false) }; var dates by remember { mutableStateOf(false) }; var info by remember { mutableStateOf<CargoInfo?>(null) }; var pick by remember { mutableStateOf(false) }
+    var talk by remember { mutableStateOf<Talk?>(null) }; talk?.let { ToChat(model, d, u, it) { talk = null } }
     val stock = remember(d.loads, d.ships) { d.loads.values.filter { loadedIn(it, d.ships) == null }.sortedBy { it.str("code") } }
     info?.let { CargoShare(model, it) { info = null } }
     Page(ltr(code), { nav.popBackStack() }, sub = if (sh == null) "" else customersOf(cargoOf(sh)), busy = busy.value, actions = {
@@ -97,7 +98,7 @@ fun dial(ctx: Context, phone: String) { try { ctx.startActivity(Intent(Intent.AC
             if (u.can("cost") || posted(sh) || (rawStage(sh) == "dn" && u.can("post", "bal"))) item { Column { ShipMoney(model, d, u, sh, nav) } }
             item { Head("الحمولات (${cons.size})", action = if (u.can("ship") && !posted(sh)) "إضافة حمولة" else null) { nav.go("cargo", code, "new") } }
             if (u.can("ship") && u.can("wh") && !posted(sh) && stock.isNotEmpty()) item { OutlinedButton({ pick = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !busy.value, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.Warehouse, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("إضافة من المستودع (${stock.size})") } }
-            items(cons, { it.str("id") }) { c -> CargoCard(model, d, u, sh, c, nav, { info = cargoInfo(d, sh, c) }, { rm = c }) }
+            items(cons, { it.str("id") }) { c -> CargoCard(model, d, u, sh, c, nav, { info = cargoInfo(d, sh, c) }, { talk = it }, { rm = c }) }
             if (cons.isEmpty()) item { Empty("لا حمولات في هذه الشحنة", "أضف حمولة، أو حمّلها من المستودع") }
         }
     }
@@ -124,7 +125,7 @@ private fun code1(s: String) = if (s.isEmpty()) "" else ltr(s)
 /** عملية محفوظة على الجوال ولم تصل إلى الخادم بعد */
 @Composable fun Pending(text: String) = Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Outlined.Schedule, null, Modifier.size(18.dp), tint = LocalSignals.current.wait); Spacer(Modifier.width(8.dp)); Text(text, color = LocalSignals.current.wait, style = MaterialTheme.typography.titleSmall) }
 
-@Composable private fun CargoCard(model: AppModel, d: Data, u: User, sh: Doc, c: Doc, nav: NavController, share: () -> Unit, remove: () -> Unit) {
+@Composable private fun CargoCard(model: AppModel, d: Data, u: User, sh: Doc, c: Doc, nav: NavController, share: () -> Unit, talk: (Talk) -> Unit, remove: () -> Unit) {
     val done = deliveredPk(c); val full = fullyDelivered(c); var more by remember { mutableStateOf(false) }; val code = sh.str("code"); val id = c.str("id"); val ctx = LocalContext.current
     val inv = if (u.can("bal")) d.ledger.ofCargo(sh, c) else emptyList(); val due = d.ledger.due(inv); val sending = d.ops.deliveries(code, c)
     Panel {
@@ -144,6 +145,7 @@ private fun code1(s: String) = if (s.isEmpty()) "" else ltr(s)
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(8.dp)) {
             if (u.can("deliver") && !full && leftPk(c) > sending.packs()) Button({ nav.go("deliver", code, id) }, Modifier.weight(1f).heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("تسليم") }
             if (u.can("ship", "deliver", "cost", "inv", "wh")) OutlinedButton({ nav.go("photos", code, id, c.str("cust").ifEmpty { "حمولة" }) }, Modifier.weight(1f).heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.PhotoCamera, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("الصور") }
+            talkTo(d, c.str("cust"), c.str("snP"), "")?.let { t -> Tool(PhoneChat, "مراسلة ${own(t.name)} على واتساب", 48.dp) { talk(Talk(t.name, t.phone, cargoInfo(d, sh, c).text, t.cid)) } }
         }
     }
 }
@@ -154,13 +156,13 @@ private fun code1(s: String) = if (s.isEmpty()) "" else ltr(s)
     val base = rememberSaveable(saver = DocSaver) { d.ships[code] ?: doc("mode" to "sea", "cur" to d.currencies.first()) }
     var f by rememberSaveable(stateSaver = DocSaver) { mutableStateOf(base) }; val busy = remember { mutableStateOf(false) }
     fun set(k: String): (String) -> Unit = { f = f.with(k to it) }
-    val locked = posted(base)
+    val locked = posted(base); val draft = rememberDraft(model, "الشحنة لم تُحفظ بعد", f, if (isNew) "ship" else "", listOf(f.str("from"), f.str("to")).filter { it.isNotBlank() }.joinToString(" ← ").ifEmpty { f.str("bl") }) { f = it }
     FormPage(if (isNew) "شحنة جديدة" else "تعديل ${ltr(code)}", { nav.popBackStack() }, "حفظ الشحنة", busy.value, {
         model.act(busy) {
-            if (isNew) { val s = model.api.createShipment(f.with("freight" to f.str("freight").let(::latinDigits))); model.putShip(s); model.say("أُنشئت الشحنة ${ltr(s.str("code"))}"); nav.popBackStack(); nav.go("ship", s.str("code")) }
-            else { model.putShip(model.api.saveShipment(f.with("freight" to f.str("freight").let(::latinDigits)))); model.say("حُفظت الشحنة"); nav.popBackStack() }
+            if (isNew) { val s = model.api.createShipment(f.with("freight" to f.str("freight").let(::latinDigits))); draft.done(); model.putShip(s); model.say("أُنشئت الشحنة ${ltr(s.str("code"))}"); nav.popBackStack(); nav.go("ship", s.str("code")) }
+            else { model.putShip(model.api.saveShipment(f.with("freight" to f.str("freight").let(::latinDigits)))); draft.done(); model.say("حُفظت الشحنة"); nav.popBackStack() }
         }
-    }) {
+    }, draft = draft) {
         Pick("طريقة الشحن", f.str("mode"), MODES, set("mode"), Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Field("من", f.str("from"), set("from"), Modifier.weight(1f)); Field("إلى", f.str("to"), set("to"), Modifier.weight(1f)) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { DateField("تاريخ الشحن", f.str("sd"), set("sd"), Modifier.weight(1f)); DateField("الوصول المتوقع", f.str("eta"), set("eta"), Modifier.weight(1f)) }
@@ -174,12 +176,13 @@ private fun code1(s: String) = if (s.isEmpty()) "" else ltr(s)
     val sh = rememberSaveable(saver = DocSaver) { d.ships[code] ?: EMPTY }; val busy = remember { mutableStateOf(false) }; var ask by remember { mutableStateOf(false) }; var more by rememberSaveable { mutableStateOf(false) }
     var c by rememberSaveable(stateSaver = DocSaver) { mutableStateOf((cargoOf(sh).firstOrNull { it.str("id") == id } ?: doc("id" to newId("c"), "cust" to "", "goods" to "", "pk" to "", "cbm" to "", "kg" to "", "sm" to "", "inv" to "", "dl" to emptyList<Doc>())).let { senderFrom(it, null, d.customers.find(it.str("cust"))) }) }
     val cust = d.customers.find(c.str("cust")); var last by rememberSaveable { mutableStateOf(cust?.str("id").orEmpty()) }; fun set(k: String): (String) -> Unit = { c = c.with(k to it) }
+    val draft = rememberDraft(model, "الحمولة لم تُحفظ بعد", c, if (id == "new") "cargo:$code" else "", c.str("cust")) { c = it; last = d.customers.find(it.str("cust"))?.str("id").orEmpty() }
     fun save() = model.act(busy) {
         val name = c.str("cust").trim(); if (cust == null) model.api.saveCustomer(newCustomer(d, name).with("phone" to c.str("snP"), "addr" to c.str("snA"), "code" to ""), Customers(model.api.kv("pst_cust")["pst_cust"]!!))
         val x = listOf("pk", "cbm", "kg", "sm").fold(c) { a, k -> a.with(k to latinDigits(a.str(k)).trim()) }.with("cust" to name, "inv" to typedInvoices(c).joinToString("، "))
-        model.putShip(model.api.saveCargo(sh, x)); model.api.rememberReceiver(name, Receiver(c.str("rcN"), c.str("rcP"), c.str("rcC"), c.str("rcA"))); model.say("حُفظت الحمولة"); back(); model.refresh()
+        model.putShip(model.api.saveCargo(sh, x)); draft.done(); model.api.rememberReceiver(name, Receiver(c.str("rcN"), c.str("rcP"), c.str("rcC"), c.str("rcA"))); model.say("حُفظت الحمولة"); back(); model.refresh()
     }
-    FormPage(if (id == "new") "حمولة جديدة" else "تعديل الحمولة", back, "حفظ الحمولة", busy.value, { if (cust == null) ask = true else save() }, c.str("cust").isNotBlank() && c.num("pk") > 0) {
+    FormPage(if (id == "new") "حمولة جديدة" else "تعديل الحمولة", back, "حفظ الحمولة", busy.value, { if (cust == null) ask = true else save() }, c.str("cust").isNotBlank() && c.num("pk") > 0, draft = draft) {
         CustomerField("العميل", c.str("cust"), { v -> val n = d.customers.find(v); c = senderFrom(c.with("cust" to v), d.customers.all[last], n); if (n != null) last = n.str("id") }, d.customers); Field("البضاعة", c.str("goods"), set("goods"))
         Pair2 { Field("الطرود", c.str("pk"), set("pk"), Modifier.weight(1f), number = true); Field("م³", c.str("cbm"), set("cbm"), Modifier.weight(1f), number = true); Field("كغ", c.str("kg"), set("kg"), Modifier.weight(1f), number = true) }
         Head("المستلم"); ReceiverFields(c, cust, d) { c = it }; Field("ملاحظات", c.str("nt"), set("nt"), lines = 2)
@@ -204,21 +207,25 @@ private fun code1(s: String) = if (s.isEmpty()) "" else ltr(s)
     val over = parseNum(pk) > left; val after = if (cash) dueAfter(owed, splitCash(owed, parseNum(amt), cur, if (far != null) parseNum(eq) else 0.0, d.currency)) else due
     val early = rawStage(sh).let { it == "ld" || it == "tr" }
     val warn = listOfNotNull("الشحنة لم تصل بعد حسب حالتها «${stageOf(sh).label}».".takeIf { early }, (if (u.can("bal")) "يبقى على العميل ${dueText(after)}." else "على العميل رصيد غير مسدّد.").takeIf { after.isNotEmpty() }).joinToString("\n")
+    val chain = rememberChain(); val draft = rememberDraft(model, "التسليم لم يُسجَّل بعد", doc("pk" to pk, "date" to date, "by" to by, "idn" to idn, "note" to note, "cash" to cash, "amt" to amt, "cur" to cur, "car" to car, "byCar" to byCar, "eq" to eq0.orEmpty()), "deliver:$code:$id", c.str("cust")) { x ->
+        pk = x.str("pk"); date = x.str("date"); by = x.str("by"); idn = x.str("idn"); note = x.str("note"); cash = x.bool("cash"); amt = x.str("amt"); cur = x.str("cur"); car = x.str("car"); byCar = x.bool("byCar"); eq0 = x.str("eq").ifEmpty { null } }
     fun save() = model.act(busy) {
-        val r = model.outbox.submit(FieldOp.deliver(u, code, c, DeliveryInput(parseNum(pk), date.ifEmpty { today() }, by, idn, note, if (cash) Cash(r2(parseNum(amt)), cur, if (byCar) car else "", if (far != null) parseNum(eq) else 0.0) else null), after.entries.joinToString("، ") { money(it.value, it.key) }))
+        val r = model.outbox.submit(FieldOp.deliver(u, code, c, DeliveryInput(parseNum(pk), date.ifEmpty { today() }, by, idn, note, if (cash) Cash(r2(parseNum(amt)), cur, if (byCar) car else "", if (far != null) parseNum(eq) else 0.0) else null), after.entries.joinToString("، ") { money(it.value, it.key) })); draft.done()
         if (r == null) { model.say(LATER); back(); return@act }
-        val s = r.ship!!; model.putShip(s); model.say(r.note ?: ("سُجّل التسليم ${ltr(r.no)}" + (if (r.receipt.isNotEmpty()) " وأُنشئ الوصل ${ltr(r.receipt)}" else "") + if (stageOf(s) == Stage.SETTLING) ". اكتمل تسليم الشحنة" else "")); back(); model.sync()
+        val s = r.ship!!; model.putShip(s); val n = parseNum(pk); val rest = r3(left - n); val got = if (n % 1 != 0.0) packsText(n) else counted(n.toInt(), "طرداً واحداً", "طردين", "طرود", "طرداً")
+        val text = listOfNotNull(if (by.isBlank()) "سُلّم ${ofPacks(r3(c.num("pk") - rest), c.num("pk"))}" else if (rest > 0) "استلم ${own(by.trim())} $got، والباقي ${qty(rest)}" else "استلم ${own(by.trim())} $got، ولم يبقَ شيء", "أُنشئ وصل الاستلام ${ltr(r.receipt)}".takeIf { r.receipt.isNotEmpty() }, "اكتمل تسليم الشحنة".takeIf { stageOf(s) == Stage.SETTLING }).joinToString("\n")
+        model.after = After("سُجّل التسليم ${ltr(r.no)}", text, listOfNotNull(Way("إرسال وصل التسليم", "delivery", code, "$id/${r.no}"), if (r.receipt.isEmpty()) null else Way("إرسال وصل الاستلام", "receipt", r.receipt)), r.note); back(); model.sync()
     }
-    FormPage("تسليم حمولة", back, "تسجيل التسليم", busy.value, { if (warn.isNotEmpty()) ask = true else save() }, parseNum(pk) > 0 && !over && (!cash || (parseNum(amt) > 0 && (far == null || parseNum(eq) > 0) && (!byCar || car.isNotBlank())))) {
+    FormPage("تسليم حمولة", back, "تسجيل التسليم", busy.value, { if (warn.isNotEmpty()) ask = true else save() }, parseNum(pk) > 0 && !over && (!cash || (parseNum(amt) > 0 && (far == null || parseNum(eq) > 0) && (!byCar || car.isNotBlank()))), draft = draft, chain = chain) {
         Panel { Text(c.str("cust"), style = MaterialTheme.typography.titleMedium); Muted("${own(c.str("goods"))}  ${ltr(code)}"); Text("المتبقي للتسليم ${ofPacks(left, c.num("pk"))}") }
         Field("الطرود المسلَّمة الآن", pk, { pk = it }, number = true, error = if (over) "أكبر من المتبقي (${qty(left)})" else null); DateField("تاريخ التسليم", date, { date = it })
         Field("اسم المستلم", by, { by = it }); Field("هوية المستلم أو هاتفه", idn, { idn = it }); Field("ملاحظة", note, { note = it })
         Panel {
-            Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("قُبض مبلغ عند التسليم", style = MaterialTheme.typography.titleSmall); if (due.isNotEmpty() && u.can("bal")) Muted("المطلوب ${dueText(due)}") }; Switch(cash, { cash = it }) }
+            Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("قُبض مبلغ عند التسليم", style = MaterialTheme.typography.titleSmall); if (due.isNotEmpty() && u.can("bal")) Muted("المطلوب ${dueText(due)}") }; Switch(cash, { cash = it; if (it && amt.isEmpty()) chain.wanted = "amt" }) }
             if (cash) Column(Modifier.padding(top = 12.dp), Arrangement.spacedBy(12.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Field("المبلغ", amt, { amt = it }, Modifier.weight(1.4f), number = true); Pick("العملة", cur, (d.currencies + cur).distinct().map { it to it }, { cur = it; eq0 = null }, Modifier.weight(1f)) }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Field("المبلغ", amt, { amt = it }, Modifier.weight(1.4f), number = true, name = "amt"); Pick("العملة", cur, (d.currencies + cur).distinct().map { it to it }, { cur = it; eq0 = null }, Modifier.weight(1f)) }
                 if (far != null) Field("يعادل بعملة الفاتورة", eq, { eq0 = it }, number = true, suffix = far)
-                Row(verticalAlignment = Alignment.CenterVertically) { Text("قبضه الناقل", Modifier.weight(1f)); Switch(byCar, { byCar = it }) }; if (byCar) Field("اسم الناقل", car, { car = it })
+                Row(verticalAlignment = Alignment.CenterVertically) { Text("قبضه الناقل", Modifier.weight(1f)); Switch(byCar, { byCar = it; if (it && car.isEmpty()) chain.wanted = "car" }) }; if (byCar) Field("اسم الناقل", car, { car = it }, name = "car")
                 Muted(if (!u.can("rc")) "يُحفظ المبلغ في «تحصيلات التسليم»، ومنها يُنشئ المحاسب وصل الاستلام." else if (owed.isEmpty()) "لا فاتورة غير مسددة لهذه الحمولة، فيُسجَّل المبلغ رصيداً دائناً للعميل." else "يُنشأ وصل استلام للعميل، ويبقى المبلغ في «تحصيلات التسليم» حتى يورّده من قبضه.")
             }
         }

@@ -42,6 +42,9 @@ class Outbox(private val app: PortistApp) {
     private val _done = MutableSharedFlow<Done>(extraBufferCapacity = 64)
     /** أثر كل عملية وصلت إلى الخادم */
     val done: SharedFlow<Done> = _done
+    private val _sent = MutableSharedFlow<FieldOp>(extraBufferCapacity = 64)
+    /** العملية نفسها حين تصل. من ينتظرها لا يكتفي بعدد ما بقي: قد تُضاف وتُرسل بين رسمتين فلا يراه يتغير */
+    val sent: SharedFlow<FieldOp> = _sent
     fun of(user: String?): Flow<List<FieldOp>> = list.combine(watched) { l, w -> l.filter { it.by == user && it.id !in w } }.distinctUntilChanged()
     /** ما يمكن إرساله الآن: صور حمولة لم تصل إلى الخادم تنتظرها */
     fun ready(): List<FieldOp> { val me = app.sessions.current?.user?.id; val l = list.value; return l.filter { o -> o.by == me && o.waiting && !(o.kind == FieldOp.Kind.PHOTO && l.any { it.kind == FieldOp.Kind.LOAD && it.id == o.args.str("cid") && !it.waiting }) } }
@@ -93,7 +96,7 @@ class Outbox(private val app: PortistApp) {
             try { set(now) } catch (_: ApiException) { break }
             try {
                 val d = app.portist.perform(op) { photo(op.id) }; if (d.note == null) drop(setOf(op.id)) else set(now.copy(state = FieldOp.State.REVIEW, note = d.note!!))
-                _done.tryEmit(d); release(op.id)?.complete(d)
+                _done.tryEmit(d); _sent.tryEmit(op); release(op.id)?.complete(d)
             } catch (e: CancellationException) { throw e }
             catch (e: NetworkException) { watched.value.keys.forEach { release(it)?.complete(null) }; break }
             catch (e: SessionExpired) { watched.value.keys.forEach { release(it)?.completeExceptionally(e) }; break }

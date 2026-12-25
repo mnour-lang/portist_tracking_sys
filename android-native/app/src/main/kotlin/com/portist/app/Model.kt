@@ -50,6 +50,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var todo by mutableStateOf<Map<Todo, List<TodoItem>>>(emptyMap())
     /** مرحلة لُمست في الشاشة الرئيسية، يفتح قسم الشحنات عليها ثم ينساها */
     var shipFilter by mutableStateOf<String?>(null)
+    /** حمولة حُفظت لتُصوَّر الآن: تفتح صفحة صورها الكاميرا مباشرة، ثم تنساها */
+    var shoot = ""
+    /** ما حُفظ الآن وله ورقة تُرسل */
+    var after by mutableStateOf<After?>(null)
     private val _data = MutableStateFlow(Data())
     val data: StateFlow<Data> = _data
     private val _msg = Channel<String>(Channel.BUFFERED)
@@ -59,6 +63,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private val images = object : LruCache<String, Bitmap>(24 * 1024) { override fun sizeOf(k: String, v: Bitmap) = v.byteCount / 1024 }
 
     val outbox get() = a.outbox
+    val drafts get() = a.drafts
 
     init {
         if (_user.value != null) viewModelScope.launch { loadCache(); InboxWorker.start(a) }
@@ -86,7 +91,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun signIn(login: String, pw: String, busy: MutableState<Boolean>) = act(busy) {
         val s = api.login(login.trim(), pw); a.sessions.save(s); _user.value = s.user; InboxWorker.start(a); if (a.outbox.ready().isNotEmpty()) a.outbox.send(); refresh(true); a.sendCrash()
     }
-    fun signOut() { a.sessions.clear(); a.cache.clear(); images.evictAll(); sig = ""; rcFull = null; _rates.value = EMPTY; todo = emptyMap(); _data.value = Data(); _user.value = null; InboxWorker.stop(a) }
+    fun signOut() { a.sessions.clear(); a.cache.clear(); images.evictAll(); sig = ""; rcFull = null; _rates.value = EMPTY; todo = emptyMap(); after = null; _data.value = Data(); _user.value = null; InboxWorker.stop(a) }
 
     /** يحدّث الجلسة المحفوظة بعد تغيير حسابي أو كلمة سري */
     fun keepSession(raw: Doc?, token: String?) { val s = a.sessions.current ?: return; val n = Session(token ?: s.token, raw?.let(User::of) ?: s.user, raw ?: s.raw); a.sessions.save(n); _user.value = n.user }

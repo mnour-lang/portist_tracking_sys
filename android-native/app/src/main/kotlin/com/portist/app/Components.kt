@@ -7,6 +7,8 @@ import android.net.Uri
 import android.os.PersistableBundle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -14,6 +16,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
@@ -27,25 +30,34 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,6 +69,7 @@ import androidx.compose.ui.unit.sp
 import com.portist.core.*
 import java.time.*
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
@@ -72,7 +85,7 @@ val LocalMessages = staticCompositionLocalOf { SnackbarHostState() }
 
 /** صفحة قسم (بلا back) شريطها MainBar باختصاراته، وما تحتها شريطه سهم الرجوع وأزرار السجل. sub: سطر صغير تحت العنوان، below: ما يلتصق بالشريط */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable fun Page(title: String, back: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}, fab: @Composable () -> Unit = {}, bottom: @Composable () -> Unit = {}, busy: Boolean = false, loading: Boolean = false, sub: String = "", below: (@Composable () -> Unit)? = null, content: @Composable (PaddingValues) -> Unit) {
+@Composable fun Page(title: String, back: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}, fab: @Composable () -> Unit = {}, bottom: @Composable () -> Unit = {}, busy: Boolean = false, loading: Boolean = false, sub: String = "", below: (@Composable () -> Unit)? = null, chain: Chain = rememberChain(), content: @Composable (PaddingValues) -> Unit) {
     // busy: حفظ جارٍ فلا رجوع قبل أن ينتهي. loading: جلب فقط
     if (busy) BackHandler {}
     val typing = WindowInsets.isImeVisible; val paper = MaterialTheme.colorScheme.surfaceContainer
@@ -86,7 +99,7 @@ val LocalMessages = staticCompositionLocalOf { SnackbarHostState() }
                 below?.invoke()
                 Box(Modifier.fillMaxWidth().height(2.dp), Alignment.BottomCenter) { if (busy || loading) LinearProgressIndicator(Modifier.fillMaxSize(), gapSize = 0.dp) else HorizontalDivider(color = LocalSignals.current.line) }
             }
-        }, floatingActionButton = { if (!typing) fab() }, bottomBar = bottom, snackbarHost = { Messages() }, contentWindowInsets = WindowInsets.safeDrawing) { p -> Box(Modifier.consumeWindowInsets(p)) { content(p) } }
+        }, floatingActionButton = { if (!typing) fab() }, bottomBar = bottom, snackbarHost = { Messages() }, contentWindowInsets = WindowInsets.safeDrawing) { p -> Box(Modifier.consumeWindowInsets(p)) { CompositionLocalProvider(LocalChain provides chain) { content(p) } } }
 }
 /** زر الإضافة العائم */
 @Composable fun Fab(text: String, icon: ImageVector = Icons.Outlined.Add, onClick: () -> Unit) = ExtendedFloatingActionButton({ Text(text) }, { Icon(icon, text) }, onClick, shape = MaterialTheme.shapes.large, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary, elevation = FloatingActionButtonDefaults.elevation(3.dp, 3.dp, 3.dp, 3.dp))
@@ -100,15 +113,18 @@ val LocalMessages = staticCompositionLocalOf { SnackbarHostState() }
     var n by remember { mutableIntStateOf(0) }; LaunchedEffect(*keys) { n++; model.act { try { run() } finally { n-- } } }; return n > 0
 }
 
-/** نموذج إدخال: الزر ثابت أسفل الشاشة ويبقى ظاهراً فوق لوحة المفاتيح */
-@Composable fun FormPage(title: String, back: () -> Unit, save: String, busy: Boolean, onSave: () -> Unit, enabled: Boolean = true, second: String? = null, onSecond: () -> Unit = {}, summary: (@Composable () -> Unit)? = null, loading: Boolean = false, actions: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
-    Page(title, back, actions, busy = busy, loading = loading, bottom = { Dock {
+/** نموذج إدخال: الزر ثابت أسفل الشاشة ويبقى ظاهراً فوق لوحة المفاتيح. draft: يسأل قبل ضياع ما كُتب، ويعرض ما لم يكتمل من قبل */
+@Composable fun FormPage(title: String, back: () -> Unit, save: String, busy: Boolean, onSave: () -> Unit, enabled: Boolean = true, second: String? = null, onSecond: () -> Unit = {}, summary: (@Composable () -> Unit)? = null, loading: Boolean = false, draft: Draft? = null, chain: Chain = rememberChain(), actions: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
+    var leave by remember { mutableStateOf(false) }; val ask = draft?.dirty == true; if (ask && !busy) BackHandler { leave = true }
+    val lines = if (second == null) 1 else 2
+    Page(title, { if (ask) leave = true else back() }, actions, busy = busy, loading = loading, chain = chain, bottom = { Dock {
         summary?.invoke()
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onSave, Modifier.weight(1f).heightIn(min = 52.dp), enabled = enabled && !busy, shape = MaterialTheme.shapes.medium) { Text(if (busy) "جارٍ الحفظ…" else save, maxLines = 1) }
-            if (second != null) OutlinedButton(onSecond, Modifier.weight(1f).heightIn(min = 52.dp), enabled = enabled && !busy, shape = MaterialTheme.shapes.medium) { Text(second, maxLines = 1) }
+            Button(onSave, Modifier.weight(1f).heightIn(min = 52.dp), enabled = enabled && !busy, shape = MaterialTheme.shapes.medium) { Text(if (busy) "جارٍ الحفظ…" else save, maxLines = lines) }
+            if (second != null) OutlinedButton(onSecond, Modifier.weight(1f).heightIn(min = 52.dp), enabled = enabled && !busy, shape = MaterialTheme.shapes.medium) { Text(second, maxLines = lines) }
         }
-    } }) { p -> Column(Modifier.padding(p).verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(14.dp), content = content) }
+    } }) { p -> Writing(Modifier.padding(p).verticalScroll(rememberScrollState()).padding(16.dp)) { if (draft != null) Unfinished(draft); content() } }
+    if (leave && draft != null) Leave(draft, { leave = false }) { leave = false; back() }
 }
 
 /** foot: ما يُفتح من أسفل البطاقة */
@@ -228,11 +244,71 @@ private val ROOM = PaddingValues(16.dp, 8.dp)
 /** الاسم العائم يقصّ من الحقل ما خلفه فيظهر لون الصفحة داخله: يُرسم لون الحقل تحته */
 @Composable fun Modifier.boxed(on: Boolean = true): Modifier { val c = MaterialTheme.colorScheme.let { if (on) it.surfaceContainer else it.surfaceVariant }; val h = with(LocalDensity.current) { MaterialTheme.typography.bodySmall.lineHeight.toPx() / 2 }
     return drawBehind { val x = 11.dp.toPx(); drawRect(c, Offset(x, h), Size(size.width - 2 * x, h)) } }
-@Composable fun Field(label: String, value: String, set: (String) -> Unit, modifier: Modifier = Modifier, number: Boolean = false, phone: Boolean = false, lines: Int = 1, error: String? = null, enabled: Boolean = true, suffix: String? = null, rate: Boolean = false) =
-    OutlinedTextField(value, if (number || rate) { { set(typed(it, rate)) } } else set, modifier.fillMaxWidth().boxed(enabled), enabled = enabled, label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = lines == 1, minLines = lines, isError = error != null,
+/** حقول الصفحة بترتيب القراءة: زر لوحة المفاتيح ينتقل من الحقل إلى الذي بعده، وعند آخرها يصبح «تم» ويغلقها */
+class Chain(private val rtl: Boolean) {
+    private val all = ArrayList<Stop>()
+    var last by mutableStateOf<Stop?>(null); private set
+    /** كُتب في أحد حقولها منذ فُتحت */
+    internal var typed = false
+    /** اسم حقل يُكتب فيه فور ظهوره، كأول حقل في سطر أُضيف الآن */
+    var wanted by mutableStateOf("")
+    private fun order(): List<Stop> {
+        val l = all.mapNotNull { s -> s.at?.takeIf { it.isAttached }?.let { s to it.positionInRoot() } }.sortedBy { it.second.y }; val out = ArrayList<Stop>()
+        // ما بدأ قبل منتصف أول حقل فهو معه في الصف نفسه
+        while (out.size < l.size) { val (s, p) = l[out.size]; val row = l.drop(out.size).takeWhile { it.second.y < p.y + maxOf(1f, s.at!!.size.height / 2f) }; out += (if (rtl) row.sortedByDescending { it.second.x } else row.sortedBy { it.second.x }).map { it.first } }
+        return out
+    }
+    internal fun add(s: Stop) { all += s }
+    internal fun drop(s: Stop) { all -= s; settle() }
+    /** مرة واحدة مهما كان عدد الحقول التي تحركت معاً. ليس حالة Compose: يُستدعى أثناء الرسم، وقراءة حالة هناك وتغييرها يعيدان الرسم بلا نهاية */
+    private val moved = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    internal fun settle() { moved.trySend(Unit) }
+    internal suspend fun watch() { for (x in moved) last = order().lastOrNull { !it.pass } }
+    /** الحقل الذي يُكتب فيه، والزر الذي يُضغط بعده عادةً: foot */
+    internal var here: Stop? = null; internal var foot: LayoutCoordinates? = null
+    /** ما يبقى ظاهراً تحت الحقل من المتاح max: حتى نهاية الزر إن اتسع المكان، وإلا فالحقل التالي */
+    internal fun room(dp: Float, max: Float): Float { val a = here?.at?.takeIf { it.isAttached }; val b = foot?.takeIf { it.isAttached }; val far = if (a == null || b == null) 0f else b.positionInRoot().y + b.size.height - a.positionInRoot().y - a.size.height + 28 * dp
+        return if (far > 104 * dp && far <= max) far else minOf(104 * dp, max / 2) }
+    internal fun after(s: Stop, empty: Boolean = false): Stop? { val l = order(); return l.drop(l.indexOf(s) + 1).firstOrNull { !it.pass && (!empty || it.empty) } }
+}
+@Composable fun rememberChain(): Chain { val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl; return remember(rtl) { Chain(rtl) }.also { c -> LaunchedEffect(c) { c.watch() } } }
+val LocalChain = compositionLocalOf<Chain?> { null }
+@Composable fun Modifier.foot(): Modifier { val c = LocalChain.current; return onPlaced { c?.foot = it } }
+/** عمود يُكتب في حقوله: ما يلي الحقل يبقى ظاهراً فوق لوحة المفاتيح، فلا تُمرَّر الصفحة باليد للوصول إليه */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable private fun Writing(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) { val c = LocalChain.current; val dp = LocalDensity.current.density; val usual = LocalBringIntoViewSpec.current
+    val spec = remember(c, dp, usual) { object : BringIntoViewSpec { override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float { val top = (containerSize - size).coerceIn(0f, 16 * dp) // اسم الحقل فوق إطاره
+        return usual.calculateScrollDistance(offset - top, size + top + (c?.room(dp, containerSize - size - top) ?: 0f), containerSize) } } }
+    CompositionLocalProvider(LocalBringIntoViewSpec provides spec) { Column(modifier, Arrangement.spacedBy(14.dp)) { CompositionLocalProvider(LocalBringIntoViewSpec provides usual) { content() } } }
+}
+/** حقل في السلسلة. pass: يتجاوزه «التالي» لأن له قيمة جاهزة، ويُكتب فيه بلمسه */
+class Stop {
+    internal val focus = FocusRequester(); internal var at: LayoutCoordinates? = null; internal var empty = true; internal var pass = false; internal var arrive: () -> Unit = {}; internal var chain by mutableStateOf<Chain?>(null)
+    private val end by derivedStateOf { chain.let { it == null || it.last === this } }
+    internal fun enter() { if (at?.isAttached == true) { arrive(); focus.requestFocus() } }
+    /** اختير اقتراح فملأ ما تحته: الكتابة تكمل في أول حقل بقي فارغاً */
+    internal fun fill() { chain?.after(this, true)?.enter() }
+    internal fun typed() { chain?.typed = true }
+    val mark: Modifier = Modifier.onPlaced { at = it; chain?.settle() }.onFocusChanged { if (it.hasFocus) chain?.here = this }.focusRequester(focus)
+    val action get() = if (end) ImeAction.Done else ImeAction.Next
+    fun keys(f: FocusManager) = KeyboardActions(onNext = { val n = chain?.after(this@Stop); if (n != null) n.enter() else f.clearFocus() }, onDone = { defaultKeyboardAction(ImeAction.Done); f.clearFocus() })
+}
+@Composable fun Stop.join(empty: Boolean, on: Boolean = true, pass: Boolean = false, name: String = "", arrive: () -> Unit = {}): Stop { val c = LocalChain.current; val s = this
+    chain = c; s.pass = pass; SideEffect { s.empty = empty; s.arrive = arrive }
+    if (on && c != null) { DisposableEffect(c) { c.add(s); onDispose { c.drop(s) } }; if (name.isNotEmpty()) LaunchedEffect(c.wanted) { if (c.wanted == name) { withFrameNanos {}; c.wanted = ""; s.enter() } } }
+    return s
+}
+
+@Composable fun Field(label: String, value: String, set: (String) -> Unit, modifier: Modifier = Modifier, number: Boolean = false, phone: Boolean = false, lines: Int = 1, error: String? = null, enabled: Boolean = true, suffix: String? = null, rate: Boolean = false, pass: Boolean = false, name: String = "", stop: Stop = remember { Stop() }) {
+    // كحقل المكتبة الذي يأخذ نصاً، ويزيد عليه موضع المؤشر: الوصول إلى رقم بزر «التالي» يحدده كله فتحل الكتابة محله ولا تلتصق به
+    var now by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }; val text = now.copy(text = value); var said by remember(value) { mutableStateOf(value) }
+    SideEffect { if (text.selection != now.selection || text.composition != now.composition) now = text }
+    stop.join(value.isEmpty(), enabled, pass, name) { now = TextFieldValue(value, if (number || rate) TextRange(0, value.length) else TextRange(value.length)) }
+    OutlinedTextField(text, { n -> now = n; if (said != n.text) { said = n.text; stop.typed(); set(if (number || rate) typed(n.text, rate) else n.text) } }, modifier.fillMaxWidth().boxed(enabled).then(stop.mark), enabled = enabled, label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = lines == 1, minLines = lines, isError = error != null,
         textStyle = LocalTextStyle.current.let { t -> if (value.isNotEmpty() && value.all { it.isDigit() || it in "+-. ()" }) t.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr, textAlign = if (Ui.arabic) TextAlign.Right else TextAlign.Left) else t },
         supportingText = error?.let { { Text(it) } }, suffix = suffix?.let { { Text(it) } }, shape = MaterialTheme.shapes.medium, colors = boxes(),
-        keyboardOptions = KeyboardOptions(keyboardType = if (number || rate) KeyboardType.Decimal else if (phone) KeyboardType.Phone else KeyboardType.Text))
+        keyboardOptions = KeyboardOptions(keyboardType = if (number || rate) KeyboardType.Decimal else if (phone) KeyboardType.Phone else KeyboardType.Text, imeAction = if (lines > 1) ImeAction.Default else stop.action), keyboardActions = stop.keys(LocalFocusManager.current))
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun DateField(label: String, value: String, set: (String) -> Unit, modifier: Modifier = Modifier) {
@@ -259,27 +335,32 @@ private val ROOM = PaddingValues(16.dp, 8.dp)
 
 /** حقل عميل مع اقتراحات من الدليل بالاسم أو الكود أو الهاتف */
 @Composable fun CustomerField(label: String, value: String, set: (String) -> Unit, customers: Customers) {
+    val stop = remember { Stop() }; val pick = picker(stop, set)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Field(label, value, set)
+        Field(label, value, set, stop = stop)
         val k = norm(value); val hit = customers.find(value)
         if (k.isNotEmpty() && hit == null) {
             val near = remember(k, customers) { customers.all.values.filter { norm(listOf(it.str("name"), it.str("code"), it.str("phone")).plus(it.strs("aliases")).joinToString(" ")).contains(k) }.take(5) }; val like = remember(k, customers) { if (near.isEmpty()) customers.near(value) else emptyList() }
             if (near.isEmpty()) Muted(if (like.isEmpty()) "لا يوجد عميل بهذا الاسم في الدليل" else "لا يوجد عميل بهذا الاسم. هل تقصد:")
-            (near + like).forEach { c -> Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { set(c.str("name")) }.background(MaterialTheme.colorScheme.surfaceVariant).heightIn(min = 48.dp).padding(12.dp, 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Text(c.str("name")); Muted(ltr(c.str("code"))) } }
+            (near + like).forEach { c -> Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { pick(c.str("name")) }.background(MaterialTheme.colorScheme.surfaceVariant).heightIn(min = 48.dp).padding(12.dp, 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Text(c.str("name")); Muted(ltr(c.str("code"))) } }
         } else if (hit != null && hit.str("code").isNotEmpty()) Muted("كود العميل ${ltr(hit.str("code"))}")
     }
 }
 
+/** يضع الاقتراح المختار، ثم ينتقل إلى أول حقل فارغ بعد أن تُعرض القيم التي ملأها */
+@Composable private fun picker(stop: Stop, set: (String) -> Unit): (String) -> Unit { val scope = rememberCoroutineScope(); return { v -> set(v); scope.launch { withFrameNanos {}; withFrameNanos {}; stop.fill() } } }
+
 /** حقل حر يقترح قيماً سابقة أثناء الكتابة؛ options: القيمة وشرحها؛ eager: يقترح قبل الكتابة أيضاً */
-@Composable fun SuggestField(label: String, value: String, set: (String) -> Unit, options: List<Pair<String, String>>, modifier: Modifier = Modifier, error: String? = null, eager: Boolean = false) {
+@Composable fun SuggestField(label: String, value: String, set: (String) -> Unit, options: List<Pair<String, String>>, modifier: Modifier = Modifier, error: String? = null, eager: Boolean = false, name: String = "") {
+    val stop = remember { Stop() }; val pick = picker(stop, set)
     var on by remember { mutableStateOf(false) }; val k = norm(value); val view = remember { BringIntoViewRequester() }
     val list = if (on && (eager || k.isNotEmpty()) && options.none { norm(it.first) == k }) options.asSequence().filter { norm("${it.first} ${it.second}").contains(k) || !Ui.arabic && norm("${tr(it.first)} ${tr(it.second)}").contains(k) }.take(4).toList() else emptyList()
     // حقل أسفل الشاشة: تظهر اقتراحاته فوق لوحة المفاتيح لا خلفها
     LaunchedEffect(list.size) { if (list.isNotEmpty()) view.bringIntoView() }
     Column(modifier.bringIntoViewRequester(view), Arrangement.spacedBy(6.dp)) {
-        Field(label, value, set, Modifier.onFocusChanged { on = it.isFocused }, error = error)
+        Field(label, value, set, Modifier.onFocusChanged { on = it.isFocused }, error = error, name = name, stop = stop)
         list.forEach { (v, sub) ->
-            Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { set(v) }.background(MaterialTheme.colorScheme.surfaceVariant).heightIn(min = 48.dp).padding(12.dp, 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Text(v, Modifier.weight(1f)); if (sub.isNotEmpty()) Muted(sub) }
+            Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { pick(v) }.background(MaterialTheme.colorScheme.surfaceVariant).heightIn(min = 48.dp).padding(12.dp, 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Text(v, Modifier.weight(1f)); if (sub.isNotEmpty()) Muted(sub) }
         }
     }
 }
@@ -291,14 +372,24 @@ fun Modifier.semanticsLabel(t: String) = tr(t).let { s -> semantics { contentDes
 /** العدد مع معدوده: فاتورة واحدة، فاتورتان، 3 فواتير، 11 فاتورة */
 @Composable fun Pair2(content: @Composable RowScope.() -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(10.dp), content = content)
 @Composable fun Sum(label: String, value: String, color: Color = Color.Unspecified) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Text(value, style = MaterialTheme.typography.titleLarge, color = color) }
-/** لوحة تصعد من أسفل الشاشة */
+/** لوحة تصعد من أسفل الشاشة. save: اسم زرها الذي يحفظ ما يُكتب فيها، فيُسأل قبل ضياعه. فارغ: ليس فيها ما يضيع */
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun Drawer(title: String, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) = ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(true)) {
-    Column(Modifier.imePadding().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding(), Arrangement.spacedBy(14.dp)) { Text(title, style = MaterialTheme.typography.titleLarge); content() }
+@Composable fun Drawer(title: String, close: () -> Unit, save: String = "", content: @Composable ColumnScope.() -> Unit) {
+    val chain = rememberChain(); val state = rememberModalBottomSheetState(true); val scope = rememberCoroutineScope(); var ask by remember { mutableStateOf(false) }
+    // إغلاق لم يُقبل لأن الحفظ جارٍ: تعود اللوحة بدل أن تبقى مخفية فوق الصفحة
+    fun end() { close(); scope.launch { state.show() } }
+    // تنزل اللوحة ثم يظهر السؤال وحده، ومن يتابع الكتابة تعود إليه بما فيها
+    fun leave() { if (save.isNotEmpty() && chain.typed) ask = true else end() }
+    // الرجوع من المكتبة يصغّر اللوحة قبل إخفائها ولا يعيد حجمها، فيُعالج هنا
+    ModalBottomSheet(::leave, sheetState = state, properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false)) {
+        BackHandler { scope.launch { state.hide(); leave() } }
+        CompositionLocalProvider(LocalChain provides chain) { Writing(Modifier.imePadding().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding()) { Text(title, style = MaterialTheme.typography.titleLarge); content() } }
+    }
+    if (ask) Question("ما كتبته لم يُحفظ بعد", "كتبت بيانات ولم تضغط «${term(save)}».", null, "متابعة الكتابة", "تجاهل ما كُتب", {}, { ask = false; scope.launch { state.show() } }, { ask = false; end() })
 }
-/** نموذج قصير بزر حفظ */
-@Composable fun Sheet(title: String, close: () -> Unit, save: String, enabled: Boolean, onSave: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Drawer(title, close) {
-    content(); Button(onSave, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = enabled, shape = MaterialTheme.shapes.medium) { Text(save) }
+/** نموذج قصير بزر حفظ. ask: يُسأل قبل ضياع ما كُتب، ولا داعي له في البحث والتصفية */
+@Composable fun Sheet(title: String, close: () -> Unit, save: String, enabled: Boolean, onSave: () -> Unit, ask: Boolean = true, content: @Composable ColumnScope.() -> Unit) = Drawer(title, close, if (ask) save else "") {
+    content(); Button(onSave, Modifier.fillMaxWidth().heightIn(min = 52.dp).foot(), enabled = enabled, shape = MaterialTheme.shapes.medium) { Text(save) }
 }
 /** تنبيه داخل الصفحة: كهرماني للمراجعة، وأحمر لما يمنع المتابعة، وأخضر لما تمّ */
 @Composable fun Notice(title: String, lines: List<String>, bad: Boolean = false, good: Boolean = false) {

@@ -32,9 +32,12 @@ open class PortistApp : Application(), Configuration.Provider {
     /** عناوين الخادم التي ردّت على هذا الجوال، فيبدأ بها بعد إعادة تشغيله */
     private val roads by lazy { getSharedPreferences("net", Context.MODE_PRIVATE) }
     val api by lazy { Api(server, known = roads.getString("ok", null).orEmpty(), keep = { roads.edit().putString("ok", it).apply() }) { sessions.current?.token } }
+    /** الاختبارات تضع مكانها كاميرا تكتب صورة جاهزة */
+    open val lens: Lens get() = PhoneLens
     val portist by lazy { Portist(api) { sessions.current?.user } }
     val cache by lazy { Cache(File(filesDir, "cache")) }
     val outbox by lazy { Outbox(this) }
+    val drafts by lazy { Drafts(this) }
 
     /** عطل أغلق التطبيق: يُحفظ هنا، ثم يذهب إلى سجل الأخطاء في خادم الشركة عند أول اتصال */
     private val crash by lazy { File(filesDir, "crash.txt") }

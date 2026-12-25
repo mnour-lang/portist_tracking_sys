@@ -32,7 +32,9 @@
 {#} صلاحية	{1} permissions	{1} yetki
 {#} صندوق	{1} boxes	{1} kutu
 {#} صور تُرسل مع المعلومات	{1} photos are sent with the details	{1} fotoğraf bilgilerle gönderilir
+{#} صور لم تُحفظ بعد	{1} photos are not saved yet	{1} fotoğraf henüz kaydedilmedi
 {#} صورة تُرسل مع المعلومات	{1} photos are sent with the details	{1} fotoğraf bilgilerle gönderilir
+{#} صورة لم تُحفظ بعد	{1} photos are not saved yet	{1} fotoğraf henüz kaydedilmedi
 {#} طرد	{1} packages	{1} koli
 {#} طرداً	{1} packages	{1} koli
 {#} طرود	{1} packages	{1} koli
@@ -63,6 +65,8 @@
 {#} لفة	{1} rolls	{1} rulo
 {#} م.ب	{1} MB	{1} MB
 {#} م³	{1} m³	{1} m³
+{#} مسودات لم تكتمل	{1} unfinished drafts	{1} yarım kalan taslak
+{#} مسودة لم تكتمل	{1} unfinished drafts	{1} yarım kalan taslak
 {#} ملاحظات للعلم	{1} notes	{1} not
 {#} ملاحظة للعلم	{1} notes	{1} not
 {#} ملفات	{1} files	{1} dosya
@@ -107,10 +111,8 @@
 {} موزَّع على {} ({})	{1} allocated to {2} ({3})	{2} faturasına {1} dağıtıldı ({3})
 {} و{}	{1} and {2}	{1} ve {2}
 {} و{} غيرهم	{1} and {2} others	{1} ve {2} kişi daha
-{} وأُنشئ الوصل {}	{1} and receipt {2} created	{1} ve {2} makbuzu oluşturuldu
 {} وتُحذف معها دفعاتها المسجلة.	{1} Its recorded payments are deleted with it.	{1} Kayıtlı ödemeleri de silinir.
 {}% من {}	{1}% of {2}	{2} için %{1}
-{}. اكتمل تسليم الشحنة	{1}. The shipment is now fully delivered	{1}. Sevkiyatın teslimi tamamlandı
 {}: المدفوع {} والموزَّع من الوصولات {}، والفرق {} دفعة يدوية بدون وصل	{1}: paid {2}, allocated from receipts {3}; the difference {4} is a manual payment without a receipt	{1}: ödenen {2}, makbuzlardan dağıtılan {3}; {4} farkı makbuzsuz elle ödeme
 {}: الموزَّع من الوصولات {} أكبر من المدفوع {}. خلل يحتاج تصحيحاً	{1}: allocated from receipts {2} is more than paid {3}. An error that needs fixing	{1}: makbuzlardan dağıtılan {2}, ödenen {3} tutarından büyük. Düzeltilmesi gereken bir hata
 {}\n\nلن تصل إلى الخادم، ولا يمكن استعادتها.	{1}\n\nIt will not reach the server and cannot be recovered.	{1}\n\nSunucuya ulaşmayacak ve geri getirilemez.
@@ -151,6 +153,7 @@
 أخطاء الخادم والموقع والتطبيق	Server, website and app errors	Sunucu, web sitesi ve uygulama hataları
 أدخل السعر	Enter the rate	Kuru girin
 أدخل عدد القطع	Enter the number of pieces	Parça sayısını girin
+أذربيجان	Azerbaijan	Azerbaycan
 أرصدة العملاء	Customer balances	Müşteri bakiyeleri
 أرصدة دائنة {}	Credit balances {1}	Alacak bakiyeleri {1}
 أرقام فواتير تخص هذه الحمولة وصدرت باسم آخر، تفصل بينها فاصلة	Numbers of invoices for this consignment issued under another name, separated by commas	Bu yüke ait olup başka adla kesilen fatura numaraları, virgülle ayrılmış
@@ -181,6 +184,8 @@
 أكبر من المتبقي ({})	More than what remains ({1})	Kalandan fazla ({1})
 أكبر من المجموع	More than the total	Toplamdan büyük
 أكثر من حمولة لنفس العميل	More than one consignment for the same customer	Aynı müşteri için birden fazla yük
+ألمانيا	Germany	Almanya
+أمريكا وكندا	USA and Canada	ABD ve Kanada
 أمس	Yesterday	Dün
 أنشئ أول شحنة لتبدأ المتابعة	Create the first shipment to start tracking	Takibe başlamak için ilk sevkiyatı oluşturun
 أنشئ شحنة جديدة أولاً	Create a new shipment first	Önce yeni bir sevkiyat oluşturun
@@ -190,6 +195,7 @@
 أنشئ وصلاً من الزر أدناه	Create a receipt with the button below	Aşağıdaki düğmeyle makbuz oluşturun
 أهلاً {}	Hello {1}	Merhaba {1}
 أو المعادل	Or the equivalent	Veya karşılığı
+أوكرانيا	Ukraine	Ukrayna
 أول مستخدم يجب أن يكون مديراً	The first user must be an administrator	İlk kullanıcı yönetici olmalı
 أولوية عالية	High priority	Yüksek öncelik
 أُرسلت عملية وتحتاج مراجعتك	An action was sent and needs your review	Bir işlem gönderildi ve incelemenizi gerektiriyor
@@ -209,6 +215,7 @@
 أُلغيت الفاتورة	Invoice cancelled	Fatura iptal edildi
 أُنشئ الوصل {}	Receipt {1} created	{1} makbuzu oluşturuldu
 أُنشئ وصل الاستلام	Receipt created	Makbuz oluşturuldu
+أُنشئ وصل الاستلام {}	Receipt {1} created	{1} makbuzu oluşturuldu
 أُنشئت الشحنة {}	Shipment {1} created	{1} sevkiyatı oluşturuldu
 أُنشئت الفاتورة {}	Invoice {1} created	{1} faturası oluşturuldu
 أُنشئت الفاتورة {}، لكن لم يُسجَّل رقمها على العرض. لا تحوّله مرة ثانية	Invoice {1} was created, but its number was not recorded on the quotation. Do not convert it again	{1} faturası oluşturuldu, ancak numarası teklife işlenmedi. Yeniden dönüştürmeyin
@@ -224,8 +231,11 @@
 إدارة المهام	Manage tasks	Görev yönetimi
 إرسال	Send	Gönder
 إرسال الآن	Send now	Şimdi gönder
+إرسال الوصل	Send receipt	Makbuzu gönder
 إرسال عبر	Send with	Şununla gönder
 إرسال عبر واتساب	Send with WhatsApp	WhatsApp ile gönder
+إرسال وصل الاستلام	Send payment receipt	Tahsilat makbuzunu gönder
+إرسال وصل التسليم	Send delivery receipt	Teslim makbuzunu gönder
 إرفاق الصور	Attach photos	Fotoğrafları ekle
 إرفاق سجل	Attach a record	Kayıt ekle
 إزالة التصفية	Remove the filter	Filtreyi kaldır
@@ -254,7 +264,6 @@
 إضافة تكلفة	Add cost	Maliyet ekle
 إضافة تكلفة شحنة	Add a shipment cost	Sevkiyat maliyeti ekle
 إضافة حمولة	Add consignment	Yük ekle
-إضافة سطر	Add line	Satır ekle
 إضافة صنف	Add item	Kalem ekle
 إضافة صور حمولة	Add consignment photos	Yük fotoğrafı ekle
 إضافة صور حمولة مستودع	Add warehouse consignment photos	Depo yükü fotoğrafı ekle
@@ -268,6 +277,7 @@
 إضافة من المستودع ({})	Add from the warehouse ({1})	Depodan ekle ({1})
 إضافة وحفظ	Add and save	Ekle ve kaydet
 إضافته إلى العملاء	Add to customers	Müşterilere ekle
+إطفاء الضوء	Turn the light off	Işığı kapat
 إظهار {}	Show {1}	Göster: {1}
 إظهار الحسابات البنكية	Show bank accounts	Banka hesaplarını göster
 إظهار كلمة السر	Show password	Şifreyi göster
@@ -320,6 +330,7 @@
 إيرادات الفواتير	Invoice revenue	Fatura geliri
 إيرادات الفواتير الصادرة	Issued invoice revenue	Kesilen fatura gelirleri
 إيرادات مقبوضة من العملاء (تُعتَرف عند القبض)	Revenue received from customers (recognized on receipt)	Müşterilerden tahsil edilen gelir (tahsilatta tanınır)
+إيران	Iran	İran
 ابحث في كل السجلات	Search all records	Tüm kayıtlarda arayın
 ابدأ المحادثة برسالة	Start the conversation with a message	Sohbeti bir mesajla başlatın
 اتركه فارغاً ليُولَّد من كود العميل	Leave it empty to generate it from the customer code	Müşteri kodundan üretilsin diye boş bırakın
@@ -328,6 +339,7 @@
 اتصال	Call	Ara
 اتصال بالمستلم	Call the receiver	Alıcıyı ara
 اتصال بـ {}	Call {1}	Ara: {1}
+اجعل الرمز واضحاً وفي وسط الصورة	Keep the code sharp and in the middle	Kodu net ve ortada tutun
 احفظ التعديلات أولاً لتتمكن من مشاركتها	Save your changes first to be able to share it	Paylaşabilmek için önce değişiklikleri kaydedin
 اختر التاريخ	Choose the date	Tarihi seçin
 اختر الشحنة	Select the shipment	Sevkiyatı seçin
@@ -359,6 +371,8 @@
 استلام حمولة	Receive consignment	Yük kabul et
 استلام مبلغ	Money received	Para tahsilatı
 استلام من {}	Collect from {1}	Teslim alınacak kişi: {1}
+استلم {} {}، والباقي {}	{1} received {2}; {3} left	{1} teslim aldı: {2}. Kalan: {3}
+استلم {} {}، ولم يبقَ شيء	{1} received {2}; nothing left	{1} teslim aldı: {2}. Kalan yok
 استلمت {}	You received {1}	Teslim aldığınız: {1}
 استلمت المبلغ	I received the money	Parayı aldım
 استلمتها	Received by you	Teslim aldıklarınız
@@ -382,6 +396,7 @@
 اسم المستلم غير مسجَّل	Consignee name is not registered	Alıcı adı kayıtlı değil
 اسم المنتج	Product name	Ürün adı
 اسم الناقل	Carrier name	Taşıyıcı adı
+اسمح بها من صفحة التطبيق في إعدادات الجوال، ضمن «الأذونات». ويمكنك اختيار صور محفوظة من المعرض.	Allow it on the app's page in the phone's settings, under “Permissions”. You can also pick saved photos from the gallery.	Telefon ayarlarındaki uygulama sayfasında “İzinler” bölümünden izin verin. Galeriden kayıtlı fotoğraf da seçebilirsiniz.
 اضبط التاريخ والوقت تلقائياً من إعدادات الهاتف، ثم أعد الفحص.	Set the date and time to automatic in the phone's settings, then check again.	Telefon ayarlarında tarih ve saati otomatik yapıp yeniden denetleyin.
 اعتماد	Confirm	Onayla
 افتح إعدادات الهاتف، ثم التطبيقات، ثم Portist، ثم استخدام البيانات، واسمح له بالواي فاي وبيانات الهاتف.	Open the phone's Settings, Apps, Portist, Data usage, and allow it to use Wi-Fi and mobile data.	Telefonda Ayarlar, Uygulamalar, Portist, Veri kullanımı bölümünü açıp Wi-Fi ve mobil veriye izin verin.
@@ -421,10 +436,12 @@
 اكتب وصف كل بند له سعر	Describe every item that has a price	Fiyatı olan her kalemin açıklamasını yazın
 اكتمل	Complete	Tamamlandı
 اكتمل الاستيراد	Import completed	İçe aktarma tamamlandı
+اكتمل تسليم الشحنة	The shipment is fully delivered	Sevkiyatın teslimatı tamamlandı
 الآن	Now	Şimdi
 الأبعاد بالسنتيمتر، والوزن هو وزن السطر كله	Dimensions are in centimeters, and the weight is for the whole line	Ölçüler santimetredir, ağırlık tüm satırın ağırlığıdır
 الأحدث	Newest	En yeni
 الأرباح	Profits	Kârlar
+الأردن	Jordan	Ürdün
 الأسعار من الإنترنت	Rates from the internet	İnternetten kurlar
 الأصناف المحفوظة	Saved items	Kayıtlı kalemler
 الأصناف المستلمة	Items received	Teslim alınan kalemler
@@ -441,6 +458,7 @@
 الإشعارات للفواتير الصادرة فقط	Notes can only be issued against issued invoices	Dekontlar yalnızca kesilmiş faturalar için verilir
 الإعدادات	Settings	Ayarlar
 الإلغاء لم يكتمل	Cancellation did not finish	İptal tamamlanmadı
+الإمارات	UAE	BAE
 الإنترنت يعمل عليها، لكن الطريق إلى الخادم مقطوع في الراوتر أو عند مزوّد الإنترنت. استخدم بيانات الهاتف، وأرسل نتيجة الفحص إلى من يتابع النظام.	It has internet, but the way to the server is cut at the router or at the internet provider. Use mobile data, and send this result to whoever looks after the system.	İnternet var, ancak sunucuya giden yol modemde veya internet sağlayıcısında kesiliyor. Mobil veriyi kullanın ve sonucu sistemle ilgilenen kişiye gönderin.
 الإنجليزية	English	İngilizce
 الإيراد	Revenue	Gelir
@@ -459,6 +477,7 @@
 الاسم مستخدم للعميل «{}»	The name is used by customer “{1}”	Ad “{1}” müşterisinde kullanılıyor
 الاسم: …………………	Name: …………………	Ad: …………………
 البحث	Search	Arama
+البحرين	Bahrain	Bahreyn
 البريد	Email	E-posta
 البريد الإلكتروني	Email	E-posta
 البضاعة	Goods	Mal
@@ -483,16 +502,22 @@
 التركية	Turkish	Türkçe
 التزامات للموردين	Supplier payables	Tedarikçi borçları
 التسليم للعملاء	Delivery to customers	Müşterilere teslimat
+التسليم لم يُسجَّل بعد	The delivery is not recorded yet	Teslimat henüz kaydedilmedi
 التصفير للمدير فقط	Only an administrator can reset the data	Verileri yalnızca yönetici sıfırlayabilir
 التطبيق لا يصل إلى أي موقع من هذه الشبكة	The app cannot reach any site from this network	Uygulama bu ağdan hiçbir siteye ulaşamıyor
 التعليقات	Comments	Yorumlar
 التفاصيل	Details	Ayrıntılar
+التقاط صور	Take photos	Fotoğraf çek
 التقاط صورة	Take photo	Fotoğraf çek
+التقط كل الصور ثم اضغط «تم»	Take all the photos, then tap “Done”	Tüm fotoğrafları çekip “Tamam”a dokunun
+التقطت صوراً ولم تضغط «تم».	You took photos and did not tap “Done”.	Fotoğraf çektiniz ama “Tamam”a dokunmadınız.
 التكاليف	Costs	Maliyetler
 التكاليف المدفوعة	Paid costs	Ödenen maliyetler
 التكلفة	Cost	Maliyet
+التكلفة لم تُحفظ بعد	The cost is not saved yet	Maliyet henüz kaydedilmedi
 التوقيع	Signature	İmza
 الجزء الملوَّن متبقٍ، والفاتح مُسلَّم	The coloured part is what remains; the light part is delivered	Renkli kısım kalan, açık kısım teslim edilendir
+الجزائر	Algeria	Cezayir
 الجمارك	Customs	Gümrük
 الحالة	Status	Durum
 الحاوية	Container	Konteyner
@@ -508,6 +533,7 @@
 الحمولة {} محمّلة في الشحنة {}	Consignment {1} is loaded in shipment {2}	{1} yükü {2} sevkiyatına yüklenmiş
 الحمولة المرتبطة لم تعد موجودة	The linked consignment no longer exists	Bağlı yük artık yok
 الحمولة غير موجودة — احفظ الشحنة أولاً	Consignment not found — save the shipment first	Yük bulunamadı — önce sevkiyatı kaydedin
+الحمولة لم تُحفظ بعد	The consignment is not saved yet	Yük henüz kaydedilmedi
 الحمولة محمّلة في الشحنة {}. احذفها منها أولاً لتعود إلى المستودع	The consignment is loaded in shipment {1}. Delete it from there first so it returns to the warehouse	Yük {1} sevkiyatına yüklü. Depoya dönmesi için önce oradan silin
 الحمولة: {}	Consignment: {1}	Yük: {1}
 الخادم	Server	Sunucu
@@ -522,6 +548,7 @@
 الخصم والضريبة لا يكونان سالبين	Discount and tax cannot be negative	İndirim ve vergi negatif olamaz
 الدردشة	Chat	Sohbet
 الدليل فارغ	The directory is empty	Rehber boş
+الدولة	Country	Ülke
 الربح	Profit	Kâr
 الربح المتوقع بعد تحصيل المتبقي	Expected profit after collecting the balance	Bakiye tahsil edilince beklenen kâr
 الربح المُحقَّق	Realized profit	Gerçekleşen kâr
@@ -534,6 +561,7 @@
 الرقم	No.	No
 الرقم أو العميل	Number or customer	Numara veya müşteri
 الرقم الضريبي	Tax number	Vergi numarası
+الرقم المحفوظ {} بلا رمز الدولة، وواتساب يطلبه. تختاره مرة واحدة فقط.	The saved number {1} has no country code, and WhatsApp needs it. You choose it only once.	Kayıtlı {1} numarasında ülke kodu yok, WhatsApp bunu istiyor. Yalnızca bir kez seçersiniz.
 الرقم مستخدم لسجل آخر	The number is used by another record	Numara başka bir kayıtta kullanılıyor
 الرمز	Symbol	Simge
 الرمز {} موجود في الجدول	Symbol {1} is already in the table	{1} simgesi zaten tabloda
@@ -546,7 +574,9 @@
 السعر	Price	Fiyat
 السعر لا يكون سالباً	The rate cannot be negative	Kur negatif olamaz
 السعر يُقترح تلقائياً في التكاليف والفواتير، ويمكن تعديله لكل مبلغ.	The rate is suggested automatically in costs and invoices, and can be changed for each amount.	Kur, maliyet ve faturalarda otomatik önerilir ve her tutar için değiştirilebilir.
+السعودية	Saudi Arabia	Suudi Arabistan
 السلفة الضريبية	Tax advance	Vergi avansı
+السودان	Sudan	Sudan
 الشبكة	Network	Ağ
 الشحن	Freight	Navlun
 الشحن {}	Shipped {1}	Sevk {1}
@@ -566,6 +596,7 @@
 الشحنة غير مُرحَّلة	The shipment is not posted	Sevkiyat kesinleştirilmemiş
 الشحنة لم تصل بعد	The shipment has not arrived yet	Sevkiyat henüz ulaşmadı
 الشحنة لم تصل بعد حسب حالتها «{}».	The shipment has not arrived yet; its status is “{1}”.	Sevkiyat henüz ulaşmadı; durumu “{1}”.
+الشحنة لم تُحفظ بعد	The shipment is not saved yet	Sevkiyat henüz kaydedilmedi
 الشحنة مرتبطة بفواتير: {}	The shipment is linked to invoices: {1}	Sevkiyat faturalara bağlı: {1}
 الشحنة مسلّمة بالكامل	The shipment is fully delivered	Sevkiyat tamamen teslim edildi
 الشحنة مُرحَّلة من قبل	The shipment is already posted	Sevkiyat zaten kesinleştirilmiş
@@ -581,7 +612,10 @@
 الصنف	Item	Kalem
 الصنف أو الخدمة	Item or service	Kalem veya hizmet
 الصور	Photos	Fotoğraflar
+الصورة {}	Photo {1}	Fotoğraf {1}
+الصورة {} من {}	Photo {1} of {2}	Fotoğraf {1} / {2}
 الصورة غير موجودة	Photo not found	Fotoğraf bulunamadı
+الصين	China	Çin
 الضريبة	Tax	Vergi
 الضريبة {}	Tax {1}	Vergi {1}
 الطباعة غير متاحة على هذا الجهاز	Printing is not available on this device	Bu cihazda yazdırma kullanılamıyor
@@ -589,6 +623,7 @@
 الطرود المسلَّمة الآن	Packages delivered now	Şimdi teslim edilen koliler
 الطريقة	Method	Yöntem
 العدد	Quantity	Adet
+العراق	Iraq	Irak
 العربية	Arabic	Arapça
 العربية والإنجليزية	Arabic and English	Arapça ve İngilizce
 العربية والتركية	Arabic and Turkish	Arapça ve Türkçe
@@ -623,6 +658,8 @@
 الفاتورة صادرة من قبل	The invoice is already issued	Fatura zaten kesilmiş
 الفاتورة صادرة. يُسجَّل فك القفل باسمك وتاريخه.	The invoice is issued. Unlocking is recorded with your name and the date.	Fatura kesilmiş. Kilidin açılması adınız ve tarihle kaydedilir.
 الفاتورة غير موجودة	Invoice not found	Fatura bulunamadı
+الفاتورة لم تصدر بعد	The invoice is not issued yet	Fatura henüz kesilmedi
+الفاتورة لم تُحفظ بعد	The invoice is not saved yet	Fatura henüz kaydedilmedi
 الفاتورة مطابقة للمحفوظة في النظام	The invoice matches the one saved in the system	Fatura sistemde kayıtlı olanla aynı
 الفاتورة ملغاة	The invoice is cancelled	Fatura iptal edilmiş
 الفترة	Period	Dönem
@@ -632,11 +669,13 @@
 الفواتير: إنشاء وحفظ وإصدار	Invoices: create, save and issue	Faturalar: oluştur, kaydet ve kes
 القادمة	Upcoming	Yaklaşan
 القطع	Pieces	Parçalar
+القواعد لم تُحفظ بعد	The rules are not saved yet	Kurallar henüz kaydedilmedi
 القوالب المحفوظة	Saved templates	Kayıtlı şablonlar
 القوالب مشتركة مع الموقع وكل المستخدمين.	Templates are shared with the website and all users.	Şablonlar web sitesi ve tüm kullanıcılarla ortaktır.
 القوالب والختم والتذييل والعملات والسياسة المحاسبية	Templates, stamp, footer, currencies and accounting policy	Şablonlar, kaşe, alt bilgi, para birimleri ve muhasebe politikası
 القيم المالية مثبتة	The financial values are frozen	Mali değerler sabitlendi
 القيمة الثابتة	Fixed value	Sabit değer
+الكاميرا غير مسموحة للتطبيق	The app is not allowed to use the camera	Uygulamanın kamera izni yok
 الكل	All	Tümü
 الكمية	Quantity	Miktar
 الكمية (1)	Quantity (1)	Miktar (1)
@@ -644,6 +683,7 @@
 الكود {} مسجّل للعميل «{}». اختره من الدليل أو امسح الكود	Code {1} belongs to customer “{2}”. Choose them from the directory or clear the code	{1} kodu “{2}” müşterisine kayıtlı. Rehberden seçin veya kodu silin
 الكود مستخدم للعميل «{}»	The code is used by customer “{1}”	Kod “{1}” müşterisinde kullanılıyor
 الكود يدخل في تسمية حمولات المستودع	The code is used to name warehouse consignments	Kod, depo yüklerinin adlandırılmasında kullanılır
+الكويت	Kuwait	Kuveyt
 المالية	Financials	Mali bilgiler
 المبالغ	Amounts	Tutarlar
 المبالغ لا تكون سالبة	Amounts cannot be negative	Tutarlar negatif olamaz
@@ -721,6 +761,7 @@
 المسودة تُحذف ولا تُلغى	A draft is deleted, not cancelled	Taslak iptal edilmez, silinir
 المطلوب {}	Due {1}	Ödenecek {1}
 المعادل	Equivalent	Karşılığı
+المغرب	Morocco	Fas
 المفوتر	Invoiced	Faturalanan
 المقترح {}	Suggested {1}	Önerilen {1}
 المقترح من جدول العملات {}	Suggested by the currency table {1}	Para birimi tablosunun önerisi {1}
@@ -735,6 +776,7 @@
 المهام والرسائل	Tasks and messages	Görevler ve mesajlar
 المهمة	Task	Görev
 المهمة غير موجودة، ربما حُذفت	Task not found; it may have been deleted	Görev bulunamadı; silinmiş olabilir
+المهمة لم تُحفظ بعد	The task is not saved yet	Görev henüz kaydedilmedi
 الموجود الآن	In stock now	Şu anda mevcut
 الموجود على الخادم لا يتغير. لاستبدال كل البيانات بوضع سابق استعد نسخة من نسخ الخادم	What is on the server does not change. To replace all data with an earlier state, restore a server backup	Sunucudakiler değişmez. Tüm verileri önceki bir durumla değiştirmek için sunucu yedeklerinden birini geri yükleyin
 المورد	Supplier	Tedarikçi
@@ -777,12 +819,15 @@
 الوصف	Description	Açıklama
 الوصل	Receipt	Makbuz
 الوصل {}	Receipt {1}	Makbuz {1}
+الوصل لم يصدر بعد	The receipt is not issued yet	Makbuz henüz kesilmedi
+الوصل لم يُحفظ بعد	The receipt is not saved yet	Makbuz henüz kaydedilmedi
 الوصول {}	Arrival {1}	Varış {1}
 الوصول المتوقع	Expected arrival	Beklenen varış
 الوصول المتوقع {}	Expected arrival {1}	Beklenen varış {1}
 الوصولات	Receipts	Makbuzlar
 الوصولات المستلمة	Receipts received	Alınan makbuzlar
 الوضع النقدي	Cash position	Nakit durumu
+اليمن	Yemen	Yemen
 اليوم	Today	Bugün
 امسح الإعدادات أيضاً	Erase the settings too	Ayarları da sil
 انتهت الجلسة. سجّل الدخول من جديد	Your session has ended. Sign in again	Oturum sona erdi. Yeniden giriş yapın
@@ -808,6 +853,7 @@
 بذمته {} من {}، {}	Holds {1} collected from {2}, {3}	{2} tahsilatından {1} kendisinde, {3}
 برميل	Barrel	Varil
 بري	Land	Kara
+بريطانيا	United Kingdom	Birleşik Krallık
 بضائعك ({})	Your goods ({1})	Mallarınız ({1})
 بضاعة	Goods	Mal
 بضاعة ومبلغ	Goods and money	Mal ve para
@@ -841,6 +887,8 @@
 بوليصة الشحن	Bill of lading	Konşimento
 بيانات الجهة المستلمة	Bill-to details	Alıcı bilgileri
 بيانات الدخول	Sign-in details	Giriş bilgileri
+بيانات العميل لم تُحفظ بعد	The customer's details are not saved yet	Müşteri bilgileri henüz kaydedilmedi
+بيانات المستخدم لم تُحفظ بعد	The user's details are not saved yet	Kullanıcı bilgileri henüz kaydedilmedi
 بيانات المستخدم ناقصة	The user's details are incomplete	Kullanıcı bilgileri eksik
 بيانات الهاتف	Mobile data	Mobil veri
 بيانات الورقة لا تطابق الفاتورة المحفوظة	The paper does not match the saved invoice	Kâğıttaki bilgiler kayıtlı faturayla uyuşmuyor
@@ -872,6 +920,8 @@
 تثبيت الربط للكل	Lock links for all	Tümünün bağlantısını sabitle
 تثبيت القيم وترحيل الشحنة	Freeze values and post shipment	Değerleri sabitle ve kesinleştir
 تثبيت ربط الفواتير بالحمولات	Lock invoice-consignment links	Fatura-yük bağlantılarını sabitle
+تجاهل الصور	Discard the photos	Fotoğrafları at
+تجاهل ما كُتب	Discard what was written	Yazılanları at
 تجاوزت الفاتورة تاريخ الاستحقاق ({}) والمتبقي {}	The invoice passed its due date ({1}); {2} remaining	Faturanın vadesi geçti ({1}); kalan {2}
 تحتاج تحديد الحمولة	Consignment must be chosen	Yük seçilmeli
 تحتاج مراجعتك	Needs your review	İncelemenizi gerektiriyor
@@ -916,6 +966,7 @@
 ترحيل {}؟	Post {1}?	{1} kesinleştirilsin mi?
 ترحيل الشحنات وإلغاء الترحيل	Post and unpost shipments	Sevkiyatları kesinleştir ve geri al
 ترحيل وقفل	Post and lock	Kesinleştir ve kilitle
+تركيا	Türkiye	Türkiye
 تسجيل الأجرة تكلفة	Post fee as cost	Ücreti maliyete işle
 تسجيل التسليم	Record delivery	Teslimatı kaydet
 تسجيل الخروج	Log out	Çıkış yap
@@ -936,6 +987,7 @@
 تسليم حمولتك	Delivery of your consignment	Yükünüzün teslimi
 تسليم حمولتك لك	Delivery of your consignment to you	Yükünüzün size teslimi
 تسليم رغم ذلك	Deliver anyway	Yine de teslim et
+تشغيل الضوء	Turn the light on	Işığı aç
 تصدر الفاتورة فوراً. للمسودة أو الأعمدة الإضافية استعمل «فاتورة جديدة».	The invoice is issued immediately. For a draft or extra columns use “New invoice”.	Fatura hemen kesilir. Taslak veya ek sütunlar için “Yeni fatura”yı kullanın.
 تصدير للمحاسب	Export for the accountant	Muhasebeci için dışa aktar
 تصدير نسخة احتياطية	Export a backup	Yedek dışa aktar
@@ -972,10 +1024,12 @@
 تعديل العمود {}	Edit column {1}	Sütunu düzenle: {1}
 تعديل العميل	Edit customer	Müşteriyi düzenle
 تعديل الفاتورة	Edit invoice	Faturayı düzenle
+تعديل الفاتورة لم يُحفظ بعد	The invoice changes are not saved yet	Faturadaki değişiklikler henüz kaydedilmedi
 تعديل المدراء للمدير الأعلى فقط	Only the super admin can edit admins	Yöneticileri yalnızca süper yönetici düzenleyebilir
 تعديل المستلم	Edit receiver	Alıcıyı düzenle
 تعديل الوصل	Edit receipt	Makbuzu düzenle
 تعديل الوصل {}	Edit receipt {1}	{1} makbuzunu düzenle
+تعديل الوصل لم يُحفظ بعد	The receipt changes are not saved yet	Makbuzdaki değişiklikler henüz kaydedilmedi
 تعديل تاريخ مرحلة	Edit a stage date	Aşama tarihini düzenle
 تعديل تذييل المستندات	Edit the document footer	Belge alt bilgisini düzenle
 تعديل تعليقك	Edit your comment	Yorumunuzu düzenleyin
@@ -983,6 +1037,7 @@
 تعديل حمولات	Edit consignments	Yükleri düzenle
 تعديل عميل	Edit a customer	Müşteri düzenle
 تعديل مستخدم	Edit user	Kullanıcıyı düzenle
+تعذر التقاط الصورة. أعد المحاولة	The photo could not be taken. Try again	Fotoğraf çekilemedi. Yeniden deneyin
 تعذر الحفظ بسبب ازدحام — أعد المحاولة	Could not save because the server is busy — try again	Yoğunluk nedeniyle kaydedilemedi — yeniden deneyin
 تعذر الحفظ على الجوال. تحقق من المساحة المتاحة فيه	Could not save on the phone. Check its free storage	Telefona kaydedilemedi. Boş alanı kontrol edin
 تعذر الحفظ لأن الشحنة تُعدَّل من جهاز آخر. أعد المحاولة	Could not save because the shipment is being edited from another device. Try again	Sevkiyat başka bir cihazdan düzenlendiği için kaydedilemedi. Yeniden deneyin
@@ -990,6 +1045,7 @@
 تعذر تجهيز المستند	Could not prepare the document	Belge hazırlanamadı
 تعذر تجهيز الملف للطباعة	Could not prepare the file for printing	Dosya yazdırmaya hazırlanamadı
 تعذر تحديث الفاتورة بسبب ازدحام — أعد المحاولة	Could not update the invoice because the server is busy — try again	Yoğunluk nedeniyle fatura güncellenemedi — yeniden deneyin
+تعذر تشغيل الكاميرا. قد يكون تطبيق آخر يستعملها	The camera could not start. Another app may be using it	Kamera açılamadı. Başka bir uygulama kullanıyor olabilir
 تعذر تنفيذ العملية	Could not complete the action	İşlem yapılamadı
 تعذر جلب آخر الوصولات، فالنتيجة من آخر نسخة على الجوال. اسحب للأسفل للمحاولة من جديد	Could not fetch the latest receipts, so this result uses the last copy on the phone. Pull down to try again	Son makbuzlar alınamadı, sonuç telefondaki son kopyaya dayanıyor. Yeniden denemek için aşağı çekin
 تعذر جلب الأسعار. تحقق من الإنترنت، فبعض الشبكات تحجب مواقع الأسعار	Could not fetch the rates. Check the internet; some networks block rate websites	Kurlar alınamadı. İnterneti kontrol edin; bazı ağlar kur sitelerini engeller
@@ -1003,6 +1059,7 @@
 تعذر حفظ الملف في هذا المكان	Could not save the file in this place	Dosya buraya kaydedilemedi
 تعذر فتح الملف	Could not open the file	Dosya açılamadı
 تعذر فتح تطبيق للمشاركة	Could not open an app for sharing	Paylaşım uygulaması açılamadı
+تعذر فتح واتساب	WhatsApp could not be opened	WhatsApp açılamadı
 تعذر قراءة الصورة	Could not read the photo	Fotoğraf okunamadı
 تعذر نقل بعض الملفات. راجع سجل أخطاء النظام	Some files could not be moved. Check the system error log	Bazı dosyalar taşınamadı. Sistem hata günlüğüne bakın
 تعذّر تحديث دليل العملاء	Could not update the customer directory	Müşteri rehberi güncellenemedi
@@ -1053,6 +1110,7 @@
 تكلفة مشتركة	Shared cost	Ortak maliyet
 تلقائية	Automatic	Otomatik
 تم	Done	Tamam
+تم ({})	Done ({1})	Tamam ({1})
 تم الترتيب	Done sorting	Sıralama bitti
 تم تصفير البيانات	Data has been reset	Veriler sıfırlandı
 تم نسخ الرابط	Link copied	Bağlantı kopyalandı
@@ -1073,6 +1131,7 @@
 توليد	Generate	Üret
 توليد أكواد العملاء	Generate customer codes	Müşteri kodları üret
 توليد أكواد تلقائية	Generate codes automatically	Kodları otomatik üret
+تونس	Tunisia	Tunus
 تُثبَّت الفواتير والتكاليف وأجرة الشحن فلا تُعدَّل بعدها. يبقى تحصيل الدفعات وسداد الموردين متاحاً، ولا يعيد فتحها إلا المدير.	Invoices, costs and freight are frozen and can no longer be edited. Collections and supplier payments remain available, and only an administrator can reopen it.	Faturalar, maliyetler ve navlun sabitlenir ve artık düzenlenemez. Tahsilat ve tedarikçi ödemeleri açık kalır; yalnızca yönetici yeniden açabilir.
 تُحذف الحمولة من الشحنة.	The consignment is deleted from the shipment.	Yük sevkiyattan silinir.
 تُحذف الشحنة وحمولاتها وصورها نهائياً.	The shipment, its consignments and photos are permanently deleted.	Sevkiyat, yükleri ve fotoğrafları kalıcı olarak silinir.
@@ -1095,8 +1154,6 @@
 تُرسل وحدها عند عودة الشبكة. إن حذفتها الآن فلن تُرسل.	It is sent on its own once the network is back. If you delete it now, it will not be sent.	Ağ geri gelince kendiliğinden gönderilir. Şimdi silerseniz gönderilmez.
 تُستبدل بيانات الموقع والتطبيق لكل المستخدمين بما في هذه النسخة: الفواتير والوصولات والشحنات والعملاء والمستودع والإعدادات وستوك التصديرات. كل ما سُجّل بعدها يختفي.\n\nيحفظ الخادم الوضع الحالي في نسخة أمان أولاً، ويمكنك الرجوع إليها من هذه الصفحة.	The website and app data of all users is replaced with this backup: invoices, receipts, shipments, customers, warehouse, settings and Export Stock. Everything recorded after it disappears.\n\nThe server first saves the current state as a safety copy, and you can return to it from this page.	Tüm kullanıcıların web sitesi ve uygulama verileri bu yedekle değiştirilir: faturalar, makbuzlar, sevkiyatlar, müşteriler, depo, ayarlar ve İhracat Stok. Bu yedekten sonra kaydedilen her şey kaybolur.\n\nSunucu önce mevcut durumu güvenlik kopyası olarak kaydeder; bu sayfadan ona dönebilirsiniz.
 تُعدَّل بياناتها من الشحنة، وتبقى مبالغها هنا	Its details are edited from the shipment; its amounts stay here	Bilgileri sevkiyattan düzenlenir, tutarları burada kalır
-تُفقد التعديلات التي كتبتها في هذا العرض.	The changes you made to this quotation are lost.	Bu teklifte yaptığınız değişiklikler kaybolur.
-تُفقد التعديلات التي كتبتها في هذه الفاتورة.	The changes you made to this invoice are lost.	Bu faturada yaptığınız değişiklikler kaybolur.
 تُكتب النسبة في كل بند داخل الفاتورة.	The percentage is entered on each item in the invoice.	Yüzde, faturadaki her kalemde ayrı yazılır.
 تُمسح البيانات المحفوظة على هذا الجوال، وتبقى بياناتك على الخادم كما هي.	The data saved on this phone is erased; your data stays on the server as it is.	Bu telefonda kayıtlı veriler silinir; verileriniz sunucuda olduğu gibi kalır.
 تُمسح نسخة بيانات الشركة من هذا الجوال، وتبقى على الخادم كما هي.	The copy of company data on this phone is erased; it stays on the server as it is.	Bu telefondaki şirket verileri silinir; sunucuda olduğu gibi kalır.
@@ -1122,6 +1179,7 @@
 جلب الأسعار ومراجعتها	Fetch the rates and review them	Kurları al ve incele
 جنيه إسترليني	Pound sterling	İngiliz sterlini
 جنيه مصري	Egyptian pound	Mısır lirası
+جورجيا	Georgia	Gürcistan
 جوي	Air	Hava
 حالة الشحنة	Shipment status	Sevkiyat durumu
 حتى {}	Until {1}	{1} tarihine kadar
@@ -1198,6 +1256,7 @@
 حفظ الدفعة	Save payment	Ödemeyi kaydet
 حفظ الربط	Save link	Bağlantıyı kaydet
 حفظ الشحنة	Save shipment	Sevkiyatı kaydet
+حفظ الصور	Save the photos	Fotoğrafları kaydet
 حفظ العرض	Save quotation	Teklifi kaydet
 حفظ العملة	Save currency	Para birimini kaydet
 حفظ العميل	Save customer	Müşteriyi kaydet
@@ -1217,9 +1276,11 @@
 حفظ ملف CSV	Save a CSV file	CSV dosyası kaydet
 حفظ ملف على الجوال	Save a file to the phone	Telefona dosya kaydet
 حفظ وإصدار	Save and issue	Kaydet ve kes
+حفظ واستلام أخرى	Save and receive another	Kaydet ve yenisini al
 حفظ وتشغيل الآن	Save and run now	Kaydet ve şimdi çalıştır
 حفظ وتصوير البضاعة	Save and photograph the goods	Kaydet ve malı fotoğrafla
 حفظ وصل	Save a receipt	Makbuz kaydet
+حفظ وفتح المحادثة	Save and open the chat	Kaydet ve sohbeti aç
 حمولات المستودع	Warehouse consignments	Depo yükleri
 حمولات بلا فاتورة صادرة	Consignments without an issued invoice	Faturası kesilmemiş yükler
 حمولات بلا فاتورة: {}	Consignments without an invoice: {1}	Faturasız yükler: {1}
@@ -1280,6 +1341,7 @@
 حُفظت القواعد، ولا حالات جديدة الآن	Rules saved; no new cases now	Kurallar kaydedildi; şu anda yeni durum yok
 حُفظت المبالغ	Amounts saved	Tutarlar kaydedildi
 حُفظت المسودة {}	Draft {1} saved	{1} taslağı kaydedildi
+حُفظت المسودة على هذا الجوال	Draft saved on this phone	Taslak bu telefona kaydedildi
 حُفظت المهمة	Task saved	Görev kaydedildi
 حُفظت نسخة على الخادم	A backup was saved on the server	Sunucuya yedek kaydedildi
 حُمّلت في {}	Loaded in {1}	Yüklendi: {1}
@@ -1364,7 +1426,11 @@
 رقم الفاتورة الرسمية	Official invoice number	Resmî fatura no
 رقم الوصل	Receipt number	Makbuz numarası
 رقم الوصل أو العميل	Receipt number or customer	Makbuz no veya müşteri
+رقم واتساب {}	WhatsApp number of {1}	WhatsApp numarası: {1}
+رمز آخر	Another code	Başka kod
 رمز الإعداد غير صحيح	Setup key is incorrect	Kurulum anahtarı yanlış
+رمز الدولة	Country code	Ülke kodu
+روسيا	Russia	Rusya
 ريال سعودي	Saudi riyal	Suudi riyali
 رُحّلت الشحنة {}	Shipment {1} posted	{1} sevkiyatı kesinleştirildi
 سابقاً	Previously	Önceden
@@ -1378,11 +1444,13 @@
 سجل تكاليف الشحنات	Shipment costs ledger	Sevkiyat maliyet kaydı
 سجّل أول حمولة عند استلامها	Record the first consignment when it arrives	İlk yükü teslim alınca kaydedin
 سطر {}: {} م³	Line {1}: {2} m³	Satır {1}: {2} m³
+سطر جديد	New line	Yeni satır
 سعر البيع	Sale price	Satış fiyatı
 سعر الصرف	Exchange rate	Döviz kuru
 سعر الوحدة	Unit price	Birim fiyat
 سعر ثابت	Fixed rate	Sabit kur
 سليمة	Good	Sağlam
+سوريا	Syria	Suriye
 سياسة الاعتراف: الإيراد يُعتَرف به عند إصدار الفاتورة	Recognition policy: revenue is recognized when the invoice is issued	Tanıma politikası: gelir fatura düzenlendiğinde tanınır
 سياسة الاعتراف: الإيراد يُعتَرف به عند قبض المبلغ من العميل بغض النظر عن مرحلة الحمولة	Recognition policy: revenue is recognized when money is received from the customer, regardless of the consignment stage	Tanıma politikası: gelir, yük aşamasından bağımsız olarak müşteriden para alındığında tanınır
 سُجّل التسليم {}	Delivery {1} recorded	{1} teslimatı kaydedildi
@@ -1428,7 +1496,6 @@
 صالح حتى	Valid until	Geçerlilik
 صدر الإشعار {}	Note {1} issued	{1} dekontu kesildi
 صدر الإشعار {}، {}	Note {1} issued, {2}	{1} dekontu kesildi, {2}
-صدر الوصل {}	Receipt {1} issued	{1} makbuzu kesildi
 صدرت الفاتورة {}	Invoice {1} issued	{1} faturası kesildi
 صفر	Zero	Sıfır
 صلاحية واحدة	1 permission	1 yetki
@@ -1440,8 +1507,10 @@
 صورة البضاعة	Photo of the goods	Mal fotoğrafı
 صورة غير صالحة أو كبيرة	Invalid or oversized image	Geçersiz veya çok büyük görsel
 صورة لم تصل إلى الخادم	A photo that has not reached the server	Sunucuya ulaşmamış fotoğraf
+صورة لم تُحفظ بعد	1 photo is not saved yet	1 fotoğraf henüz kaydedilmedi
 صورة لم تُرسل بعد	A photo not sent yet	Henüz gönderilmemiş fotoğraf
 صورة من {}	Photo by {1}	Fotoğrafı ekleyen: {1}
+صورتان لم تُحفظا بعد	2 photos are not saved yet	2 fotoğraf henüz kaydedilmedi
 صوّر البضاعة لتوثيق حالتها. لا تظهر الصور في الفواتير، ويراها العميل في حسابه إن كان له حساب دخول	Photograph the goods to document their condition. Photos do not appear on invoices; the customer sees them if they have an account	Durumunu belgelemek için malı fotoğraflayın. Fotoğraflar faturalarda görünmez; müşterinin hesabı varsa görür
 صوّر رمز QR المطبوع على الفاتورة لتتأكد أن رقمها وتاريخها ومبلغها كما في النظام الآن.	Photograph the QR code printed on the invoice to make sure its number, date and amount match the system now.	Faturadaki QR kodunu çekin; numarası, tarihi ve tutarının sistemdekiyle aynı olduğundan emin olun.
 ضريبة	Tax	Vergi
@@ -1459,6 +1528,8 @@
 طرد	packages	koli
 طرد واحد	1 package	1 koli
 طردان	2 packages	2 koli
+طرداً واحداً	1 package	1 koli
+طردين	2 packages	2 koli
 طرود حمولتك	Your consignment packages	Yükünüzün kolileri
 طريقة الاستلام	Method	Alış yöntemi
 طريقة الدفع	Payment method	Ödeme şekli
@@ -1473,8 +1544,10 @@
 عدد الطرود	Package count	Koli sayısı
 عدد الطرود أقل مما سُلّم من حمولة «{}»	The package count is less than what was delivered of consignment “{1}”	Koli sayısı, “{1}” yükünden teslim edilenden az
 عدد القطع	Number of pieces	Parça sayısı
+عدّلت بيانات ولم تضغط حفظ.	You changed data and did not tap Save.	Bilgileri değiştirdiniz ama Kaydet'e dokunmadınız.
 عرض	Width	Genişlik
 عرض {}	Show {1}	Göster: {1}
+عرض السعر لم يُحفظ بعد	The quotation is not saved yet	Teklif henüz kaydedilmedi
 عرض القائمة	Show the list	Listeyi göster
 عرض الكل ({})	Show all ({1})	Tümünü göster ({1})
 عرض النتائج	Show results	Sonuçları göster
@@ -1491,6 +1564,7 @@
 على من	Charged to	Kime ait
 على هذا الجوال {}. تبقى محفوظة فيه، وتُرسل عند دخولك منه من جديد.\n\n{}	On this phone: {1}. They stay saved on it and are sent when you sign in here again.\n\n{2}	Bu telefonda: {1}. Burada kayıtlı kalır ve yeniden giriş yaptığınızda gönderilir.\n\n{2}
 على هذا الجوال {}. تبقى محفوظة فيه، وتُرسل وحدها عند عودة الشبكة.	On this phone: {1}. They stay saved on it and are sent on their own when the network is back.	Bu telefonda: {1}. Burada kayıtlı kalır ve ağ geri gelince kendiliğinden gönderilir.
+على هذا الجوال {}. تجدها عند دخولك منه من جديد.\n\n{}	On this phone: {1}. You will find them when you sign in here again.\n\n{2}	Bu telefonda: {1}. Buradan yeniden girdiğinizde bulursunuz.\n\n{2}
 على هذه الفاتورة إشعارات. ألغِ الإشعارات أولاً	This invoice has notes. Cancel the notes first	Bu faturanın dekontları var. Önce dekontları iptal edin
 عليه {}	Owes {1}	Borcu {1}
 عملة أخرى	Other currency	Diğer para birimi
@@ -1525,6 +1599,7 @@
 عنوان المهمة مطلوب	Task title is required	Görev başlığı gerekli
 عُدّل هذا العرض من جهاز آخر. افتحه من جديد ثم أعد التعديل	This quotation was edited from another device. Open it again and repeat your edit	Bu teklif başka bir cihazdan düzenlendi. Yeniden açıp düzenlemeyi tekrarlayın
 عُدّلت الحمولة من جهاز آخر. ارجع وافتحها من جديد ثم أعد التعديل	The consignment was edited from another device. Go back, open it again and repeat your edit	Yük başka bir cihazdan düzenlendi. Geri dönüp yeniden açın ve düzenlemeyi tekrarlayın
+عُمان	Oman	Umman
 غير صحيحة	Not correct	Doğru değil
 غير محددة (مطابقة بالاسم)	Not set (matched by name)	Belirsiz (isimle eşleşir)
 غير محدّدة	Not specified	Belirtilmemiş
@@ -1556,6 +1631,7 @@
 فاتورتان	2 invoices	2 fatura
 فاتورتان غير مسددتين	2 unpaid invoices	2 ödenmemiş fatura
 فاتورتان متأخرتان	2 overdue invoices	2 gecikmiş fatura
+فتح الإعدادات	Open settings	Ayarları aç
 فتح الشحنة	Open shipment	Sevkiyatı aç
 فتح الشحنة {}	Open shipment {1}	{1} sevkiyatını aç
 فتح الصورة	Open photo	Fotoğrafı aç
@@ -1570,6 +1646,7 @@
 فك قفل الفاتورة؟	Unlock the invoice?	Faturanın kilidi açılsın mı?
 فك قفل الفواتير الصادرة	Unlock issued invoices	Kesilmiş faturaların kilidini aç
 فك قفل فاتورة	Unlock an invoice	Fatura kilidini aç
+فلسطين	Palestine	Filistin
 فواتير بدون شحنة	Invoices without shipment	Sevkiyatsız faturalar
 فواتير بعملة أخرى	Invoices in another currency	Başka para birimindeki faturalar
 فواتير صادرة	Issued invoices	Kesilen faturalar
@@ -1598,6 +1675,7 @@
 قبل تصفير	Before reset	Sıfırlamadan önce
 قبل حذف الرموز	Before deleting codes	Kodlar silinmeden önce
 قبل خصم الدفعات غير الموزعة، لأن حسابك لا يطلع على الوصولات	Before unallocated payments are deducted, because your account cannot see receipts	Hesabınız makbuzları görmediği için dağıtılmamış ödemeler düşülmeden önce
+قطر	Qatar	Katar
 قطعة	Piece	Parça
 قطعة واحدة	1 piece	1 parça
 قطعتان	2 pieces	2 parça
@@ -1610,6 +1688,8 @@
 قيمة ثابتة	Fixed value	Sabit değer
 قُبض مبلغ عند التسليم	Money was collected on delivery	Teslimde para alındı
 كامل المتبقي	All that remains	Kalanın tamamı
+كتبت بيانات ولم تضغط «{}».	You entered data and did not tap “{1}”.	Bilgi girdiniz ama “{1}” düğmesine dokunmadınız.
+كتبت بيانات ولم تضغط حفظ. المسودة تبقى على هذا الجوال، وتجدها عند فتح النموذج من جديد.	You entered data and did not tap Save. The draft stays on this phone and is there when you open the form again.	Bilgi girdiniz ama Kaydet'e dokunmadınız. Taslak bu telefonda kalır; formu yeniden açınca bulursunuz.
 كرتون	Carton	Koli
 كشف الحركة	Movement statement	Hareket dökümü
 كشف حساب	Account statement	Hesap özeti
@@ -1636,6 +1716,7 @@
 كلمة السر الجديدة 6 أحرف على الأقل	The new password must be at least 6 characters	Yeni şifre en az 6 karakter olmalı
 كلمة السر الحالية	Current password	Mevcut şifre
 كلمة السر الحالية غير صحيحة	Current password is incorrect	Mevcut şifre yanlış
+كلمة السر لم تتغيّر بعد	The password is not changed yet	Şifre henüz değişmedi
 كلمة السر مطلوبة	A password is required	Şifre gerekli
 كلمة السر والعملات والطباعة والسياسة المحاسبية	Password, currencies, printing and accounting policy	Şifre, para birimleri, yazdırma ve muhasebe politikası
 كلمة سر جديدة	New password	Yeni şifre
@@ -1677,6 +1758,7 @@
 لا توجد صفوف للاستيراد	No rows to import	İçe aktarılacak satır yok
 لا توجد عروض أسعار بعد	No quotations yet	Henüz teklif yok
 لا توجد في النظام فاتورة بهذا الرقم	The system has no invoice with this number	Sistemde bu numarada fatura yok
+لا توجد كاميرا على هذا الجهاز	This device has no camera	Bu cihazda kamera yok
 لا توجد نسخ بعد	No backups yet	Henüz yedek yok
 لا تُصدر فاتورة إجماليها صفر	An invoice with a zero total cannot be issued	Toplamı sıfır olan fatura kesilemez
 لا حركة بعد	No activity yet	Henüz hareket yok
@@ -1734,13 +1816,13 @@
 لا يوجد اتصال الآن. حُفظت على الجوال وتُرسل وحدها عند عودة الشبكة	No connection now. Saved on the phone and sent on its own once the network is back	Şu anda bağlantı yok. Telefona kaydedildi, ağ geri gelince kendiliğinden gönderilir
 لا يوجد اتصال بالخادم. تحقق من الإنترنت	No connection to the server. Check the internet	Sunucuya bağlantı yok. İnterneti kontrol edin
 لا يوجد اتصال بالخادم. تُرسل وحدها عند عودة الشبكة	No connection to the server. They are sent on their own once the network is back	Sunucuya bağlantı yok. Ağ geri gelince kendiliğinden gönderilir
-لا يوجد تطبيق كاميرا على هذا الجهاز	There is no camera app on this device	Bu cihazda kamera uygulaması yok
 لا يوجد تطبيق للمشاركة	No app available for sharing	Paylaşım için uygulama yok
 لا يوجد تطبيق ملفات على هذا الجهاز	There is no file manager on this device	Bu cihazda dosya uygulaması yok
 لا يوجد زملاء	No colleagues	Meslektaş yok
 لا يوجد زملاء لهم صلاحية الدردشة	No colleagues have the chat permission	Sohbet yetkisi olan meslektaş yok
 لا يوجد عميل بهذا الاسم في الدليل	No customer with this name in the directory	Rehberde bu isimde müşteri yok
 لا يوجد عميل بهذا الاسم. هل تقصد:	No customer with this name. Did you mean:	Bu isimde müşteri yok. Şunu mu demek istediniz:
+لبنان	Lebanon	Lübnan
 لحسابك {}	For account {1}	{1} hesabı için
 لصق نص الرمز	Paste the code text	Kod metnini yapıştır
 لغة الطباعة	Print language	Yazdırma dili
@@ -1754,6 +1836,8 @@
 لم تكتمل الوصولات، فقد تنقص أرقام التحصيل والأرصدة. اسحب للأسفل للتحديث.	Receipts are not complete, so collection and balance figures may be short. Pull down to refresh.	Makbuzlar tamamlanmadı; tahsilat ve bakiye rakamları eksik olabilir. Yenilemek için aşağı çekin.
 لم تُحدَّث الفاتورة {}: {}	Invoice {1} was not updated: {2}	{1} faturası güncellenemedi: {2}
 لم تُحدَّث من هذا الجوال بعد	Not updated from this phone yet	Bu telefondan henüz güncellenmedi
+لم تُحفظ بعد، فلا يمكن استرجاعها.	It is not saved yet, so it cannot be recovered.	Henüz kaydedilmedi, geri getirilemez.
+لم تُحفظ كل الصور: {} من {} فقط. {}	Not all photos were saved: only {1} of {2}. {3}	Tüm fotoğraflar kaydedilmedi: {2} fotoğraftan yalnızca {1} tanesi. {3}
 لم تُرسل بعد	Not sent yet	Gönderilmedi
 لم تُسجَّل	Not recorded	Kaydedilmedi
 لم تُسجَّل أي عملية تسليم بعد	No delivery recorded yet	Henüz teslimat kaydedilmedi
@@ -1779,6 +1863,7 @@
 لم يُورَّد	Not handed over	Teslim edilmedi
 له {}	In credit {1}	Alacağı {1}
 لوحة المؤشرات	Dashboard	Gösterge paneli
+ليبيا	Libya	Libya
 ليرة تركية	Turkish lira	Türk lirası
 ليرة سورية	Syrian pound	Suriye lirası
 ليست لديك صلاحية المستودع	You do not have the warehouse permission	Depo yetkiniz yok
@@ -1786,6 +1871,7 @@
 م³	m³	m³
 ما بقي للتحصيل أو السداد	Still to collect or pay	Tahsil veya ödeme bekleyen
 ما زال أثر هذا الوصل على بعض الفواتير.	This receipt still affects some invoices.	Bu makbuzun bazı faturalarda etkisi sürüyor.
+ما كتبته لم يُحفظ بعد	What you typed is not saved yet	Yazdıklarınız henüz kaydedilmedi
 ما لم يُضف	What was not added	Eklenmeyenler
 ما يحتاج إجراء	Needs action	İşlem gerektirenler
 مبالغ بعملة {} بلا سعر صرف، وهي غير محتسبة في الربح	Amounts in {1} without an exchange rate, not counted in the profit	Kuru olmayan {1} tutarlar kâra dahil edilmedi
@@ -1802,6 +1888,9 @@
 متأخرة {}	{1} late	{1} gecikmiş
 متأخرة أكثر من 90 يوماً	Over 90 days overdue	90 günden fazla gecikmiş
 متأخرة عن موعد الوصول	Past the expected arrival	Beklenen varışı geçmiş
+متابعة	Continue	Devam et
+متابعة التصوير	Keep taking photos	Çekmeye devam et
+متابعة الكتابة	Keep writing	Yazmaya devam et
 متابعة تحصيل الفاتورة {}	Follow up payment of invoice {1}	{1} faturasının tahsilat takibi
 متوقع	Expected	Beklenen
 متى يُحسب الإيراد في الأرباح	When revenue counts in profits	Gelirin kâra ne zaman girdiği
@@ -1838,7 +1927,9 @@
 مراجعة الأسعار الجديدة	Review the new rates	Yeni kurları incele
 مراجعة ربط الفواتير بالحمولات	Review invoice–consignment links	Fatura–yük bağlantılarını gözden geçir
 مراحل الشحنة	Shipment stages	Sevkiyat aşamaları
+مراسلة {} على واتساب	Message {1} on WhatsApp	WhatsApp'tan yaz: {1}
 مرتبطة بالاسم فقط	Linked by name only	Yalnızca adla bağlı
+مرحباً	Hello	Merhaba
 مرسلة	Sent	Gönderildi
 مرفوض	Rejected	Reddedildi
 مسؤول التوزيع والتسليم	Distribution and delivery officer	Dağıtım ve teslimat sorumlusu
@@ -1860,7 +1951,10 @@
 مسودات	Drafts	Taslaklar
 مسودات فواتير لم تُصدر	Draft invoices not issued	Kesilmemiş fatura taslakları
 مسودة	Draft	Taslak
+مسودة لم تكتمل، {}	Unfinished draft, {1}	Yarım kalan taslak, {1}
+مسودة واحدة لم تكتمل	1 unfinished draft	Yarım kalan 1 taslak
 مسودة، لا تدخل في الرصيد	Draft, not counted in the balance	Taslak, bakiyeye dahil değil
+مسودتان لم تكتملا	2 unfinished drafts	2 yarım kalan taslak
 مشاركة	Share	Paylaş
 مشاركة الحمولة {}	Share consignment {1}	{1} yükünü paylaş
 مشاركة المعلومات والصور	Share details and photos	Bilgileri ve fotoğrafları paylaş
@@ -1870,14 +1964,13 @@
 مشاركة ملف CSV	Share a CSV file	CSV dosyası paylaş
 مشتركة	Shared	Ortak
 مشتركة بين كل الحمولات	Shared by all consignments	Tüm yükler için ortak
+مصر	Egypt	Mısır
 مطابق	OK	Sorunsuz
 مع الإعدادات	With settings	Ayarlarla birlikte
 مع زميل	With a colleague	Bir meslektaşla
 معادلة بين عمودين	Formula between two columns	İki sütun arasında formül
 معدّل	Edited	Düzenlendi
 معلومات الدفع · Payment Details	Payment details · Payment Details	Ödeme bilgileri · Payment Details
-مغادرة	Leave	Çık
-مغادرة دون حفظ؟	Leave without saving?	Kaydetmeden çıkılsın mı?
 مفتوحة	Open	Açık
 مقبول	Accepted	Kabul edildi
 مكتوبة يدوياً، وتلغي الحساب من الحجم	Entered by hand; replaces the calculation by volume	Elle yazıldı; hacme göre hesabın yerine geçer
@@ -1948,6 +2041,7 @@
 نسخ إلى وصل جديد	Copy to a new receipt	Yeni makbuza kopyala
 نسخ الخادم	Server backups	Sunucu yedekleri
 نسخ الخادم واستعادتها	Server backups and restoring them	Sunucu yedekleri ve geri yükleme
+نسخ السطر	Copy line	Satırı kopyala
 نسخ بيانات الدخول	Copy sign-in details	Giriş bilgilerini kopyala
 نسخ رابط هذه الصفحة	Copy this page link	Bu sayfanın bağlantısını kopyala
 نسخة {}	Backup of {1}	{1} yedeği
@@ -1998,6 +2092,7 @@
 هوية المستلم أو هاتفه	Receiver's ID or phone	Teslim alanın kimliği veya telefonu
 و{} غيرها	and {1} more	ve {1} tane daha
 واتساب	WhatsApp	WhatsApp
+واتساب غير مثبّت على هذا الجهاز	WhatsApp is not installed on this device	WhatsApp bu cihazda yüklü değil
 واتساب غير مثبّت على هذا الجهاز. اختر تطبيقاً آخر	WhatsApp is not installed on this device. Choose another app	WhatsApp bu cihazda yüklü değil. Başka bir uygulama seçin
 واتساب للأعمال	WhatsApp Business	WhatsApp Business
 واي فاي	Wi-Fi	Wi-Fi
@@ -2045,6 +2140,7 @@
 يسأل التطبيق الخادم من هذه الشبكة. قد يستغرق ذلك نصف دقيقة	The app is trying to reach the server from this network. This can take half a minute	Uygulama bu ağdan sunucuya ulaşmayı deniyor. Bu, yarım dakika sürebilir
 يصل إشعار للعملاء المرتبطين بالشحنة.	Customers linked to the shipment are notified.	Sevkiyata bağlı müşterilere bildirim gider.
 يصلك إشعار على الجوال عند انتقال شحنتك إلى مرحلة جديدة	You get a notification on the phone when your shipment moves to a new stage	Sevkiyatınız yeni bir aşamaya geçince telefonunuza bildirim gelir
+يضيع ما كُتب فيها، ولم يصل إلى الخادم.	What was written in it is lost; it never reached the server.	İçinde yazılanlar kaybolur; sunucuya hiç ulaşmadı.
 يضيف الناقص فقط ولا يغيّر الموجود	Adds only what is missing and never changes what exists	Yalnızca eksikleri ekler, var olanı değiştirmez
 يضيف مبلغاً جديداً على العميل، ويُحصَّل بوصل استلام كأي فاتورة	Adds a new amount to the customer, collected by receipt like any invoice	Müşteriye yeni bir tutar ekler; her fatura gibi makbuzla tahsil edilir
 يظهر المورد هنا عند كتابة اسمه في التكلفة	A supplier appears here once its name is entered on a cost	Tedarikçi, adı bir maliyete yazılınca burada görünür
@@ -2052,6 +2148,7 @@
 يظهر هنا كل مبلغ يُقبض عند تسليم حمولة	Every amount collected on delivery appears here	Yük teslim edilirken alınan her tutar burada görünür
 يعادل {}	Equivalent to {1}	Karşılığı {1}
 يعادل بعملة الفاتورة	Equivalent in invoice currency	Fatura para birimindeki karşılığı
+يفتح المحادثة مع	Opens the chat with	Şu numarayla sohbet açılır
 يفقد الدخول فوراً، وتبقى الأعمال التي سجّلها. يمكنك إيقاف الحساب بدل حذفه.	They lose access immediately, and the work they recorded stays. You can suspend the account instead of deleting it.	Erişimi hemen kesilir, kaydettiği işler kalır. Hesabı silmek yerine askıya alabilirsiniz.
 يقارن الفواتير بالوصولات وتوزيعها. اضغط أي ملاحظة لفتح مستندها.	Compares invoices with receipts and their allocations. Tap any note to open its document.	Faturaları makbuzlar ve dağıtımlarıyla karşılaştırır. Belgesini açmak için bir nota dokunun.
 يلزم تأكيد الحذف	Deletion needs confirmation	Silme onay gerektirir
@@ -2071,8 +2168,10 @@
 يُحذف العرض نهائياً من الموقع والتطبيق.	The quotation is permanently deleted from the website and the app.	Teklif web sitesinden ve uygulamadan kalıcı olarak silinir.
 يُحذف لكل المستخدمين، ولا تتغير الفواتير التي استخدمته.	It is deleted for all users; invoices that used it do not change.	Tüm kullanıcılar için silinir; onu kullanan faturalar değişmez.
 يُحذف من الدليل نهائياً. لا يُحذف عميل له فواتير أو وصولات أو حمولات.	Permanently deleted from the directory. A customer with invoices, receipts or consignments cannot be deleted.	Rehberden kalıcı olarak silinir. Faturası, makbuzu veya yükü olan müşteri silinemez.
+يُحفظ الرقم كاملاً في سجل العميل	The full number is saved in the customer's record	Tam numara müşteri kaydına yazılır
 يُحفظ المبلغ في «تحصيلات التسليم»، ومنها يُنشئ المحاسب وصل الاستلام.	The amount is saved in “Delivery collections”, where the accountant creates the receipt.	Tutar “Teslimat tahsilatları”na kaydedilir; muhasebeci makbuzu oradan oluşturur.
 يُحفظ المستلم تلقائياً مع أول حمولة له، ثم يُقترح عند الكتابة.	A receiver is saved automatically with their first consignment, then suggested while typing.	Alıcı, ilk yüküyle otomatik kaydedilir ve yazarken önerilir.
+يُحفظ على هذا الجوال فقط	Saved on this phone only	Yalnızca bu telefonda saklanır
 يُحفظ مع بيانات العميل عند الضغط على «حفظ العميل».	It is saved with the customer when you tap “Save customer”.	“Müşteriyi kaydet” düğmesine basınca müşteriyle birlikte kaydedilir.
 يُسدَّد من الفاتورة {}	{1} is paid off the invoice	Faturadan {1} ödenir
 يُضاف {} من {}	{1} of {2} will be added	{2} içinden {1} eklenecek

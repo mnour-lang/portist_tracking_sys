@@ -80,6 +80,8 @@ suspend fun AppModel.sheet(kind: String, id: String, sub: String, d: Data): Shee
 
 // ---------- الإخراج إلى التطبيقات الأخرى ----------
 private const val WA = "com.whatsapp"; private const val WAB = "com.whatsapp.w4b"
+internal fun chatApps(ctx: Context) = listOf(WA to "واتساب", WAB to "واتساب للأعمال").filter { ctx.has(it.first) }
+@Composable internal fun AppPick(apps: List<Pair<String, String>>, close: () -> Unit, go: (String) -> Unit) = AlertDialog(close, {}, title = { Text("إرسال عبر") }, text = { Column { apps.forEach { (p, n) -> TextButton({ go(p) }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(n, Modifier.fillMaxWidth()) } } } }, dismissButton = { TextButton(close) { Text("تراجع") } })
 private fun Context.has(pkg: String) = try { packageManager.getPackageInfo(pkg, 0); true } catch (_: android.content.pm.PackageManager.NameNotFoundException) { false }
 internal fun Context.out(f: File): Uri = FileProvider.getUriForFile(this, "$packageName.files", f)
 fun papers(ctx: Context) = File(ctx.cacheDir, "papers")
@@ -96,10 +98,10 @@ internal fun send(ctx: Context, files: List<Uri>, mime: String, text: String, pk
 class Parcel0(val files: List<Uri>, val mime: String, val text: String)
 /** يفتح واتساب مباشرة؛ ومن لديه واتساب للأعمال أيضاً يختار بينهما، ومن لا يملكه تفتح له قائمة المشاركة */
 @Composable fun ToWhatsApp(model: AppModel, x: Parcel0, done: () -> Unit) {
-    val ctx = LocalContext.current; val apps = remember { listOf(WA to "واتساب", WAB to "واتساب للأعمال").filter { ctx.has(it.first) } }
+    val ctx = LocalContext.current; val apps = remember { chatApps(ctx) }
     fun go(pkg: String) { if (!send(ctx, x.files, x.mime, x.text, pkg)) model.say("تعذر فتح تطبيق للمشاركة"); done() }
     if (apps.size < 2) LaunchedEffect(x) { if (apps.isEmpty()) model.say("واتساب غير مثبّت على هذا الجهاز. اختر تطبيقاً آخر"); go(apps.firstOrNull()?.first.orEmpty()) }
-    else AlertDialog(done, {}, title = { Text("إرسال عبر") }, text = { Column { apps.forEach { (p, n) -> TextButton({ go(p) }, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(n, Modifier.fillMaxWidth()) } } } }, dismissButton = { TextButton(done) { Text("تراجع") } })
+    else AppPick(apps, done, ::go)
 }
 
 private class PdfPrint(private val f: File, private val pages: Int) : PrintDocumentAdapter() {

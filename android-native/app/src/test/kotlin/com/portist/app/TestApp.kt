@@ -1,13 +1,31 @@
 package com.portist.app
 
+import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import java.io.File
 import java.net.ServerSocket
 import java.util.concurrent.TimeUnit
 
 /** التطبيق كما هو، متصلاً بخادم محلي بدل الموقع */
 open class TestApp : PortistApp() {
-    override fun onCreate() { if (Said.lang.isNotEmpty()) { getSharedPreferences("ui", 0).edit().putString("lang", Said.lang).commit(); Said.start() }; super.onCreate() }
+    override fun onCreate() { if (Said.lang.isNotEmpty()) { getSharedPreferences("ui", 0).edit().putString("lang", Said.lang).commit(); Said.start() }; org.robolectric.Shadows.shadowOf(this).grantPermissions(android.Manifest.permission.CAMERA); super.onCreate() }
+    override val lens get() = FakeLens
     override val server get() = LocalServer.url; override val outside get() = Elsewhere.url; override val rateSources get() = listOf(com.portist.core.RateSource("open.er-api.com", FakeRates.url, "", ""))
+}
+
+/** كاميرا الاختبار: كل ضغطة تكتب صورة بلون جديد، أو next إن وُضعت */
+object FakeLens : Lens {
+    @Volatile var next: Bitmap? = null; @Volatile var broken = false; private var n = 0
+    override fun has(c: android.content.Context) = true; override fun lamp(c: android.content.Context) = true
+    @Composable override fun View(s: Shutter, fine: Boolean, modifier: Modifier) {
+        DisposableEffect(s) { s.shoot = { f, done -> if (broken) done(false) else { val b = next ?: Bitmap.createBitmap(1920, 1440, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.HSVToColor(floatArrayOf(n++ * 67f % 360, .5f, .7f))) }; f.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 95, it) }; done(true) } }; s.ready = true; onDispose { s.ready = false } }
+        Box(modifier.background(Color(0xFF4A5558)))
+    }
 }
 
 /** التطبيق متصلاً بالخادم عبر سلك يقطعه الاختبار ويعيده */

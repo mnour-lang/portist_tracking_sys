@@ -81,7 +81,7 @@ class TourTest : Flow() {
         tap("الشحنات"); see("SH-0003"); shot("03-ships")
         r.onAllNodes(hasText("SH-0002", true) and hasClickAction()).onFirst().performClick(); see("نقل إلى"); shot("04-ship")
         scrollTo("استلمها"); shot("05-cargo")
-        r.onAllNodesWithText("الصور").onFirst().performScrollTo().performClick(); see("التقاط صورة"); Thread.sleep(1500); shot("06-photos"); back()
+        r.onAllNodesWithText("الصور").onFirst().performScrollTo().performClick(); see("التقاط صور"); Thread.sleep(1500); shot("06-photos"); back()
         back(); tap("المستودع"); see("RY-01-001"); shot("07-warehouse"); r.onNodeWithContentDescription("استلام حمولة").performClick(); see("سطر 1"); shot("08-load"); back()
         tap("المالية"); see("PST-0001"); shot("09-money"); tap("المزيد"); see("الدردشة"); shot("10-more")
         tap("الدردشة"); see("عام"); tap("عام"); see("سأبدأ بالتسليم"); shot("11-chat")
@@ -112,10 +112,10 @@ class PayTest : Flow() {
         scrollTo("تسليم جزئي"); r.onAllNodes(hasText("تسليم") and hasClickAction()).onFirst().performScrollTo().performClick(); see("المتبقي للتسليم 15")
         r.onNodeWithText("الطرود المسلَّمة الآن").performTextReplacement("99"); see("أكبر من المتبقي"); r.onNodeWithText("تسجيل التسليم").assertIsNotEnabled()
         r.onNodeWithText("الطرود المسلَّمة الآن").performTextReplacement("5"); shot("12-deliver")
-        r.onNodeWithText("تسجيل التسليم").performClick(); see("يبقى على العميل"); shot("13-confirm"); tap("تسليم رغم ذلك"); see("سُجّل التسليم"); back()
+        r.onNodeWithText("تسجيل التسليم").performClick(); see("يبقى على العميل"); shot("13-confirm"); tap("تسليم رغم ذلك"); see("سُجّل التسليم"); yes("تم"); back()
         tap("المالية"); tap("PST-0001", true); see("تسجيل دفعة"); clear(); shot("14-invoice"); tap("تسجيل دفعة"); see("طريقة الدفع"); shot("15-pay")
         r.onNode(hasText("المبلغ") and hasSetTextAction()).performTextReplacement("850"); r.onNodeWithText("حفظ الوصل").performScrollTo().performClick()
-        see("حُفظ الوصل"); see("مدفوعة جزئياً"); shot("16-paid")
+        see("حُفظ الوصل"); yes("تم"); see("مدفوعة جزئياً"); shot("16-paid")
     }
 }
 
@@ -228,7 +228,7 @@ class ReceiptFlowTest : Flow() {
     @Test fun allocateEditAndVoid() {
         login(); tap("المالية"); tap("الوصولات"); see("رقم الوصل أو العميل"); icon("وصل جديد"); see("نوع الوصل"); r.onNodeWithText("حفظ الوصل").assertIsNotEnabled()
         type("استلمنا من", "شركة البيان"); type("المبلغ", "1500"); see("الموزَّع"); shot("80-receipt")
-        scrollField("PST-0005"); shot("81-auto"); yes("حفظ الوصل"); see("حُفظ الوصل"); see("موزّع على الفواتير"); shot("82-saved")
+        scrollField("PST-0005"); shot("81-auto"); yes("حفظ الوصل"); see("حُفظ الوصل"); yes("تم"); see("موزّع على الفواتير"); shot("82-saved")
         icon("تعديل الوصل"); see("تعديل الوصل"); see("توزيع المبلغ على الفواتير"); type("المبلغ الموزَّع", "100"); see("يُسجَّل رصيداً دائناً للعميل"); type("المبلغ الموزَّع", "99999"); see("أكبر من المبلغ المستلم"); shot("83-over"); r.onNodeWithText("حفظ الوصل").assertIsNotEnabled()
         type("المبلغ الموزَّع", "100"); yes("حفظ الوصل"); see("حُفظ الوصل"); see("رصيد دائن للعميل"); shot("84-edited")
         // النسخة وصل جديد بتاريخ اليوم وبلا توزيع من الأصل
@@ -236,7 +236,7 @@ class ReceiptFlowTest : Flow() {
         icon("خيارات الوصل"); tap("إلغاء الوصل"); type("سبب الإلغاء", "سُجّل بالخطأ"); shot("85-void"); yes("إلغاء الوصل"); see("ملغى"); see("سُجّل بالخطأ"); idle(); shot("86-voided"); back(); gone("أُلغي الوصل")
         // عملة أخرى وبضاعة
         icon("وصل جديد"); see("نوع الوصل"); type("استلمنا من", "شركة البيان"); type("المبلغ", "500"); r.onNodeWithText("العملة").performScrollTo().performClick(); r.waitForIdle(); yes("€"); type("المبلغ من الوصل", "300"); see("قيمة 1 €"); type("قيمة 1 €", "1.1"); see("يُسدَّد من الفاتورة"); shot("87-foreign")
-        r.onNodeWithText("نوع الوصل").performScrollTo().performClick(); r.waitForIdle(); yes("بضاعة ومبلغ"); type("الصنف", "كرتون عينات"); type("العدد", "4"); shot("88-goods"); yes("حفظ الوصل"); see("حُفظ الوصل"); see("الأصناف المستلمة"); shot("89-both")
+        r.onNodeWithText("نوع الوصل").performScrollTo().performClick(); r.waitForIdle(); yes("بضاعة ومبلغ"); type("الصنف", "كرتون عينات"); type("العدد", "4"); shot("88-goods"); yes("حفظ الوصل"); see("حُفظ الوصل"); yes("تم"); see("الأصناف المستلمة"); shot("89-both")
     }
     private fun scrollField(t: String) { r.onAllNodes(hasText(t, true)).onFirst().performScrollTo(); r.waitForIdle() }
 }
@@ -248,7 +248,7 @@ class CollectTest : Flow() {
         login(); tap("الشحنات"); see("SH-0002"); r.onAllNodes(hasText("SH-0002", true) and hasClickAction()).onFirst().performClick(); see("نقل إلى")
         scrollTo("تسليم جزئي"); r.onAllNodes(hasText("تسليم") and hasClickAction()).onFirst().performScrollTo().performClick(); see("المتبقي للتسليم"); r.onNodeWithText("الطرود المسلَّمة الآن").performTextReplacement("2")
         r.onAllNodes(isToggleable())[0].performScrollTo().performClick(); type("المبلغ", "400"); r.onAllNodes(isToggleable())[1].performScrollTo().performClick(); type("اسم الناقل", "أبو سعيد"); shot("90-cash")
-        yes("تسجيل التسليم"); tap("تسليم رغم ذلك"); see("وأُنشئ الوصل"); back(); tap("المزيد"); tap("تحصيلات التسليم"); see("في ذمة أبو سعيد"); shot("91-cod")
+        yes("تسجيل التسليم"); tap("تسليم رغم ذلك"); see("أُنشئ وصل الاستلام"); see("إرسال وصل الاستلام"); shot("90-cash-saved"); yes("تم"); back(); tap("المزيد"); tap("تحصيلات التسليم"); see("في ذمة أبو سعيد"); shot("91-cod")
         tap("استلمت المبلغ"); see("استلام من أبو سعيد"); type("أجرة الناقل المخصومة", "50"); see("يُغلق التحصيل بالكامل"); shot("92-remit"); type("المبلغ المستلم فعلياً", "360"); see("المجموع أكبر من"); type("المبلغ المستلم فعلياً", "350"); yes("حفظ التوريد"); see("حُفظ التوريد"); see("لا شيء للمتابعة"); tap("الكل", true); see("وُرِّد"); shot("93-done")
         tap("الشحنة", true); see("نقل إلى"); shot("94-ship")
     }
