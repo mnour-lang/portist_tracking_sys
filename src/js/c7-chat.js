@@ -21,7 +21,7 @@ async function pushRebind(){if(!pushOk()||!ME||Notification.permission!=='grante
 function pushBtn(){return '<button type="button" class="b2 pushB" data-push></button>'}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-push]');if(b){PUSH.on?pushDisable():pushEnable()}});
 try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.push)pushGo(d.push,d.tag||'')})}catch(e){}
-function pushGo(url,tag){if(!ME)return;const h=(String(url).split('#')[1]||'');if(ME.role==='cust')return;if(/^\/chat/.test(h)){routeTo('#'+h,true)}else if(coCan&&coCan())coOpen()}
+function pushGo(url,tag){if(!ME)return;const h=(String(url).split('#')[1]||'');if(ME.role==='cust')return;if(/^\/(chat|notice)/.test(h)){routeTo('#'+h,true)}else if(coCan&&coCan())coOpen()}
 /* ---------- الدردشة ---------- */
 async function chOpen(id){if(!chCan())return;setMode('j');if(id)CH.cur=id;await chLoad();if(CH.cur)chSelect(CH.cur,true)}
 async function chLoad(){try{const j=await api('chlist');CH.staff=j.staff||[];const sig=JSON.stringify(j.items.map(c=>[c.id,c.un,c.lastts,c.name]));CH.list=j.items;CH.un=j.items.reduce((a,c)=>a+c.un,0);if(sig!==CH.lsig){CH.lsig=sig;chDrawList()}chBadge()}catch(e){if($('chList'))$('chList').innerHTML=`<p class="ptE">${esc(e.message)}</p>`}}

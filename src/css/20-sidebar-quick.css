@@ -149,6 +149,7 @@ body.out .bar,body.out #hwrap,body.out .wrap,body.out .modal{display:none!import
 .lsU{grid-template-columns:minmax(130px,1fr) 120px minmax(160px,1.6fr) 90px 190px;gap:8px}
 .lsL{grid-template-columns:150px 110px minmax(150px,1fr) minmax(120px,1fr)}
 body.np-ship #shEd .rg input,body.np-ship #shEd .rg select,body.np-ship #shCons input{pointer-events:none;background:#f6f8f8}
+body.np-ship:not(.np-deliver) #shDl .rg input,body.np-ship:not(.np-deliver) #shDl .rg select{pointer-events:auto;background:#fff}
 #hwrap{padding:16px}
 .page{max-width:1150px;margin:0 auto;background:#fff;border-radius:14px;padding:18px 20px;box-shadow:0 2px 14px rgba(0,0,0,.08)}
 body.mode-h .inv-only{display:none!important}

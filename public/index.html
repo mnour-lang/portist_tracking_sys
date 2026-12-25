@@ -430,6 +430,7 @@ body.out .bar,body.out #hwrap,body.out .wrap,body.out .modal{display:none!import
 .lsU{grid-template-columns:minmax(130px,1fr) 120px minmax(160px,1.6fr) 90px 190px;gap:8px}
 .lsL{grid-template-columns:150px 110px minmax(150px,1fr) minmax(120px,1fr)}
 body.np-ship #shEd .rg input,body.np-ship #shEd .rg select,body.np-ship #shCons input{pointer-events:none;background:#f6f8f8}
+body.np-ship:not(.np-deliver) #shDl .rg input,body.np-ship:not(.np-deliver) #shDl .rg select{pointer-events:auto;background:#fff}
 #hwrap{padding:16px}
 .page{max-width:1150px;margin:0 auto;background:#fff;border-radius:14px;padding:18px 20px;box-shadow:0 2px 14px rgba(0,0,0,.08)}
 body.mode-h .inv-only{display:none!important}
@@ -869,7 +870,7 @@ td.mfh,#mfPv,#mfBack{display:none}
 :root{--bg:#f2f3f4}
 body{background:var(--bg)}
 
-#side,#mnav,.bar,#hwrap,#dwrap,#awrap,#cwrap,#gwrap,#pwrap,#kwrap,#jwrap,#wwrap,#xwrap,#qwrap,.modal,.lg,.toast{
+#side,#mnav,.bar,#hwrap,#dwrap,#awrap,#cwrap,#gwrap,#pwrap,#kwrap,#nwrap,#jwrap,#wwrap,#xwrap,#qwrap,.modal,.lg,.toast{
   --teal:#0e7a6f;--teal-d:#0b5f56;--coral:#c4304a;--coral-t:#a82840;
   --ink:#1b2427;--muted:#5d6a70;--line:rgba(24,36,40,.1);--tint:#f0f2f2;
   --r-ctl:8px;--r-card:12px;--ring:0 0 0 2px #fff,0 0 0 4px var(--teal);
@@ -883,8 +884,8 @@ button{font-weight:500;border-radius:var(--r-ctl,8px);transition:background-colo
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #0e7a6f;outline-offset:2px}
 
 /* أوزان: 400/500 والتوكيد 600 فقط داخل التطبيق */
-:is(#side,#mnav,.bar,#hwrap,#dwrap,#awrap,#cwrap,#gwrap,#pwrap,#kwrap,#jwrap,#wwrap,#xwrap,#qwrap,.modal,.lg) :is(b,strong,h1,h2,h3,h4){font-weight:600}
-:is(#side,#mnav,.bar,#hwrap,#dwrap,#awrap,#cwrap,#gwrap,#pwrap,#kwrap,#jwrap,#wwrap,#xwrap,#qwrap,.modal,.lg) :is(.num,.v,.dK b,td,.lsG,.shG,[class*="fin"]){font-variant-numeric:tabular-nums}
+:is(#side,#mnav,.bar,#hwrap,#dwrap,#awrap,#cwrap,#gwrap,#pwrap,#kwrap,#nwrap,#jwrap,#wwrap,#xwrap,#qwrap,.modal,.lg) :is(b,strong,h1,h2,h3,h4){font-weight:600}
+:is(#side,#mnav,.bar,#hwrap,#dwrap,#awrap,#cwrap,#gwrap,#pwrap,#kwrap,#nwrap,#jwrap,#wwrap,#xwrap,#qwrap,.modal,.lg) :is(.num,.v,.dK b,td,.lsG,.shG,[class*="fin"]){font-variant-numeric:tabular-nums}
 
 /* ===== الشريط الجانبي ===== */
 #side{background:#fff;border-inline-end:1px solid var(--line)}
@@ -1076,6 +1077,47 @@ html[dir=ltr] .drwP{inset-inline-start:auto;inset-inline-end:0;transform:transla
 .fcOk{color:#157a48;font-weight:600;margin:8px 0}
 #sh_fc{margin-top:6px;min-height:44px}
 #sh_fc:disabled{opacity:.5;cursor:not-allowed}
+/* ===== إشعارات التسليم: الصفحة ونافذة الإصدار والورقة ===== */
+.dnX{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}.dnX.end{background:#fbfcfc}
+.dnH{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px}
+.dnNo{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--teal-d);cursor:pointer;min-height:0!important}.dnNo:hover{text-decoration:underline}
+.dnS,.dnF{display:inline-flex;align-items:center;flex-wrap:wrap;gap:2px 8px;border-radius:6px;padding:3px 9px;font-size:max(9.5pt,12.5px);background:#eceff0;color:#3a484e}
+.dnS.w,.dnF.w{background:#fff1d6;color:#7a4d00}.dnS.i{background:#e4ecfb;color:#244fa8}.dnS.ok,.dnF.ok{background:#e0f5ea;color:#12673c}.dnF.due{background:#fdeaed;color:#a82840}
+.dnF{font-weight:600}.dnF b{font-variant-numeric:tabular-nums}
+.dnW{margin-inline-start:auto;color:var(--muted);font-size:max(9pt,12px)}
+.dnB{display:grid;grid-template-columns:1.3fr 1.3fr 1fr;gap:10px 20px;margin-top:12px}
+.dnR{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;overflow-wrap:anywhere}.dnR small{color:var(--muted)}.dnR b{font-size:11.5pt}.dnR span{font-size:10pt}.dnR i,.dnRc i{font-style:normal;color:#a82840}
+.dnN{margin:12px 0 0;padding:8px 12px;border-radius:8px;background:var(--tint);font-size:10pt;white-space:pre-wrap;overflow-wrap:anywhere}
+.dnA{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.dnA>*{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:var(--r-ctl,8px);padding:8px 14px!important;font-size:max(10pt,13px)!important;font-weight:500;text-decoration:none}
+#dn_q{flex:1 1 240px}
+/* صف الحمولة في الشحنة */
+.dnC{display:block;margin-top:5px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:max(8.5pt,12px);text-align:start;cursor:pointer;min-height:0!important;line-height:1.45}.dnC small{display:block;color:var(--muted)}.dnC:hover{background:var(--tint)}
+/* نافذة الإصدار */
+.dnFld{display:flex;flex-direction:column;gap:4px;font-size:10pt;color:var(--muted)}.dnFld select,.dnFld input{border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit;font-size:10.5pt;color:var(--ink);background:#fff;width:100%}
+.dnRows{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:6px 0}
+.dnRow{display:grid;grid-template-columns:22px 1.2fr 1.4fr auto;gap:4px 12px;align-items:start;padding:12px 14px;border-top:1px solid var(--line)}.dnRow:first-child{border-top:0}.dnRow.off{color:var(--muted);background:#fafbfb}
+.dnRow.ok{grid-template-columns:1fr auto auto;align-items:center}.dnRow.ok .dnA{margin:0}
+.dnRow input[type=checkbox],.dnTg input{width:20px;height:20px;margin:1px 0 0;accent-color:#0e7a6f}
+.dnRow label,.dnRc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;overflow-wrap:anywhere}.dnRow label{cursor:pointer}.dnRow small{color:var(--muted)}.dnRow .dnMs{color:#a82840}.dnRc .b2{margin-top:4px}.dnFc{justify-self:end}
+.dnTg{display:flex;gap:10px;align-items:center;font-size:10.5pt;cursor:pointer;padding:4px 0}
+#mDn .rg label[hidden]{display:none}
+.dnFt{position:sticky;bottom:-22px;z-index:3;background:#fff;margin:6px -22px -22px!important;padding:12px 22px 18px!important}
+.dnDue{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:8px 0;font-size:10pt}
+@media(max-width:700px){
+ .dnB{grid-template-columns:1fr}.dnW{margin:0;flex:1 1 100%}
+ .dnA>*{flex:1 1 calc(50% - 4px);text-align:center}.dnA>.b1:first-child{flex-basis:100%}
+ .dnB{gap:10px}.dnR small{display:none}.dnR:last-child small{display:block}.dnX{padding:12px 14px}
+ #dnList .ptTabs button{padding:10px 2px;font-size:max(9.5pt,13px);white-space:nowrap}
+ .dnRow{grid-template-columns:22px 1fr}.dnRow>.dnRc,.dnRow>.dnFc{grid-column:2}.dnFc{justify-self:start}.dnRow.ok{grid-template-columns:1fr}.dnRow.ok>*{grid-column:1}
+ #mnav button.dot:before{content:"";position:absolute;top:9px;inset-inline-end:calc(50% - 16px);width:9px;height:9px;border-radius:50%;background:#d6452d;border:2px solid #fff}
+}
+/* الورقة */
+.dn-to{border:2px solid var(--teal-d);border-radius:8px;padding:3mm 4mm;margin:3mm 0;break-inside:avoid}.dn-to>span{font-size:8.5pt;color:var(--muted)}.dn-to>b{display:block;font-size:15pt;line-height:1.4}.dn-to p{margin:.5mm 0 0;font-size:12pt}.dn-to i{font-style:normal;color:#b02a2a}
+.dn-w3{grid-column:1/-1}.st-c b small{font-size:10pt}
+.dn-fin{margin-top:0}.dn-fin b{font-size:12pt}.fin-strip.w{border-color:#ecd08f;background:#fff8e8}.fin-strip.w b{color:#7a4d00}
+.dn-tb{margin-top:2mm;font-size:9.5pt}.dn-tb th,.dn-tb td{padding:1.6mm 1.5mm}
+.dn-note{border:1px solid var(--line);border-radius:8px;padding:2.5mm 4mm;margin-top:4mm;break-inside:avoid}.dn-note b{font-size:9pt;color:var(--teal-d)}.dn-note p{margin:.5mm 0 0;font-size:11pt}
+@media print{#nwrap{display:none!important}}
 </style>
 </head>
 <body class="out"><a class="skipL" href="#" id="skipL">تخطي إلى المحتوى</a>
@@ -1102,6 +1144,7 @@ html[dir=ltr] .drwP{inset-inline-start:auto;inset-inline-end:0;transform:transla
     <button type="button" id="sd_d" class="sdI"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span>الرئيسية</span></button>
     <button type="button" id="sd_h" class="sdI"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h13V7H3zM16 10h3l2 3v4h-5"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg><span>الشحنات</span></button>
     <button type="button" id="sd_w" class="sdI" data-pm="wh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5 12 4l9 5.5V20H3z"/><path d="M8 20v-6h8v6M8 14h8"/></svg><span>المستودع</span></button>
+    <button type="button" id="sd_n" class="sdI" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.1 7-11.2A7 7 0 0 0 5 9.8C5 14.9 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/></svg><span>إشعارات التسليم</span><b id="nBadge" class="kBadge" style="display:none"></b></button>
     <button type="button" id="sd_k" class="sdI" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l2 2 4-4"/><rect x="4" y="4" width="16" height="16" rx="3"/></svg><span>المهام</span><b id="kBadge" class="kBadge" style="display:none"></b></button>
     <button type="button" id="sd_j" class="sdI" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>الدردشة</span><b id="jBadge" class="kBadge" style="display:none"></b></button>
     <button type="button" id="sd_a" class="sdI"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg><span>المحاسبة</span></button>
@@ -1118,7 +1161,7 @@ html[dir=ltr] .drwP{inset-inline-start:auto;inset-inline-end:0;transform:transla
 <div id="shDrw" class="drw" hidden><div class="drwBg" data-dx></div><aside class="drwP" role="dialog" aria-modal="true" aria-labelledby="drwT"><div class="drwH"><div><b id="drwT"></b><div id="drwSt"></div></div><button class="b2 drwX" type="button" data-dx aria-label="إغلاق"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="drwB" id="drwB"></div><div class="drwF" id="drwF"></div></aside></div>
 <div class="modal" id="mCod"><div class="mp" style="width:min(720px,96vw)"><div class="mh"><b>تحصيلات التسليم</b><button class="b2" type="button" data-close>إغلاق</button></div>
 <div id="codSum" class="codS"></div><div class="seg" id="codSeg" role="group" aria-label="طريقة العرض"><button type="button" data-cf2="open" aria-pressed="true">بانتظار إجراء</button><button type="button" data-cf2="all" aria-pressed="false">الكل</button></div><div id="codList"></div></div></div>
-<nav id="mnav" aria-label="التنقل الرئيسي"><button type="button" id="mn_d" data-sd="sd_d"></button><button type="button" id="mn_h" data-sd="sd_h"></button><button type="button" id="mn_w" data-sd="sd_w"></button><button type="button" id="mn_a" data-sd="sd_a"></button><button type="button" id="mn_p" data-sd="sd_p"></button><button type="button" id="mn_m" aria-haspopup="dialog"></button></nav>
+<nav id="mnav" aria-label="التنقل الرئيسي"><button type="button" id="mn_d" data-sd="sd_d"></button><button type="button" id="mn_h" data-sd="sd_h"></button><button type="button" id="mn_w" data-sd="sd_w"></button><button type="button" id="mn_n" data-sd="sd_n" style="display:none"></button><button type="button" id="mn_a" data-sd="sd_a"></button><button type="button" id="mn_p" data-sd="sd_p"></button><button type="button" id="mn_m" aria-haspopup="dialog"></button></nav>
 <div id="mnSheet" hidden><div class="mnBk" id="mnBk"></div><div class="mnP" role="dialog" aria-modal="true"><div class="mnGrip"></div><div id="mnList"></div></div></div>
 <div id="qbar"><div class="brand"><img id="brandImg3" alt=""><b>فواتير سريعة</b></div><span class="aSeg" id="qSeg"><button type="button" id="qTI" class="on">فاتورة</button><button type="button" id="qTR">وصل</button></span><button type="button" class="b2" id="qExit">خروج</button></div>
 <div id="qact"><button type="button" class="b1" id="qaShare">مشاركة PDF</button><button type="button" class="b2" id="qaPrint">طباعة</button><button type="button" class="b2" id="qaNew">+ جديد</button></div>
@@ -1301,6 +1344,7 @@ html[dir=ltr] .drwP{inset-inline-start:auto;inset-inline-end:0;transform:transla
 </div></div></div></div>
 <div class="wrap" id="pwrap" style="display:none"><div class="page" id="cc"></div></div>
 <div class="wrap" id="kwrap" style="display:none"><div class="page" id="tkPage" aria-live="polite"></div></div>
+<div class="wrap" id="nwrap" style="display:none"><div class="page" id="dnPage"></div></div>
 <div class="modal" id="mCo"><div class="mp coP"><div class="mh"><b id="coTitle"></b><button class="b2" data-close type="button">إغلاق</button></div>
 <div id="coTasks" class="coTk"><div class="coTh"><b>المهام</b><button class="b2" type="button" id="coNewTask">+ مهمة</button></div><div id="coTasksL"></div></div>
 <div id="coMsgs" class="coMs"></div>
@@ -1321,7 +1365,7 @@ html[dir=ltr] .drwP{inset-inline-start:auto;inset-inline-end:0;transform:transla
 <div id="hwrap" style="display:none"><div class="page">
 <div id="shLst"><div class="flt"><input id="shq" type="search" placeholder="بحث برقم الشحنة أو البوليصة أو الحاوية أو العميل"><select id="shfs"><option value="">كل الحالات</option><option value="ld">محمّلة</option><option value="tr">في الطريق</option><option value="ar">وصلت</option><option value="cu">تخليص جمركي</option><option value="fs">تخليص الذمم المالية</option><option value="dn">سُلّمت</option></select><div class="seg" id="shView" role="group" aria-label="طريقة العرض"><button type="button" data-sv="b" aria-pressed="true">لوحة</button><button type="button" data-sv="t" aria-pressed="false">جدول</button></div><button class="b2" id="shPAll" data-pm="cost" type="button">تقرير أرباح الشحنات</button><button class="b1" id="shNew" data-pm="ship" type="button">+ شحنة جديدة</button></div><div id="shTodo"></div><div class="kpi" id="shKpi"></div><div class="chips" id="shChips"></div><p class="hint" id="shSum" style="margin-top:0"></p><div id="shList"></div><div id="shBoard" class="kb" hidden></div>
 <p class="hint">الشحنة الواحدة قد تضم عدة عملاء. لكل عميل حمولته وفاتورته وتسليمه (كامل أو جزئي). يُحسب المتبقي من الفواتير المرتبطة بحمولة العميل.</p></div>
-<div id="shEd" style="display:none"><div class="shBar"><button class="b2" id="shBack" type="button">← القائمة</button><button class="b2" id="sh_co" type="button" data-pm="cm"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg> تعليقات / مهام</button><h2 id="shTitle" dir="ltr"></h2><span id="shTitleSt"></span><span style="flex:1"></span><button class="b2" id="sh_rep" type="button">تقرير التسليم</button><button class="b2" id="sh_prep2" data-pm="cost" type="button">التكاليف والربحية</button><button class="b3" id="sh_del" data-pm="ship_del" type="button">حذف الشحنة</button><button class="b1" id="sh_save" type="button">حفظ الشحنة</button></div>
+<div id="shEd" style="display:none"><div class="shBar"><button class="b2" id="shBack" type="button">← القائمة</button><button class="b2" id="sh_co" type="button" data-pm="cm"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg> تعليقات / مهام</button><h2 id="shTitle" dir="ltr"></h2><span id="shTitleSt"></span><span style="flex:1"></span><button class="b2" id="sh_dn" data-pm="ship" type="button">إشعارات التسليم</button><button class="b2" id="sh_rep" type="button">تقرير التسليم</button><button class="b2" id="sh_prep2" data-pm="cost" type="button">التكاليف والربحية</button><button class="b3" id="sh_del" data-pm="ship_del" type="button">حذف الشحنة</button><button class="b1" id="sh_save" type="button">حفظ الشحنة</button></div>
 <div id="shFlow"></div><h3 class="shH">مسار الشحنة</h3><div class="shStep" id="shStep"></div><div id="shClose"></div><div class="cr" style="border:0"><label class="ndl" data-pm="ship">تاريخ المرحلة الجديدة<input type="date" id="sh_nd"></label><button class="b1" id="sh_next" data-pm="ship" type="button"></button><button class="b2" id="sh_prev" data-pm="ship" type="button"></button><span class="hint">تصبح الشحنة «سُلّمت» تلقائياً عند تسليم كل الحمولات.</span></div>
 <h3 class="shH">بيانات الشحنة</h3>
 <div class="rg"><label>رقم الشحنة<input id="sh_code" dir="ltr"></label><label>طريقة الشحن<select id="sh_mode"><option value="sea">بحري</option><option value="air">جوي</option><option value="land">بري</option></select></label><label>البوليصة BL / AWB<input id="sh_bl" dir="ltr"></label><label>رقم الحاوية<input id="sh_cont" dir="ltr"></label><label>الناقل / الباخرة<input id="sh_car"></label><label>المنشأ<input id="sh_from"></label><label>الوجهة<input id="sh_to"></label><label>تاريخ الشحن<input id="sh_sd" type="date"></label><label>الوصول المتوقع<input id="sh_eta" type="date"></label><label>إجمالي أجرة الشحن<input id="sh_fr" inputmode="decimal" dir="ltr"></label><label>العملة<select id="sh_cur" class="curSel" style="width:150px"></select></label><label class="w4">ملاحظات<input id="sh_notes"></label></div>
@@ -1338,6 +1382,8 @@ html[dir=ltr] .drwP{inset-inline-start:auto;inset-inline-end:0;transform:transla
 <div class="modal" id="mWpV" style="z-index:30"><div class="phV"><img id="wpImg" alt=""><div class="phVb"><span id="wpCap"></span><span style="display:flex;gap:8px"><button class="b2" id="wpDl" type="button"></button><button class="b3" id="wpDel" type="button"></button><button class="b2" data-close></button></span></div></div></div>
 <div class="modal" id="mWpick"><div class="mp" style="width:min(640px,96vw)"><div class="mh"><b id="wpkT"></b><span style="display:flex;gap:8px"><button class="b1" id="wpk_ok" type="button"></button><button class="b2" data-close></button></span></div><div id="wpkBody"></div></div></div>
 <div class="modal" id="mWship"><div class="mp" style="width:min(460px,96vw)"><div class="mh"><b id="wshT"></b><span><button class="b2" data-close></button></span></div><div id="wshBody"></div></div></div>
+<div class="modal" id="mDn"><div class="mp" style="width:min(860px,96vw)"><div class="mh"><b id="dnT"></b><button class="b2" data-close type="button">إغلاق</button></div><div id="dnBody"></div></div></div>
+<div class="modal" id="mDna"><div class="mp" style="width:min(460px,96vw)"><div class="mh"><b id="dnaT"></b><button class="b2" data-close type="button">إغلاق</button></div><label class="dnFld"><span id="dnaL"></span><input id="dna_v" maxlength="300" autocomplete="off"></label><div class="cr" style="border:0"><button class="b1" id="dna_go" type="button"></button></div></div></div>
 <div class="modal" id="mPty"><div class="mp" style="width:min(720px,96vw)"><div class="mh"><b id="ptT">المرسل والمستلم</b><button class="b1" data-close>تم</button></div>
 <h3 class="shH" style="margin-top:0">المرسل</h3><div class="rg"><label>الاسم<input data-p="snN"></label><label>الهاتف<input data-p="snP" dir="ltr" inputmode="tel"></label><label class="w4">العنوان / المدينة<input data-p="snA"></label></div>
 <h3 class="shH">المستلم</h3><div class="rg"><label>الاسم<input data-p="rcN" list="ptRcv" autocomplete="off"></label><datalist id="ptRcv"></datalist><label>الهاتف<input data-p="rcP" dir="ltr" inputmode="tel"></label><label>مدينة التسليم<input data-p="rcC" list="cityl" placeholder="مثال: دمشق"></label><label class="w4">العنوان التفصيلي<input data-p="rcA"></label><datalist id="cityl"></datalist></div>
@@ -1429,7 +1475,108 @@ html[dir=ltr] .drwP{inset-inline-start:auto;inset-inline-end:0;transform:transla
 /* ===== i18n: لغة الواجهة والتقارير والمخرجات (ar / en / tr) ===== */
 let UIL='ar';try{const v=JSON.parse(localStorage.getItem('pst_ui'));if(v==='en'||v==='tr')UIL=v}catch(e){}
 let CURL=UIL;
-const I18={'تخليص الذمم المالية':['Financial settlement','Mali mutabakat'],
+const I18={// إشعارات التسليم
+'حلّ محله الإشعار':['Replaced by notice','Yerine geçen bildirim'],
+'حُذفت الحمولة من الشحنة':['The consignment was removed from the shipment','Yük sevkiyattan silindi'],
+'إشعار تسليم':['Delivery notice','Teslimat bildirimi'],
+'موجَّه إلى':['Assigned to','Görevli'],
+'الطرود للتسليم':['Packages to deliver','Teslim edilecek koli'],
+'الحالة المالية النهائية':['Final payment status','Nihai ödeme durumu'],
+'تواصل مع المستلم لتحديد الموعد، ثم سجّل التسليم في النظام بعد إتمامه':['Contact the consignee to agree a time, then record the delivery in the system once it is done','Zamanı belirlemek için alıcıyla iletişime geçin, teslimattan sonra teslimatı sisteme kaydedin'],
+'رقم الإشعار':['Notice number','Bildirim numarası'],
+'هاتف موظف التسليم':['Delivery agent phone','Teslimat görevlisi telefonu'],
+'أصدره':['Issued by','Düzenleyen'],
+'حالة الإشعار':['Notice status','Bildirim durumu'],
+'وثيقة داخلية لموظف التسليم':['Internal document for the delivery agent','Teslimat görevlisi için dahili belge'],
+'الهاتف غير مسجَّل':['No phone recorded','Telefon kayıtlı değil'],
+'العنوان غير مسجَّل':['No address recorded','Adres kayıtlı değil'],
+'الاسم غير مسجَّل':['No name recorded','İsim kayıtlı değil'],
+'البضاعة والشحنة':['Goods and shipment','Mal ve sevkiyat'],
+'تاريخ الوصول':['Arrival date','Varış tarihi'],
+'راجع الإدارة قبل التسليم':['Check with the office before delivering','Teslimattan önce ofise danışın'],
+'ملاحظة لموظف التسليم':['Note for the delivery agent','Teslimat görevlisine not'],
+'الحالة المالية كما في النظام بتاريخ':['Payment status as recorded in the system on','Sistemdeki ödeme durumu, tarih:'],
+'الإشعار غير موجود أو ليس مرسلاً إليك':['The notice does not exist or was not sent to you','Bildirim yok veya size gönderilmemiş'],
+'إلى':['to','kime'],
+'اتصال بالمستلم':['Call consignee','Alıcıyı ara'],
+'واتساب المستلم':['WhatsApp consignee','Alıcıya WhatsApp'],
+'واتساب للموظف':['WhatsApp agent','Görevliye WhatsApp'],
+'تم التواصل':['Contacted','İletişim kuruldu'],
+'عرض وطباعة':['View and print','Görüntüle ve yazdır'],
+'تعديل أو تغيير الموظف':['Edit or reassign','Düzenle veya görevli değiştir'],
+'لا إشعارات في هذه القائمة':['No notices in this list','Bu listede bildirim yok'],
+'لم يصدر أي إشعار بعد. أصدر إشعاراً من هنا، أو من صف الحمولة داخل الشحنة':['No notices issued yet. Issue one here, or from the consignment row inside a shipment','Henüz bildirim yok. Buradan veya sevkiyattaki yük satırından düzenleyin'],
+'لا إشعارات تسليم مرسلة إليك':['No delivery notices sent to you','Size gönderilmiş teslimat bildirimi yok'],
+'إشعارات التسليم':['Delivery notices','Teslimat bildirimleri'],
+'إشعار لكل حمولة يصل موظف التسليم النهائي ليتواصل مع المستلم ويسلّمه':['One notice per consignment goes to the final delivery agent, who contacts the consignee and delivers it','Her yük için bir bildirim, alıcıyla iletişime geçip teslim edecek son teslimat görevlisine gider'],
+'الحمولات المطلوب منك تسليمها: تواصل مع المستلم، ثم سجّل التسليم بعد إتمامه':['Consignments for you to deliver: contact the consignee, then record the delivery once it is done','Teslim edeceğiniz yükler: alıcıyla iletişime geçin, teslimattan sonra kaydedin'],
+'ابحث بالمستلم أو العميل أو رقم الشحنة':['Search consignee, customer or shipment','Alıcı, müşteri veya sevkiyat ara'],
+'موظف التسليم':['Delivery agent','Teslimat görevlisi'],
+'كل الموظفين':['All agents','Tüm görevliler'],
+'إشعاراتي':['My notices','Bildirimlerim'],
+'إشعارات التسليم تحتاج الاتصال بالخادم':['Delivery notices need a connection to the server','Teslimat bildirimleri sunucu bağlantısı gerektirir'],
+'لا شحنات فيها حمولات بانتظار التسليم':['No shipment has consignments awaiting delivery','Teslimat bekleyen yükü olan sevkiyat yok'],
+'عدد الطرود غير مكتوب':['No package count','Koli sayısı yazılmamış'],
+'أُرسل إلى':['Sent to','Gönderildi:'],
+'ينقص':['Missing','Eksik'],
+'أكمل بيانات المستلم':['Complete consignee details','Alıcı bilgilerini tamamla'],
+'يصدر لكل حمولة إشعار مستقل برقمه':['Each consignment gets its own numbered notice','Her yük için ayrı numaralı bir bildirim düzenlenir'],
+'لا توجد حمولات في هذه الشحنة':['This shipment has no consignments','Bu sevkiyatta yük yok'],
+'إرسال إلى':['Send to','Gönderilecek kişi'],
+'اختر الموظف':['Choose the agent','Görevliyi seçin'],
+'شخص آخر ليس له حساب':['Someone else without an account','Hesabı olmayan başka biri'],
+'اسم الشخص':['Person\'s name','Kişinin adı'],
+'رقم واتساب مع رمز الدولة':['WhatsApp number with country code','Ülke koduyla WhatsApp numarası'],
+'لا يوجد موظف يملك صلاحية تسجيل التسليم. فعّلها له من الإعدادات ليصله الإشعار في حسابه':['No staff member has the delivery permission. Turn it on in Settings so the notice reaches their account','Teslimat yetkisi olan personel yok. Bildirimin hesabına ulaşması için Ayarlar\'dan yetki verin'],
+'سيُلغى الإشعار السابق ويحل محله إشعار جديد':['The earlier notice will be cancelled and replaced by a new one','Önceki bildirim iptal edilip yerine yenisi düzenlenecek'],
+'المعلومات المالية':['Financial information','Mali bilgiler'],
+'إظهار المبالغ في الإشعار: الإجمالي والمدفوع والمتبقي':['Show amounts in the notice: total, paid and remaining','Bildirimde tutarları göster: toplam, ödenen ve kalan'],
+'الحالة المالية النهائية تظهر دائماً في الإشعار (مدفوعة بالكامل، أو باقي جزء، أو غير مدفوعة) وتتحدّث مع كل دفعة':['The final payment status always shows in the notice (paid in full, part remaining or unpaid) and updates with every payment','Nihai ödeme durumu bildirimde her zaman görünür (tamamı ödendi, bir kısmı kaldı veya ödenmedi) ve her ödemeyle güncellenir'],
+'إصدار إشعار التسليم':['Issue delivery notice','Teslimat bildirimini düzenle'],
+'إصدار الإشعارات':['Issue notices','Bildirimleri düzenle'],
+'اختر موظف التسليم':['Choose the delivery agent','Teslimat görevlisini seçin'],
+'اكتب اسم الشخص':['Enter the person\'s name','Kişinin adını yazın'],
+'صدرت الإشعارات':['Notices issued','Bildirimler düzenlendi'],
+'صدر الإشعار':['Notice issued','Bildirim düzenlendi'],
+'تجد الإشعار في صفحة «إشعارات التسليم»':['The notice is on the “Delivery notices” page','Bildirim “Teslimat bildirimleri” sayfasında'],
+'ظهر الإشعار في حساب الموظف على الموقع والتطبيق. أرسله على واتساب أيضاً ليراه فوراً':['The notice now shows in the agent\'s account on the site and the app. Send it on WhatsApp too so they see it right away','Bildirim görevlinin hesabında (site ve uygulama) görünüyor. Hemen görmesi için WhatsApp ile de gönderin'],
+'ليس لهذا الشخص حساب في النظام: أرسل له الإشعار على واتساب أو اطبعه':['This person has no account: send the notice on WhatsApp or print it','Bu kişinin hesabı yok: bildirimi WhatsApp ile gönderin veya yazdırın'],
+'عُدّلت الشحنة من جهاز آخر وحُمّلت نسختها الأحدث. أعد إكمال بيانات المستلم':['The shipment was changed on another device and its latest version was loaded. Enter the consignee details again','Sevkiyat başka bir cihazda değiştirildi ve son sürümü yüklendi. Alıcı bilgilerini yeniden girin'],
+'تم التواصل مع المستلم':['Consignee contacted','Alıcıyla iletişim kuruldu'],
+'إلغاء الإشعار':['Cancel notice','Bildirimi iptal et'],
+'الموعد المتفق عليه أو ملاحظة (اختياري)':['Agreed time or a note (optional)','Kararlaştırılan zaman veya not (isteğe bağlı)'],
+'سبب الإلغاء (اختياري)':['Reason for cancelling (optional)','İptal nedeni (isteğe bağlı)'],
+'سُجّل التواصل مع المستلم':['Contact with the consignee recorded','Alıcıyla iletişim kaydedildi'],
+'أُلغي الإشعار':['Notice cancelled','Bildirim iptal edildi'],
+'أضف حمولات الشحنة واحفظها أولاً':['Add the consignments and save the shipment first','Önce yükleri ekleyip sevkiyatı kaydedin'],
+'لم يُفتح بعد':['Not opened yet','Henüz açılmadı'],
+'اطّلع عليه الموظف':['Seen by the agent','Görevli gördü'],
+'باقي جزء لم يُدفع':['Part still unpaid','Bir kısmı ödenmedi'],
+'لم تصدر فاتورة بعد':['No invoice issued yet','Henüz fatura düzenlenmedi'],
+'فواتير الحمولة':['Consignment invoices','Yük faturaları'],
+'ثمن البضاعة':['Price of goods','Mal bedeli'],
+'بانتظار التواصل مع المستلم':['Consignee to be contacted','Alıcıyla iletişim bekliyor'],
+'بانتظار التسليم':['Awaiting delivery','Teslimat bekliyor'],
+'إصدار إشعار تسليم':['Delivery notice issued','Teslimat bildirimi düzenlendi'],
+'تواصل مع مستلم':['Consignee contacted','Alıcıyla iletişim'],
+'إلغاء إشعار تسليم':['Delivery notice cancelled','Teslimat bildirimi iptali'],
+'إصدار إشعار تسليم لهذه الحمولة وإرساله لموظف التسليم':['Issue a delivery notice for this consignment and send it to the delivery agent','Bu yük için teslimat bildirimi düzenleyip teslimat görevlisine gönderin'],
+'إشعارات تسليم بانتظارك':['Delivery notices waiting for you','Sizi bekleyen teslimat bildirimleri'],
+'اختر حمولة واحدة على الأقل':['Choose at least one consignment','En az bir yük seçin'],
+'اختر موظفاً يملك صلاحية التسليم':['Choose a staff member with the delivery permission','Teslimat yetkisi olan bir personel seçin'],
+'اختر موظف التسليم أو اكتب اسمه':['Choose the delivery agent or enter their name','Teslimat görevlisini seçin veya adını yazın'],
+'الحمولة غير موجودة في الشحنة':['The consignment is no longer in the shipment','Yük artık sevkiyatta yok'],
+'حدّث الصفحة':['refresh the page','sayfayı yenileyin'],
+'اكتب عدد الطرود أولاً':['Enter the number of packages first','Önce koli sayısını yazın'],
+'سُلّمت هذه الحمولة بالكامل':['This consignment is already fully delivered','Bu yükün tamamı zaten teslim edildi'],
+'تعذر الحفظ بسبب ازدحام':['Could not save because the server is busy','Yoğunluk nedeniyle kaydedilemedi'],
+'أعد المحاولة':['try again','tekrar deneyin'],
+'الإشعار غير موجود':['Notice not found','Bildirim bulunamadı'],
+'هذا الإشعار ملغى':['This notice is cancelled','Bu bildirim iptal edilmiş'],
+'سُلّمت الحمولة، فلا يُلغى إشعارها':['The consignment was delivered, so its notice cannot be cancelled','Yük teslim edildiği için bildirimi iptal edilemez'],
+'لا تملك صلاحية هذه العملية':['You do not have permission for this action','Bu işlem için yetkiniz yok'],
+'أُلغي':['Cancelled','İptal edildi'],
+'تخليص الذمم المالية':['Financial settlement','Mali mutabakat'],
 'بانتظار الترحيل':['Awaiting posting','Kayda geçirilmeyi bekliyor'],
 'يستطيع المدير إعادة فتحها':['An administrator can reopen it','Yönetici yeniden açabilir'],
 'القيم المالية مثبتة، ويبقى التسليم وتحصيل الدفعات وسداد الموردين متاحاً':['Financial values are frozen; delivery, collections and supplier payments remain available','Mali değerler sabitlendi; teslimat, tahsilat ve tedarikçi ödemeleri açık kalır'],
@@ -1706,7 +1853,7 @@ function refreshProds(){const P=LS.get('pst_prod',{});$('prods').innerHTML=Objec
 const CL={u:()=>LS.get('pst_url',''),p:()=>LS.get('pst_pw','')};
 let cloudList=false;S.opened='';
 /* طلبات القراءة تُعاد تلقائياً عند تعثّر الشبكة أو الخادم (الحفظ لا يُعاد هنا: له طابور المزامنة) */
-const API_RO={list:1,rlist:1,get:1,rget:1,shlist:1,kvget:1};
+const API_RO={list:1,rlist:1,get:1,rget:1,shlist:1,kvget:1,dlvlist:1,dlvprep:1};
 async function api(a,d){let j,r;const usedTok=!!(ME&&ME.tok),wait=API_RO[a]?[1200,3500]:[];for(let i=0;;i++){try{r=await fetch(CL.u(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({pw:CL.p(),a:a,u:ME?ME.user:''},ME&&ME.tok?{tok:ME.tok}:{uh:ME?ME.hash:''},d||{}))});j=await r.json();break}catch(x){if(i<wait.length&&navigator.onLine){await new Promise(ok=>setTimeout(ok,wait[i]));continue}
     const e=new Error(r&&!r.ok?'HTTP '+r.status:(x.message||(_t("تعذر الاتصال"))));e.net=true;throw e}}
   if(j.err){const e=new Error(j.err);e.j=j;if(usedTok&&ME&&ME.tok&&/مصرّح|Unauthorized|Yetkisiz/.test(j.err)&&a!=='errrep'){setTimeout(()=>{if(ME&&ME.tok)logout(_t('انتهت الجلسة')+' — '+_t('سجّل الدخول من جديد'))},0)}throw e}return j}
@@ -1871,7 +2018,7 @@ function rdrawList(){const q=$('rq').value.trim().toLowerCase(),D=RLISTD,ks=Obje
 function setMode(m){if(m==='g'&&typeof curSet==='function')setTimeout(curSet,0);S.mode=m;const nav=m==='h'||m==='a'||m==='c'||m==='g'||m==='q';document.body.classList.toggle('mode-r',m==='r');document.body.classList.toggle('mode-h',nav);$('tabH').classList.toggle('on',m==='h');$('tabA').classList.toggle('on',m==='a'||m==='i'||m==='r');$('tabC').classList.toggle('on',m==='c'||m==='s');$('tabI').classList.toggle('on',m==='i');$('tabR').classList.toggle('on',m==='r');$('hwrap').style.display=m==='h'?'':'none';$('awrap').style.display=m==='a'?'':'none';$('cwrap').style.display=m==='c'?'':'none';$('gwrap').style.display=m==='g'?'':'none';$('qwrap').style.display=m==='q'?'':'none';document.body.classList.toggle('qprev',document.body.classList.contains('quick')&&(m==='i'||m==='r'));if(m==='h'||m==='a'||m==='c')LS.set('pst_land',m);
   document.body.classList.toggle('mode-s',m==='s');$('iwrap').style.display=m==='i'?'':'none';$('rwrap').style.display=m==='r'?'':'none';$('swrap').style.display=m==='s'?'':'none';{const x=rfit();document.body.classList.toggle('rfit',x);document.documentElement.classList.toggle('rfit',x)}setLand(S.land);if(m==='r'){refInv();rdraw();loadAll().then(()=>{if(S.mode==='r'){R.sig='';rAllocTick()}})}if(m==='h')shDraw();if(m==='a')accInit();if(m==='c')cPage();if(m==='q')qInit();sideSync();fitZoom();upd()}
 const DIRTY={i:false,r:false},SAVED={i:false,r:false};
-function upd(){const el=$('saveState'),m=S.mode,d=DIRTY[m];if(m!=='i'&&m!=='r'&&m!=='s'){el.className='ss';el.textContent='';return}if(m==='s'){el.className='ss';el.textContent=(_t("كشف حساب"));return}el.className='ss '+(d?'dirty':SAVED[m]?'ok':'');el.textContent=d?("● "+_t("تعديلات غير محفوظة")):SAVED[m]?("✓ "+_t("محفوظ")):(m==='r'?(_t("وصل جديد")):(_t("فاتورة جديدة")))}
+function upd(){const el=$('saveState'),m=S.mode,d=DIRTY[m];if(m!=='i'&&m!=='r'&&m!=='s'){el.className='ss';el.textContent='';return}if(m==='s'){el.className='ss';el.textContent=S.sheetFn?'':(_t("كشف حساب"));return}el.className='ss '+(d?'dirty':SAVED[m]?'ok':'');el.textContent=d?("● "+_t("تعديلات غير محفوظة")):SAVED[m]?("✓ "+_t("محفوظ")):(m==='r'?(_t("وصل جديد")):(_t("فاتورة جديدة")))}
 function setClean(m,saved){DIRTY[m]=false;SAVED[m]=saved;upd()}
 function markDirty(){DIRTY[S.mode]=true;upd()}
 function toast(t,k){const el=$('toast');el.textContent=t;el.className='toast show '+(k||(/^تم|✓/.test(t)?'ok':/تعذر|فشل|مستخدم|خطأ|مطلوب|أكبر|اكتب|أضف|غير موجود|تنبيه|⚠|✗/.test(t)?'err':''));clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),4200)}
@@ -1939,7 +2086,7 @@ function rcvSave(c,o){/* يضيف المستلم أو يحدّث بياناته 
 function refCust(){$('custs').innerHTML=Object.values(CU.get()).sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<option value="${esc(c.name)}">${esc([c.code,c.phone].filter(Boolean).join(' · '))}</option>`).join('')}
 let ALL=null;
 async function loadAll(){const I=Object.assign({},LS.get('pst_inv',{})),Rc=Object.assign({},RCL());
-  if(CL.u()){const Qa=QS.get(),prune=SRV.on&&!LS.get('pst_keep',0);try{const L1=(await api('list')).items;if(prune){const h=new Set(L1.map(x=>x.code));Object.keys(I).forEach(k=>{if(!h.has(k)&&!Qa['save|'+k])delete I[k]})}L1.forEach(x=>I[x.code]=Object.assign({},I[x.code]||{},x))}catch(e){msg((_t("تعذر الاتصال بالخادم")+" ("+String(e&&e.message||e).slice(0,120)+") — "+_t("تُعرض بيانات هذا الجهاز")))}
+  if(CL.u()){const Qa=QS.get(),prune=SRV.on&&!LS.get('pst_keep',0);try{const L1=['inv','rc','cust','bal','cost','audit'].some(can)?(await api('list')).items:[];if(prune){const h=new Set(L1.map(x=>x.code));Object.keys(I).forEach(k=>{if(!h.has(k)&&!Qa['save|'+k])delete I[k]})}L1.forEach(x=>I[x.code]=Object.assign({},I[x.code]||{},x))}catch(e){msg((_t("تعذر الاتصال بالخادم")+" ("+String(e&&e.message||e).slice(0,120)+") — "+_t("تُعرض بيانات هذا الجهاز")))}
     try{const L2=(await api('rlist')).items;if(prune){const h=new Set(L2.map(x=>x.code));Object.keys(Rc).forEach(k=>{if(!h.has(k)&&!Qa['rsave|'+k])delete Rc[k]})}L2.forEach(x=>Rc[x.code]=Object.assign({},Rc[x.code]||{},x))}catch(e){}
     const need=Object.keys(Rc).filter(k=>Rc[k].items===undefined);for(let i=0;i<need.length;i+=6)await Promise.all(need.slice(i,i+6).map(async k=>{try{Object.assign(Rc[k],(await api('rget',{code:k})).d,{code:k})}catch(e){}}))}
   return ALL={I:I,Rc:Rc}}
@@ -2129,7 +2276,7 @@ $('phDel').addEventListener('click',async()=>{const b=$('phDel');if(!b.dataset.a
   b.dataset.arm='';try{await api('phdel',{id:PHV});PHL[SH.code]=(PHL[SH.code]||[]).filter(r=>r.id!==PHV);delete PHT[PHV];$('mPhV').classList.remove('on');phDraw();phBadges();logAct('حذف صورة حمولة',SH.code);toast(_t("حُذفت الصورة"))}catch(e){toast(e.message,'err')}});
 const blankCons=()=>({id:newCid(),cust:'',goods:'',pk:'',cbm:'',kg:'',sm:'',inv:'',dl:[]});
 function shConsDraw(){$('shCons').innerHTML=`<table class="shT"><thead><tr><th>${_t("العميل")}</th><th>${_t("البضاعة")}</th><th>${_t("الطرود")}</th><th>CBM</th><th>${_t("كغ")}</th><th>${_t("حصة الشحن")}</th><th>${_t("فواتير مرتبطة")}</th><th data-pm="bal">${_t("المتبقي")}</th><th>${_t("التسليم")}</th><th></th></tr></thead><tbody>`+
- (SH.cons.length?SH.cons.map((c,i)=>`<tr data-i="${i}"><td data-l="${_t("العميل")}"><b>${esc(c.cust||'—')}</b>${c.wcode?`<br><small class="mu" dir="ltr">${esc(c.wcode)}</small>`:''}</td><td data-l="${_t("البضاعة")}">${esc(c.goods||'—')}</td><td data-l="${_t("الطرود")}">${esc(c.pk||'0')}</td><td data-l="CBM">${esc(c.cbm||'—')}</td><td data-l="${_t("الوزن كغ")}">${esc(c.kg||'—')}</td><td data-l="${_t("حصة الشحن")}" data-o="share"></td><td data-l="${_t("فواتير مرتبطة")}" dir="ltr" style="text-align:start">${esc(c.inv||'—')}</td><td data-l="${_t("المتبقي")}" data-o="bal" data-pm="bal"></td><td data-l="${_t("التسليم")}" data-o="dl"></td><td data-l=""><div class="acts"><button class="b1" data-a="dl" data-pm="deliver" title="${_t("تسجيل تسليم")}">${_t("تسليم")}</button><button class="b2" data-a="wa" title="${_t("مشاركة معلومات الحمولة عبر واتساب")}">${_t("واتساب")}</button><button class="b2" data-a="st" title="${_t("ورقة حالة العميل")}">${_t("ورقة حالة")}</button><button class="b2" data-a="ph" title="${_t("صور البضاعة")}">${UIC('cam')}<span data-ph="${esc(c.id)}">${_t("صور")}${phCnt(c.id)}</span></button><button class="b2" data-a="inv" data-pm="inv" title="${_t("فاتورة لهذا العميل")}">${_t("فاتورة")}</button><button class="b2" data-a="pay" data-pm="rc" title="${_t("تسجيل دفعة من هذا العميل عن هذه الشحنة")}">${_t("دفعة")}</button></div></td></tr>`).join(''):("<tr><td colspan=\"10\" class=\"hint\" style=\"padding:16px;text-align:center\">"+_t("لا توجد حمولات بعد. اضغط «إدارة الحمولات» لإضافة عملاء الشحنة")+".</td></tr>"))+
+ (SH.cons.length?SH.cons.map((c,i)=>`<tr data-i="${i}"><td data-l="${_t("العميل")}"><b>${esc(c.cust||'—')}</b>${c.wcode?`<br><small class="mu" dir="ltr">${esc(c.wcode)}</small>`:''}</td><td data-l="${_t("البضاعة")}">${esc(c.goods||'—')}</td><td data-l="${_t("الطرود")}">${esc(c.pk||'0')}</td><td data-l="CBM">${esc(c.cbm||'—')}</td><td data-l="${_t("الوزن كغ")}">${esc(c.kg||'—')}</td><td data-l="${_t("حصة الشحن")}" data-o="share"></td><td data-l="${_t("فواتير مرتبطة")}" dir="ltr" style="text-align:start">${esc(c.inv||'—')}</td><td data-l="${_t("المتبقي")}" data-o="bal" data-pm="bal"></td><td data-l="${_t("التسليم")}" data-o="dl"></td><td data-l=""><div class="acts"><button class="b1" data-a="dl" data-pm="deliver" title="${_t("تسجيل تسليم")}">${_t("تسليم")}</button><button class="b2" data-a="wa" title="${_t("مشاركة معلومات الحمولة عبر واتساب")}">${_t("واتساب")}</button><button class="b2" data-a="st" title="${_t("ورقة حالة العميل")}">${_t("ورقة حالة")}</button>${dlKey(c)!=='full'?`<button class="b2" type="button" data-dna="${esc(c.id)}" data-pm="ship" title="${_t("إصدار إشعار تسليم لهذه الحمولة وإرساله لموظف التسليم")}">${_t("إشعار تسليم")}</button>`:''}<button class="b2" data-a="ph" title="${_t("صور البضاعة")}">${UIC('cam')}<span data-ph="${esc(c.id)}">${_t("صور")}${phCnt(c.id)}</span></button><button class="b2" data-a="inv" data-pm="inv" title="${_t("فاتورة لهذا العميل")}">${_t("فاتورة")}</button><button class="b2" data-a="pay" data-pm="rc" title="${_t("تسجيل دفعة من هذا العميل عن هذه الشحنة")}">${_t("دفعة")}</button></div></td></tr>`).join(''):("<tr><td colspan=\"10\" class=\"hint\" style=\"padding:16px;text-align:center\">"+_t("لا توجد حمولات بعد. اضغط «إدارة الحمولات» لإضافة عملاء الشحنة")+".</td></tr>"))+
  `</tbody><tfoot><tr><td colspan="2">${_t("الإجمالي")}${_t("،")} <span id="shCnt"></span></td><td id="shTp"></td><td id="shTc"></td><td id="shTk"></td><td id="shTs"></td><td></td><td id="shTb" data-pm="bal"></td><td></td><td></td></tr></tfoot></table>`;
  if($('mCons').classList.contains('on'))cmDraw()}
 function cmDraw(){$('cmT').textContent=(_t("حمولات الشحنة")+" ")+(SH.code||'');$('cmBody').innerHTML=`<table class="shT"><thead><tr><th>${_t("العميل")}</th><th>${_t("البضاعة")}</th><th>${_t("الطرود")}</th><th>CBM</th><th>${_t("كغ")}</th><th>${_t("حصة الشحن")}</th><th>${_t("فواتير مرتبطة")}</th><th></th></tr></thead><tbody>`+
@@ -2552,7 +2699,7 @@ function shTodo(all){const AI=shAI(),today=shToday(),G=[];
   dr.sort((a,b)=>String(b.d).localeCompare(String(a.d)));od.sort((a,b)=>String(a.d).localeCompare(String(b.d)));
   const bk=[];{const at=LS.get('pst_bk_at',0),cnt=Object.keys(AI).length+all.length;if(cnt>=3){const days=at?Math.floor((Date.now()-at)/864e5):null;if(days==null||days>=7)bk.push({k:'bk:1',t:days==null?(_t("لم تُؤخذ نسخة احتياطية من قبل")):(_t("آخر نسخة احتياطية منذ")+" ")+days+(" "+_t("يوماً")),s:(_t("بياناتك محفوظة في هذا المتصفح فقط"))+(CL.u()?(" "+_t("وعلى الخادم")):'')+(" — "+_t("صدّر نسخة من قائمة")+" ⋯")})}}
   const cd=(can('rc')||can('deliver')||can('bal'))?codList().filter(r=>codHeld(r)>.004||codNoRc(r)).map(r=>({k:'cod:'+r.id,t:codHolder(r)+' — '+fm(codHeld(r)>.004?codHeld(r):num(r.amt),r.cur),s:r.cust+' · '+iso(r.ship)+(codNoRc(r)?' · '+_t("بلا وصل استلام"):'')})):[];
-  [[(_t("نسخة احتياطية")),can('backup')?bk:[]],[(_t("شحنات بانتظار تخليص الذمم والترحيل")),can('post')?fsL:[]],[(_t("تحصيلات لم تُورَّد")),cd],[(_t("حمولات بلا فاتورة صادرة")),can('inv')?noInv:[]],[(_t("فواتير مستحقة متأخرة")),can('inv')&&can('bal')?od:[]],[(_t("فواتير مسودة لم تُصدر")),can('inv')?dr:[]],[(_t("شحنات وصلت ولم تُسلَّم")),arr],[(_t("تكاليف غير مدفوعة للموردين")),can('cost')?cost:[]]].forEach(([t,L])=>{if(L.length)G.push([t,L])});
+  [[(_t("إشعارات تسليم بانتظارك")),dnTodo()],[(_t("نسخة احتياطية")),can('backup')?bk:[]],[(_t("شحنات بانتظار تخليص الذمم والترحيل")),can('post')?fsL:[]],[(_t("تحصيلات لم تُورَّد")),cd],[(_t("حمولات بلا فاتورة صادرة")),can('inv')?noInv:[]],[(_t("فواتير مستحقة متأخرة")),can('inv')&&can('bal')?od:[]],[(_t("فواتير مسودة لم تُصدر")),can('inv')?dr:[]],[(_t("شحنات وصلت ولم تُسلَّم")),arr],[(_t("تكاليف غير مدفوعة للموردين")),can('cost')?cost:[]]].forEach(([t,L])=>{if(L.length)G.push([t,L])});
   const tot=G.reduce((a,g)=>a+g[1].length,0);
   SHTODO_G=G;SHTODO_N=tot;$('shTodo').innerHTML=`<details class="todoBox" data-todo="sh"${TODO.sh?' open':''}><summary class="todoH">${_t("ما يحتاج إجراء")} ${tot?`<span class="n" style="background:#fdeaed;color:#c0334b;border-radius:999px;padding:1px 10px;font-size:9.5pt">${tot}</span>`:("<span class=\"ok\">✓ "+_t("لا يوجد ما ينتظر إجراء")+"</span>")}</summary>`+(tot?'<div class="todo">'+G.map(([t,L])=>`<details${L.length<=4?' open':''}><summary><span>${t}</span><span class="n">${L.length}</span></summary>${L.slice(0,6).map(x=>`<button type="button" class="ti" data-tq="${esc(x.k)}">${esc(x.t)}<small>${esc(x.s)}</small></button>`).join('')}${L.length>6?`<div class="more">${_t("و")}${L.length-6} ${_t("أخرى")}</div>`:''}</details>`).join('')+'</div>':'')+'</details>'}
 $('shTodo').addEventListener('click',e=>{const b=e.target.closest('[data-tq]');if(!b)return;const [t,k]=b.dataset.tq.split(/:(.+)/);if(t==='ship')shEdit(k);else if(t==='inv')openInvCode(k);else if(t==='cod')codOpen();else if(t==='bk'){bkInfo();rzInfo();$('mBackup').classList.add('on')}});
@@ -2757,7 +2904,7 @@ $('bLogout').addEventListener('click',()=>{closeMenu();logout('')});
 function logDraw(){const q=nk($('logq').value),L=LS.get('pst_log',[]).slice().reverse().filter(x=>!q||nk([x.u,x.n,x.a,x.r].join(' ')).includes(q)).slice(0,300);
   $('logList').innerHTML=L.length?("<div class=\"lsG lsL h\"><span>"+_t("الوقت")+"</span><span>"+_t("المستخدم")+"</span><span>"+_t("العملية")+"</span><span>"+_t("المرجع")+"</span></div>")+L.map(x=>`<div class="lsG lsL"><span dir="ltr" class="mu" style="text-align:start">${new Date(x.t).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'})}</span><span data-l="${_t("المستخدم")}"><b>${esc(x.n||x.u)}</b></span><span data-l="${_t("العملية")}">${esc(_t(x.a))}</span><span data-l="${_t("المرجع")}" class="mu">${esc(x.r)}</span></div>`).join(''):("<div class=\"empty\">"+_t("لا عمليات مسجلة")+".</div>")}
 $('bLog').addEventListener('click',()=>{closeMenu();if(!need('users'))return;$('logq').value='';logDraw();$('mLog').classList.add('on')});$('logq').addEventListener('input',logDraw);
-document.addEventListener('beforeinput',e=>{const t=e.target;if(!ME||!t.closest)return;if(!can('ship')&&(t.closest('#shEd .rg')||t.closest('#shCons')||t.closest('#cmBody')))e.preventDefault()},true);
+document.addEventListener('beforeinput',e=>{const t=e.target;if(!ME||!t.closest)return;if(!can('ship')&&!(can('deliver')&&t.closest('#shDl'))&&(t.closest('#shEd .rg')||t.closest('#shCons')||t.closest('#cmBody')))e.preventDefault()},true);
 
 const BANKS=[
 {n:'Kuveyt Türk Katılım Bankası A.Ş.',sw:'KTEFTRISXXX',i:{TL:'TR51 0020 5000 0957 8840 2000 04',USD:'TR29 0020 5000 0957 8840 2001 09',EUR:'TR02 0020 5000 0957 8840 2001 10',CAD:'TR61 0020 5000 0957 8840 2001 15'}},
@@ -3373,6 +3520,8 @@ function stateHash(){const m=S.mode,e=encodeURIComponent;
   if(m==='x')return '#/exports';
   if(m==='w')return '#/warehouse';
   if(m==='k')return '#/tasks';
+  if(m==='n')return '#/notices';
+  if(m==='s'&&S.dn)return '#/notice/'+e(S.dn);
   if(m==='j')return CH.cur?'#/chat/'+e(CH.cur):'#/chat';
   if(m==='p')return CCS.sh?'#/costs/shipment/'+e(CCS.sh):CCS.tab==='ledger'?'#/costs/ledger':CCS.tab==='sup'?'#/costs/suppliers':'#/costs';
   if(m==='h')return $('shEd').style.display!=='none'&&SH&&SH.code&&!SH._new?'#/shipments/'+e(SH.code):'#/shipments';
@@ -3462,7 +3611,7 @@ $('cc').addEventListener('click',async e=>{const b=e.target.closest('[data-lk]')
     const code=tr.dataset.lkc,d=shAI()[code];b.disabled=true;
     try{if(await lkSave(code,d.ship,v)){logAct('ربط فاتورة بحمولة',code);toast(_t("تم الربط"))}}catch(er){toast(er.message,'err')}ccDraw()}});
 /* ===== تنقل الموبايل: شريط سفلي بأيقونات + ورقة «المزيد» ===== */
-const MN={ico:{mn_d:'sd_d',mn_h:'sd_h',mn_w:'sd_w',mn_a:'sd_a',mn_p:'sd_p'},
+const MN={ico:{mn_d:'sd_d',mn_h:'sd_h',mn_w:'sd_w',mn_n:'sd_n',mn_a:'sd_a',mn_p:'sd_p'},
   more:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>'};
 const mnTxt=id=>{const e=$(id),s=e&&e.querySelector('span');return s?s.textContent.trim():''};
 function mnBuild(){/* أيقونات وتسميات (للقارئ والتلميح فقط) من أزرار الشريط الجانبي: مصدر واحد للأيقونات واللغة */
@@ -3470,7 +3619,7 @@ function mnBuild(){/* أيقونات وتسميات (للقارئ والتلمي
   const m=$('mn_m');if(!m.dataset.ok){m.innerHTML=MN.more;m.dataset.ok=1}const t=_t("المزيد");m.setAttribute('aria-label',t);m.title=t;
   const g=$('gsBtn');if(g){const s=_t("بحث");g.setAttribute('aria-label',s);g.title=s}}
 function mnSync(){const m=S.mode,on=(id,v)=>{const e=$(id);e&&e.classList.toggle('on',!!v);e&&(v?e.setAttribute('aria-current','page'):e.removeAttribute('aria-current'))};
-  on('mn_d',m==='d');on('mn_h',m==='h');on('mn_w',m==='w');on('mn_a',m==='a'||m==='i'||m==='r');on('mn_p',m==='p');on('mn_m',m==='c'||m==='s'||m==='x'||m==='g'||m==='q');
+  on('mn_d',m==='d');on('mn_h',m==='h');on('mn_w',m==='w');on('mn_n',m==='n'||(m==='s'&&!!S.dn));on('mn_a',m==='a'||m==='i'||m==='r');on('mn_p',m==='p');on('mn_m',m==='c'||(m==='s'&&!S.dn)||m==='x'||m==='g'||m==='q');
   $('mn_p').style.display=can('cost')?'':'none';$('mn_w').style.display=can('wh')?'':'none';$('mn_a').style.display=(can('inv')||can('rc')||can('qt'))?'':'none';mnBuild()}
 function mnClose(){const s=$('mnSheet');s.hidden=true;$('mn_m').setAttribute('aria-expanded','false')}
 function mnOpen(){const L=$('mnList'),vis=id=>{const e=$(id);return e&&e.style.display!=='none'};
@@ -3478,7 +3627,7 @@ function mnOpen(){const L=$('mnList'),vis=id=>{const e=$(id);return e&&e.style.d
   const ic=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
   const opts=[['ar','العربية'],['en','English'],['tr','Türkçe']].map(o=>`<option value="${o[0]}"${UIL===o[0]?' selected':''}>${o[1]}</option>`).join('');
   L.innerHTML=`<div class="mnU"><span>${esc(ME?ME.name:'')}</span><select id="mnLang" data-noi18n aria-label="Language">${opts}</select></div>`+
-   item('sd_j')+item('sd_k')+item('sd_c')+item('sd_x')+item('sd_q')+item('sd_g')+'<div class="mnSep"></div>'+
+   (vis('mn_n')?'':item('sd_n'))+item('sd_j')+item('sd_k')+item('sd_c')+item('sd_x')+item('sd_q')+item('sd_g')+'<div class="mnSep"></div>'+
    `<button type="button" class="mnI" data-b="bPass">${ic('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')}<span>${esc($('bPass').textContent.trim())}</span></button>`+
    `<button type="button" class="mnI out" data-b="bLogout">${ic('<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/>')}<span>${esc($('bLogout').textContent.trim())}</span></button>`;
   $('mnSheet').hidden=false;$('mn_m').setAttribute('aria-expanded','true');const f=L.querySelector('.mnI');f&&f.focus({preventScroll:true})}
@@ -3731,6 +3880,8 @@ async function routeTo(h,boot){
       case 'exports':if(need('xs'))setMode('x');break;
       case 'warehouse':if(need('wh'))whOpen();break;
       case 'tasks':if(coCan())coOpen();else nf();break;
+      case 'notices':if(dnCan())await dnOpenPage();else nf();break;
+      case 'notice':if(!dnCan()){nf();break}await dnOpenPage();if(p[1])await dnView(p[1]);break;
       case 'chat':if(chCan())chOpen(p[1]||'');else nf();break;
       case 'settings':setMode('g');break;
       case 'quick':enterQuick();break;
@@ -4306,7 +4457,7 @@ async function coStaff(){if(CO.staff.length)return CO.staff;try{CO.staff=(await 
 const coName=id=>{const s=CO.staff.find(x=>x.id===id);return s?s.name:''};
 /* ---- الشارة والاستعلام الدوري ---- */
 function coBadge(){const b=CO.box,n=(b.men||0)+(b.tcm||0)+(b.tk.over||0)+(b.tk.today||0),e=$('kBadge');if(e){e.textContent=n>99?'99+':n;e.style.display=n?'':'none'}const s=$('sd_k');if(s)s.title=n?(_t('لديك')+' '+n+' '+_t('تنبيه')):''}
-async function coPoll(){if((!coCan()&&!chCan())||document.hidden)return;try{const r=await api('inbox');if(r&&r.tk){const k=JSON.stringify(r);if(k!==CO.sig){CO.sig=k;CO.box=r;coBadge();if(typeof chBadge==='function')chBadge();if(S.mode==='k'&&!$('mTk').classList.contains('on'))coDraw();if($('mCo').classList.contains('on')&&CO.ref)coThread(true)}}}catch(e){}}
+async function coPoll(){if((!coCan()&&!chCan()&&!dnCan())||document.hidden)return;try{const r=await api('inbox');if(r&&r.tk){const k=JSON.stringify(r);if(k!==CO.sig){CO.sig=k;CO.box=r;coBadge();if(typeof chBadge==='function')chBadge();dnBadge();if(S.mode==='k'&&!$('mTk').classList.contains('on'))coDraw();if($('mCo').classList.contains('on')&&CO.ref)coThread(true)}}}catch(e){}}
 function coSyncNav(){const v=coCan();['sd_k'].forEach(id=>{const e=$(id);if(e)e.style.display=v?'':'none'});const on=S.mode==='k';$('sd_k')&&$('sd_k').classList.toggle('on',on);if(typeof mnSync==='function')mnSync()}
 setInterval(coPoll,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)coPoll()});
 /* ---- صفحة المهام ---- */
@@ -4401,7 +4552,7 @@ async function pushRebind(){if(!pushOk()||!ME||Notification.permission!=='grante
 function pushBtn(){return '<button type="button" class="b2 pushB" data-push></button>'}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-push]');if(b){PUSH.on?pushDisable():pushEnable()}});
 try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.push)pushGo(d.push,d.tag||'')})}catch(e){}
-function pushGo(url,tag){if(!ME)return;const h=(String(url).split('#')[1]||'');if(ME.role==='cust')return;if(/^\/chat/.test(h)){routeTo('#'+h,true)}else if(coCan&&coCan())coOpen()}
+function pushGo(url,tag){if(!ME)return;const h=(String(url).split('#')[1]||'');if(ME.role==='cust')return;if(/^\/(chat|notice)/.test(h)){routeTo('#'+h,true)}else if(coCan&&coCan())coOpen()}
 /* ---------- الدردشة ---------- */
 async function chOpen(id){if(!chCan())return;setMode('j');if(id)CH.cur=id;await chLoad();if(CH.cur)chSelect(CH.cur,true)}
 async function chLoad(){try{const j=await api('chlist');CH.staff=j.staff||[];const sig=JSON.stringify(j.items.map(c=>[c.id,c.un,c.lastts,c.name]));CH.list=j.items;CH.un=j.items.reduce((a,c)=>a+c.un,0);if(sig!==CH.lsig){CH.lsig=sig;chDrawList()}chBadge()}catch(e){if($('chList'))$('chList').innerHTML=`<p class="ptE">${esc(e.message)}</p>`}}
@@ -4534,7 +4685,7 @@ function cmdList(){
   if(can('wh'))C.push({n:_t("استلام حمولة"),k:'receive cargo warehouse',a:'+',f:()=>whOpen().then(()=>{if(S.mode==='w'&&!WH.ed){const n=document.querySelector('[data-wf=new]');n&&n.click()}})});
   if(can('cust'))C.push({n:_t("عميل جديد"),k:'new customer',a:'+',f:()=>{go('sd_c')();setTimeout(()=>{try{cEdit('')}catch(e){}},450)}});
   if(can('rc')||can('deliver')||can('bal'))C.push({n:_t("تحصيلات التسليم"),k:'cod collections carrier',a:'→',f:codOpen});
-  [['sd_d',"الرئيسية"],['sd_h',"الشحنات"],['sd_w',"المستودع"],['sd_k',"المهام"],['sd_j',"الدردشة"],['sd_ai',"الفواتير"],['sd_ar',"الوصولات"],['sd_aq',"عروض الأسعار"],['sd_c',"العملاء"],['sd_p',"التكاليف والأرباح"],['sd_x',"نظام ستوك التصديرات"],['sd_g',"الإعدادات"]]
+  [['sd_d',"الرئيسية"],['sd_h',"الشحنات"],['sd_w',"المستودع"],['sd_n',"إشعارات التسليم"],['sd_k',"المهام"],['sd_j',"الدردشة"],['sd_ai',"الفواتير"],['sd_ar',"الوصولات"],['sd_aq',"عروض الأسعار"],['sd_c',"العملاء"],['sd_p',"التكاليف والأرباح"],['sd_x',"نظام ستوك التصديرات"],['sd_g',"الإعدادات"]]
     .forEach(([id,n])=>{if(vis(id))C.push({n:_t(n),k:id,a:'→',f:go(id)})});
   return C}
 let CMDF=[];
@@ -4724,6 +4875,199 @@ function fcInvWhy(code,d){const old=shAI()[code]||LS.get('pst_inv',{})[code]||nu
   const hit=L.find(s=>ships.indexOf(s.code)>=0||(s.fc.invs||[]).indexOf(code)>=0);if(!hit)return'';
   if(d&&old){const dead=x=>x.st==='void'?2:(x.st||'draft')==='draft'?1:0;if(num(d.t)===num(old.t)&&(d.cur||'')===(old.cur||'')&&(d.ship||'')===(old.ship||'')&&(d.cons||'')===(old.cons||'')&&dead(d)===dead(old))return''}
   return _t("الشحنة مُرحَّلة — القيم المالية مثبتة، ويعيد فتحها المدير")+' ('+hit.code+')'}
+/* ===== إشعارات التسليم =====
+   إشعار مستقل لكل حمولة يُرسل لموظف التسليم النهائي ليتواصل مع المستلم ويسلّمه.
+   البيانات والحالة المالية تأتي جاهزة من الخادم (dlvlist) ولا يُحسب هنا شيء مالي: موظف التسليم لا يقرأ الفواتير.
+   الحالة المالية النهائية تظهر دائماً، والمبالغ تظهر فقط إن أرسلها الخادم (اختار إظهارها من أصدر الإشعار). */
+var DN={items:[],sh:[],ship:'',at2:0,tab:'open',who:'',q:''},DNP=null,DNA=null;   // var: قد تُستدعى dnCan وdnTodo قبل وصول التحميل إلى هنا
+ICP.phone='<path d="M6 3h3l2 5-2.4 1.6a12 12 0 0 0 5.8 5.8L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/>';
+function dnCan(){return SRV.on&&!!ME&&ME.role!=='cust'&&(can('deliver')||can('ship')||can('bal'))}
+const dnL=(a,e,t)=>CURL==='en'?e:CURL==='tr'?t:a;
+const DNK={new:['لم يُفتح بعد','w'],seen:['اطّلع عليه الموظف','i'],call:['تم التواصل مع المستلم','i'],part:['تسليم جزئي','w'],done:['سُلّمت','ok'],void:['أُلغي','x']};
+const DNF={paid:['مدفوعة بالكامل','ok'],part:['باقي جزء لم يُدفع','w'],unpaid:['غير مدفوعة','due'],none:['لم تصدر فاتورة بعد','w']};
+const DNI={ship:'فواتير الحمولة',goods:'ثمن البضاعة'};
+const dnSt=n=>n.mine&&n.k==='new'?['جديد','w']:n.mine&&n.k==='seen'?['بانتظار التواصل مع المستلم','w']:DNK[n.k];   // للموظف: ما المطلوب منه، ولغيره: أين وصل الإشعار
+const dnEnd=n=>n.k==='done'||n.k==='void';
+const dnTime=ts=>ts?shDate(ts)+' '+chTime(ts):'';
+const dnAmt=d=>!!d&&d.it.some(x=>x.t!=null);   // هل أرسل الخادم المبالغ؟
+const dnLeft=d=>{const M={};d.it.forEach(x=>{if(x.rem>.004)M[x.cur]=r2((M[x.cur]||0)+x.rem)});return Object.entries(M).map(([cu,v])=>fm(v,cu)).join(' + ')};
+const dnFin=d=>d&&DNF[d.k]?`<span class="dnF ${DNF[d.k][1]}">${_t(DNF[d.k][0])}${dnAmt(d)&&dnLeft(d)?` <b dir="ltr">${esc(dnLeft(d))}</b>`:''}</span>`:'';
+const dnAddr=c=>[c.rcC,c.rcA].map(x=>String(x||'').trim()).filter(Boolean).join(' — ');
+const dnPk=c=>wf(c.left,0)+(c.got>0?' / '+wf(c.pk,0):'');
+const dnMiss=c=>[['rcN',"اسم المستلم"],['rcP',"هاتف المستلم"],['rcC',"مدينة التسليم"],['rcA',"العنوان التفصيلي"]].filter(([k])=>!String(c[k]||'').trim()).map(x=>_t(x[1]));
+const dnWhy=n=>{const v=n.void||{};return v.k==='repl'?_t("حلّ محله الإشعار")+' '+esc(v.no||''):v.k==='gone'?_t("حُذفت الحمولة من الشحنة"):v.why?esc(v.why):''};
+const dnFind=no=>DN.items.concat(DN.sh).find(x=>x.no===no);
+/* الرقم المكتوب مع رمز الدولة تُفتح محادثته مباشرة، وغيره يختار المستخدم جهة الاتصال بنفسه */
+const dnDig=p=>String(p||'').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[^\d+]/g,'');
+const dnIntl=p=>{const s=dnDig(p),d=s.replace(/^\+|^00/,'').replace(/\D/g,'');return /^(\+|00)/.test(s)&&d.length>=8?d:''};
+const dnWa=(p,text)=>window.open('https://wa.me/'+dnIntl(p)+'?text='+encodeURIComponent(text),'_blank','noopener');
+
+/* ---------- نص واتساب: للموظف (بلغة الواجهة)، وللمستلم (بلغة الوثائق) ---------- */
+function dnMsg(n){const c=n.c,h=n.h,d=n.due,G=[],add=(k,v)=>{if(String(v||'').trim())G[G.length-1].push(k+': '+String(v).trim())},gap=()=>G.push([]);
+  G.push([_t("إشعار تسليم")+' '+n.no]);add(_t("موجَّه إلى"),n.to.n);
+  gap();add(_t("المستلم"),c.rcN);add(_t("الهاتف"),c.rcP);add(_t("العنوان"),dnAddr(c));
+  gap();add(_t("العميل"),c.cust);add(_t("البضاعة"),c.goods);add(_t("الطرود للتسليم"),dnPk(c));add(_t("الحجم"),c.cbm?c.cbm+' '+_t("م")+'³':'');add(_t("الوزن"),c.kg?c.kg+' '+_t("كغ"):'');add(_t("كود الحمولة"),c.wcode);add(_t("ملاحظات الحمولة"),c.nt);
+  gap();add(_t("الشحنة"),h.code+' ('+(SHN[h.st]||'')+')');add(_t("الحاوية"),h.cont);add(_t("البوليصة"),h.bl);
+  if(d){gap();add(_t("الحالة المالية النهائية"),_t(DNF[d.k][0]));if(dnAmt(d))add(_t("المتبقي للتحصيل"),dnLeft(d));else if(d.it.length>1)d.it.forEach(x=>add(_t(DNI[x.k]),_t(DNF[x.st][0])))}
+  if(n.note){gap();add(_t("ملاحظة"),n.note)}
+  G.push([_t("تواصل مع المستلم لتحديد الموعد، ثم سجّل التسليم في النظام بعد إتمامه")+'.']);return G.filter(x=>x.length).map(x=>x.join('\n')).join('\n\n')}
+function dnHello(n){const c=n.c,g=[c.goods,wf(c.left,0)+' '+_t("طرد")].filter(Boolean).join(_t("،")+' '),a=dnAddr(c),me=ME?ME.name:'';
+  return dnL(`السلام عليكم ${c.rcN}،\nمعكم ${me} من Portist Lojistik. لديكم بضاعة جاهزة للتسليم: ${g}.${a?`\nالعنوان المسجّل لدينا: ${a}.`:''}\nنرجو تأكيد العنوان والوقت المناسب للتسليم.`,
+    `Hello ${c.rcN},\nthis is ${me} from Portist Lojistik. Your goods are ready for delivery: ${g}.${a?`\nThe address we have: ${a}.`:''}\nPlease confirm the address and a suitable time for the delivery.`,
+    `Merhaba ${c.rcN},\nben Portist Lojistik'ten ${me}. Teslime hazır yükünüz var: ${g}.${a?`\nKayıtlı adres: ${a}.`:''}\nLütfen adresi ve size uygun teslim saatini onaylayın.`)}
+dnHello=withDoc(dnHello);
+
+/* ---------- ورقة الإشعار (طباعة / PDF / مشاركة) ---------- */
+function dnPaper(n){const c=n.c,h=n.h,d=n.due,ltr=v=>v?'<bdi dir="ltr">'+esc(v)+'</bdi>':'';
+  let x=shHdr('DELIVERY NOTICE',_t("إشعار تسليم"))+`<div class="st-cu">${shKV(_t("رقم الإشعار"),ltr(n.no))}${shKV(_t("رقم الشحنة"),ltr(n.ship))}${shKV(_t("تاريخ الإصدار"),ltr(dnTime(n.ts)))}${shKV(_t("موجَّه إلى"),esc(n.to.n))}${shKV(_t("هاتف موظف التسليم"),ltr(n.to.p))}${shKV(_t("أصدره"),esc(n.byn))}</div>`;
+  if(dnEnd(n)){const w=n.k==='void'?dnWhy(n):n.dl?[n.dl.no,n.dl.date].filter(Boolean).map(esc).join(' · '):'';x+=`<div class="fin-strip ${n.k==='done'?'ok':'due'}"><span>${_t("حالة الإشعار")}</span><b>${_t(DNK[n.k][0])}${w?' <bdi>('+w+')</bdi>':''}</b></div>`}
+  if(!c)return x+shFt(_t("وثيقة داخلية لموظف التسليم")+'.');
+  x+=`<div class="dn-to"><span>${_t("المستلم")}</span><b>${esc(c.rcN||'—')}</b><p>${c.rcP?ltr(c.rcP):`<i>${_t("الهاتف غير مسجَّل")}</i>`}</p><p>${dnAddr(c)?esc(dnAddr(c)):`<i>${_t("العنوان غير مسجَّل")}</i>`}</p></div>`;
+  x+=`<div class="st-cards"><div class="st-c"><span>${_t("الطرود للتسليم")}</span><b><bdi dir="ltr">${dnPk(c)}</bdi></b></div><div class="st-c"><span>${_t("الحجم")}</span><b>${c.cbm?esc(c.cbm)+` <small>${_t("م")}³</small>`:'—'}</b></div><div class="st-c"><span>${_t("الوزن")}</span><b>${c.kg?esc(c.kg)+` <small>${_t("كغ")}</small>`:'—'}</b></div></div>`;
+  x+=`<h3 class="st-h">${_t("البضاعة والشحنة")}</h3><div class="st-cu">${shKV(_t("العميل"),esc(c.cust))}${shKV(_t("البضاعة"),esc(c.goods))}${shKV(_t("كود الحمولة"),ltr(c.wcode))}${shKV(_t("حالة الشحنة"),esc(SHN[h.st]||''))}${shKV(h.ar?_t("تاريخ الوصول"):_t("الوصول المتوقع"),ltr(h.ar||h.eta))}${shKV(_t("طريقة الشحن"),SHM[h.mode]||'')}${shKV(_t("المسار"),routeH(h))}${shKV(_t("الحاوية"),ltr(h.cont))}${shKV(_t("البوليصة"),ltr(h.bl))}${c.nt?`<div class="dn-w3"><span>${_t("ملاحظات الحمولة")}</span><b>${esc(c.nt)}</b></div>`:''}</div>`;
+  if(d){const am=dnAmt(d),L=d.it;x+=`<h3 class="st-h">${_t("الحالة المالية النهائية")}</h3><div class="fin-strip dn-fin ${DNF[d.k][1]}"><b>${_t(DNF[d.k][0])}</b><span>${d.k==='none'?_t("راجع الإدارة قبل التسليم"):am&&dnLeft(d)?`${_t("المتبقي للتحصيل")}: <b dir="ltr">${esc(dnLeft(d))}</b>`:''}</span></div>`;
+    if(L.length&&(am||L.length>1))x+=`<table class="rc-tb dn-tb"><thead><tr><th>${_t("البند")}</th>${am?`<th>${_t("الإجمالي")}</th><th>${_t("المدفوع")}</th><th>${_t("المتبقي")}</th>`:''}<th>${_t("الحالة")}</th></tr></thead><tbody>${L.map(i=>`<tr><td>${_t(DNI[i.k])}</td>${am?`<td>${fm(i.t,esc(i.cur))}</td><td>${fm(i.pd,esc(i.cur))}</td><td><b>${fm(i.rem,esc(i.cur))}</b></td>`:''}<td>${_t(DNF[i.st][0])}</td></tr>`).join('')}</tbody></table>`}
+  if(n.note)x+=`<div class="dn-note"><b>${_t("ملاحظة لموظف التسليم")}</b><p>${esc(n.note).replace(/\n/g,'<br>')}</p></div>`;
+  return x+shFt((d?_t("الحالة المالية كما في النظام بتاريخ")+' '+ltr(dnTime(d.at))+'.<br>':'')+_t("تواصل مع المستلم لتحديد الموعد، ثم سجّل التسليم في النظام بعد إتمامه")+'.')}
+dnPaper=withDoc(dnPaper);
+{const _h=shSheet;shSheet=function(fn,title,back,no){S.dn=no||'';return _h.apply(this,arguments)}}   // رابط الورقة المعروضة إن كانت إشعار تسليم
+async function dnView(no){let n=null;try{n=(await api('dlvlist',{no:no})).items[0]}catch(e){if(!e.net){toast(_t(e.message),'err');return}n=dnFind(no)}
+  if(!n){toast(_t("الإشعار غير موجود أو ليس مرسلاً إليك"),'err');return}
+  dnSeen([n]);const code=S.mode==='h'&&$('shEd').style.display!=='none'&&SH&&!SH._new?SH.code:'';
+  shSheet(()=>dnPaper(n),_t("إشعار تسليم")+' '+n.no+(n.c?' - '+(n.c.rcN||n.c.cust):''),()=>code?shEdit(code):dnOpenPage(),n.no);dnSyncNav()}
+
+/* ---------- الصفحة: إشعاراتي (لموظف التسليم)، وكل الإشعارات لمن يدير الشحنات ---------- */
+async function dnPull(){const j=await api('dlvlist');DN.items=j.items||[]}
+async function dnOpenPage(){if(!dnCan())return;setMode('n');await dnLoad()}
+async function dnLoad(quiet){try{await dnPull()}catch(e){if(!quiet)toast(_t(e.message),'err')}DN.on=1;dnDraw();if(S.mode==='n'&&!document.hidden)dnSeen(DN.items)}
+async function dnSeen(L){const nos=L.filter(x=>x.mine&&!x.seen&&!dnEnd(x)).map(x=>x.no);if(!nos.length)return;
+  try{await api('dlvseen',{nos:nos});L.forEach(x=>{if(nos.includes(x.no)){x.seen=Date.now();if(x.k==='new')x.k='seen'}});CO.box.dlv=Math.max(0,(CO.box.dlv||0)-nos.length);dnBadge()}catch(e){}}
+function dnCard(n){const c=n.c,k=dnSt(n),me=n.mine,mg=can('ship'),op=!dnEnd(n),no=esc(n.no);
+  const st=_t(k[0])+(n.k==='call'&&n.call&&n.call.note?': '+esc(n.call.note):n.k==='part'?' <bdi dir="ltr">'+wf(c.got,0)+' / '+wf(c.pk,0)+'</bdi>':n.k==='done'&&n.dl&&n.dl.date?' <bdi dir="ltr">'+esc(n.dl.date)+'</bdi>':'');
+  const head=`<div class="dnH"><button type="button" class="dnNo" data-dnv="${no}" dir="ltr">${no}</button><span class="dnS ${k[1]}">${st}</span><span class="dnW">${me?(n.by&&n.by===ME.id?'':_t("من")+': '+esc(n.byn||'—')+' · '):_t("إلى")+': '+esc(n.to.n)+' · '}${coAgo(n.ts)}</span></div>`;
+  if(!c)return `<article class="dnX end">${head}<p class="hint">${dnWhy(n)}</p></article>`;
+  const b=[];
+  if(op&&me&&c.rcP)b.push(`<a class="b1" href="tel:${esc(dnDig(c.rcP))}">${UIC('phone')}${_t("اتصال بالمستلم")}</a>`,`<button type="button" class="b2" data-dnh="${no}">${_t("واتساب المستلم")}</button>`);
+  if(op&&!me&&mg)b.push(`<button type="button" class="b1" data-dnw="${no}">${_t("واتساب للموظف")}</button>`);
+  if(op&&(me||(mg&&!n.to.id))&&n.k!=='call')b.push(`<button type="button" class="b2" data-dnc="${no}">${_t("تم التواصل")}</button>`);
+  if(op&&can('deliver')&&(me||mg))b.push(`<button type="button" class="b2" data-dnd="${no}">${_t("تسجيل التسليم")}</button>`);
+  b.push(`<button type="button" class="b2" data-dnv="${no}">${_t("عرض وطباعة")}</button>`);
+  if(op&&mg)b.push(`<button type="button" class="b2" data-dnr="${no}">${_t("تعديل أو تغيير الموظف")}</button>`,`<button type="button" class="b3" data-dnx="${no}">${_t("إلغاء")}</button>`);
+  return `<article class="dnX${op?'':' end'}">${head}<div class="dnB"><div class="dnR"><small>${_t("المستلم")}</small><b>${c.rcN?esc(c.rcN):`<i>${_t("الاسم غير مسجَّل")}</i>`}</b><span>${c.rcP?`<bdi dir="ltr">${esc(c.rcP)}</bdi>`:`<i>${_t("الهاتف غير مسجَّل")}</i>`}</span><span>${dnAddr(c)?esc(dnAddr(c)):`<i>${_t("العنوان غير مسجَّل")}</i>`}</span></div>
+   <div class="dnR"><small>${_t("الحمولة")}</small><b>${esc(c.cust)}</b><span>${[esc(c.goods),`<bdi dir="ltr">${op?dnPk(c):wf(c.pk,0)}</bdi> ${_t("طرد")}`,c.cbm?esc(c.cbm)+' '+_t("م")+'³':'',c.kg?esc(c.kg)+' '+_t("كغ"):''].filter(Boolean).join(' · ')}</span><span><bdi dir="ltr">${esc(n.ship)}</bdi> · ${esc(SHN[n.h.st]||'')}</span></div>
+   <div class="dnR">${n.due?`<small>${_t("الحالة المالية النهائية")}</small>${dnFin(n.due)}`:`<small>${_t("سبب الإلغاء")}</small><span>${dnWhy(n)||'—'}</span>`}</div></div>${n.note?`<p class="dnN">${esc(n.note)}</p>`:''}<div class="dnA">${b.join('')}</div></article>`}
+function dnDraw(){const el=$('dnPage');if(!el||S.mode!=='n')return;const all=DN.items,mg=can('ship')||can('bal'),W={},wk=n=>n.to.id||'x:'+nk(n.to.n);all.forEach(n=>{if(!n.mine)W[wk(n)]=n.to.n});
+  const q=nk(DN.q),L=all.filter(n=>(!DN.who||(DN.who==='me'?n.mine:wk(n)===DN.who))&&(!q||nk([n.no,n.ship,n.to.n].concat(n.c?[n.c.cust,n.c.rcN,n.c.rcP,n.c.rcC,n.c.goods,n.c.wcode]:[]).join(' ')).includes(q)));
+  const T=[['open','بانتظار التسليم',n=>!dnEnd(n)],['done','سُلّمت',n=>n.k==='done'],['void','ملغاة',n=>n.k==='void']],cur=T.find(t=>t[0]===DN.tab)||T[0],R=L.filter(cur[2]);
+  const list=`<nav class="ptTabs coTabs">${T.map(t=>{const c=L.filter(t[2]).length;return `<button type="button" data-dnt="${t[0]}" class="${cur[0]===t[0]?'on':''}">${_t(t[1])}${c?` <i>${c}</i>`:''}</button>`}).join('')}</nav>`+(R.length?R.map(dnCard).join(''):`<p class="empty">${!DN.on?_t("جارٍ التحميل")+'…':all.length?_t("لا إشعارات في هذه القائمة")+'.':mg?_t("لم يصدر أي إشعار بعد. أصدر إشعاراً من هنا، أو من صف الحمولة داخل الشحنة")+'.':_t("لا إشعارات تسليم مرسلة إليك")+'.'}</p>`);
+  if($('dnList')&&document.activeElement===$('dn_q')){$('dnList').innerHTML=list;return}   // لا يُعاد رسم حقل البحث أثناء الكتابة
+  el.innerHTML=`<div class="xsHd"><div><h2>${_t("إشعارات التسليم")}</h2><p class="hint">${mg?_t("إشعار لكل حمولة يصل موظف التسليم النهائي ليتواصل مع المستلم ويسلّمه"):_t("الحمولات المطلوب منك تسليمها: تواصل مع المستلم، ثم سجّل التسليم بعد إتمامه")}.</p></div><div class="xsAct">${pushBtn()}${can('ship')?`<button class="b1" type="button" id="dn_new">+ ${_t("إشعار تسليم")}</button>`:''}</div></div>
+   <div class="xsFl"><input id="dn_q" type="search" aria-label="${_t("بحث")}" placeholder="${_t("ابحث بالمستلم أو العميل أو رقم الشحنة")}" value="${esc(DN.q)}">${mg&&Object.keys(W).length?`<select id="dn_who" aria-label="${_t("موظف التسليم")}"><option value="">${_t("كل الموظفين")}</option>${all.some(n=>n.mine)?`<option value="me"${DN.who==='me'?' selected':''}>${_t("إشعاراتي")}</option>`:''}${Object.entries(W).map(([k,v])=>`<option value="${esc(k)}"${DN.who===k?' selected':''}>${esc(v)}</option>`).join('')}</select>`:''}</div><div id="dnList">${list}</div>`;pushRefresh()}
+/* الشارة، وزر القائمة، وزر الشريط السفلي في الجوال حين يتسع له (موظف التسليم لا يرى المستودع والمحاسبة) */
+function dnBadge(){const n=(CO.box&&CO.box.dlv)||0,e=$('nBadge');if(e){e.textContent=n>99?'99+':n;e.style.display=n?'':'none'}const m=$('mn_n'),x=$('mn_m'),up=m&&m.style.display!=='none';if(m)m.classList.toggle('dot',!!n&&up);if(x)x.classList.toggle('dot',!!n&&!up)}
+function dnSyncNav(){const v=dnCan(),e=$('sd_n'),s=S.mode==='s'&&!!S.dn;if(e){e.style.display=v?'':'none';e.classList.toggle('on',S.mode==='n'||s)}if(s)$('sd_c').classList.remove('on');
+  const m=$('mn_n');if(m)m.style.display=v&&['mn_d','mn_h','mn_w','mn_a','mn_p','mn_m'].filter(i=>$(i).style.display!=='none').length<5?'':'none';try{mnSync()}catch(x){}dnBadge()}
+/* «يحتاج إجراء»: إشعاراتي التي لم تُسلَّم بعد */
+function dnTodo(){return DN&&dnCan()?DN.items.filter(n=>n.mine&&!dnEnd(n)).map(n=>({k:'dn:'+n.no,t:n.c.rcN||n.c.cust,s:[iso(n.no),n.c.rcC,_t(dnSt(n)[0])].filter(Boolean).join(' · ')})):[]}
+
+/* ---------- نافذة الإصدار ---------- */
+const dnDirty=()=>{shReadHead();const o=SHS.get()[SH.code];return !o||['st','mode','bl','cont','car','from','to','sd','eta','freight','cur','notes'].some(k=>String(SH[k]||'')!==String(o[k]||''))||JSON.stringify([SH.cons,SH.hist])!==JSON.stringify([o.cons||[],o.hist||[]])};
+async function dnOpen(ship,cid){if(!need('ship'))return;if(!SRV.on){toast(_t("إشعارات التسليم تحتاج الاتصال بالخادم"),'err');return}
+  if(ship&&S.mode==='h'&&$('shEd').style.display!=='none'&&SH&&SH.code===ship){if(dnDirty()&&!(await shSave(true)))return}else await shLoad();   // الخادم يقرأ الشحنة المحفوظة
+  DNP={ship:ship||'',pick:!ship,sel:new Set(),cid:cid||'',P:null,done:null,to:'',n:'',p:'',fin:!!LS.get('pst_dnfin',0),note:''};
+  $('mDn').classList.add('on');dnWin();if(ship)await dnPrep()}
+const dnCons=w=>(SHS.get()[w.ship]||{}).cons||[],dnOk=c=>dlKey(c)!=='full'&&num(c.pk)>0,dnInfo=(w,id)=>w.P.cons.find(x=>x.id===id)||{};
+async function dnPrep(){const w=DNP;if(!w||!w.ship)return;let P;try{P=await api('dlvprep',{ship:w.ship})}catch(e){if(DNP===w)$('mDn').classList.remove('on');toast(_t(e.message),'err');return}if(DNP!==w)return;w.P=P;
+  const L=dnCons(w).filter(dnOk);w.sel=new Set(L.filter(c=>w.cid?c.id===w.cid:!dnInfo(w,c.id).open).map(c=>c.id));
+  const o=w.cid&&dnInfo(w,w.cid).open,v=o&&dnFind(o.no),last=LS.get('pst_dnto',''),st=P.staff;   // إعادة الإصدار تبدأ بما في الإشعار المفتوح، وغيرها بآخر موظف اختير
+  if(o){w.to=o.to.id||'x';w.n=o.to.id?'':o.to.n;w.p=o.to.p||'';if(v){w.fin=!!v.fin;w.note=v.note||''}}
+  else{w.to=st.some(s=>s.id===last)?last:st.length===1?st[0].id:st.length?'':'x';w.p=(st.find(s=>s.id===w.to)||{}).p||''}
+  if(!P.bal)w.fin=false;dnWin()}
+function dnKeep(){const w=DNP;if(!w||!$('dn_to'))return;w.to=$('dn_to').value;w.n=$('dn_n').value;w.p=$('dn_p').value;w.note=$('dn_note').value;if($('dn_fin'))w.fin=$('dn_fin').checked}
+function dnWin(){const w=DNP,B=$('dnBody');if(!w)return;$('dnT').textContent=_t("إشعار تسليم")+(w.ship?' — '+w.ship:'');if(w.done){dnDone();return}
+  const rk=h=>({ar:0,cu:0})[shStat(h)]===0?0:1,cand=w.pick?Object.values(SHS.get()).filter(h=>(h.cons||[]).some(dnOk)).sort((a,b)=>rk(a)-rk(b)||String(b.code).localeCompare(String(a.code))):[];
+  const pick=w.pick&&cand.length?`<label class="dnFld"><span>${_t("الشحنة")}</span><select id="dn_sh"><option value="">${_t("اختر الشحنة")}…</option>${cand.map(h=>`<option value="${esc(h.code)}"${h.code===w.ship?' selected':''}>${esc(h.code+' · '+SHN[shStat(h)]+' · '+h.cons.map(c=>c.cust).slice(0,2).join(_t("،")+' ')+(h.cons.length>2?' …':''))}</option>`).join('')}</select></label>`:'';
+  if(!w.P){B.innerHTML=pick+(w.ship?`<p class="hint">${_t("جارٍ التحميل")}…</p>`:cand.length||!w.pick?'':`<p class="empty">${_t("لا شحنات فيها حمولات بانتظار التسليم")}.</p>`);return}
+  const h=SHS.get()[w.ship]||{},st=shStat(Object.assign({cons:[]},h)),staff=w.P.staff,n=w.sel.size;
+  const rows=dnCons(w).map((c,i)=>{const x=dnInfo(w,c.id),full=dlKey(c)==='full',ok=dnOk(c),miss=ok?dnMiss(c):[];
+    return `<div class="dnRow${ok?'':' off'}"><input type="checkbox" id="dnk${i}" data-dns="${esc(c.id)}"${w.sel.has(c.id)?' checked':''}${ok?'':' disabled'}><label for="dnk${i}"><b>${esc(c.cust)}</b><small>${esc(c.goods||'—')} · ${full?_t("سُلّمت"):!ok?_t("عدد الطرود غير مكتوب"):wf(Math.max(0,num(c.pk)-pkDone(c)),0)+' '+_t("طرد")}</small>${x.open?`<small>${_t("أُرسل إلى")} ${esc(x.open.to.n)} <bdi dir="ltr">(${esc(x.open.no)})</bdi></small>`:''}</label>
+     <div class="dnRc">${!ok?'':(c.rcN||c.rcP?`<span>${esc(c.rcN||'')}${c.rcN&&c.rcP?' · ':''}<bdi dir="ltr">${esc(c.rcP||'')}</bdi></span>`:'')+(dnAddr(c)?`<small>${esc(dnAddr(c))}</small>`:'')+(miss.length?`<small class="dnMs">${_t("ينقص")}: ${esc(miss.join(_t("،")+' '))}</small>${shLocked(h)?'':`<button type="button" class="b2" data-dnp="${i}">${_t("أكمل بيانات المستلم")}</button>`}`:'')}</div><div class="dnFc">${full?'':dnFin(x.due)}</div></div>`}).join('');
+  const mv=dnCons(w).filter(c=>w.sel.has(c.id)).map(c=>dnInfo(w,c.id).open).filter(o=>o&&w.to&&((o.to.id||'x')!==w.to||(!o.to.id&&nk(w.n)&&nk(o.to.n)!==nk(w.n))));
+  B.innerHTML=pick+(st==='ld'||st==='tr'?`<div class="shWarn">${_t("الشحنة لم تصل بعد (حالتها")} «${esc(SHN[st])}»)</div>`:'')+
+   `<h3 class="shH">${_t("الحمولات")}</h3><p class="hint">${_t("يصدر لكل حمولة إشعار مستقل برقمه")}.</p><div class="dnRows">${rows||`<p class="hint">${_t("لا توجد حمولات في هذه الشحنة")}.</p>`}</div>
+   <h3 class="shH">${_t("موظف التسليم")}</h3><div class="rg"><label class="w2">${_t("إرسال إلى")}<select id="dn_to"><option value="">${_t("اختر الموظف")}…</option>${staff.map(s=>`<option value="${esc(s.id)}"${w.to===s.id?' selected':''}>${esc(s.name)}${s.id===ME.id?' ('+_t("أنت")+')':''}</option>`).join('')}<option value="x"${w.to==='x'?' selected':''}>${_t("شخص آخر ليس له حساب")}</option></select></label><label class="w2"${w.to==='x'?'':' hidden'}>${_t("اسم الشخص")}<input id="dn_n" list="dnOut" maxlength="80" autocomplete="off" value="${esc(w.n)}"></label><datalist id="dnOut">${w.P.out.map(o=>`<option value="${esc(o.n)}">`).join('')}</datalist><label class="w2">${_t("رقم واتساب مع رمز الدولة")}<input id="dn_p" dir="ltr" inputmode="tel" maxlength="40" value="${esc(w.p)}" placeholder="+963…"></label><label class="w4">${_t("ملاحظة لموظف التسليم")}<input id="dn_note" maxlength="1000" autocomplete="off" value="${esc(w.note)}"></label></div>
+   ${staff.length?'':`<p class="hint">${_t("لا يوجد موظف يملك صلاحية تسجيل التسليم. فعّلها له من الإعدادات ليصله الإشعار في حسابه")}.</p>`}${mv.length?`<div class="shWarn">${_t("سيُلغى الإشعار السابق ويحل محله إشعار جديد")}: ${esc(mv.map(o=>o.no+' ('+o.to.n+')').join(_t("،")+' '))}</div>`:''}
+   <h3 class="shH">${_t("المعلومات المالية")}</h3>${w.P.bal?`<label class="dnTg"><input type="checkbox" id="dn_fin"${w.fin?' checked':''}><span>${_t("إظهار المبالغ في الإشعار: الإجمالي والمدفوع والمتبقي")}</span></label>`:''}<p class="hint">${_t("الحالة المالية النهائية تظهر دائماً في الإشعار (مدفوعة بالكامل، أو باقي جزء، أو غير مدفوعة) وتتحدّث مع كل دفعة")}.</p>
+   <div class="cr dnFt"><button class="b1" type="button" id="dn_go"${n?'':' disabled'}>${n>1?_t("إصدار الإشعارات")+' ('+n+')':_t("إصدار إشعار التسليم")}</button></div>`}
+async function dnGo(){dnKeep();const w=DNP;if(!w||!w.P)return;const ids=dnCons(w).map(c=>c.id).filter(id=>w.sel.has(id));if(!ids.length)return;
+  if(!w.to){bad($('dn_to'),_t("اختر موظف التسليم"));return}if(w.to==='x'&&!w.n.trim()){bad($('dn_n'),_t("اكتب اسم الشخص"));return}
+  const b=$('dn_go');b.disabled=true;
+  try{const j=await api('dlvsend',{ship:w.ship,cids:ids,to:w.to==='x'?{n:w.n.trim(),p:w.p.trim()}:{id:w.to,p:w.p.trim()},fin:w.fin,note:w.note});
+    if(w.to!=='x')LS.set('pst_dnto',w.to);if(w.P.bal)LS.set('pst_dnfin',w.fin?1:0);logAct('إصدار إشعار تسليم',j.items.map(x=>x.no).join(' ')+' · '+w.ship+' · '+j.items[0].to.n);w.done=j.items;if(DNP===w)dnWin();
+    if(DN.ship===w.ship)DN.sh=j.items.concat(DN.sh.filter(x=>!j.items.some(y=>y.no===x.no)));if(S.mode==='n')dnLoad(true);else dnShip(w.ship,true)}
+  catch(e){b.disabled=false;toast(_t(e.message),'err')}}
+function dnDone(){const L=DNP.done,to=L[0].to,me=to.id===ME.id;$('dnBody').innerHTML=`<div class="fin-strip ok"><b>${L.length>1?_t("صدرت الإشعارات")+' ('+L.length+')':_t("صدر الإشعار")}</b><span>${esc(to.n)}</span></div><p class="hint">${me?_t("تجد الإشعار في صفحة «إشعارات التسليم»"):to.id?_t("ظهر الإشعار في حساب الموظف على الموقع والتطبيق. أرسله على واتساب أيضاً ليراه فوراً"):_t("ليس لهذا الشخص حساب في النظام: أرسل له الإشعار على واتساب أو اطبعه")}.</p>
+  <div class="dnRows">${L.map(n=>`<div class="dnRow ok"><label><b>${esc(n.c.rcN||n.c.cust)}</b><small><bdi dir="ltr">${esc(n.no)}</bdi> · ${[n.c.rcN?esc(n.c.cust):'',dnPk(n.c)+' '+_t("طرد"),esc(n.c.rcC)].filter(Boolean).join(' · ')}</small></label><div class="dnFc">${dnFin(n.due)}</div><div class="dnA">${me?'':`<button type="button" class="b1" data-dnw="${esc(n.no)}">${_t("واتساب للموظف")}</button>`}<button type="button" class="b2" data-dnv="${esc(n.no)}">${_t("عرض وطباعة")}</button></div></div>`).join('')}</div><div class="cr" style="border:0"><button class="b2" type="button" data-close>${_t("تم")}</button></div>`}
+/* بيانات المستلم المكمَّلة من نافذة الإصدار تُحفظ في الشحنة عند إغلاق «المرسل والمستلم» */
+async function dnPtySave(w){if(S.mode==='h'&&$('shEd').style.display!=='none')return shSave(true);
+  const D=SHS.get(),d=JSON.parse(JSON.stringify(D[w.ship])),by={};SH.cons.forEach(c=>by[c.id]=c);d.cons=(d.cons||[]).map(c=>by[c.id]?Object.assign({},c,Object.fromEntries(PTYK.map(k=>[k,by[c.id][k]||'']))):c);d.ts=Date.now();
+  try{const j=await api('shsave',{code:w.ship,d:d});d.ver=j.ver;d.ts=j.ts||d.ts;D[w.ship]=d;SHS.set(D)}catch(e){if(e.message==='conflict')await shLoad();toast(e.message==='conflict'?_t("عُدّلت الشحنة من جهاز آخر وحُمّلت نسختها الأحدث. أعد إكمال بيانات المستلم"):_t(e.message),'err')}}
+new MutationObserver(async()=>{const w=DNP;if(!w||!w.pty||$('mPty').classList.contains('on'))return;w.pty=false;await dnPtySave(w);if(DNP===w)dnWin()}).observe($('mPty'),{attributes:true,attributeFilter:['class']});
+
+/* ---------- تم التواصل / إلغاء: نافذة بسطر واحد ---------- */
+function dnAsk(k,n){DNA={k:k,no:n.no};const c=k==='call',b=$('dna_go');$('dnaT').textContent=(c?_t("تم التواصل مع المستلم"):_t("إلغاء الإشعار"))+' — '+n.no;$('dnaL').textContent=c?_t("الموعد المتفق عليه أو ملاحظة (اختياري)"):_t("سبب الإلغاء (اختياري)");$('dna_v').value='';b.textContent=c?_t("حفظ"):_t("إلغاء الإشعار");b.className=c?'b1':'b3';$('mDna').classList.add('on');setTimeout(()=>$('dna_v').focus(),60)}
+async function dnAskGo(){const a=DNA;if(!a)return;const b=$('dna_go'),v=$('dna_v').value.trim(),c=a.k==='call';b.disabled=true;
+  try{const j=await api(c?'dlvcall':'dlvvoid',c?{no:a.no,note:v}:{no:a.no,why:v}),put=L=>L.map(x=>x.no===a.no?j.d:x);DN.items=put(DN.items);DN.sh=put(DN.sh);logAct(c?'تواصل مع مستلم':'إلغاء إشعار تسليم',a.no+(v?' · '+v:''));$('mDna').classList.remove('on');toast(c?_t("سُجّل التواصل مع المستلم"):_t("أُلغي الإشعار"));if(S.mode==='n')dnDraw();else if(S.mode==='h')dnMark()}
+  catch(e){toast(_t(e.message),'err')}finally{b.disabled=false}}
+/* تسجيل التسليم من الإشعار: نموذج التسليم المعتاد مفتوحاً على هذه الحمولة، ومعه اسم المستلم وهاتفه */
+async function dnDeliver(n){if(!need('deliver'))return;await shLoad();const h=SHS.get()[n.ship],i=h?(h.cons||[]).findIndex(c=>c.id===n.cid):-1;if(i<0){toast(_t("حُذفت الحمولة من الشحنة"),'err');return}
+  shEdit(n.ship);SH.dlOpen=i;shDlDraw();const c=h.cons[i];if($('dl_by'))$('dl_by').value=c.rcN||'';if($('dl_id'))$('dl_id').value=c.rcP||'';$('shDl').scrollIntoView({block:'center'})}
+
+/* ---------- داخل الشحنة: حالة الإشعار المفتوح في صف كل حمولة ---------- */
+async function dnShip(code,force){if(!dnCan()||!code)return;if(!force&&DN.ship===code&&Date.now()-DN.at2<15000){dnMark();return}if(DN.ship!==code)DN.sh=[];DN.ship=code;DN.at2=Date.now();
+  try{const j=await api('dlvlist',{ship:code});if(DN.ship===code){DN.sh=j.items||[];dnMark();dnDlBox()}}catch(e){}}
+function dnMark(){if(!SH)return;$('shCons').querySelectorAll('tbody tr[data-i]').forEach(r=>{const c=SH.cons[+r.dataset.i],o=r.querySelector('[data-o=dl]'),e=r.querySelector('.dnC'),n=c&&DN.ship===SH.code?DN.sh.find(x=>x.cid===c.id&&!dnEnd(x)):null;if(e)e.remove();
+  if(n&&o)o.insertAdjacentHTML('beforeend',`<button type="button" class="dnC" data-dnv="${esc(n.no)}"><bdi dir="ltr">${esc(n.no)}</bdi> · ${esc(n.to.n)}<small>${_t(dnSt(n)[0])}</small></button>`)})}
+
+/* نموذج التسليم: الحالة المالية النهائية من إشعار الحمولة، ليراها موظف التسليم قبل التسليم وهو لا يقرأ الفواتير */
+function dnDlBox(){const b=$('shDl'),c=SH&&SH.cons[SH.dlOpen],o=b.querySelector('.dnDue'),n=c&&DN.ship===SH.code?DN.sh.find(x=>x.cid===c.id&&!dnEnd(x)):null;if(o)o.remove();if(n&&n.due&&b.firstElementChild)b.firstElementChild.insertAdjacentHTML('afterend',`<div class="dnDue"><span>${_t("الحالة المالية النهائية")}</span>${dnFin(n.due)}</div>`)}
+
+/* ---------- الأحداث والربط ببقية الصفحات ---------- */
+document.addEventListener('click',async e=>{const t=e.target;if(!t.closest)return;let b;const on=s=>b=t.closest(s),it=k=>dnFind(b.dataset[k])||(DNP&&DNP.done||[]).find(x=>x.no===b.dataset[k]);
+  if(on('#sd_n')){dnOpenPage();return}
+  if(on('#sh_dn')){if(!SH||SH._new||!SH.cons.length){toast(_t("أضف حمولات الشحنة واحفظها أولاً"),'err');return}dnOpen(SH.code);return}
+  if(on('[data-dna]')){dnOpen(SH.code,b.dataset.dna);return}
+  if(on('#dn_new')){dnOpen();return}
+  if(on('[data-dnt]')){DN.tab=b.dataset.dnt;dnDraw();return}
+  if(on('[data-dnv]')){$('mDn').classList.remove('on');dnView(b.dataset.dnv);return}
+  if(on('[data-tq^="dn:"]')){dnOpenPage();return}
+  if(on('[data-dnh]')){const n=it('dnh');n&&dnWa(n.c.rcP,dnHello(n));return}
+  if(on('[data-dnw]')){const n=it('dnw');n&&dnWa(n.to.p,dnMsg(n));return}
+  if(on('[data-dnc]')){const n=it('dnc');n&&dnAsk('call',n);return}
+  if(on('[data-dnx]')){const n=it('dnx');n&&dnAsk('void',n);return}
+  if(on('[data-dnd]')){const n=it('dnd');n&&dnDeliver(n);return}
+  if(on('[data-dnr]')){const n=it('dnr');n&&dnOpen(n.ship,n.cid);return}
+  if(on('[data-dnp]')){dnKeep();const w=DNP;if(!(S.mode==='h'&&$('shEd').style.display!=='none')){SH=JSON.parse(JSON.stringify(SHS.get()[w.ship]));SH.cons=SH.cons||[]}w.pty=true;ptyOpen(+b.dataset.dnp);return}
+  if(on('#dn_go')){dnGo();return}
+  if(on('#dna_go'))dnAskGo()});
+document.addEventListener('change',e=>{const t=e.target,w=DNP;if(!t||!t.id)return;
+  if(t.id==='dn_who'){DN.who=t.value;dnDraw();return}
+  if(!w)return;
+  if(t.id==='dn_sh'){w.ship=t.value;w.P=null;w.cid='';dnWin();dnPrep()}
+  else if(t.dataset.dns){dnKeep();t.checked?w.sel.add(t.dataset.dns):w.sel.delete(t.dataset.dns);dnWin();const x=$(t.id);x&&x.focus()}
+  else if(t.id==='dn_to'){dnKeep();const s=w.P.staff.find(x=>x.id===t.value);w.p=s?s.p:'';w.n='';dnWin();$(t.value==='x'?'dn_n':'dn_to').focus()}
+  else if(t.id==='dn_n'){dnKeep();const o=w.P.out.find(x=>nk(x.n)===nk(t.value));if(o&&!w.p){w.p=o.p;$('dn_p').value=o.p}}});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='dn_q'){DN.q=e.target.value;dnDraw()}});
+$('dna_v').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();dnAskGo()}});
+{const _s=setMode;setMode=function(m){if(m!=='s')S.dn='';_s.apply(this,arguments);$('nwrap').style.display=m==='n'?'':'none';if(m==='n'){document.body.classList.add('mode-h');dnDraw()}dnSyncNav()}}
+{const _ss=sideSync;sideSync=function(){_ss.apply(this,arguments);dnSyncNav();if(dnCan()&&!coCan())coPoll()}}
+{const _r=shRender;shRender=function(){_r.apply(this,arguments);if(SH&&!SH._new)dnShip(SH.code)}}
+{const _u=shUpd;shUpd=function(){_u.apply(this,arguments);dnMark()}}
+{const _w=shDlDraw;shDlDraw=function(){_w.apply(this,arguments);dnDlBox()}}
+{const _d=shDlSave;shDlSave=async function(){await _d.apply(this,arguments);if(SH)dnShip(SH.code,true)}}
+{const _d=dashLoad;dashLoad=async function(){const was=JSON.stringify(dnTodo()),p=dnCan()&&can('deliver')?dnPull().catch(()=>{}):null;await _d.apply(this,arguments);if(p){await p;if(S.mode==='d'&&JSON.stringify(dnTodo())!==was)dashDraw()}}}
+{const _l=liveView;liveView=async function(){await _l.apply(this,arguments);if(S.mode==='n')await dnLoad(true);else if(S.mode==='h'&&SH&&!SH._new&&$('shEd').style.display!=='none')await dnShip(SH.code,true)}}
+setTimeout(dnSyncNav,1700);
 </script>
 </body>
 </html>

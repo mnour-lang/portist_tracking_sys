@@ -53,6 +53,7 @@ dtest "t78 (cash on delivery)" t78.py
 dtest "t79 (invoice link + admin unlock)" t79.py
 dtest "t80 (retry reads + show reason)" t80.py
 dtest "t81 (financial settlement stage)" t81.py
+dtest "t83 (delivery notices)" t83.py
 dtest "t71 (customer portal)" t71.py
 dtest "t70 (reset wipes server + device)" t70.py
 echo "== t82 (comma decimals)"; python3 t82.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1

@@ -1,0 +1,41 @@
+/* ===== إشعارات التسليم: الصفحة ونافذة الإصدار والورقة ===== */
+.dnX{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}.dnX.end{background:#fbfcfc}
+.dnH{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px}
+.dnNo{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--teal-d);cursor:pointer;min-height:0!important}.dnNo:hover{text-decoration:underline}
+.dnS,.dnF{display:inline-flex;align-items:center;flex-wrap:wrap;gap:2px 8px;border-radius:6px;padding:3px 9px;font-size:max(9.5pt,12.5px);background:#eceff0;color:#3a484e}
+.dnS.w,.dnF.w{background:#fff1d6;color:#7a4d00}.dnS.i{background:#e4ecfb;color:#244fa8}.dnS.ok,.dnF.ok{background:#e0f5ea;color:#12673c}.dnF.due{background:#fdeaed;color:#a82840}
+.dnF{font-weight:600}.dnF b{font-variant-numeric:tabular-nums}
+.dnW{margin-inline-start:auto;color:var(--muted);font-size:max(9pt,12px)}
+.dnB{display:grid;grid-template-columns:1.3fr 1.3fr 1fr;gap:10px 20px;margin-top:12px}
+.dnR{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;overflow-wrap:anywhere}.dnR small{color:var(--muted)}.dnR b{font-size:11.5pt}.dnR span{font-size:10pt}.dnR i,.dnRc i{font-style:normal;color:#a82840}
+.dnN{margin:12px 0 0;padding:8px 12px;border-radius:8px;background:var(--tint);font-size:10pt;white-space:pre-wrap;overflow-wrap:anywhere}
+.dnA{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.dnA>*{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:var(--r-ctl,8px);padding:8px 14px!important;font-size:max(10pt,13px)!important;font-weight:500;text-decoration:none}
+#dn_q{flex:1 1 240px}
+/* صف الحمولة في الشحنة */
+.dnC{display:block;margin-top:5px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:max(8.5pt,12px);text-align:start;cursor:pointer;min-height:0!important;line-height:1.45}.dnC small{display:block;color:var(--muted)}.dnC:hover{background:var(--tint)}
+/* نافذة الإصدار */
+.dnFld{display:flex;flex-direction:column;gap:4px;font-size:10pt;color:var(--muted)}.dnFld select,.dnFld input{border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit;font-size:10.5pt;color:var(--ink);background:#fff;width:100%}
+.dnRows{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:6px 0}
+.dnRow{display:grid;grid-template-columns:22px 1.2fr 1.4fr auto;gap:4px 12px;align-items:start;padding:12px 14px;border-top:1px solid var(--line)}.dnRow:first-child{border-top:0}.dnRow.off{color:var(--muted);background:#fafbfb}
+.dnRow.ok{grid-template-columns:1fr auto auto;align-items:center}.dnRow.ok .dnA{margin:0}
+.dnRow input[type=checkbox],.dnTg input{width:20px;height:20px;margin:1px 0 0;accent-color:#0e7a6f}
+.dnRow label,.dnRc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;overflow-wrap:anywhere}.dnRow label{cursor:pointer}.dnRow small{color:var(--muted)}.dnRow .dnMs{color:#a82840}.dnRc .b2{margin-top:4px}.dnFc{justify-self:end}
+.dnTg{display:flex;gap:10px;align-items:center;font-size:10.5pt;cursor:pointer;padding:4px 0}
+#mDn .rg label[hidden]{display:none}
+.dnFt{position:sticky;bottom:-22px;z-index:3;background:#fff;margin:6px -22px -22px!important;padding:12px 22px 18px!important}
+.dnDue{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:8px 0;font-size:10pt}
+@media(max-width:700px){
+ .dnB{grid-template-columns:1fr}.dnW{margin:0;flex:1 1 100%}
+ .dnA>*{flex:1 1 calc(50% - 4px);text-align:center}.dnA>.b1:first-child{flex-basis:100%}
+ .dnB{gap:10px}.dnR small{display:none}.dnR:last-child small{display:block}.dnX{padding:12px 14px}
+ #dnList .ptTabs button{padding:10px 2px;font-size:max(9.5pt,13px);white-space:nowrap}
+ .dnRow{grid-template-columns:22px 1fr}.dnRow>.dnRc,.dnRow>.dnFc{grid-column:2}.dnFc{justify-self:start}.dnRow.ok{grid-template-columns:1fr}.dnRow.ok>*{grid-column:1}
+ #mnav button.dot:before{content:"";position:absolute;top:9px;inset-inline-end:calc(50% - 16px);width:9px;height:9px;border-radius:50%;background:#d6452d;border:2px solid #fff}
+}
+/* الورقة */
+.dn-to{border:2px solid var(--teal-d);border-radius:8px;padding:3mm 4mm;margin:3mm 0;break-inside:avoid}.dn-to>span{font-size:8.5pt;color:var(--muted)}.dn-to>b{display:block;font-size:15pt;line-height:1.4}.dn-to p{margin:.5mm 0 0;font-size:12pt}.dn-to i{font-style:normal;color:#b02a2a}
+.dn-w3{grid-column:1/-1}.st-c b small{font-size:10pt}
+.dn-fin{margin-top:0}.dn-fin b{font-size:12pt}.fin-strip.w{border-color:#ecd08f;background:#fff8e8}.fin-strip.w b{color:#7a4d00}
+.dn-tb{margin-top:2mm;font-size:9.5pt}.dn-tb th,.dn-tb td{padding:1.6mm 1.5mm}
+.dn-note{border:1px solid var(--line);border-radius:8px;padding:2.5mm 4mm;margin-top:4mm;break-inside:avoid}.dn-note b{font-size:9pt;color:var(--teal-d)}.dn-note p{margin:.5mm 0 0;font-size:11pt}
+@media print{#nwrap{display:none!important}}
