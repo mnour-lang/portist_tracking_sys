@@ -614,6 +614,79 @@ const { makeHandler } = require('../lib/core');
     await sc({ a: 'sysclear', tok: ch.tok });
     ck('syslog cleared', (await sc({ a: 'syslog', tok: ch.tok })).items.length === 0);
   }
+  // إشعارات التسليم: إشعار لكل حمولة، والحالة المالية يحسبها الخادم للموظف الذي لا يقرأ الفواتير
+  {
+    const pgd = new PGlite(), sq = async (t, p) => (await pgd.query(t, p || [])).rows, D = makeHandler({ sql: sq, env: { APP_PASSWORD: 'k', __TEST: 1, PUSH_TEST: '1' } });
+    const as = (u, o) => D.run(Object.assign({ pw: 'k', u, uh: 'h-' + u }, o)), log = async () => JSON.parse((await sq("SELECT v FROM props WHERE k='push_log'"))[0]?.v || '[]');
+    for (const [id, u, pm, ex] of [['BO', 'boss', [], { admin: true, name: 'المدير' }], ['OP', 'ops', ['ship', 'deliver']], ['AC', 'acc', ['ship', 'bal', 'inv', 'rc']], ['D1', 'drv1', ['deliver'], { name: 'خالد' }], ['D2', 'drv2', ['deliver'], { name: 'سمير' }], ['D3', 'drv3', ['deliver'], { active: false }], ['QT', 'qta', ['qt']], ['CX', 'cxx', [], { role: 'cust', custIds: ['k1'], fin: true }]]) {
+      const r = await D.run({ pw: 'k', a: 'usave', u: 'boss', uh: 'h-boss', user: mkU(id, u, 'h-' + u, pm, ex) }); if (!r.ok) ck('dlv: user ' + u, false);
+    }
+    for (const u of ['BO', 'D1', 'D2', 'OP']) await sq('INSERT INTO push_subs(ep,uid,sub,ts) VALUES($1,$2,$3::jsonb,1)', ['https://x/' + u, u, '{}']);
+    await as('boss', { a: 'kvput', ops: [{ k: 'pst_cust', id: 'k1', v: { id: 'k1', name: 'مؤسسة الريان', aliases: ['الريان القديمة'] } }, { k: 'pst_wh', id: 'w3', v: { code: 'W-3', pr: '1.500,00', pd: '500', pcu: '€' } }, { k: 'pst_wh', id: 'w4', v: { code: 'W-4', pr: 200, pd: 200, pcu: '$' } }] });
+    const C = (id, cust, o) => Object.assign({ id, cust, goods: 'بضاعة ' + id, pk: '10', cbm: '2', kg: '100', dl: [], rcN: 'مستلم ' + id, rcP: '0944', rcC: 'دمشق', rcA: 'المزة' }, o || {});
+    const cons = [C('a', 'مؤسسة الريان'), C('b', 'عميل ب', { inv: 'I-B1، I-B2' }), C('c', 'عميل ج', { wid: 'w3' }), C('d', 'عميل د', { wid: 'w4' }), C('e', 'عميل هـ'), C('f', 'عميل و'), C('g', 'عميل ز')];
+    await as('boss', { a: 'shsave', code: 'SH-1', isNew: true, d: { st: 'ar', stat: 'ar', hist: [{ st: 'ld', date: '2026-01-01' }, { st: 'ar', date: '2026-01-20' }], mode: 'sea', bl: 'BL9', cont: 'CONT9', from: 'مرسين', to: 'اللاذقية', cons, costs: [{ type: 'x', amt: 999 }] } });
+    const I = (code, o) => as('boss', { a: 'save', code, isNew: true, d: Object.assign({ rcv: 'x', t: 100, pd: 0, st: 'sent', date: '2026-01-05', cur: '$' }, o) });
+    await I('I-A', { ship: 'SH-1', rcv: 'الريان القديمة', t: 300 }); await sq("UPDATE invoices SET data=data||'{\"pd\":120,\"st\":\"partial\"}'::jsonb WHERE code='I-A'");   // باسم بديل، بلا معرّف حمولة
+    await I('I-B1', { t: 80 }); await I('I-B2', { t: 50, cur: '€' }); await sq("UPDATE invoices SET data=data||'{\"pd\":80,\"st\":\"paid\"}'::jsonb WHERE code='I-B1'");
+    await I('I-E', { ship: 'SH-1', cons: 'e', t: 500 }); await I('I-E2', { ship: 'SH-1', cons: 'e', t: 900, st: 'draft' }); await I('I-E3', { ship: 'SH-1', cons: 'e', t: 900, st: 'void' }); await I('CN-1', { ship: 'SH-1', cons: 'e', t: -500, note: 'cr', ref: 'I-E' });
+    await I('I-F', { ship: 'SH-1', cons: 'f', t: 40, st: 'draft' }); await I('I-G', { ship: 'SH-1', cons: 'g', t: 60 });
+    const P = await as('boss', { a: 'dlvprep', ship: 'SH-1' }), due = Object.fromEntries((P.cons || []).map(x => [x.id, x.due]));
+    ck('dlv: staff = active people who may record deliveries', P.staff.map(x => x.id).sort().join() === 'BO,D1,D2,OP');
+    ck('dlv: money state of an old invoice under a former name = part, 180 $ left', due.a.k === 'part' && due.a.it.length === 1 && due.a.it[0].rem === 180 && due.a.it[0].pd === 120);
+    ck('dlv: typed invoices in two currencies, one paid = part remaining', due.b.k === 'part' && due.b.it.map(x => x.cur + x.rem + x.st).sort().join() === '$0paid,€50unpaid');
+    ck('dlv: goods price from the warehouse (1.500,00 with 500 paid)', due.c.k === 'part' && due.c.it[0].k === 'goods' && due.c.it[0].rem === 1000 && due.c.it[0].cur === '€');
+    ck('dlv: goods paid in full = paid', due.d.k === 'paid' && due.d.it[0].rem === 0);
+    ck('dlv: credit note clears the invoice, draft and void ones never count', due.e.k === 'paid' && due.e.it[0].t === 0);
+    ck('dlv: only a draft invoice = no invoice issued yet', due.f.k === 'none' && due.f.it.length === 0);
+    ck('dlv: nothing paid = unpaid', due.g.k === 'unpaid' && due.g.it[0].rem === 60);
+    const po = await as('ops', { a: 'dlvprep', ship: 'SH-1' });
+    ck('dlv: without the balances permission the state comes with no amount at all', po.bal === false && po.cons.every(x => x.due.it.every(y => !('t' in y) && !('rem' in y) && !('cur' in y))) && po.cons.find(x => x.id === 'a').due.k === 'part');
+    ck('dlv: issuing needs the shipments permission', !!(await as('drv1', { a: 'dlvsend', ship: 'SH-1', cids: ['a'], to: { id: 'D1' } })).err && !!(await as('qta', { a: 'dlvlist' })).err && !!(await as('cxx', { a: 'dlvlist' })).err && !!(await as('drv1', { a: 'dlvprep', ship: 'SH-1' })).err);
+    ck('dlv: receiver must be an active delivery employee, or a written name', !!(await as('boss', { a: 'dlvsend', ship: 'SH-1', cids: ['a'], to: { id: 'QT' } })).err && !!(await as('boss', { a: 'dlvsend', ship: 'SH-1', cids: ['a'], to: { id: 'D3' } })).err && !!(await as('boss', { a: 'dlvsend', ship: 'SH-1', cids: ['a'], to: {} })).err);
+    ck('dlv: unknown shipment, unknown or no consignment refused', !!(await as('boss', { a: 'dlvsend', ship: 'SH-9', cids: ['a'], to: { id: 'D1' } })).err && !!(await as('boss', { a: 'dlvsend', ship: 'SH-1', cids: ['zz'], to: { id: 'D1' } })).err && !!(await as('boss', { a: 'dlvsend', ship: 'SH-1', cids: [], to: { id: 'D1' } })).err);
+    let r = await as('boss', { a: 'dlvsend', ship: 'SH-1', cids: ['a', 'g'], to: { id: 'D1', p: '+963 944 111 222' }, fin: true, note: 'اتصل قبل الوصول' });
+    ck('dlv: one notice per consignment, each with its own number', r.ok === 1 && r.items.map(x => x.no + x.cid).join() === 'DA-0001a,DA-0002g' && r.items[0].k === 'new' && r.items[0].by === 'BO' && r.items[0].to.n === 'خالد');
+    ck('dlv: the employee is alerted once per notice, with a link to it', (l => l.length === 2 && l.every(x => x.uid === 'D1') && l[0].url === '/#/notice/DA-0001' && /DA-0001/.test(l[0].title) && /مؤسسة الريان/.test(l[0].body) && !/180/.test(l[0].body))(await log()));
+    r = await as('boss', { a: 'dlvsend', ship: 'SH-1', cids: ['b'], to: { id: 'D2' }, fin: false });
+    const m1 = (await as('drv1', { a: 'dlvlist' })).items, m2 = (await as('drv2', { a: 'dlvlist' })).items;
+    ck('dlv: an employee sees only the notices sent to them', m1.map(x => x.no).sort().join() === 'DA-0001,DA-0002' && m2.map(x => x.no).join() === 'DA-0003' && m1.every(x => x.mine) && (await as('drv2', { a: 'dlvlist', no: 'DA-0001' })).items.length === 0);
+    const n1 = m1.find(x => x.no === 'DA-0001');
+    ck('dlv: recipient, goods and shipment are in the notice', n1.c.rcN === 'مستلم a' && n1.c.rcP === '0944' && n1.c.rcA === 'المزة' && n1.c.pk === 10 && n1.c.left === 10 && n1.h.cont === 'CONT9' && n1.h.ar === '2026-01-20' && n1.h.st === 'ar' && n1.note === 'اتصل قبل الوصول' && n1.to.p === '+963 944 111 222' && !JSON.stringify(n1).includes('999'));
+    ck('dlv: with amounts the employee sees what is left', n1.fin && n1.due.k === 'part' && n1.due.it[0].rem === 180);
+    ck('dlv: without amounts only the final state is sent', !m2[0].fin && m2[0].due.k === 'part' && !/"(t|pd|rem|cur)"/.test(JSON.stringify(m2[0].due)));
+    ck('dlv: a colleague without the balances permission gets no amounts either', (x => x.fin && x.due.k === 'part' && !/"(t|pd|rem|cur)"/.test(JSON.stringify(x.due)))((await as('ops', { a: 'dlvlist', no: 'DA-0001' })).items[0]) && (await as('acc', { a: 'dlvlist', no: 'DA-0001' })).items[0].due.it[0].rem === 180);
+    ck('dlv: an issuer without the balances permission cannot send amounts', (await as('ops', { a: 'dlvsend', ship: 'SH-1', cids: ['c'], to: { n: 'سائق خارجي', p: '+90 555' }, fin: true })).items[0].fin === false);
+    await sq("UPDATE invoices SET data=data||'{\"pd\":300,\"st\":\"paid\"}'::jsonb WHERE code='I-A'");
+    ck('dlv: the state is live: paid after the notice was sent', (await as('drv1', { a: 'dlvlist', no: 'DA-0001' })).items[0].due.k === 'paid');
+    ck('dlv: badge counts unopened notices, also for delivery-only users', (await as('drv1', { a: 'inbox' })).dlv === 2 && (await as('drv2', { a: 'inbox' })).dlv === 1 && (await as('boss', { a: 'inbox' })).dlv === 0);
+    ck('dlv: opened by the employee only', (await as('drv2', { a: 'dlvseen', nos: ['DA-0001'] })).n === 0 && (await as('drv1', { a: 'dlvseen', nos: ['DA-0001'] })).n === 1 && (await as('drv1', { a: 'dlvseen', nos: ['DA-0001'] })).n === 0 && (await as('drv1', { a: 'inbox' })).dlv === 1 && (await as('boss', { a: 'dlvlist', no: 'DA-0001' })).items[0].k === 'seen');
+    r = await as('drv1', { a: 'dlvcall', no: 'DA-0001', note: 'غداً العاشرة' });
+    ck('dlv: recipient contacted, the issuer is told', r.d.k === 'call' && r.d.call.note === 'غداً العاشرة' && r.d.call.by === 'خالد' && (await log()).some(x => x.uid === 'BO' && /غداً العاشرة/.test(x.body)) && !!(await as('drv2', { a: 'dlvcall', no: 'DA-0001' })).err && (await as('drv1', { a: 'dlvcall', no: 'DA-0001', undo: 1 })).d.k === 'seen');
+    r = await as('boss', { a: 'dlvsend', ship: 'SH-1', cids: ['a'], to: { id: 'D1' }, note: 'تذكير' });
+    ck('dlv: sending again to the same employee keeps the number and counts as unopened', r.items[0].no === 'DA-0001' && r.items[0].n === 2 && r.items[0].k === 'new' && r.items[0].fin === false && (await as('drv1', { a: 'inbox' })).dlv === 2);
+    r = await as('boss', { a: 'dlvsend', ship: 'SH-1', cids: ['a'], to: { id: 'D2' }, fin: true });
+    ck('dlv: another employee = a new notice, the old one is cancelled and says where it went', r.items[0].no === 'DA-0005' && (x => x.k === 'void' && x.void.k === 'repl' && x.void.no === 'DA-0005')((await as('drv1', { a: 'dlvlist', no: 'DA-0001' })).items[0]) && (await log()).some(x => x.uid === 'D1' && /أُلغي/.test(x.title)));
+    ck('dlv: numbers of the staff are remembered from the last notice', (await as('boss', { a: 'dlvprep', ship: 'SH-1' })).staff.find(x => x.id === 'D1').p === '+963 944 111 222' && (await as('boss', { a: 'dlvprep', ship: 'SH-1' })).out[0].n === 'سائق خارجي');
+    const sh = async () => (await as('boss', { a: 'shlist' })).items[0].d, del = async (u, cid, pk) => { const d = await sh(), c = d.cons.find(x => x.id === cid); c.dl = pk ? c.dl.concat([{ no: 'DL-' + cid + c.dl.length, date: '2026-01-25', pk, by: 'أبو محمد' }]) : []; return as(u, { a: 'shsave', code: 'SH-1', d }); };
+    await del('drv2', 'a', 4); let v = (await as('drv2', { a: 'dlvlist', no: 'DA-0005' })).items[0];
+    ck('dlv: partial delivery shows on the notice and the issuer is told', v.k === 'part' && v.c.left === 6 && v.dl.by === 'أبو محمد' && (await log()).some(x => x.uid === 'BO' && /4 من 10/.test(x.body)));
+    await del('drv2', 'a', 6); v = (await as('boss', { a: 'dlvlist', no: 'DA-0005' })).items[0];
+    ck('dlv: full delivery closes the notice', v.k === 'done' && (await sq("SELECT v->>'st' AS s FROM kv WHERE k='pst_dlv' AND id='DA-0005'"))[0].s === 'done' && !!(await as('boss', { a: 'dlvvoid', no: 'DA-0005' })).err && !!(await as('boss', { a: 'dlvsend', ship: 'SH-1', cids: ['a'], to: { id: 'D1' } })).err);
+    await del('boss', 'a', 0);
+    ck('dlv: removing the delivery opens it again', (await as('boss', { a: 'dlvlist', no: 'DA-0005' })).items[0].k === 'new' && (await sq("SELECT v->>'st' AS s FROM kv WHERE k='pst_dlv' AND id='DA-0005'"))[0].s === 'open');
+    ck('dlv: only the shipments permission cancels', !!(await as('drv2', { a: 'dlvvoid', no: 'DA-0005' })).err && (await as('ops', { a: 'dlvvoid', no: 'DA-0005', why: 'تأجيل' })).d.void.why === 'تأجيل' && !!(await as('drv2', { a: 'dlvcall', no: 'DA-0005' })).err);
+    { const d = await sh(); d.cons = d.cons.filter(x => x.id !== 'b'); await as('boss', { a: 'shsave', code: 'SH-1', d }); }
+    ck('dlv: a deleted consignment cancels its notice', (x => x.k === 'void' && x.void.k === 'gone' && !x.c)((await as('drv2', { a: 'dlvlist', no: 'DA-0003' })).items[0]));
+    await as('boss', { a: 'shdel', code: 'SH-1' });
+    ck('dlv: a deleted shipment cancels all its notices', (await as('boss', { a: 'dlvlist' })).items.every(x => x.k === 'void') && (await as('drv1', { a: 'inbox' })).dlv === 0);
+    ck('dlv: raw rows never leave through the shared store, nor are they written by it', !(await as('boss', { a: 'kvget' })).items.some(x => x.k === 'pst_dlv') && (await as('boss', { a: 'kvput', ops: [{ k: 'pst_dlv', id: 'DA-0009', v: {} }] })).n === 0);
+    const s0 = (await as('boss', { a: 'sig' })).sig; await as('boss', { a: 'shsave', code: 'SH-2', isNew: true, d: { st: 'ar', cons: [C('z', 'عميل', { pk: 5 })] } }); const s1 = (await as('boss', { a: 'sig' })).sig; await as('boss', { a: 'dlvsend', ship: 'SH-2', cids: ['z'], to: { id: 'BO' } });
+    ck('dlv: a new notice changes the live signature; no alert to oneself', s0 !== s1 && s1 !== (await as('boss', { a: 'sig' })).sig && !(await log()).some(x => /DA-0006/.test(x.title)));
+    await as('boss', { a: 'resetall' }); await as('boss', { a: 'shsave', code: 'SH-1', isNew: true, d: { st: 'ar', cons: [C('n', 'عميل')] } });
+    ck('dlv: a reset empties the notices and numbering starts again', (await as('boss', { a: 'dlvsend', ship: 'SH-1', cids: ['n'], to: { id: 'D1' } })).items[0].no === 'DA-0001');
+    ck('dlv: many at once in one alert', await (async () => { const d = await sh(); d.cons = [1, 2, 3, 4, 5].map(i => C('m' + i, 'عميل ' + i)); await as('boss', { a: 'shsave', code: 'SH-1', d }); const b = (await log()).length, x = await as('boss', { a: 'dlvsend', ship: 'SH-1', cids: d.cons.map(c => c.id), to: { id: 'D1' } }), l = await log(); return x.items.length === 5 && new Set(x.items.map(y => y.no)).size === 5 && l.length === b + 1 && l[l.length - 1].url === '/#/notices'; })());
+  }
   // fail-open
   await sql('DELETE FROM users');
   ck('users table emptied after AUTH => refused (no fail-open)', !!(await call({ a: 'list' })).err);
