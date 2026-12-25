@@ -27,7 +27,7 @@ const I18={// إشعارات التسليم
 'اتصال بالمستلم':['Call consignee','Alıcıyı ara'],
 'واتساب المستلم':['WhatsApp consignee','Alıcıya WhatsApp'],
 'واتساب للموظف':['WhatsApp agent','Görevliye WhatsApp'],
-'تم التواصل':['Contacted','İletişim kuruldu'],
+'تم التواصل':['Record contact','İletişimi kaydet'],
 'عرض وطباعة':['View and print','Görüntüle ve yazdır'],
 'تعديل أو تغيير الموظف':['Edit or reassign','Düzenle veya görevli değiştir'],
 'لا إشعارات في هذه القائمة':['No notices in this list','Bu listede bildirim yok'],

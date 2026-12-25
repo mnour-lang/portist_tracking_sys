@@ -52,7 +52,7 @@ class NoticeIssueTest : NoticeFlow() {
         // القائمة من الشاشة الأولى
         back(); tap("اليوم"); open("إشعارات التسليم"); see("DA-0002"); absent("DA-0003"); shot("410-list"); tap("ملغاة"); see("DA-0003"); see("DA-0001"); absent("DA-0002"); shot("411-list-void")
         // إصدار من القائمة: تُختار الشحنة أولاً
-        icon("إشعار تسليم"); see("الشحنة"); pick("الشحنة", "${ltr("SH-0002")} · وصلت · شركة البيان، معرض السلام"); see("الحمولات"); ticked(1); see("${ltr("DA-0002")} مع ليلى"); shot("412-pick-shipment"); back(); see("DA-0003")
+        icon("إشعار تسليم"); see("الشحنة"); r.onAllNodes(hasText("الشحنة") and hasClickAction()).onLast().performClick(); open("SH-0002"); see("الحمولات"); ticked(1); see("${ltr("DA-0002")} مع ليلى"); shot("412-pick-shipment"); back(); see("DA-0003")
     }
 }
 
@@ -82,14 +82,15 @@ class NoticeAlertTest : NoticeFlow() {
     /** يلمس التنبيه كما يلمسه صاحب الجوال والتطبيق مفتوح في الخلفية */
     private fun touch(title: String) { val i = shadowOf(tray.allNotifications.first { plain(it.extras.getString("android.title")!!) == plain(tr(title)) }.contentIntent).savedIntent; r.runOnUiThread { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(r.activity, i) }; r.waitForIdle() }
     private fun titled(vararg t: String) = assertEquals(t.map { plain(tr(it)) }.toSet(), titles())
+    private fun of(no: String, t: String = "إشعار تسليم") = "$t ${ltr(no)}"
 
     @Test fun opensTheNotice() {
         val khaled = hire(); login("khaled", "مسار الشحنات"); MainActivity.visible = false; check(); assertEquals(0, tray.size())
-        give(khaled); check(); titled("إشعار تسليم DA-0001", "إشعار تسليم DA-0002"); assertTrue(tray.allNotifications.any { n -> n.extras.getString("android.text")!!.let { "ماجد" in it && "عدن" in it && "920" !in it } }); check(); assertEquals("كل خبر مرة واحدة", 2, tray.size())
+        give(khaled); check(); titled(of("DA-0001"), of("DA-0002")); assertTrue(tray.allNotifications.any { n -> n.extras.getString("android.text")!!.let { "ماجد" in it && "عدن" in it && "920" !in it } }); check(); assertEquals("كل خبر مرة واحدة", 2, tray.size())
         // لمسه يفتح صفحته، ويزول التنبيه
-        MainActivity.visible = true; touch("إشعار تسليم DA-0002"); see("متابعة الإشعار"); see("هدى"); titled("إشعار تسليم DA-0001"); until { all().getValue("DA-0002").d.long("seen") > 0 }
+        MainActivity.visible = true; touch(of("DA-0002")); see("متابعة الإشعار"); see("هدى"); titled(of("DA-0001")); until { all().getValue("DA-0002").d.long("seen") > 0 }
         // أُلغي وهو في الخلفية
-        MainActivity.visible = false; admin { cancelNotice("DA-0002", "تأجّل") }; check(); titled("إشعار تسليم DA-0001", "أُلغي إشعار التسليم DA-0002")
+        MainActivity.visible = false; admin { cancelNotice("DA-0002", "تأجّل") }; check(); titled(of("DA-0001"), of("DA-0002", "أُلغي إشعار التسليم"))
         // أكثر من ثلاثة معاً: تنبيه واحد يفتح القائمة
         tray.let { app.getSystemService(NotificationManager::class.java).cancelAll() }; give(khaled, listOf("k3")); give(khaled, listOf("k1"), "SH-0001"); give(khaled, listOf("k4"), "SH-0003"); give(khaled, listOf("k2")); check(); titled("إشعارات التسليم"); assertEquals(tr("4 تحديثات في إشعارات التسليم"), tray.allNotifications.single().extras.getString("android.text"))
         MainActivity.visible = true; touch("إشعارات التسليم"); see("4 إشعارات بانتظار التسليم"); shot("422-list-from-alert")

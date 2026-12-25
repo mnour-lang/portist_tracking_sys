@@ -129,9 +129,9 @@ private fun person(n: DeliveryNotice) = if (n.mine) ME else n.toId.ifEmpty { "x:
                 Text(c.str("rcN").ifEmpty { "الاسم غير مسجَّل" }, Modifier.padding(top = 4.dp), color = if (c.str("rcN").isEmpty()) s.late else s.onDeep, style = MaterialTheme.typography.headlineMedium)
                 Text(if (n.phone.isEmpty()) "الهاتف غير مسجَّل" else ltr(n.phone), Modifier.padding(top = 4.dp), color = if (n.phone.isEmpty()) s.late else s.onDeep, style = MaterialTheme.typography.titleMedium)
                 Text(if (n.address.isEmpty()) "العنوان غير مسجَّل" else own(n.address), color = if (n.address.isEmpty()) s.late else s.deepSub, style = MaterialTheme.typography.bodyMedium)
-                if (n.phone.isNotEmpty() && open) Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(8.dp)) { val half = Modifier.weight(1f).heightIn(min = 48.dp)
-                    Button({ dial(ctx, n.phone) }, half, shape = MaterialTheme.shapes.medium, colors = ButtonDefaults.buttonColors(s.mark, s.deep)) { Icon(Icons.Outlined.Call, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("اتصال") }
-                    Button({ talk = Talk(n.who, n.phone, noticeHello(n, u.name, Ui.lang)) }, half, shape = MaterialTheme.shapes.medium, colors = ButtonDefaults.buttonColors(s.deepLine, s.onDeep)) { Icon(PhoneChat, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("واتساب") } }
+                if (n.phone.isNotEmpty() && open) Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(8.dp)) { val half = Modifier.weight(1f).heightIn(min = 48.dp); val tight = PaddingValues(8.dp)   // «واتساب» كلمة واحدة لا تنكسر مع الخط الكبير
+                    Button({ dial(ctx, n.phone) }, half, shape = MaterialTheme.shapes.medium, colors = ButtonDefaults.buttonColors(s.mark, s.deep), contentPadding = tight) { Icon(Icons.Outlined.Call, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("اتصال") }
+                    Button({ talk = Talk(n.who, n.phone, noticeHello(n, u.name, Ui.lang)) }, half, shape = MaterialTheme.shapes.medium, colors = ButtonDefaults.buttonColors(s.deepLine, s.onDeep), contentPadding = tight) { Icon(PhoneChat, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("واتساب") } }
                 if (miss) TextButton({ fill = true }, Modifier.padding(top = 6.dp), colors = ButtonDefaults.textButtonColors(contentColor = s.mark)) { Text("أكمل بيانات المستلم") }
             }
             if (n.note.isNotEmpty()) Panel(pad = 14) { Muted("ملاحظة لموظف التسليم"); Text(own(n.note), style = MaterialTheme.typography.titleSmall) }
@@ -234,8 +234,10 @@ private const val OTHER = "x"
             Column(Modifier.weight(1f)) { Text(if (one) "صدر إشعار التسليم ${ltr(a.no)}" else counted(list.size, "", "صدر إشعاران", "إشعارات صدرت", "إشعاراً صدرت"), style = MaterialTheme.typography.titleLarge); Muted("أُرسل إلى ${own(a.toName)}") } }
         Muted(if (a.toId.isEmpty()) "ليس لهذا الشخص حساب في النظام: أرسل له الإشعار على واتساب أو اطبعه." else if (a.mine) "تجده في صفحة «إشعارات التسليم»." else "ظهر في حساب الموظف على الموقع والتطبيق. أرسله على واتساب أيضاً ليراه فوراً.")
         if (!one) list.forEach { n -> Panel(pad = 12) { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Text(n.who, style = MaterialTheme.typography.titleSmall); Muted("${ltr(n.no)} · ${packsText(n.cargo?.num("left") ?: 0.0)}"); n.due?.let { Row(Modifier.padding(top = 4.dp)) { Tag(it.state.label, tone(it.state)) } } }
-            Tool(PhoneChat, "إرسال ${ltr(n.no)} عبر واتساب", 48.dp) { send = n }; Tool(Icons.Outlined.Print, "طباعة ${ltr(n.no)}", 48.dp) { print(n) } } } }
+            Column(Modifier.weight(1f)) { Text(n.who, style = MaterialTheme.typography.titleSmall); Muted("${ltr(n.no)} · ${packsText(n.cargo?.num("left") ?: 0.0)}") }
+            Tool(PhoneChat, "إرسال ${ltr(n.no)} عبر واتساب", 48.dp) { send = n }; Tool(Icons.Outlined.Print, "طباعة ${ltr(n.no)}", 48.dp) { print(n) } }
+            // تحت الزرين لا بجانبهما: الحالة المالية لا يُقصّ منها شيء مهما كبر الخط
+            n.due?.let { Row(Modifier.padding(top = 6.dp)) { Tag(it.state.label, tone(it.state)) } } } }
         else { a.due?.let { FinalPanel(it, true) }; Button({ send = a }, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = m) { Icon(PhoneChat, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("إرسال عبر واتساب") } }
         Pair2 { val half = Modifier.weight(1f).heightIn(min = 52.dp); if (one) OutlinedButton({ print(a) }, half, shape = m) { Text("عرض وطباعة") }; OutlinedButton(close, half, shape = m) { Text("تم") } }
     } }
