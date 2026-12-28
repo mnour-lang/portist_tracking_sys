@@ -60,9 +60,11 @@ class PushNoticeTest : PushFlow() {
         admin { cancelNotice("DA-0002", "تأجّل") }; assertEquals("DA-0002", deliver().single()["no"]); titled(of("DA-0002", "أُلغي إشعار التسليم")); touch(of("DA-0002", "أُلغي إشعار التسليم")); see("متابعة الإشعار"); see("هدى"); see("تأجّل")
         // التطبيق مفتوح: يظهر فيه الآن، لا في شريط التنبيهات
         back(); tap("اليوم"); nm.cancelAll(); give(khaled, listOf("k3")); deliver(); r.waitUntil(6_000) { r.onAllNodes(hasText(of("DA-0003"), true)).fetchSemanticsNodes().isNotEmpty() }; shot("440-arrives-in-open-app"); assertEquals(emptyList<Any>(), shown())
+        // أُلغي بعد فتح التطبيق: يُقال فيه، ولا يبقى على الجوال تنبيه إشعار ملغى
+        MainActivity.visible = false; give(khaled, listOf("k1"), "SH-0001"); deliver(); titled(of("DA-0004")); MainActivity.visible = true; admin { cancelNotice("DA-0004", "") }; deliver(); r.waitUntil(6_000) { r.onAllNodes(hasText(of("DA-0004", "أُلغي إشعار التسليم"), true)).fetchSemanticsNodes().isNotEmpty() }; assertEquals(emptyList<Any>(), shown())
         // خرج صاحبه: لا يُرسل الخادم إلى هذا الجوال بعدها. ورسالة سبقت الخروج لا تُعرض، ويُلغى تسجيل الجوال
         clear(); tap("المزيد"); find("تسجيل الخروج"); yes("خروج"); see("اسم الدخول"); assertFalse(Push.on(app)); val before = FakeGoogle.ask().size; until { runCatching { admin { phoneTest(FakePhone.ID) } }.exceptionOrNull()?.message.orEmpty().contains("غير مسجّل") }
-        MainActivity.visible = false; give(khaled, listOf("k1"), "SH-0001"); assertEquals(before, FakeGoogle.ask().size); FakePhone.receive(mapOf("k" to "dlv", "no" to "DA-0004")); assertEquals(1, FakePhone.forgotten); assertEquals(emptyList<Any>(), shown())
+        MainActivity.visible = false; give(khaled, listOf("k1"), "SH-0001"); assertEquals(before, FakeGoogle.ask().size); FakePhone.receive(mapOf("k" to "dlv", "no" to "DA-0005")); assertEquals(1, FakePhone.forgotten); assertEquals(emptyList<Any>(), shown())
     }
 }
 

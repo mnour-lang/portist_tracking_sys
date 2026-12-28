@@ -162,8 +162,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 _data.value = d; sig = s
                 // صلاحياتي قد يغيّرها المدير وأنا داخل
                 d.users.firstOrNull { it.str("id") == u.id }?.let { x -> if (User.of(x) != u) keepSession(x, null) }
-                // خبر وصل والتطبيق مفتوح: سطر قصير يكفي، فالقائمة نفسها تحدّثت. وإن أُغلقت الشاشة أثناء الجلب تُرك للتنبيه
-                if (MainActivity.visible) InboxWorker.news(a, u, d.notices).let { l -> if (!force && l.isNotEmpty()) say(if (l.size == 1) "${l[0].title}: ${l[0].text}" else newsText(l.size)) }
+                // خبر وصل والتطبيق مفتوح: سطر قصير يكفي، فالقائمة نفسها تحدّثت، ويزول تنبيه سابق عن الإشعار نفسه. وإن أُغلقت الشاشة أثناء الجلب تُرك للتنبيه
+                if (MainActivity.visible) InboxWorker.news(a, u, d.notices).let { l -> l.forEach { InboxWorker.clear(a, it.no) }; if (!force && l.isNotEmpty()) say(if (l.size == 1) "${l[0].title}: ${l[0].text}" else newsText(l.size)) }
                 withContext(Dispatchers.IO) { a.cache.run { write("notices", d.notices.associate { it.no to it.d }); write("ships", d.ships); write("invoices", d.invoices); write("receipts", d.receipts); write("customers", cus); write("loads", wh); write("currencies", k["pst_curr"]!!); write("quotes", d.quotes); write("products", d.products); write("icosts", d.icosts); write("cod", d.cod); write("policy", k["pst_revpol"]!!); time = 0 } }
             }
             val box = try { api.inbox() } catch (e: SessionExpired) { throw e } catch (e: ApiException) { _data.value.inbox }
