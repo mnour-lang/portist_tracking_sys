@@ -1,5 +1,7 @@
 package com.portist.app
 
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -11,11 +13,26 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
+
+/**
+ * كما على الجوال: ما ينتهي على خيط خلفي (رد من الشبكة أو قراءة ملف) تكمله الواجهة على الخيط الرئيسي.
+ * بيئة اختبار Compose 1.8 تكمله على خيطه هو، فيعمل محرّك الواجهة على خيطين معاً، ومرة كل مئات المرات يضيع تغيير أو يتداخل قياسان
+ */
+private fun phoneThreads(rule: Any) {
+    fun find(o: Any, n: String) = generateSequence<Class<*>>(o.javaClass) { it.superclass }.firstNotNullOf { c -> c.declaredFields.firstOrNull { it.name == n } }.apply { isAccessible = true }
+    val env = find(rule, "environment").get(rule)!!; val effects = find(env, "recomposerContinuationInterceptor").get(env)!!; val main = Handler(Looper.getMainLooper())
+    find(effects, "delegate").set(effects, object : CoroutineDispatcher() {
+        override fun isDispatchNeeded(context: CoroutineContext) = Looper.myLooper() != main.looper
+        override fun dispatch(context: CoroutineContext, block: Runnable) { main.post(block) }
+    })
+}
 
 /** يستخدم التطبيق كما يستخدمه الموظف، على خادم محلي ببيانات وهمية (app/src/test/seed.js) */
 @OptIn(ExperimentalTestApi::class, com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
 abstract class Flow {
-    @get:Rule val r = createAndroidComposeRule<MainActivity>()
+    @get:Rule val r = createAndroidComposeRule<MainActivity>().also(::phoneThreads)
 
     protected fun shot(n: String) { r.waitForIdle(); Cut.look(r.onAllNodes(SemanticsMatcher("الكل") { true }, useUnmergedTree = true).fetchSemanticsNodes(), n); captureScreenRoboImage("build/shots${if (Said.lang.isEmpty()) "" else "-" + Said.lang}/$n.png") }
     /** ينتظر ظهور النص. وعند الفشل يذكر ما ظهر أثناء الانتظار ثم اختفى، كرسالة رفض */
@@ -27,7 +44,12 @@ abstract class Flow {
     protected fun tap(t: String, sub: Boolean = false) { see(t, sub); r.onAllNodes(hasText(t, sub) and hasClickAction()).onFirst().performClick() }
     /** يمرّر حتى يظهر العنصر ثم يضغطه. رسالة سفلية قد تغطي آخر الصفحة، فتُخفى أولاً كما يخفيها المستخدم */
     protected fun find(t: String) { see(t); clear(); r.onAllNodes(hasText(t, true) and hasClickAction()).onFirst().performScrollTo().performClick() }
-    protected fun clear() { val m = SemanticsMatcher("رسالة سفلية") { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.OnClick)?.label == tr("إخفاء الرسالة") }; r.waitUntil(15_000) { val l = r.onAllNodes(m); if (l.fetchSemanticsNodes().isEmpty()) true else { runCatching { l.onFirst().performClick() }; false } } }
+    /** يخفي الرسالة السفلية بلمسها. وعند الفشل يذكر ما بقي ظاهراً وسبب فشل اللمس، فلا يُبتلع خطأ حقيقي */
+    protected fun clear() {
+        val m = SemanticsMatcher("رسالة سفلية") { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.OnClick)?.label == tr("إخفاء الرسالة") }; val why = LinkedHashSet<String>(); var left = emptyList<String>()
+        try { r.waitUntil(15_000) { val l = r.onAllNodes(m).fetchSemanticsNodes(); left = l.map { "${it.texts()} ${it.boundsInWindow} نافذة ${System.identityHashCode(it.root)}" }; if (l.isEmpty()) true else { try { r.onAllNodes(m).onFirst().performClick() } catch (e: AssertionError) { why += e.toString().take(600) }; false } } }
+        catch (e: ComposeTimeoutException) { runCatching { shot("fail-${javaClass.simpleName}") }; throw AssertionError("لم تختفِ الرسالة: $left. أسباب فشل اللمس: $why", e) }
+    }
     /** يمرّر القائمة إلى العنصر، وينتظره إن كان يظهر بعد وصول بياناته */
     protected fun scrollTo(t: String) { var why: AssertionError? = null; try { r.waitUntil(15_000) { try { r.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(t, true)); true } catch (e: AssertionError) { why = e; false } } } catch (e: ComposeTimeoutException) { throw why ?: e } }
     protected fun back() { r.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; r.waitForIdle() }

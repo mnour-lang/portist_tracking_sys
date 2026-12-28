@@ -41,6 +41,8 @@ class Attachments(val items: List<Attachment> = emptyList(), val need: Map<Strin
     fun of(cid: String) = items.filter { it.cid == cid }
     /** x: وصل الآن من هذا الجوال، فيظهر قبل أن تُجلب القائمة من جديد */
     fun with(x: Attachment) = Attachments(items.filter { it.id != x.id } + x, need)
+    /** l: حُدّدت الآن مطلوبة من هذا الجوال */
+    fun asking(cid: String, l: List<AttachKind>) = Attachments(items, if (l.isEmpty()) need - cid else need + (cid to l))
     fun lack(cid: String): List<AttachKind> { val have = of(cid).map { it.kind }.toSet(); return need[cid].orEmpty().filter { it !in have } }
 }
 /** مطلوب لم يُضف بعد، بمكانه الآن */

@@ -54,6 +54,8 @@ class AttachmentTest : WithServer() {
         assertEquals(listOf("WH" to id), p.missingAttachments().filter { it.cid == id }.map { it.ship to it.cid }); var sh = p.loadIntoShipment(w, ship("النور")); val code = sh.str("code"); val c = cargoOf(sh).single { it.str("wid") == id }; val at = holderOf(sh, c); assertTrue(at.stock); assertEquals("WH" to id, at.key)
         p.attachments(code).let { assertEquals(listOf("W-1"), it.of(at.cid).map { x -> x.no }); assertEquals(listOf(AttachKind.CUSTOMS), it.lack(at.cid)) }; assertEquals(listOf(AttachKind.CUSTOMS), p.missingAttachments().single { it.ship == code }.kinds)
         assertEquals(listOf("عميل المستندات" to listOf(AttachKind.CUSTOMS)), lacking(sh, p.missingAttachments())); assertTrue(lacking(sh.with("posted" to true, "cons" to listOf(c.with("dl" to listOf(doc("pk" to 3))))), p.missingAttachments()).isEmpty())
+        // ما حُدّد مطلوباً يظهر على الجوال فور حفظه، قبل أن تُجلب القائمة من جديد
+        p.attachments(code).asking(at.cid, listOf(AttachKind.ORIGIN, AttachKind.GOODS)).let { assertEquals(listOf(AttachKind.ORIGIN), it.lack(at.cid)); assertEquals(1, it.of(at.cid).size); assertTrue(it.asking(at.cid, emptyList()).need.isEmpty()) }
         // صُوّر المستند قبل أن تُحمَّل، ووصل بعدها: يلحق بها في الشحنة
         add(h, AttachKind.CUSTOMS); assertEquals(setOf("فاتورة البضاعة", "البيان الجمركي"), p.attachments(code).of(at.cid).names().toSet()); assertTrue(p.missingAttachments().none { it.ship == code })
         // عادت إلى المستودع بمستنداتها. وما كُتب في الشحنة مباشرة تُحذف مستنداته معه

@@ -68,6 +68,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private val attached = mutableStateMapOf<String, Attachments>()
     /** مستندات مكان فُتح من قبل: الشحنة بحمولاتها، أو حمولة واحدة في المستودع (ship = WH) */
     fun attachments(ship: String, cid: String) = attached[spot(ship, cid)]
+    /** ما حُدّد مطلوباً يظهر فور حفظه: من يفتح نافذته ثانية على شبكة بطيئة لا يحفظ فوق حالة قديمة */
+    fun asked(ship: String, cid: String, of: String, l: List<AttachKind>) { attached[spot(ship, cid)]?.let { attached[spot(ship, cid)] = it.asking(of, l) } }
     private fun spot(ship: String, cid: String) = if (ship == "WH") "WH/$cid" else ship
     /** يزيد حين يغيّر هذا الجوال مستنداً، فتُجلب من جديد في الصفحة المفتوحة */
     var fresh by mutableIntStateOf(0); private set

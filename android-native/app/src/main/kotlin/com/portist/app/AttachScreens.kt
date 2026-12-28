@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.autoSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,7 +101,7 @@ fun lackLines(l: List<Pair<String, List<AttachKind>>>) = l.take(if (l.size > 5) 
             if (list.isNotEmpty()) item { Muted("للاستعمال الداخلي: لا تظهر للعميل ولا لمن يسجّل التسليم فقط") }
         }
     }
-    need?.let { h -> NeedSheet(model.attachments(ship, cid)?.need?.get(h.cid).orEmpty(), busy.value, { need = null }) { l -> model.act(busy) { model.api.askAttachments(h, l); need = null; model.say(if (l.isEmpty()) "لم يعد أي مستند مطلوباً" else "حُفظ المطلوب"); model.filed() } } }
+    need?.let { h -> NeedSheet(model.attachments(ship, cid)?.need?.get(h.cid).orEmpty(), busy.value, { need = null }) { l -> model.act(busy) { model.api.askAttachments(h, l); model.asked(ship, cid, h.cid, l); need = null; model.say(if (l.isEmpty()) "لم يعد أي مستند مطلوباً" else "حُفظ المطلوب"); model.filed() } } }
     del?.let { (h, x) -> if (x.ts == 0L) Confirm("مستند لم يصل إلى الخادم", "لن يُرسل إن حذفته، ولا يمكن استعادته.", "حذف", true, { del = null }) { open = ""; model.act(busy) { model.outbox.discard(x.id) } }
         else Confirm("حذف المستند؟", "يُحذف نهائياً من الخادم.", "حذف", true, { del = null }) { model.act(busy) { model.api.deleteAttachment(x, h.ref); open = ""; model.say("حُذف المستند"); model.filed() } } }
 }
@@ -137,8 +138,9 @@ private fun facts(x: Attachment) = listOf(x.no, x.date).filter { it.isNotEmpty()
     var f by rememberSaveable(stateSaver = DocSaver) { mutableStateOf(was?.let { doc("k" to it.kind.key, "t" to it.title, "no" to it.no, "date" to it.date) } ?: doc("k" to (AttachKind.entries.firstOrNull { it.key == kind }?.key ?: ""), "t" to "", "no" to "", "date" to "", "pdf" to "", "size" to 0L, "pages" to emptyList<String>())) }
     fun set(k: String): (String) -> Unit = { f = f.with(k to it) }
     val pages = f.strs("pages"); val pdf = f.str("pdf"); val k = AttachKind.entries.firstOrNull { it.key == f.str("k") }; val draft = rememberDraft(model, if (was == null) "المستند لم يُحفظ بعد" else "التعديل لم يُحفظ بعد", f)
-    // ما اختير ينتظر دوره هنا ثم يُنسخ إلى التطبيق مصغَّراً. من يصوّر بالعرض ثم يعدّل جواله لا تضيع منه صفحة: التجهيز يكمل بعد التدوير
-    var wait by rememberSaveable { mutableStateOf(emptyList<String>()) }; val prep = wait.isNotEmpty(); fun queue(l: List<String>) { wait = (wait + l).distinct() }
+    // ما اختير ينتظر دوره هنا ثم يُنسخ إلى التطبيق مصغَّراً. من يصوّر بالعرض ثم يعدّل جواله لا تضيع منه صفحة: التجهيز يكمل بعد التدوير.
+    // يُحفظان بقيمتهما كما يُحفظ f، لا بالمرجع: ما يتغير بعد الحفظ لا يخرج من الانتظار صفحةً لم تُضف إلى f المحفوظ
+    var got by rememberSaveable(stateSaver = autoSaver()) { mutableStateOf(emptyList<String>()) }; var wait by rememberSaveable(stateSaver = autoSaver()) { mutableStateOf(emptyList<String>()) }; val prep = got.isNotEmpty() || wait.isNotEmpty(); fun queue(l: List<String>) { wait = (wait + l).distinct() }
     LaunchedEffect(wait.firstOrNull()) { val x = wait.firstOrNull() ?: return@LaunchedEffect; val from = Uri.parse(x.removePrefix(PDF))
         try {
             if (x.startsWith(PDF)) { val to = File(box, "new"); val name = withContext(Dispatchers.IO) { box.mkdirs(); ctx.take(from, to); to.renameTo(File(box, "pdf")); ctx.nameOf(from) }; f = f.with("pdf" to name, "size" to File(box, "pdf").length(), "pages" to emptyList<String>()) }
@@ -146,10 +148,15 @@ private fun facts(x: Attachment) = listOf(x.no, x.date).filter { it.isNotEmpty()
         } catch (e: CancellationException) { throw e } catch (e: ApiException) { model.say(e.message!!) } catch (_: Exception) { model.say("تعذر قراءة الصورة") }
         wait = wait - x
     }
-    fun picked(l: List<Uri>) = model.act { val kinds = withContext(Dispatchers.IO) { l.map(ctx::mime) }; val papers = kinds.count { it == Attachment.PDF }
-        if (kinds.any { it != Attachment.PDF && !it.startsWith("image/") }) throw ApiException("ملف غير مدعوم (PDF أو صورة فقط)"); if (papers > 1 || papers in 1 until l.size) throw ApiException("اختر ملف PDF واحداً، أو صور صفحات المستند نفسه")
-        queue(l.map { (if (papers == 1) PDF else "") + it }) }
-    val cam = rememberCamera(model) { shooting = true }; val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { if (it.isNotEmpty()) picked(it) }
+    // نوع كل ملف يُقرأ أولاً، وقد يتأخر إن كان في خدمة سحابية: ما اختير محفوظ منذ لحظة اختياره
+    LaunchedEffect(got) { val l = got; if (l.isEmpty()) return@LaunchedEffect
+        try { val kinds = withContext(Dispatchers.IO) { l.map { ctx.mime(Uri.parse(it)) } }; val papers = kinds.count { it == Attachment.PDF }
+            if (kinds.any { it != Attachment.PDF && !it.startsWith("image/") }) throw ApiException("ملف غير مدعوم (PDF أو صورة فقط)"); if (papers > 1 || papers in 1 until l.size) throw ApiException("اختر ملف PDF واحداً، أو صور صفحات المستند نفسه")
+            queue(l.map { (if (papers == 1) PDF else "") + it })
+        } catch (e: CancellationException) { throw e } catch (e: ApiException) { model.say(e.message!!) } catch (_: Exception) { model.say("تعذر قراءة الملف") }
+        got = emptyList()
+    }
+    val cam = rememberCamera(model) { shooting = true }; val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { got = it.map(Uri::toString) }
     if (shooting) { Shots("تصوير المستند", false, { shooting = false }, "صوّر كل صفحة وحدها، ثم اضغط «تم»", true) { l -> shooting = false; queue(l.map(Uri::toString)) }; return }
     FormPage(if (was == null) "إضافة مستند" else "تعديل بيانات المستند", back, if (was == null) "حفظ المستند" else "حفظ", busy.value, {
         if (k == null) model.say("اختر نوع المستند") else if (was == null && pdf.isEmpty() && pages.isEmpty()) model.say("أضف ملف المستند أو صوره أولاً") else model.act(busy) {
