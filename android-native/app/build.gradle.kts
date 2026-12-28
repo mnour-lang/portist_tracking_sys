@@ -56,6 +56,8 @@ dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("com.google.firebase:firebase-messaging:26.0.3")
     implementation("com.google.android.gms:play-services-basement:18.9.0")
+    // خدمات Google تطلب إصداراً قديماً من Fragment يرفضه lint مع طلب الأذونات. التطبيق نفسه لا يستعمله
+    constraints { implementation("androidx.fragment:fragment:1.8.9") }
     implementation("com.google.zxing:core:3.5.3")
     implementation("androidx.camera:camera-camera2:1.4.2")
     implementation("androidx.camera:camera-lifecycle:1.4.2")
