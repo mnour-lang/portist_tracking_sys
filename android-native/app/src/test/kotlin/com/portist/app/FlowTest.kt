@@ -299,7 +299,7 @@ class ColumnsTest : Flow() {
         login(); tap("المالية"); tap("مسودات", true); tap("PST-0003", true); see("إصدار الفاتورة"); icon("تعديل الفاتورة"); see("حفظ وإصدار"); r.onNodeWithText("الأعمدة").performScrollTo().performClick(); see("أعمدة الفاتورة"); shot("94-columns")
         r.onNodeWithText("عمود جديد").performScrollTo().performClick(); see("نوع العمود"); type("الاسم", "رسوم المكتب"); r.onNodeWithText("نوع العمود").performClick(); yes("نسبة من عمود آخر"); see("تُكتب النسبة في كل بند"); r.onNodeWithText("أثره في الإجمالي").performScrollTo().performClick(); yes("يُجمع"); shot("95-column")
         yes("رجوع إلى الأعمدة"); see("نسبة من ${com.portist.core.term("الوزن (كغ)")}، يُجمع"); r.onNodeWithText("ترتيب").performScrollTo().performClick(); icon("نقل رسوم المكتب لأعلى"); shot("96-sort"); type("اسم القالب", "مع الرسوم"); tap("حفظ كقالب"); see("حُفظ القالب"); see("تطبيق"); shot("97-template")
-        yes("تم"); see("رسوم المكتب"); r.onNodeWithText("رسوم المكتب").performScrollTo().performTextReplacement("10"); see("رسوم المكتب"); shot("98-row")
+        clear(); r.onAllNodes(hasText("تم") and hasClickAction()).onLast().performScrollTo().performClick(); gone("القوالب المحفوظة"); r.onNodeWithText("رسوم المكتب").performScrollTo().performTextReplacement("10"); see("رسوم المكتب"); shot("98-row")
     }
 }
 
