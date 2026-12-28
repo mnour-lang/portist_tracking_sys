@@ -9,6 +9,12 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.work.*
 import com.portist.core.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -35,6 +41,16 @@ open class PortistApp : Application(), Configuration.Provider {
     /** الاختبارات تضع مكانها كاميرا تكتب صورة جاهزة */
     open val lens: Lens get() = PhoneLens
     val portist by lazy { Portist(api) { sessions.current?.user } }
+    /** الخادم برمز جلسة أُغلقت على هذا الجوال، لما يلزم بعد تسجيل الخروج */
+    fun aside(token: String) = Portist(Api(server, known = roads.getString("ok", null).orEmpty()) { token }) { null }
+    /** الاختبارات تضع مكانها بديلاً */
+    open val google: Google get() = PhoneGoogle
+    /** عمل لا يرتبط بشاشة */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val _nudges = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    /** استجد خبر على الخادم والتطبيق مفتوح: يُحدَّث المعروض الآن */
+    val nudges: SharedFlow<Unit> = _nudges
+    fun nudge() { _nudges.tryEmit(Unit) }
     val cache by lazy { Cache(File(filesDir, "cache")) }
     val outbox by lazy { Outbox(this) }
     val drafts by lazy { Drafts(this) }
@@ -47,8 +63,8 @@ open class PortistApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate(); watchCrashes(); Ui.load(this); nameChannel()
     }
-    /** اسم قناة الإشعارات في إعدادات الجوال، بلغة الواجهة */
-    fun nameChannel() = getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(InboxWorker.CHANNEL, tr("المهام والرسائل"), NotificationManager.IMPORTANCE_DEFAULT))
+    /** أسماء قنوات الإشعارات في إعدادات الجوال، بلغة الواجهة. إشعارات التسليم وحدها تظهر فوق الشاشة لحظة وصولها */
+    fun nameChannel() = getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(NotificationChannel(InboxWorker.NOTICES, tr("إشعارات التسليم"), NotificationManager.IMPORTANCE_HIGH), NotificationChannel(InboxWorker.CHANNEL, tr("المهام والرسائل"), NotificationManager.IMPORTANCE_DEFAULT)))
 }
 
 /** رمز الجلسة يُحفظ مشفّراً بمفتاح من Android Keystore؛ كلمة السر لا تُحفظ إطلاقاً */
@@ -99,44 +115,70 @@ class Cache(private val dir: File) {
     fun clear() { dir.deleteRecursively() }
 }
 
-/** فحص دوري للرسائل والمهام في الخلفية. أقصر فترة يسمح بها أندرويد 15 دقيقة */
+/**
+ * يجلب ما استجد والتطبيق في الخلفية ويعرض تنبيهه: لحظة وصول رسالة من Google (Push)، وكل 15 دقيقة احتياطاً، وهي أقصر فترة يسمح بها أندرويد.
+ * ما عُرض أو رآه صاحبه في التطبيق يُعدّ معروفاً، فلا يتكرر مهما تعددت الفحوص.
+ */
 class InboxWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
-    override suspend fun doWork(): Result {
-        val app = applicationContext as PortistApp
-        if (app.sessions.current == null) return Result.success()
-        if (app.sessions.current?.user?.customer == true) return shipments(app)
-        if (app.outbox.ready().isNotEmpty()) app.outbox.flush()
-        val i = try { app.portist.inbox() } catch (e: NetworkException) { return Result.retry() } catch (e: ApiException) { return Result.success() }
-        val prefs = app.getSharedPreferences("inbox", Context.MODE_PRIVATE)
-        val now = listOf("ch" to i.long("ch"), "men" to i.long("men"), "tk" to i.obj("tk").long("open"))
-        val texts = mapOf("ch" to "رسائل غير مقروءة", "men" to "إشارات إليك في التعليقات", "tk" to "مهام مفتوحة")
-        val up = now.filter { (k, v) -> v > prefs.getLong(k, 0) }
-        prefs.edit().apply { now.forEach { (k, v) -> putLong(k, v) } }.apply()
-        if (up.isNotEmpty() && !MainActivity.visible) notify(app, 1, "Portist", up.joinToString(" · ") { (k, v) -> "$v ${texts[k]}" })
-        deliveries(app); return Result.success()
-    }
-    /** لكل إشعار تسليم تنبيهه، ولمسه يفتحه. وما زاد عن ثلاثة معاً يُجمع في تنبيه واحد */
-    private suspend fun deliveries(app: PortistApp) { val u = app.sessions.current?.user ?: return; if (!u.can("ship", "deliver")) return
-        val l = try { news(app, u, app.portist.notices()) } catch (_: ApiException) { return }; if (l.isEmpty() || MainActivity.visible) return
-        if (l.size > 3) notify(app, 3, "إشعارات التسليم", newsText(l.size), "notices") else l.forEach { notify(app, noticeId(it.no), it.title, it.text, "notice/${it.no}") }
-    }
-    /** لحساب العميل: إشعار عند انتقال شحنته إلى مرحلة جديدة، كإشعار الموقع. أول فحص يحفظ الحالة ولا يُشعر */
-    private suspend fun shipments(app: PortistApp): Result {
-        val now = try { Portal(app.portist.portal()).stages() } catch (e: NetworkException) { return Result.retry() } catch (e: ApiException) { return Result.success() }
-        val old = last(app); val up = if (old == null) emptyList() else Portal.changes(old, now); seen(app, now)
-        if (up.isNotEmpty() && !MainActivity.visible) notify(app, 1, "Portist", up.joinToString(" · "))
-        return Result.success()
-    }
+    override suspend fun doWork(): Result { val app = applicationContext as PortistApp; Push.start(app); return if (check(app) == Checked.OFFLINE) Result.retry() else Result.success() }
+    enum class Checked { DONE, OFFLINE, EXPIRED, REFUSED }
     companion object {
         const val CHANNEL = "inbox"
-        /** open: الصفحة التي يفتحها لمسه */
-        fun notify(app: PortistApp, id: Int, title: String, text: String, open: String = "") {
+        const val NOTICES = "dlv"
+        /** why: ما قالت الرسالة إنه استجد، فيُجلب وحده. والتطبيق المفتوح يحدّث نفسه */
+        suspend fun check(app: PortistApp, why: Ping = Ping.ALL): Checked {
+            val u = app.sessions.current?.user ?: return Checked.DONE
+            return try {
+                if (why == Ping.ALL && app.outbox.ready().isNotEmpty()) app.outbox.flush()
+                if (MainActivity.visible) return Checked.DONE
+                if (u.customer) stages(app) else { if (why != Ping.NOTICE) inbox(app, why); if (why == Ping.NOTICE || why == Ping.ALL) deliveries(app, u) }
+                Checked.DONE
+            } catch (e: NetworkException) { Checked.OFFLINE } catch (e: SessionExpired) { Checked.EXPIRED } catch (e: ApiException) { Checked.REFUSED }
+        }
+        /** الرسائل والإشارات والمهام في تنبيه واحد. لمسه يفتح صفحتها إن كان الخبر من نوع واحد */
+        private suspend fun inbox(app: PortistApp, why: Ping) {
+            val now = piles(app.portist.inbox()); if (MainActivity.visible) return
+            val up = fresh(app, now, why); if (up.isEmpty()) return
+            notify(app, 1, "Portist", up.joinToString(" · ") { said(it, now.getValue(it).count.toInt()) }, up.map { if (it == Ping.CHAT) "chats" else "tasks" }.distinct().singleOrNull().orEmpty())
+        }
+        private fun said(k: Ping, n: Int) = when (k) {
+            Ping.CHAT -> counted(n, "رسالة واحدة غير مقروءة", "رسالتان غير مقروءتين", "رسائل غير مقروءة", "رسالة غير مقروءة")
+            Ping.MENTION -> counted(n, "إشارة واحدة إليك في التعليقات", "إشارتان إليك في التعليقات", "إشارات إليك في التعليقات", "إشارة إليك في التعليقات")
+            Ping.OVERDUE -> counted(n, "مهمة واحدة متأخرة", "مهمتان متأخرتان", "مهام متأخرة", "مهمة متأخرة")
+            else -> counted(n, "مهمة واحدة مفتوحة", "مهمتان مفتوحتان", "مهام مفتوحة", "مهمة مفتوحة")
+        }
+        @Synchronized private fun fresh(c: Context, now: Map<Ping, Pile>, why: Ping): List<Ping> {
+            if (why == Ping.OVERDUE) return listOf(why).filter { now.getValue(it).count > 0 }   // يرسله الخادم مرة في اليوم
+            val p = prefs(c); val look = if (why in now) listOf(why) else listOf(Ping.CHAT, Ping.MENTION, Ping.TASK)
+            return look.filter { k -> now.getValue(k).newer(Pile(p.getLong(k.key, 0), p.getLong(k.key + "At", 0)), k == why) }.also { p.edit().apply { look.forEach { k -> now.getValue(k).let { putLong(k.key, it.count); if (it.at > 0) putLong(k.key + "At", it.at) } } }.apply() }
+        }
+        /** أعداد رآها صاحبها في التطبيق وهو مفتوح */
+        fun read(c: Context, inbox: Doc) { fresh(c, piles(inbox), Ping.ALL) }
+        /** لكل إشعار تسليم تنبيهه، ولمسه يفتحه. وما زاد عن ثلاثة معاً يُجمع في تنبيه واحد */
+        private suspend fun deliveries(app: PortistApp, u: User) { if (!u.can("ship", "deliver")) return
+            val all = app.portist.notices(); if (MainActivity.visible) return; val l = news(app, u, all)
+            if (l.size > 3) notify(app, 3, "إشعارات التسليم", newsText(l.size), "notices", NOTICES) else l.forEach { notify(app, noticeId(it.no), it.title, it.text, "notice/${it.no}", NOTICES) }
+        }
+        /** تعذر جلب التفاصيل: يُقال الرقم وحده، ثم يحلّ محله تنبيهه الكامل بلا صوت ثانٍ */
+        fun blind(app: PortistApp, nos: List<String>, text: String) { val u = app.sessions.current?.user ?: return
+            if (nos.isEmpty()) notify(app, 3, "إشعارات التسليم", text, "notices", NOTICES, true) else nos.take(3).forEach { notify(app, noticeId(it), "إشعار التسليم ${ltr(it)}", text, "notice/$it", NOTICES, true) }
+        }
+        /** لحساب العميل: إشعار عند انتقال شحنته إلى مرحلة جديدة، كإشعار الموقع. أول فحص يحفظ الحالة ولا يُشعر */
+        private suspend fun stages(app: PortistApp) {
+            val now = Portal(app.portist.portal()).stages(); if (MainActivity.visible) return
+            val old = last(app); val up = if (old == null) emptyList() else Portal.changes(old, now); seen(app, now); if (up.isNotEmpty()) notify(app, 1, "Portist", up.joinToString(" · "))
+        }
+        /** open: الصفحة التي يفتحها لمسه. blind: بلا تفاصيل بعد */
+        fun notify(app: PortistApp, id: Int, title: String, text: String, open: String = "", channel: String = CHANNEL, blind: Boolean = false) {
+            val nm = app.getSystemService(NotificationManager::class.java); if (!nm.areNotificationsEnabled()) return
             val to = android.content.Intent(app, MainActivity::class.java); if (open.isNotEmpty()) to.putExtra(MainActivity.OPEN, open).addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
             // رقم لكل تنبيه: أندرويد يعدّ طلبين مختلفي الصفحة واحداً إن تساوى رقمهما
             val pi = android.app.PendingIntent.getActivity(app, if (open.isEmpty()) 0 else id, to, android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
-            val n = androidx.core.app.NotificationCompat.Builder(app, CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle(show(title).text).setContentText(show(text).text).setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(show(text).text)).setContentIntent(pi).setAutoCancel(true).build()
-            val nm = app.getSystemService(NotificationManager::class.java); if (nm.areNotificationsEnabled()) nm.notify(id, n)
+            val filled = !blind && nm.activeNotifications.any { it.id == id && it.notification.extras.getBoolean(BLIND) }
+            nm.notify(id, androidx.core.app.NotificationCompat.Builder(app, channel).setSmallIcon(R.drawable.ic_notify).setContentTitle(show(title).text).setContentText(show(text).text).setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(show(text).text)).setContentIntent(pi).setAutoCancel(true)
+                .setOnlyAlertOnce(filled).addExtras(android.os.Bundle().apply { putBoolean(BLIND, blind) }).build())
         }
+        private const val BLIND = "portist.blind"
         private fun noticeId(no: String) = 1000 + (no.filter(Char::isDigit).toIntOrNull() ?: 0)
         /** ما استجد في إشعارات التسليم منذ آخر مرة رآها هذا الجوال، ويُعدّ معروفاً بعدها */
         @Synchronized fun news(c: Context, u: User, l: List<DeliveryNotice>): List<News> { val out = l.news(last(c, "dlv"), u); keep(c, "dlv", l.known(u)); return out }
@@ -147,8 +189,10 @@ class InboxWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
         private fun last(c: Context, k: String = "ships"): Map<String, String>? = prefs(c).getString(k, null)?.let { s -> Json.parseToJsonElement(s).jsonObject.let { d -> d.keys.associateWith { d.str(it) } } }
         /** ما رآه العميل في التطبيق لا يُشعَر به بعدها */
         fun seen(c: Context, now: Map<String, String>) = keep(c, "ships", now)
-        fun start(c: Context) = WorkManager.getInstance(c).enqueueUniquePeriodicWork("inbox", ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<InboxWorker>(15, TimeUnit.MINUTES).setConstraints(Constraints(requiredNetworkType = NetworkType.CONNECTED)).build())
-        fun stop(c: Context) { WorkManager.getInstance(c).cancelUniqueWork("inbox"); c.getSharedPreferences("inbox", Context.MODE_PRIVATE).edit().clear().apply() }
+        private val online = Constraints(requiredNetworkType = NetworkType.CONNECTED)
+        fun start(c: Context) = WorkManager.getInstance(c).enqueueUniquePeriodicWork("inbox", ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<InboxWorker>(15, TimeUnit.MINUTES).setConstraints(online).build())
+        /** فحص كامل فور توفر الشبكة */
+        fun now(c: Context) { WorkManager.getInstance(c).enqueueUniqueWork("inbox-now", ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<InboxWorker>().setConstraints(online).setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS).build()) }
+        fun stop(c: Context) { WorkManager.getInstance(c).run { cancelUniqueWork("inbox"); cancelUniqueWork("inbox-now") }; c.getSharedPreferences("inbox", Context.MODE_PRIVATE).edit().clear().apply() }
     }
 }

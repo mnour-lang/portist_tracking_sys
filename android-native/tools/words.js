@@ -48,7 +48,7 @@ for (const f of [...walk(path.join(app, 'app/src/main/kotlin')), ...walk(path.jo
 }
 // رسائل الخادم، وأسماء العمليات التي يسجلها الموقع
 const lits = s => [...s.matchAll(/(['"`])((?:(?!\1)[^\\\n]|\\.)*?[ء-ي](?:(?!\1)[^\\\n]|\\.)*?)\1/g)].map(m => m[2]);
-lits(read(path.join(root, 'lib/core.js'))).forEach(t => take(t));
+['core.js', 'fcm.js'].forEach(f => lits(read(path.join(root, 'lib', f))).forEach(t => take(t)));
 fs.readdirSync(path.join(root, 'src/js')).filter(f => f !== '00-i18n.js').forEach(f => { for (const m of read(path.join(root, 'src/js', f)).matchAll(/logAct\(([^;]{0,200})/g)) lits(m[1]).forEach(t => take(t)) });
 // ما كُتب في الملف ولا يظهر حرفياً في الشيفرة: جمل الخادم المركّبة ووحدات العدّ
 const loose = []; own.forEach((o, k) => { if (!used.has(k)) { if (!k.includes('|')) add(o.as, o.w); if (!/\{/.test(k)) loose.push(k) } });

@@ -72,8 +72,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     val drafts get() = a.drafts
 
     init {
-        if (_user.value != null) viewModelScope.launch { loadCache(); InboxWorker.start(a) }
+        if (_user.value != null) viewModelScope.launch { loadCache(); InboxWorker.start(a); Push.start(a) }
         viewModelScope.launch { _user.flatMapLatest { a.outbox.of(it?.id) }.collect { l -> _data.update { it.copy(ops = l) } } }
+        // رسالة من الخادم والتطبيق مفتوح: يُجلب الجديد الآن بدل انتظار المزامنة
+        viewModelScope.launch { a.nudges.collect { try { refresh(_user.value?.customer == true) } catch (e: SessionExpired) { signOut(); say(e.message!!) } catch (_: ApiException) {} } }
         viewModelScope.launch { a.outbox.done.collect { x -> x.ship?.let(::putShip); x.load?.let { r -> _data.update { it.copy(loads = it.loads + (r.str("id") to r)) } }; x.notice?.let(::putNotice) } }
     }
 
@@ -95,14 +97,18 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun signIn(login: String, pw: String, busy: MutableState<Boolean>) = act(busy) {
-        val s = api.login(login.trim(), pw); a.sessions.save(s); _user.value = s.user; InboxWorker.start(a); if (a.outbox.ready().isNotEmpty()) a.outbox.send(); refresh(true); a.sendCrash()
+        val s = api.login(login.trim(), pw); a.sessions.save(s); _user.value = s.user; InboxWorker.start(a); Push.start(a, true); if (a.outbox.ready().isNotEmpty()) a.outbox.send(); refresh(true); a.sendCrash()
     }
-    fun signOut() { a.sessions.clear(); a.cache.clear(); images.evictAll(); sig = ""; rcFull = null; _rates.value = EMPTY; todo = emptyMap(); after = null; issued = emptyList(); open = null; _data.value = Data(); _user.value = null; InboxWorker.stop(a) }
+    fun signOut() { Push.stop(a); a.sessions.clear(); a.cache.clear(); images.evictAll(); sig = ""; rcFull = null; _rates.value = EMPTY; todo = emptyMap(); after = null; issued = emptyList(); open = null; _data.value = Data(); _user.value = null; InboxWorker.stop(a) }
 
     /** يحدّث الجلسة المحفوظة بعد تغيير حسابي أو كلمة سري */
     fun keepSession(raw: Doc?, token: String?) { val s = a.sessions.current ?: return; val n = Session(token ?: s.token, raw?.let(User::of) ?: s.user, raw ?: s.raw); a.sessions.save(n); _user.value = n.user }
 
     fun selfDoc(): Doc = a.sessions.current?.raw ?: EMPTY
+
+    /** هل تصل التنبيهات إلى هذا الجوال فوراً */
+    suspend fun alerts() = Push.look(a)
+    suspend fun tryAlert() = Push.test(a)
 
     private suspend fun loadCache() = withContext(Dispatchers.IO) {
         val c = a.cache
@@ -156,12 +162,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 _data.value = d; sig = s
                 // صلاحياتي قد يغيّرها المدير وأنا داخل
                 d.users.firstOrNull { it.str("id") == u.id }?.let { x -> if (User.of(x) != u) keepSession(x, null) }
-                // خبر وصل والتطبيق مفتوح: سطر قصير يكفي، فالقائمة نفسها تحدّثت. وإن أُغلقت الشاشة أثناء الجلب تُرك للتنبيه
-                if (MainActivity.visible) InboxWorker.news(a, u, d.notices).let { l -> if (!force && l.isNotEmpty()) say(if (l.size == 1) "${l[0].title}: ${l[0].text}" else newsText(l.size)) }
+                // خبر وصل والتطبيق مفتوح: سطر قصير يكفي، فالقائمة نفسها تحدّثت، ويزول تنبيه سابق عن الإشعار نفسه. وإن أُغلقت الشاشة أثناء الجلب تُرك للتنبيه
+                if (MainActivity.visible) InboxWorker.news(a, u, d.notices).let { l -> l.forEach { InboxWorker.clear(a, it.no) }; if (!force && l.isNotEmpty()) say(if (l.size == 1) "${l[0].title}: ${l[0].text}" else newsText(l.size)) }
                 withContext(Dispatchers.IO) { a.cache.run { write("notices", d.notices.associate { it.no to it.d }); write("ships", d.ships); write("invoices", d.invoices); write("receipts", d.receipts); write("customers", cus); write("loads", wh); write("currencies", k["pst_curr"]!!); write("quotes", d.quotes); write("products", d.products); write("icosts", d.icosts); write("cod", d.cod); write("policy", k["pst_revpol"]!!); time = 0 } }
             }
             val box = try { api.inbox() } catch (e: SessionExpired) { throw e } catch (e: ApiException) { _data.value.inbox }
-            _data.update { it.copy(inbox = box, offline = false, syncedAt = System.currentTimeMillis()) }
+            _data.update { it.copy(inbox = box, offline = false, syncedAt = System.currentTimeMillis()) }; if (MainActivity.visible) InboxWorker.read(a, box)
         } catch (e: NetworkException) { _data.update { it.copy(offline = true) }; if (force) throw e }
         finally { _data.update { it.copy(refreshing = false) } }
     }

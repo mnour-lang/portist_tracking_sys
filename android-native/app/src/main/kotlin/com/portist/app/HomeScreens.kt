@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -130,6 +131,7 @@ class Go(val icon: ImageVector, val title: String, val sub: String = "", val bad
 
 @Composable fun MoreScreen(model: AppModel, d: Data, u: User, nav: NavController) {
     var out by remember { mutableStateOf(false) }; val tk = d.inbox.obj("tk"); var check by rememberSaveable { mutableStateOf(false) }; if (check) CheckDrawer(model) { check = false }
+    val ctx = LocalContext.current; var alerts by rememberSaveable { mutableStateOf(false) }; if (alerts) AlertsDrawer(model) { alerts = false }
     Page("المزيد", sub = "إصدار التطبيق ${ltr(BuildConfig.VERSION_NAME)}") { p -> Column(Modifier.padding(p).verticalScroll(rememberScrollState()).padding(16.dp, 12.dp, 16.dp, 24.dp), Arrangement.spacedBy(10.dp)) {
         SyncNote(model, d); Waiting(d, nav)
         Panel { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
@@ -152,6 +154,7 @@ class Go(val icon: ImageVector, val title: String, val sub: String = "", val bad
             if (u.can("users")) add(Go(Icons.Outlined.History, "سجل العمليات", "من عدّل ماذا ومتى") { nav.go("activity") })
             if (u.can("users")) add(Go(Icons.Outlined.BugReport, "سجل أخطاء النظام", "أخطاء الخادم والموقع والتطبيق") { nav.go("syslog") })
             add(Go(Icons.Outlined.Settings, "الإعدادات", if (u.can("settings")) "كلمة السر والعملات والطباعة والسياسة المحاسبية" else "كلمة السر") { nav.go("settings") })
+            add(Go(Icons.Outlined.NotificationsActive, "التنبيهات", alertsNote(ctx)) { alerts = true })
             add(Go(Icons.Outlined.NetworkCheck, "فحص الاتصال", "هل يصل التطبيق إلى الخادم من هذه الشبكة") { check = true })
         })
         OutlinedButton({ out = true }, Modifier.fillMaxWidth().padding(top = 6.dp).heightIn(min = 52.dp), shape = MaterialTheme.shapes.medium) { Icon(Icons.AutoMirrored.Outlined.Logout, null, Modifier.size(20.dp), MaterialTheme.colorScheme.error); Spacer(Modifier.width(8.dp)); Text("تسجيل الخروج", color = MaterialTheme.colorScheme.error) }

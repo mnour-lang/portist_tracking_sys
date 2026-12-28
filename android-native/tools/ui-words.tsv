@@ -499,9 +499,6 @@
 يصلك إشعار على الجوال عند انتقال شحنتك إلى مرحلة جديدة	You get a notification on the phone when your shipment moves to a new stage	Sevkiyatınız yeni bir aşamaya geçince telefonunuza bildirim gelir
 تُمسح البيانات المحفوظة على هذا الجوال، وتبقى بياناتك على الخادم كما هي.	The data saved on this phone is erased; your data stays on the server as it is.	Bu telefonda kayıtlı veriler silinir; verileriniz sunucuda olduğu gibi kalır.
 المهام والرسائل	Tasks and messages	Görevler ve mesajlar
-رسائل غير مقروءة	Unread messages	Okunmamış mesaj
-إشارات إليك في التعليقات	Mentions of you in comments	Yorumlarda sizden söz edildi
-مهام مفتوحة	Open tasks	Açık görev
 رقم العرض أو العميل أو المرجع	Number, customer or reference	No, müşteri veya referans
 لا توجد عروض أسعار بعد	No quotations yet	Henüz teklif yok
 أنشئ عرضاً ثم حوّله إلى فاتورة عند قبوله	Create a quotation, then convert it to an invoice once accepted	Teklif oluşturun, kabul edilince faturaya dönüştürün
@@ -1295,10 +1292,6 @@
 تجاوزت الفاتورة تاريخ الاستحقاق ({}) والمتبقي {}	The invoice passed its due date ({1}); {2} remaining	Faturanın vadesi geçti ({1}); kalan {2}
 حمولة {} في المستودع منذ {} يوماً	Consignment {1} in the warehouse for {2} days	{1} yükü {2} gündür depoda
 حمّلها في شحنة أو أبلغ العميل ({})	Load it in a shipment or inform the customer ({1})	Bir sevkiyata yükleyin veya müşteriye haber verin ({1})
-# إشعار الجوال
-{#} رسائل غير مقروءة	{1} unread messages	{1} okunmamış mesaj
-{#} مهام مفتوحة	{1} open tasks	{1} açık görev
-{#} إشارات إليك في التعليقات	{1} mentions of you in comments	Yorumlarda sizden {1} söz edilme
 # عمليات يسجلها الموقع
 رفع بيانات الجهاز	Upload device data	Cihaz verilerini yükle
 تسديد تكلفة شحنة	Pay a shipment cost	Sevkiyat maliyetini öde
@@ -1501,3 +1494,48 @@
 |صدر إشعاران|إشعارات صدرت|إشعاراً صدرت	1 notice issued|notices issued	1 bildirim düzenlendi|bildirim düzenlendi
 -السلام عليكم {}،\nمعكم {} من Portist Lojistik. لديكم بضاعة جاهزة للتسليم: {}.{}\nنرجو تأكيد العنوان والوقت المناسب للتسليم.
 -العنوان المسجّل لدينا
+# التنبيهات الفورية
+تصل إلى هذا الجوال فوراً	They reach this phone at once	Bu telefona anında gelir
+تصل إلى هذا الجوال خلال 15 دقيقة تقريباً	They reach this phone within about 15 minutes	Bu telefona yaklaşık 15 dakika içinde gelir
+التنبيهات	Alerts	Bildirimler
+التنبيهات على هذا الجوال	Alerts on this phone	Bu telefondaki bildirimler
+يسأل التطبيق الخادم وخدمات Google على هذا الجوال	The app is asking the server and Google services on this phone	Uygulama sunucuya ve bu telefondaki Google hizmetlerine soruyor
+الإشعارات موقوفة في إعدادات الجوال	Notifications are off in the phone's settings	Bildirimler telefon ayarlarında kapalı
+لا تظهر تنبيهات التطبيق حتى تسمح بها.	The app's alerts are not shown until you allow them.	İzin verene kadar uygulamanın bildirimleri görünmez.
+الجوال يمنع التطبيق من العمل في الخلفية	The phone stops the app from working in the background	Telefon, uygulamanın arka planda çalışmasını engelliyor
+لا تصلك التنبيهات والتطبيق مغلق. ارفع المنع من إعدادات البطارية في صفحة التطبيق.	Alerts do not reach you while the app is closed. Allow it in the battery settings on the app's page.	Uygulama kapalıyken bildirim almazsınız. Uygulama sayfasındaki pil ayarlarından izin verin.
+التنبيهات فورية	Alerts are instant	Bildirimler anında geliyor
+يصلك التنبيه لحظة صدوره، ولو كان التطبيق مغلقاً.	An alert reaches you the moment it is sent, even when the app is closed.	Uygulama kapalı olsa bile bildirim gönderildiği anda gelir.
+التنبيهات تصل خلال 15 دقيقة تقريباً	Alerts arrive within about 15 minutes	Bildirimler yaklaşık 15 dakika içinde gelir
+التنبيهات الفورية غير مفعّلة على الخادم بعد.	Instant alerts are not enabled on the server yet.	Anında bildirimler sunucuda henüz etkin değil.
+التنبيهات الفورية تحتاج خدمات Google Play، وهي غير متاحة على هذا الجوال أو تحتاج تحديثاً.	Instant alerts need Google Play services, which are not available on this phone or need an update.	Anında bildirim için Google Play hizmetleri gerekir; bu telefonda yok veya güncellenmesi gerekiyor.
+لم تسجّل خدمات Google هذا الجوال. تحقق من الإنترنت ومن تحديث «خدمات Google Play»، ثم أعد المحاولة.	Google services did not register this phone. Check the internet and that «Google Play services» is up to date, then try again.	Google hizmetleri bu telefonu kaydetmedi. İnterneti ve «Google Play hizmetleri» güncellemesini kontrol edip yeniden deneyin.
+لا يوجد اتصال بالخادم الآن. أعد المحاولة عند توفر الشبكة.	No connection to the server now. Try again when the network is back.	Şu anda sunucuya bağlantı yok. Ağ gelince yeniden deneyin.
+إرسال تنبيه تجريبي	Send a test alert	Deneme bildirimi gönder
+بانتظار وصول التنبيه…	Waiting for the alert…	Bildirim bekleniyor…
+وصل التنبيه التجريبي	The test alert arrived	Deneme bildirimi geldi
+تنبيهات الشركة تصل إلى هذا الجوال بالطريق نفسه، لحظة صدورها.	Company alerts reach this phone the same way, the moment they are sent.	Şirket bildirimleri bu telefona aynı yoldan, gönderildiği anda gelir.
+لم يصل التنبيه التجريبي بعد	The test alert has not arrived yet	Deneme bildirimi henüz gelmedi
+قد يؤخره توفير البطارية. اسمح للتطبيق بالعمل في الخلفية من إعدادات البطارية في الجوال، ثم أعد التجربة.	Battery saving may delay it. Allow the app to work in the background in the phone's battery settings, then test again.	Pil tasarrufu geciktirebilir. Telefonun pil ayarlarından uygulamanın arka planda çalışmasına izin verip yeniden deneyin.
+تعذر إرسال التنبيه التجريبي	Could not send the test alert	Deneme bildirimi gönderilemedi
+إعدادات الإشعارات في الجوال	Phone notification settings	Telefondaki bildirim ayarları
+التنبيهات الفورية تعمل على هذا الجوال	Instant alerts work on this phone	Anında bildirimler bu telefonda çalışıyor
+إشعار التسليم {}	Delivery notice {1}	{1} teslimat bildirimi
+فيه جديد. المسه لعرض التفاصيل	There is something new. Touch to see the details	Yeni bir gelişme var. Ayrıntılar için dokunun
+رسالة واحدة غير مقروءة|رسالتان غير مقروءتين|رسائل غير مقروءة|رسالة غير مقروءة	1 unread message|unread messages	1 okunmamış mesaj|okunmamış mesaj
+إشارة واحدة إليك في التعليقات|إشارتان إليك في التعليقات|إشارات إليك في التعليقات|إشارة إليك في التعليقات	1 mention of you in comments|mentions of you in comments	Yorumlarda sizden 1 kez söz edildi|Yorumlarda sizden {1} kez söz edildi
+مهمة واحدة مفتوحة|مهمتان مفتوحتان|مهام مفتوحة|مهمة مفتوحة	1 open task|open tasks	1 açık görev|açık görev
+مهمة واحدة متأخرة|مهمتان متأخرتان|مهام متأخرة|مهمة متأخرة	1 overdue task|overdue tasks	1 gecikmiş görev|gecikmiş görev
+هذا الجوال غير مسجّل للتنبيهات الفورية. أغلق التطبيق وافتحه ثم حاول من جديد	This phone is not registered for instant alerts. Close the app, open it and try again	Bu telefon anında bildirimler için kayıtlı değil. Uygulamayı kapatıp açın ve yeniden deneyin
+لم يعد هذا الجوال مسجّلاً لدى Google. أغلق التطبيق وافتحه ثم حاول من جديد	This phone is no longer registered with Google. Close the app, open it and try again	Bu telefon artık Google'da kayıtlı değil. Uygulamayı kapatıp açın ve yeniden deneyin
+لم يُضف مفتاح Firebase إلى إعدادات الخادم بعد	The Firebase key has not been added to the server's settings yet	Firebase anahtarı sunucu ayarlarına henüz eklenmedi
+مفتاح Firebase في إعدادات الخادم غير كامل. انسخ محتوى ملف firebase-adminsdk كله من جديد	The Firebase key in the server's settings is incomplete. Copy the whole firebase-adminsdk file again	Sunucu ayarlarındaki Firebase anahtarı eksik. firebase-adminsdk dosyasının tamamını yeniden kopyalayın
+الملف الموضوع في إعدادات الخادم هو google-services.json. المطلوب ملف المفتاح الذي في اسمه firebase-adminsdk	The file in the server's settings is google-services.json. The key file with firebase-adminsdk in its name is needed	Sunucu ayarlarındaki dosya google-services.json. Adında firebase-adminsdk geçen anahtar dosyası gerekiyor
+رفض Google مفتاح Firebase. أنشئ مفتاحاً جديداً وضعه في إعدادات الخادم	Google rejected the Firebase key. Create a new key and put it in the server's settings	Google, Firebase anahtarını reddetti. Yeni bir anahtar oluşturup sunucu ayarlarına koyun
+رفض Google مفتاح Firebase. أنشئ مفتاحاً جديداً وضعه في إعدادات الخادم ({})	Google rejected the Firebase key. Create a new key and put it in the server's settings ({1})	Google, Firebase anahtarını reddetti. Yeni bir anahtar oluşturup sunucu ayarlarına koyun ({1})
+لا يسمح مشروع Firebase لهذا المفتاح بإرسال التنبيهات. تأكد أن خدمة Firebase Cloud Messaging مفعّلة فيه	The Firebase project does not let this key send alerts. Make sure Firebase Cloud Messaging is enabled in it	Firebase projesi bu anahtarın bildirim göndermesine izin vermiyor. Projede Firebase Cloud Messaging'in etkin olduğundan emin olun
+لا يسمح مشروع Firebase لهذا المفتاح بإرسال التنبيهات. تأكد أن خدمة Firebase Cloud Messaging مفعّلة فيه ({})	The Firebase project does not let this key send alerts. Make sure Firebase Cloud Messaging is enabled in it ({1})	Firebase projesi bu anahtarın bildirim göndermesine izin vermiyor. Projede Firebase Cloud Messaging'in etkin olduğundan emin olun ({1})
+مفتاح Firebase في إعدادات الخادم لمشروع آخر غير مشروع التطبيق	The Firebase key in the server's settings belongs to another project, not the app's	Sunucu ayarlarındaki Firebase anahtarı uygulamanın projesine değil, başka bir projeye ait
+خدمة التنبيهات لدى Google لا تستجيب الآن. حاول بعد قليل	Google's alert service is not responding now. Try again shortly	Google'ın bildirim hizmeti şu anda yanıt vermiyor. Birazdan yeniden deneyin
+خدمة التنبيهات لدى Google لا تستجيب الآن. حاول بعد قليل ({})	Google's alert service is not responding now. Try again shortly ({1})	Google'ın bildirim hizmeti şu anda yanıt vermiyor. Birazdan yeniden deneyin ({1})
+-لم يعد هذا الجوال

@@ -15,7 +15,25 @@ import java.util.concurrent.TimeUnit
 open class TestApp : PortistApp() {
     override fun onCreate() { if (Said.lang.isNotEmpty()) { getSharedPreferences("ui", 0).edit().putString("lang", Said.lang).commit(); Said.start() }; org.robolectric.Shadows.shadowOf(this).grantPermissions(android.Manifest.permission.CAMERA); super.onCreate() }
     override val lens get() = FakeLens
+    override val google get() = FakePhone
     override val server get() = LocalServer.url; override val outside get() = Elsewhere.url; override val rateSources get() = listOf(com.portist.core.RateSource("open.er-api.com", FakeRates.url, "", ""))
+}
+
+/** خدمات Google على جوال الاختبار، وهي غائبة ما لم يطلبها. والرسالة تصل إلى الخدمة كما يوصلها أندرويد: في خيط خلفي */
+object FakePhone : Google {
+    const val ID = "cAbCdEfGhIjKlMnOpQrS01"
+    @Volatile var here = false; @Volatile var fail: Exception? = null; @Volatile var forgotten = 0; lateinit var service: PushService
+    /** جوال فيه خدمات Google */
+    fun turnOn() { service = org.robolectric.Robolectric.setupService(PushService::class.java); here = true }
+    override fun ready(c: android.content.Context) = here
+    /** يردّ بعد قليل كما يردّ Google، للسبب نفسه المذكور في Elsewhere */
+    override suspend fun register() { kotlinx.coroutines.delay(200); fail?.let { throw it }; kotlin.concurrent.thread { Thread.sleep(200); service.onRegistered(ID) } }
+    override fun forget() { forgotten++ }
+    fun receive(m: Map<String, String>) = kotlin.concurrent.thread { service.onMessageReceived(com.google.firebase.messaging.RemoteMessage.Builder(ID).setData(m).build()) }.join()
+}
+/** بديل Google عند الخادم المحلي (tests/fake-google.js): ما أرسله الخادم إلى الجوالات، ويُضبط ردّه */
+object FakeGoogle {
+    fun ask(set: String = ""): List<com.portist.core.Doc> = java.net.URI(LocalServer.url.replace("/api", "/google")).toURL().openConnection().run { if (set.isNotEmpty()) { doOutput = true; getOutputStream().use { it.write(set.toByteArray()) } }; kotlinx.serialization.json.Json.parseToJsonElement(getInputStream().bufferedReader().readText()).let { l -> (l as kotlinx.serialization.json.JsonArray).map { it as com.portist.core.Doc } } }
 }
 
 /** كاميرا الاختبار: كل ضغطة تكتب صورة بلون جديد، أو next إن وُضعت */
@@ -31,17 +49,19 @@ object FakeLens : Lens {
 /** التطبيق متصلاً بالخادم عبر سلك يقطعه الاختبار ويعيده */
 class WireApp : TestApp() { override val server get() = Wire.url }
 object Wire {
-    private val live = java.util.Collections.synchronizedSet(HashSet<java.net.Socket>()); @Volatile private var up = true; private var door: ServerSocket? = null
+    private val live = java.util.Collections.synchronizedSet(HashSet<java.net.Socket>()); @Volatile private var up = true; @Volatile private var still = false; private var door: ServerSocket? = null
     private fun open(port: Int): Int {
         val to = java.net.URI(LocalServer.url).port; val s = ServerSocket(port); val run = { b: () -> Unit -> kotlin.concurrent.thread(isDaemon = true) { try { b() } catch (_: java.io.IOException) {} } }
-        run { while (true) { val c = s.accept(); if (!up) { c.close(); continue }; val t = java.net.Socket("localhost", to); live += listOf(c, t); for ((a, b) in listOf(c to t, t to c)) run { try { a.getInputStream().copyTo(b.getOutputStream()) } finally { a.close(); b.close(); live -= setOf(a, b) } } } }
+        run { while (true) { val c = s.accept(); if (!up) { c.close(); continue }; if (still) { live += c; continue }; val t = java.net.Socket("localhost", to); live += listOf(c, t); for ((a, b) in listOf(c to t, t to c)) run { try { a.getInputStream().copyTo(b.getOutputStream()) } finally { a.close(); b.close(); live -= setOf(a, b) } } } }
         door = s; return s.localPort
     }
     private val port by lazy { open(0) }; val url get() = "http://localhost:$port/api"
     fun cut() { up = false; live.toList().forEach { it.close() } }
+    /** يُفتح الاتصال ولا يأتي ردّ: كشبكة معلّقة */
+    fun hang() { live.toList().forEach { it.close() }; still = true }
     /** لا يجيب أحد أصلاً: كشبكة لا تصل إلى الخادم */
     fun shut() { check(port > 0); cut(); door!!.close() }
-    fun mend() { up = true; if (door?.isClosed == true) open(port) }
+    fun mend() { up = true; if (still) { still = false; live.toList().forEach { it.close() } }; if (door?.isClosed == true) open(port) }
 }
 
 /**

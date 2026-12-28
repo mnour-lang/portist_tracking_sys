@@ -23,7 +23,7 @@ abstract class WithServer {
 
     @BeforeAll fun up() = runBlocking {
         val port = ServerSocket(0).use { it.localPort }
-        proc = ProcessBuilder("node", "tests/devserver.js").directory(File(System.getenv("PORTIST_REPO"))).apply { environment()["PORT"] = "$port"; redirectErrorStream(true) }.start()
+        proc = ProcessBuilder("node", "tests/devserver.js").directory(File(System.getenv("PORTIST_REPO"))).apply { environment()["PORT"] = "$port"; environment()["FAKE_GOOGLE"] = "1"; redirectErrorStream(true) }.start()
         val r = proc.inputStream.bufferedReader()
         while (true) { val l = r.readLine() ?: error("server died"); if ("up" in l) break }
         url = "http://localhost:$port/api"
