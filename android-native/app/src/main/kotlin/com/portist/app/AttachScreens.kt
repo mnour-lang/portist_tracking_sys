@@ -171,9 +171,11 @@ private fun facts(x: Attachment) = listOf(x.no, x.date).filter { it.isNotEmpty()
                         Icon(Icons.Outlined.Close, null, Modifier.align(Alignment.TopEnd).padding(4.dp).size(20.dp).background(Color(0xB3000000), androidx.compose.foundation.shape.CircleShape).padding(3.dp), Color.White); Text("${i + 1}", Modifier.align(Alignment.BottomStart).padding(4.dp).background(Color(0xB3000000), MaterialTheme.shapes.extraSmall).padding(7.dp, 1.dp), color = Color.White, style = MaterialTheme.typography.labelSmall) } } }
                 if (prep) Box(Modifier.size(96.dp, 128.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant).semanticsLabel("جارٍ التجهيز…"), Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(cam, Modifier.weight(1f).heightIn(min = 52.dp), enabled = !prep, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.PhotoCamera, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text(if (pages.isEmpty()) "تصوير الورقة" else "تصوير صفحة أخرى") }
-                OutlinedButton({ try { files.launch(if (pages.isEmpty()) arrayOf(Attachment.PDF, "image/*") else arrayOf("image/*")) } catch (_: ActivityNotFoundException) { model.say("لا يوجد تطبيق ملفات على هذا الجهاز") } }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = !prep, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.AttachFile, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text(if (pages.isEmpty()) "ملف PDF أو صور" else "إضافة صور أخرى") }
+            // هامش أضيق: كلمة طويلة بخط كبير لا تنقسم بين سطرين
+            val tight = PaddingValues(12.dp, 8.dp)
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(cam, Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp), enabled = !prep, shape = MaterialTheme.shapes.medium, contentPadding = tight) { Icon(Icons.Outlined.PhotoCamera, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text(if (pages.isEmpty()) "تصوير الورقة" else "تصوير صفحة أخرى") }
+                OutlinedButton({ try { files.launch(if (pages.isEmpty()) arrayOf(Attachment.PDF, "image/*") else arrayOf("image/*")) } catch (_: ActivityNotFoundException) { model.say("لا يوجد تطبيق ملفات على هذا الجهاز") } }, Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp), enabled = !prep, shape = MaterialTheme.shapes.medium, contentPadding = tight) { Icon(Icons.Outlined.AttachFile, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)); Text(if (pages.isEmpty()) "ملف PDF أو صور" else "إضافة صور أخرى") }
             }
             Muted("ملف PDF واحد حتى 15 ميغابايت، أو صور صفحات المستند نفسه وتُجمع في ملف واحد")
         }
