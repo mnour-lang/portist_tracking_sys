@@ -1518,7 +1518,7 @@
 لم يصل التنبيه التجريبي بعد	The test alert has not arrived yet	Deneme bildirimi henüz gelmedi
 قد يؤخره توفير البطارية. اسمح للتطبيق بالعمل في الخلفية من إعدادات البطارية في الجوال، ثم أعد التجربة.	Battery saving may delay it. Allow the app to work in the background in the phone's battery settings, then test again.	Pil tasarrufu geciktirebilir. Telefonun pil ayarlarından uygulamanın arka planda çalışmasına izin verip yeniden deneyin.
 تعذر إرسال التنبيه التجريبي	Could not send the test alert	Deneme bildirimi gönderilemedi
-إعدادات الإشعارات في الجوال	Notification settings on the phone	Telefondaki bildirim ayarları
+إعدادات الإشعارات في الجوال	Phone notification settings	Telefondaki bildirim ayarları
 التنبيهات الفورية تعمل على هذا الجوال	Instant alerts work on this phone	Anında bildirimler bu telefonda çalışıyor
 إشعار التسليم {}	Delivery notice {1}	{1} teslimat bildirimi
 فيه جديد. المسه لعرض التفاصيل	There is something new. Touch to see the details	Yeni bir gelişme var. Ayrıntılar için dokunun
