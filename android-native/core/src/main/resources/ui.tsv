@@ -73,6 +73,8 @@
 {#} لفة	{1} rolls	{1} rulo
 {#} م.ب	{1} MB	{1} MB
 {#} م³	{1} m³	{1} m³
+{#} مستندات	{1} documents	{1} belge
+{#} مستنداً	{1} documents	{1} belge
 {#} مسودات لم تكتمل	{1} unfinished drafts	{1} yarım kalan taslak
 {#} مسودة لم تكتمل	{1} unfinished drafts	{1} yarım kalan taslak
 {#} ملاحظات للعلم	{1} notes	{1} not
@@ -102,7 +104,7 @@
 {} بتاريخ {}: {}	{1} on {2}: {3}	{1}, {2}: {3}
 {} بقيمة	{1} worth	{1}, tutar:
 {} بمبلغ {}.	{1} for {2}.	{1}, {2}.
-{} تُحذف معها صور الحمولة التي لم تُرسل.	{1} The consignment photos that were not sent are deleted with it.	{1} Gönderilmemiş yük fotoğrafları da silinir.
+{} تُحذف معها صورها ومستنداتها التي لم تُرسل.	{1} Its photos and documents that were not sent are deleted with it.	{1} Gönderilmemiş fotoğrafları ve belgeleri de silinir.
 {} على {}، {}. تُسجَّل دفعة بتاريخ اليوم على كل بند.	{1} for {2}, {3}. A payment dated today is recorded on each item.	{2}: {1}, {3}. Her kaleme bugünün tarihiyle ödeme kaydedilir.
 {} غير موزَّع، يُسجَّل رصيداً دائناً للعميل	{1} unallocated, recorded as the customer's credit balance	{1} dağıtılmadı, müşterinin alacak bakiyesi olarak kaydedilir
 {} في الإجمالي	{1} in the total	{1} (toplamda)
@@ -120,7 +122,7 @@
 {} مع الإعدادات	{1} together with the settings	{1} (ayarlar dahil)
 {} مفتوحة	{1} open	{1} açık
 {} من {}	{1} of {2}	{1} / {2}
-{} من صور البضاعة وملفات التصدير. نقلها إلى تخزين الملفات الخاص يخفف القاعدة، ولا يغيّر شيئاً في العرض.	{1} of goods photos and export files. Moving them to private file storage lightens the database and changes nothing in how they are shown.	{1} mal fotoğrafı ve dışa aktarma dosyası. Özel dosya deposuna taşımak veritabanını hafifletir, görünümde bir şey değiştirmez.
+{} من الصور والمستندات وملفات التصدير. نقلها إلى تخزين الملفات الخاص يخفف القاعدة، ولا يغيّر شيئاً في العرض.	{1} of photos, documents and export files. Moving them to private file storage lightens the database and changes nothing in how they are shown.	{1} fotoğraf, belge ve dışa aktarma dosyası. Özel dosya deposuna taşımak veritabanını hafifletir, görünümde bir şey değiştirmez.
 {} موزَّع على {} ({})	{1} allocated to {2} ({3})	{2} faturasına {1} dağıtıldı ({3})
 {} و{}	{1} and {2}	{1} ve {2}
 {} و{} غيرهم	{1} and {2} others	{1} ve {2} kişi daha
@@ -189,8 +191,10 @@
 أضف حمولة، أو حمّلها من المستودع	Add a consignment, or load one from the warehouse	Yük ekleyin veya depodan yükleyin
 أضف صنفاً واحداً على الأقل	Add at least one item	En az bir kalem ekleyin
 أضف عميلاً من الدليل	Add a customer from the directory	Rehberden müşteri ekleyin
+أضف فاتورة البضاعة أو البيان الجمركي أو غيرهما: صوّر الورقة أو اختر ملفها	Add the commercial invoice, the customs declaration or another document: photograph the paper or choose its file	Mal faturasını, gümrük beyannamesini veya başka bir belgeyi ekleyin: kâğıdın fotoğrafını çekin ya da dosyasını seçin
 أضف فاتورة واحدة على الأقل	Add at least one invoice	En az bir fatura ekleyin
 أضف فاتورة واحدة على الأقل قبل الترحيل	Add at least one invoice before posting	Kesinleştirmeden önce en az bir fatura ekleyin
+أضف ملف المستند أو صوره أولاً	Add the document file or its images first	Önce belge dosyasını veya görsellerini ekleyin
 أضف مهمة وأسندها لأحد الزملاء	Add a task and assign it to a colleague	Görev ekleyin ve bir meslektaşınıza atayın
 أعدّه	Prepared by	Hazırlayan
 أعلى 3 شحنات ربحاً وأدنى شحنتين من {}	The 3 most profitable shipments and the 2 least, out of {1}	{1} sevkiyat içinde en kârlı 3 ve en az kârlı 2
@@ -268,6 +272,7 @@
 إرفاق سجل	Attach a record	Kayıt ekle
 إزالة التصفية	Remove the filter	Filtreyi kaldır
 إزالة العميل	Remove customer	Müşteriyi kaldır
+إزالة الملف	Remove the file	Dosyayı kaldır
 إشارة واحدة إليك	1 mention of you	Sizden 1 kez söz edildi
 إشارة واحدة إليك في التعليقات	1 mention of you in comments	Yorumlarda sizden 1 kez söz edildi
 إشارة واحدة إليك في التعليقات لم تُقرأ	1 unread mention of you in comments	Sizden söz eden 1 okunmamış yorum
@@ -307,6 +312,7 @@
 إضافة تكلفة شحنة	Add a shipment cost	Sevkiyat maliyeti ekle
 إضافة حمولة	Add consignment	Yük ekle
 إضافة صنف	Add item	Kalem ekle
+إضافة صور أخرى	Add more images	Başka görsel ekle
 إضافة صور حمولة	Add consignment photos	Yük fotoğrafı ekle
 إضافة صور حمولة مستودع	Add warehouse consignment photos	Depo yükü fotoğrafı ekle
 إضافة عملة	Add currency	Para birimi ekle
@@ -316,6 +322,7 @@
 إضافة مدير أو إلغاؤه للمدير الأعلى فقط	Only the super admin can add or remove an admin	Yönetici ekleme/kaldırma yalnızca süper yöneticiye aittir
 إضافة مستخدم	Add user	Kullanıcı ekle
 إضافة مستلم	Add receiver	Alıcı ekle
+إضافة مستند	Add document	Belge ekle
 إضافة من المستودع ({})	Add from the warehouse ({1})	Depodan ekle ({1})
 إضافة وحفظ	Add and save	Ekle ve kaydet
 إضافته إلى العملاء	Add to customers	Müşterilere ekle
@@ -393,6 +400,7 @@
 اختر العمود الذي يُحسب منه	Choose the column it is calculated from	Hesaplanacağı sütunu seçin
 اختر العميل المرسل من العملاء المسجلين	Choose the sender from registered customers	Göndereni kayıtlı müşterilerden seçin
 اختر المسؤول عن المهمة	Choose the assignee	Görevin sorumlusunu seçin
+اختر المستندات التي يجب أن تكون موجودة قبل انطلاق الشحنة. يظهر تنبيه إلى أن تُضاف، ولا يمنع العمل	Choose the documents that must be there before the shipment leaves. A reminder shows until they are added, and it never blocks work	Sevkiyat yola çıkmadan önce bulunması gereken belgeleri seçin. Eklenene kadar bir hatırlatma görünür, işi engellemez
 اختر تاريخ الفاتورة	Choose the invoice date	Fatura tarihini seçin
 اختر تاريخ الوصل	Choose the receipt date	Makbuz tarihini seçin
 اختر حمولة واحدة على الأقل	Choose at least one consignment	En az bir yük seçin
@@ -400,10 +408,12 @@
 اختر عضواً واحداً على الأقل	Choose at least one member	En az bir üye seçin
 اختر عملة واحدة على الأقل	Choose at least one currency	En az bir para birimi seçin
 اختر عميلاً واحداً على الأقل لهذا الحساب	Choose at least one customer for this account	Bu hesap için en az bir müşteri seçin
+اختر ملف PDF واحداً، أو صور صفحات المستند نفسه	Choose one PDF, or images of the pages of the same document	Tek bir PDF ya da aynı belgenin sayfa görsellerini seçin
 اختر من الاقتراحات	Choose from the suggestions	Önerilerden seçin
 اختر من الاقتراحات. الفاتورة المرتبطة بشحنة تُسجَّل تكلفتها على شحنتها	Choose from the suggestions. The cost of an invoice linked to a shipment is recorded on its shipment	Önerilerden seçin. Sevkiyata bağlı faturanın maliyeti sevkiyatına kaydedilir
 اختر موظف التسليم أو اكتب اسمه	Choose the delivery agent or enter their name	Teslimat görevlisini seçin veya adını yazın
 اختر موظفاً يملك صلاحية التسليم	Choose a staff member with the delivery permission	Teslimat yetkisi olan bir personel seçin
+اختر نوع المستند	Choose the document type	Belge türünü seçin
 اختيار	Choose	Seç
 اختيار التاريخ	Choose the date	Tarih seç
 اختياري، ويصل إلى {}.	Optional. {1} will see it.	İsteğe bağlı. {1} görür.
@@ -447,6 +457,7 @@
 اسم المرسل	Sender name	Gönderen adı
 اسم المستلم	Consignee name	Alıcı adı
 اسم المستلم غير مسجَّل	Consignee name is not registered	Alıcı adı kayıtlı değil
+اسم المستند	Document name	Belge adı
 اسم المنتج	Product name	Ürün adı
 اسم الناقل	Carrier name	Taşıyıcı adı
 اسمح بها من صفحة التطبيق في إعدادات الجوال، ضمن «الأذونات». ويمكنك اختيار صور محفوظة من المعرض.	Allow it on the app's page in the phone's settings, under “Permissions”. You can also pick saved photos from the gallery.	Telefon ayarlarındaki uygulama sayfasında “İzinler” bölümünden izin verin. Galeriden kayıtlı fotoğraf da seçebilirsiniz.
@@ -546,6 +557,7 @@
 البوليصة	Bill of lading	Konşimento
 البوليصة BL / AWB	BL / AWB bill of lading	Konşimento BL / AWB
 البيان	Description	Açıklama
+البيان الجمركي	Customs declaration	Gümrük beyannamesi
 البيانات فقط	Data only	Yalnızca veriler
 البيانات من آخر مزامنة {}	Data from the last sync {1}	Veriler son eşitlemeden: {1}
 التاريخ	Date	Tarih
@@ -566,6 +578,7 @@
 التسليم لم يُسجَّل بعد	The delivery is not recorded yet	Teslimat henüz kaydedilmedi
 التصفير للمدير فقط	Only an administrator can reset the data	Verileri yalnızca yönetici sıfırlayabilir
 التطبيق لا يصل إلى أي موقع من هذه الشبكة	The app cannot reach any site from this network	Uygulama bu ağdan hiçbir siteye ulaşamıyor
+التعديل لم يُحفظ بعد	The changes are not saved yet	Değişiklikler henüz kaydedilmedi
 التعليقات	Comments	Yorumlar
 التفاصيل	Details	Ayrıntılar
 التقاط صور	Take photos	Fotoğraf çek
@@ -607,6 +620,7 @@
 الحمولة	Consignment	Yük
 الحمولة {} محمّلة في الشحنة {}	Consignment {1} is loaded in shipment {2}	{1} yükü {2} sevkiyatına yüklenmiş
 الحمولة المرتبطة لم تعد موجودة	The linked consignment no longer exists	Bağlı yük artık yok
+الحمولة غير موجودة	The consignment does not exist	Yük bulunamadı
 الحمولة غير موجودة — احفظ الشحنة أولاً	Consignment not found — save the shipment first	Yük bulunamadı — önce sevkiyatı kaydedin
 الحمولة لم تُحفظ بعد	The consignment is not saved yet	Yük henüz kaydedilmedi
 الحمولة محمّلة في الشحنة {}. احذفها منها أولاً لتعود إلى المستودع	The consignment is loaded in shipment {1}. Delete it from there first so it returns to the warehouse	Yük {1} sevkiyatına yüklü. Depoya dönmesi için önce oradan silin
@@ -669,6 +683,7 @@
 الشحنة جاهزة للتسليم	The shipment is ready for delivery	Sevkiyat teslimata hazır
 الشحنة غير موجودة	Shipment not found	Sevkiyat bulunamadı
 الشحنة غير مُرحَّلة	The shipment is not posted	Sevkiyat kesinleştirilmemiş
+الشحنة كاملة	The whole shipment	Sevkiyatın tamamı
 الشحنة لم تصل بعد	The shipment has not arrived yet	Sevkiyat henüz ulaşmadı
 الشحنة لم تصل بعد حسب حالتها «{}».	The shipment has not arrived yet; its status is “{1}”.	Sevkiyat henüz ulaşmadı; durumu “{1}”.
 الشحنة لم تُحفظ بعد	The shipment is not saved yet	Sevkiyat henüz kaydedilmedi
@@ -830,8 +845,13 @@
 المستلم والعنوان	Consignee and address	Alıcı ve adres
 المستلم: {}	Consignee: {1}	Alıcı: {1}
 المستلمون المحفوظون	Saved receivers	Kayıtlı alıcılar
+المستند غير موجود	The document was not found	Belge bulunamadı
 المستند غير موجود. ربما حُذف من جهاز آخر	Document not found. It may have been deleted from another device	Belge bulunamadı. Başka bir cihazdan silinmiş olabilir
+المستند لم يُحفظ بعد	The document is not saved yet	Belge henüz kaydedilmedi
+المستندات	Documents	Belgeler
+المستندات ({})	Documents ({1})	Belgeler ({1})
 المستندات المطبوعة	Printed documents	Basılı belgeler
+المستندات المطلوبة	Required documents	Gerekli belgeler
 المستودع	Warehouse	Depo
 المستودع فارغ	The warehouse is empty	Depo boş
 المسلَّم	Delivered	Teslim edilen
@@ -845,6 +865,8 @@
 المفوتر	Invoiced	Faturalanan
 المقترح {}	Suggested {1}	Önerilen {1}
 المقترح من جدول العملات {}	Suggested by the currency table {1}	Para birimi tablosunun önerisi {1}
+الملف	File	Dosya
+الملف أكبر من 15 ميغابايت	The file is larger than 15 MB	Dosya 15 MB’den büyük
 الملف أكبر من 3 ميغابايت	The file is larger than 3 MB	Dosya 3 MB'dan büyük
 الملف أكبر من أن يُفتح على الجوال. استورده من الموقع	The file is too large to open on the phone. Import it from the website	Dosya telefonda açılamayacak kadar büyük. Web sitesinden içe aktarın
 الملف أكبر من الحد المسموح	The file is larger than allowed	Dosya izin verilen sınırdan büyük
@@ -996,6 +1018,7 @@
 تاريخ الدفع	Payment date	Ödeme tarihi
 تاريخ الشحن	Shipping date	Sevk tarihi
 تاريخ المرحلة	Stage date	Aşama tarihi
+تاريخ المستند (اختياري)	Document date (optional)	Belge tarihi (isteğe bağlı)
 تاريخ الملف {}	File date {1}	Dosya tarihi {1}
 تاريخ الهاتف أو ساعته غير صحيح	The phone's date or time is wrong	Telefonun tarihi veya saati yanlış
 تاريخ الورقة	Document date	Belge tarihi
@@ -1021,6 +1044,8 @@
 تحديث واحد في إشعارات التسليم	1 update in delivery notices	Teslimat bildirimlerinde 1 güncelleme
 تحديث يومي تلقائي	Automatic daily update	Günlük otomatik güncelleme
 تحديثان في إشعارات التسليم	2 updates in delivery notices	Teslimat bildirimlerinde 2 güncelleme
+تحديد المستندات المطلوبة	Set required documents	Gerekli belgeleri belirleme
+تحديد المطلوب	Set required	Gerekenleri seç
 تحدّثت أسعار الصرف	Exchange rates updated	Kurlar güncellendi
 تحدّثت أسعار الصرف من الإنترنت	Exchange rates were updated from the internet	Kurlar internetten güncellendi
 تحصيل المتبقي من {}	Collect the balance from {1}	Kalanı tahsil et: {1}
@@ -1092,6 +1117,9 @@
 تصل إلى هذا الجوال خلال 15 دقيقة تقريباً	They reach this phone within about 15 minutes	Bu telefona yaklaşık 15 dakika içinde gelir
 تصل إلى هذا الجوال فوراً	They reach this phone at once	Bu telefona anında gelir
 تصوير الرمز	Photograph the code	Kodu çek
+تصوير المستند	Photograph the document	Belgeyi fotoğrafla
+تصوير الورقة	Photograph the paper	Kâğıdın fotoğrafını çek
+تصوير صفحة أخرى	Photograph another page	Başka bir sayfa çek
 تطابق الوصولات مع «المدفوع» في الفواتير	Receipts reconcile with “Paid” on invoices	Makbuzlar faturalardaki “Ödenen” ile uyuşuyor
 تطبيق	Apply	Uygula
 تطبيق آخر	Another app	Başka uygulama
@@ -1108,12 +1136,14 @@
 تظهر في رسالة المشاركة حالة المستحق فقط، دون المبالغ	The shared message shows only the payment status, not the amounts	Paylaşılan mesajda yalnızca ödeme durumu görünür, tutarlar görünmez
 تظهر هنا الحمولات المطلوب منك تسليمها	Consignments for you to deliver appear here	Teslim edeceğiniz yükler burada görünür
 تظهر هنا الفواتير المتأخرة والحمولات بلا فاتورة والتحصيلات ومهامك	Overdue invoices, consignments without an invoice, collections and your tasks appear here	Vadesi geçen faturalar, faturasız yükler, tahsilatlar ve görevleriniz burada görünür
+تظهر هنا فاتورة البضاعة والبيان الجمركي وغيرهما بعد إضافتها	The commercial invoice, customs declaration and other documents appear here once added	Mal faturası, gümrük beyannamesi ve diğer belgeler eklendikten sonra burada görünür
 تعادل {}	Equals {1}	Karşılığı {1}
 تعديل	Edit	Düzenle
 تعديل {}	Edit {1}	Düzenle: {1}
 تعديل أو تغيير الموظف	Edit or reassign	Düzenle veya görevli değiştir
 تعديل إشعار {}	Change notice {1}	{1} bildirimini değiştir
 تعديل إشعار التسليم	Change delivery notice	Teslimat bildirimini değiştir
+تعديل البيانات	Edit details	Bilgileri düzenle
 تعديل التكلفة	Edit cost	Maliyeti düzenle
 تعديل الحمولة	Edit consignment	Yükü düzenle
 تعديل السياسة المحاسبية	Edit the accounting policy	Muhasebe politikasını düzenle
@@ -1129,6 +1159,7 @@
 تعديل الوصل	Edit receipt	Makbuzu düzenle
 تعديل الوصل {}	Edit receipt {1}	{1} makbuzunu düzenle
 تعديل الوصل لم يُحفظ بعد	The receipt changes are not saved yet	Makbuzdaki değişiklikler henüz kaydedilmedi
+تعديل بيانات المستند	Edit document details	Belge bilgilerini düzenle
 تعديل تاريخ مرحلة	Edit a stage date	Aşama tarihini düzenle
 تعديل تذييل المستندات	Edit the document footer	Belge alt bilgisini düzenle
 تعديل تعليقك	Edit your comment	Yorumunuzu düzenleyin
@@ -1136,6 +1167,7 @@
 تعديل حمولات	Edit consignments	Yükleri düzenle
 تعديل عميل	Edit a customer	Müşteri düzenle
 تعديل مستخدم	Edit user	Kullanıcıyı düzenle
+تعديل مستند	Edit document	Belge düzenleme
 تعذر إرسال التنبيه التجريبي	Could not send the test alert	Deneme bildirimi gönderilemedi
 تعذر التقاط الصورة. أعد المحاولة	The photo could not be taken. Try again	Fotoğraf çekilemedi. Yeniden deneyin
 تعذر الحفظ بسبب ازدحام — أعد المحاولة	Could not save because the server is busy — try again	Yoğunluk nedeniyle kaydedilemedi — yeniden deneyin
@@ -1151,23 +1183,28 @@
 تعذر جلب آخر الوصولات، فالنتيجة من آخر نسخة على الجوال. اسحب للأسفل للمحاولة من جديد	Could not fetch the latest receipts, so this result uses the last copy on the phone. Pull down to try again	Son makbuzlar alınamadı, sonuç telefondaki son kopyaya dayanıyor. Yeniden denemek için aşağı çekin
 تعذر جلب الأسعار. تحقق من الإنترنت، فبعض الشبكات تحجب مواقع الأسعار	Could not fetch the rates. Check the internet; some networks block rate websites	Kurlar alınamadı. İnterneti kontrol edin; bazı ağlar kur sitelerini engeller
 تعذر جلب الصور. تُرسل المعلومات وحدها	Could not fetch the photos. Only the details are sent	Fotoğraflar alınamadı. Yalnızca bilgiler gönderilir
+تعذر جلب المستندات	Could not load the documents	Belgeler alınamadı
 تعذر جلب الوصولات كاملة. تحقق من الاتصال ثم أعد المحاولة	Could not fetch all receipts. Check the connection and try again	Tüm makbuzlar alınamadı. Bağlantıyı kontrol edip yeniden deneyin
+تعذر جلبها دون اتصال	Could not load them without a connection	Bağlantı olmadan alınamadı
 تعذر حجز رقم للإشعار. أعد المحاولة	Could not reserve a number for the note. Try again	Dekont için numara ayrılamadı. Yeniden deneyin
 تعذر حجز رقم للشحنة. أعد المحاولة	Could not reserve a number for the shipment. Try again	Sevkiyat için numara ayrılamadı. Yeniden deneyin
 تعذر حجز رقم للفاتورة. أعد المحاولة	Could not reserve a number for the invoice. Try again	Fatura için numara ayrılamadı. Yeniden deneyin
 تعذر حجز رقم للوصل. أعد المحاولة	Could not reserve a number for the receipt. Try again	Makbuz için numara ayrılamadı. Yeniden deneyin
 تعذر حفظ الصورة على الجوال. تحقق من المساحة المتاحة فيه	Could not save the photo on the phone. Check its free storage	Fotoğraf telefona kaydedilemedi. Boş alanı kontrol edin
+تعذر حفظ الملف على الجوال. تحقق من المساحة المتاحة فيه	Could not save the file on the phone. Check its free storage	Dosya telefona kaydedilemedi. Boş alanı kontrol edin
 تعذر حفظ الملف في هذا المكان	Could not save the file in this place	Dosya buraya kaydedilemedi
+تعذر عرض هذه الصفحة	Could not show this page	Bu sayfa gösterilemedi
 تعذر فتح الملف	Could not open the file	Dosya açılamadı
 تعذر فتح تطبيق للمشاركة	Could not open an app for sharing	Paylaşım uygulaması açılamadı
 تعذر فتح واتساب	WhatsApp could not be opened	WhatsApp açılamadı
 تعذر قراءة الصورة	Could not read the photo	Fotoğraf okunamadı
+تعذر قراءة الملف	Could not read the file	Dosya okunamadı
 تعذر نقل بعض الملفات. راجع سجل أخطاء النظام	Some files could not be moved. Check the system error log	Bazı dosyalar taşınamadı. Sistem hata günlüğüne bakın
 تعذّر تحديث دليل العملاء	Could not update the customer directory	Müşteri rehberi güncellenemedi
 تعليق جديد على مهامك	1 new comment on your tasks	Görevlerinizde 1 yeni yorum
 تعليقات {}	Comments on {1}	Yorumlar: {1}
 تعليقان جديدان على مهامك	2 new comments on your tasks	Görevlerinizde 2 yeni yorum
-تعود الحمولة إلى المستودع مع صورها.	The consignment returns to the warehouse with its photos.	Yük, fotoğraflarıyla birlikte depoya döner.
+تعود الحمولة إلى المستودع مع صورها ومستنداتها.	The consignment returns to the warehouse with its photos and documents.	Yük, fotoğrafları ve belgeleriyle birlikte depoya döner.
 تعود الفواتير والتكاليف قابلة للتعديل، ويُسجَّل أنك من فتحها.	Invoices and costs become editable again, and it is recorded that you reopened it.	Faturalar ve maliyetler yeniden düzenlenebilir olur ve sizin açtığınız kaydedilir.
 تعيين كود عميل (من المستودع)	Set a customer code (from the warehouse)	Müşteri kodu ata (depodan)
 تعيين كود للعميل	Set customer code	Müşteri kodu ata
@@ -1241,16 +1278,17 @@
 توليد أكواد تلقائية	Generate codes automatically	Kodları otomatik üret
 تونس	Tunisia	Tunus
 تُثبَّت الفواتير والتكاليف وأجرة الشحن فلا تُعدَّل بعدها. يبقى تحصيل الدفعات وسداد الموردين متاحاً، ولا يعيد فتحها إلا المدير.	Invoices, costs and freight are frozen and can no longer be edited. Collections and supplier payments remain available, and only an administrator can reopen it.	Faturalar, maliyetler ve navlun sabitlenir ve artık düzenlenemez. Tahsilat ve tedarikçi ödemeleri açık kalır; yalnızca yönetici yeniden açabilir.
-تُحذف الحمولة من الشحنة.	The consignment is deleted from the shipment.	Yük sevkiyattan silinir.
-تُحذف الشحنة وحمولاتها وصورها نهائياً.	The shipment, its consignments and photos are permanently deleted.	Sevkiyat, yükleri ve fotoğrafları kalıcı olarak silinir.
+تُحذف الحمولة من الشحنة، ومعها مستنداتها إن وُجدت.	The consignment is deleted from the shipment, together with any documents.	Yük, varsa belgeleriyle birlikte sevkiyattan silinir.
+تُحذف الشحنة وحمولاتها وصورها ومستنداتها نهائياً.	The shipment, its consignments, photos and documents are permanently deleted.	Sevkiyat, yükleri, fotoğrafları ve belgeleri kalıcı olarak silinir.
 تُحذف الفاتورة {} نهائياً.	Invoice {1} is permanently deleted.	{1} faturası kalıcı olarak silinir.
 تُحذف المسودات فقط. الفاتورة الصادرة تُلغى	Only drafts can be deleted. An issued invoice is cancelled	Yalnızca taslaklar silinir. Kesilmiş fatura iptal edilir
 تُحذف رسائل الأخطاء وحدها، ولا تتأثر بيانات العمل.	Only the error messages are deleted; your work data is not affected.	Yalnızca hata mesajları silinir; iş verileriniz etkilenmez.
 تُحذف صورة الختم الحالية، ويعود ختم الشركة الأصلي إلى كل المستندات.	The current stamp picture is deleted and the company's original stamp returns to all documents.	Mevcut kaşe resmi silinir ve şirketin orijinal kaşesi tüm belgelere geri döner.
 تُحذف كل الدفعات المسجلة على هذا البند ويعود غير مدفوع.	All payments recorded on this item are deleted and it becomes unpaid again.	Bu kalemdeki tüm ödemeler silinir ve kalem yeniden ödenmemiş olur.
-تُحذف من المستودع نهائياً مع صورها.	It is permanently deleted from the warehouse with its photos.	Fotoğraflarıyla birlikte depodan kalıcı olarak silinir.
+تُحذف من المستودع نهائياً مع صورها ومستنداتها.	It is permanently deleted from the warehouse with its photos and documents.	Fotoğrafları ve belgeleriyle birlikte depodan kalıcı olarak silinir.
 تُحذف نهائياً من الخادم.	It is permanently deleted from the server.	Sunucudan kalıcı olarak silinir.
 تُحسب من الحجم: {}	Calculated by volume: {1}	Hacme göre hesaplandı: {1}
+تُحفظ على الخادم، فيحتاج عرضها اتصالاً. وما تضيفه الآن يُحفظ على هذا الجوال ويُرسل وحده	They are kept on the server, so showing them needs a connection. What you add now is kept on this phone and sent on its own	Belgeler sunucuda saklanır, göstermek için bağlantı gerekir. Şimdi ekledikleriniz bu telefonda saklanır ve kendiliğinden gönderilir
 تُحفظ على هذا الجوال، وبها تبدأ المستندات الجديدة	Saved on this phone; new documents start in it	Bu telefonda saklanır; yeni belgeler bu dille başlar
 تُحفظ نسخة تلقائية كل يوم	An automatic backup is saved every day	Her gün otomatik yedek alınır
 تُحمَّل على	Charged to	Yüklenen
@@ -1270,9 +1308,13 @@
 ثُبّت ربط {}	Links locked: {1}	Bağlantısı sabitlenen: {1}
 ج.م	EGP	EGP
 جارٍ استعادة النسخة	Restoring the backup	Yedek geri yükleniyor
+جارٍ الإرسال: {}	Sending: {1}	Gönderiliyor: {1}
+جارٍ الإرسال…	Sending…	Gönderiliyor…
 جارٍ الاستيراد	Importing	İçe aktarılıyor
 جارٍ البحث عن صور الحمولة…	Looking for the consignment's photos…	Yükün fotoğrafları aranıyor…
 جارٍ التجهيز…	Preparing…	Hazırlanıyor…
+جارٍ التحميل: {} من {}	Loading: {1} of {2}	Yükleniyor: {1} / {2}
+جارٍ التحميل…	Loading…	Yükleniyor…
 جارٍ الجلب…	Fetching…	Alınıyor…
 جارٍ الحفظ…	Saving…	Kaydediliyor…
 جارٍ الدخول…	Signing in…	Giriş yapılıyor…
@@ -1314,6 +1356,8 @@
 حذف الشحنات	Delete shipments	Sevkiyatları sil
 حذف الشحنة	Delete shipment	Sevkiyatı sil
 حذف الشحنة {}؟	Delete shipment {1}?	{1} sevkiyatı silinsin mi?
+حذف الصفحة	Delete the page	Sayfayı sil
+حذف الصفحة {}؟	Delete page {1}?	{1}. sayfa silinsin mi?
 حذف الصنف {}	Delete item {1}	Kalemi sil: {1}
 حذف الصورة	Delete photo	Fotoğrafı sil
 حذف الصورة؟	Delete the photo?	Fotoğraf silinsin mi?
@@ -1326,6 +1370,8 @@
 حذف المدراء للمدير الأعلى فقط	Only the super admin can delete admins	Yöneticileri yalnızca süper yönetici silebilir
 حذف المستخدم	Delete user	Kullanıcıyı sil
 حذف المستلم {}	Delete receiver {1}	Alıcıyı sil: {1}
+حذف المستند	Delete document	Belgeyi sil
+حذف المستند؟	Delete the document?	Belge silinsin mi?
 حذف المسودة	Delete draft	Taslağı sil
 حذف المسودة؟	Delete the draft?	Taslak silinsin mi?
 حذف المهمة	Delete task	Görevi sil
@@ -1342,6 +1388,7 @@
 حذف عميل	Delete a customer	Müşteri sil
 حذف قالب أعمدة	Delete a column template	Sütun şablonu sil
 حذف مستخدم	Delete a user	Kullanıcı sil
+حذف مستند	Delete document	Belge silme
 حذف مسودة	Delete a draft	Taslak sil
 حساب المدير الأعلى لا يعدّله غيره	Only the super admin can edit this account	Bu hesabı yalnızca süper yönetici düzenleyebilir
 حساب عميل	Customer account	Müşteri hesabı
@@ -1371,6 +1418,7 @@
 حفظ العملة	Save currency	Para birimini kaydet
 حفظ العميل	Save customer	Müşteriyi kaydet
 حفظ المبالغ	Save amounts	Tutarları kaydet
+حفظ المستند	Save document	Belgeyi kaydet
 حفظ الملف	Save file	Dosyayı kaydet
 حفظ المهمة	Save task	Görevi kaydet
 حفظ الوصل	Save receipt	Makbuzu kaydet
@@ -1412,6 +1460,7 @@
 حُذف العميل	Customer deleted	Müşteri silindi
 حُذف القالب	Template deleted	Şablon silindi
 حُذف المستخدم	User deleted	Kullanıcı silindi
+حُذف المستند	Document deleted	Belge silindi
 حُذف هذا البند من جهاز آخر	This item was deleted from another device	Bu kalem başka bir cihazdan silindi
 حُذف هذا السجل من جهاز آخر	This record was deleted from another device	Bu kayıt başka bir cihazdan silindi
 حُذف هذا العرض من جهاز آخر	This quotation was deleted from another device	Bu teklif başka bir cihazdan silindi
@@ -1434,6 +1483,7 @@
 حُفظ العرض {}	Quotation {1} saved	{1} teklifi kaydedildi
 حُفظ العميل	Customer saved	Müşteri kaydedildi
 حُفظ القالب «{}»	Template “{1}” saved	“{1}” şablonu kaydedildi
+حُفظ المطلوب	Required documents saved	Gerekli belgeler kaydedildi
 حُفظ المعادل	Equivalent saved	Karşılık kaydedildi
 حُفظ الملف	File saved	Dosya kaydedildi
 حُفظ الوصل {}	Receipt {1} saved	{1} makbuzu kaydedildi
@@ -1456,6 +1506,7 @@
 حُفظت المسودة على هذا الجوال	Draft saved on this phone	Taslak bu telefona kaydedildi
 حُفظت المهمة	Task saved	Görev kaydedildi
 حُفظت بيانات المستلم	Consignee details saved	Alıcı bilgileri kaydedildi
+حُفظت بيانات المستند	Document details saved	Belge bilgileri kaydedildi
 حُفظت نسخة على الخادم	A backup was saved on the server	Sunucuya yedek kaydedildi
 حُمّلت في {}	Loaded in {1}	Yüklendi: {1}
 حُوّل هذا العرض من قبل إلى الفاتورة {}	This quotation was already converted to invoice {1}	Bu teklif daha önce {1} faturasına dönüştürüldü
@@ -1474,6 +1525,7 @@
 خيارات العرض	Quotation options	Teklif seçenekleri
 خيارات العميل	Customer options	Müşteri seçenekleri
 خيارات الفاتورة	Invoice options	Fatura seçenekleri
+خيارات المستند	Document options	Belge seçenekleri
 خيارات الوصل	Receipt options	Makbuz seçenekleri
 د.أ	JOD	JOD
 د.إ	AED	AED
@@ -1546,6 +1598,7 @@
 رقم الفاتورة	Invoice No	Fatura No
 رقم الفاتورة أو العميل	Invoice number or customer	Fatura no veya müşteri
 رقم الفاتورة الرسمية	Official invoice number	Resmî fatura no
+رقم المستند (اختياري)	Document number (optional)	Belge numarası (isteğe bağlı)
 رقم الوصل	Receipt number	Makbuz numarası
 رقم الوصل أو العميل	Receipt number or customer	Makbuz no veya müşteri
 رقم واتساب {}	WhatsApp number of {1}	WhatsApp numarası: {1}
@@ -1617,6 +1670,7 @@
 شخص آخر ليس له حساب	Someone else without an account	Hesabı olmayan başka biri
 شغّل الواي فاي أو بيانات الهاتف، ثم أعد الفحص.	Turn on Wi-Fi or mobile data, then check again.	Wi-Fi'yi veya mobil veriyi açıp yeniden denetleyin.
 شكراً لثقتكم بنا	Thank you for your business	Bizi tercih ettiğiniz için teşekkürler
+شهادة المنشأ	Certificate of origin	Menşe şahadetnamesi
 شيك	Cheque	Çek
 صافي الربح	Net profit	Net kâr
 صافي النقد حتى الآن	Net cash so far	Şimdiye kadar net nakit
@@ -1643,6 +1697,7 @@
 صورتان لم تُحفظا بعد	2 photos are not saved yet	2 fotoğraf henüz kaydedilmedi
 صوّر البضاعة لتوثيق حالتها. لا تظهر الصور في الفواتير، ويراها العميل في حسابه إن كان له حساب دخول	Photograph the goods to document their condition. Photos do not appear on invoices; the customer sees them if they have an account	Durumunu belgelemek için malı fotoğraflayın. Fotoğraflar faturalarda görünmez; müşterinin hesabı varsa görür
 صوّر رمز QR المطبوع على الفاتورة لتتأكد أن رقمها وتاريخها ومبلغها كما في النظام الآن.	Photograph the QR code printed on the invoice to make sure its number, date and amount match the system now.	Faturadaki QR kodunu çekin; numarası, tarihi ve tutarının sistemdekiyle aynı olduğundan emin olun.
+صوّر كل صفحة وحدها، ثم اضغط «تم»	Photograph each page separately, then tap “Done”	Her sayfayı ayrı çekin, sonra “Tamam”a dokunun
 ضريبة	Tax	Vergi
 طباعة	Print	Yazdır
 طباعة {}	Print {1}	Yazdır: {1}
@@ -1726,7 +1781,7 @@
 عميلين	2 customers	2 müşteri
 عن	Being	Açıklama
 عند إصدار الفاتورة	On invoice issue	Fatura kesildiğinde
-عند انقطاع الشبكة تُحفظ هنا التسليمات والحمولات الجديدة والصور ونقل المراحل، ثم تُرسل وحدها	When the network drops, deliveries, new consignments, photos and stage changes are kept here, then sent on their own	Ağ kesilince teslimatlar, yeni yükler, fotoğraflar ve aşama değişiklikleri burada saklanır, sonra kendiliğinden gönderilir
+عند انقطاع الشبكة تُحفظ هنا التسليمات والحمولات الجديدة والصور والمستندات ونقل المراحل، ثم تُرسل وحدها	When the network drops, deliveries, new consignments, photos, documents and stage changes are kept here, then sent on their own	Ağ kesilince teslimatlar, yeni yükler, fotoğraflar, belgeler ve aşama değişiklikleri burada saklanır, sonra kendiliğinden gönderilir
 عند قبض المبلغ	On receipt of payment	Ödeme alındığında
 عنوان المرسل	Sender address	Gönderen adresi
 عنوان المستلم	Receiver address	Alıcı adresi
@@ -1753,6 +1808,7 @@
 غيّر التصفية أو أزلها	Change or remove the filter	Filtreyi değiştirin veya kaldırın
 غيّر الفترة أو العملة أو كلمة البحث	Change the period, currency or search word	Dönemi, para birimini veya arama kelimesini değiştirin
 فاتورة	Invoice	Fatura
+فاتورة البضاعة	Commercial invoice	Mal faturası
 فاتورة بعملة أخرى	Invoice in another currency	Başka para biriminde fatura
 فاتورة بعملة أخرى بلا سعر صرف: {}	An invoice in another currency without a rate: {1}	Kuru olmayan başka para biriminde fatura: {1}
 فاتورة جديدة	New invoice	Yeni fatura
@@ -1771,6 +1827,7 @@
 فتح الشحنة {}	Open shipment {1}	{1} sevkiyatını aç
 فتح الصورة	Open photo	Fotoğrafı aç
 فتح الفاتورة	Open invoice	Faturayı aç
+فتح في تطبيق آخر	Open in another app	Başka uygulamada aç
 فتح موقع المصدر	Open the source website	Kaynağın web sitesini aç
 فجوات التسلسل	Sequence gaps	Sıra boşlukları
 فحص الاتصال	Check connection	Bağlantıyı denetle
@@ -1794,11 +1851,13 @@
 في الطريق	In transit	Yolda
 في المستودع	In warehouse	Depoda
 في المستودع بانتظار التحميل	In warehouse, waiting to be loaded	Depoda, yüklenmeyi bekliyor
+في الملف {} للحمولات والشحنات، ولا تُستعاد إلا من الموقع.	The file contains {1} for consignments and shipments, which can only be restored from the website.	Dosyada yük ve sevkiyatlara ait {1} var; bunlar yalnızca web sitesinden geri yüklenir.
 في الملف بيانات ستوك التصديرات، ولا تُستورد إلا من الموقع.	The file contains Export Stock data, which can only be imported from the website.	Dosyada İhracat Stok verileri var; bunlar yalnızca web sitesinden içe aktarılır.
 في ذمة {}	Held by {1}	Tutan: {1}
 فيه جديد. المسه لعرض التفاصيل	There is something new. Touch to see the details	Yeni bir gelişme var. Ayrıntılar için dokunun
 فيها أرقام لكنها مخفية فلا تدخل في الإجمالي: {}	These hold numbers but are hidden, so they do not count in the total: {1}	İçinde rakam var ama gizli olduğu için toplama girmiyor: {1}
 قائمة الإرسال	Send queue	Gönderim listesi
+قائمة التعبئة	Packing list	Çeki listesi
 قائمة الدخل	Income statement	Gelir tablosu
 قادمة	Upcoming	Gelecek
 قاعدة البيانات غير مربوطة	The database is not connected	Veritabanı bağlı değil
@@ -1942,6 +2001,8 @@
 لا مبالغ غير موزعة	No unallocated amounts	Dağıtılmamış tutar yok
 لا متأخرات	No overdue amounts	Gecikmiş tutar yok
 لا مساحة كافية لتجهيز الملف	Not enough space to prepare the file	Dosyayı hazırlamak için yer yok
+لا مساحة كافية لفتح الملف	Not enough space to open the file	Dosyayı açmak için yer yok
+لا مستندات بعد	No documents yet	Henüz belge yok
 لا مسودات	No drafts	Taslak yok
 لا معلّقات. القيم جاهزة للتثبيت	Nothing pending. The figures are ready to be frozen	Bekleyen yok. Değerler sabitlenmeye hazır
 لا مهام	No tasks	Görev yok
@@ -1961,6 +2022,7 @@
 لا يمكن حذف شحنة فيها تسليمات مسجلة	A shipment with recorded deliveries cannot be deleted	Kayıtlı teslimatı olan sevkiyat silinemez
 لا يمكن حذف عميل له حمولات في المستودع	A customer with consignments in the warehouse cannot be deleted	Depoda yükü olan müşteri silinemez
 لا يمكن حذف عميل له فواتير أو وصولات أو حمولات	A customer with invoices, receipts or consignments cannot be deleted	Faturası, makbuzu veya yükü olan müşteri silinemez
+لا يمكن عرض هذا الملف هنا. قد يكون محمياً بكلمة سر	This file cannot be shown here. It may be password protected	Bu dosya burada gösterilemiyor. Parola korumalı olabilir
 لا يمكنك حذف حسابك	You cannot delete your own account	Kendi hesabınızı silemezsiniz
 لا يوجد اتصال الآن. حُفظت على الجوال وتُرسل وحدها عند عودة الشبكة	No connection now. Saved on the phone and sent on its own once the network is back	Şu anda bağlantı yok. Telefona kaydedildi, ağ geri gelince kendiliğinden gönderilir
 لا يوجد اتصال بالخادم الآن. أعد المحاولة عند توفر الشبكة.	No connection to the server now. Try again when the network is back.	Şu anda sunucuya bağlantı yok. Ağ gelince yeniden deneyin.
@@ -1968,6 +2030,7 @@
 لا يوجد اتصال بالخادم. تُرسل وحدها عند عودة الشبكة	No connection to the server. They are sent on their own once the network is back	Sunucuya bağlantı yok. Ağ geri gelince kendiliğinden gönderilir
 لا يوجد تطبيق للمشاركة	No app available for sharing	Paylaşım için uygulama yok
 لا يوجد تطبيق ملفات على هذا الجهاز	There is no file manager on this device	Bu cihazda dosya uygulaması yok
+لا يوجد تطبيق يفتح هذا الملف	There is no app that opens this file	Bu dosyayı açacak uygulama yok
 لا يوجد زملاء	No colleagues	Meslektaş yok
 لا يوجد زملاء لهم صلاحية الدردشة	No colleagues have the chat permission	Sohbet yetkisi olan meslektaş yok
 لا يوجد عميل بهذا الاسم في الدليل	No customer with this name in the directory	Rehberde bu isimde müşteri yok
@@ -1980,6 +2043,7 @@
 لغة المستند	Document language	Belge dili
 لغة الواجهة والتقارير	Interface and report language	Arayüz ve rapor dili
 لفة	Roll	Rulo
+للاستعمال الداخلي: لا تظهر للعميل ولا لمن يسجّل التسليم فقط	For internal use: not shown to the customer, nor to staff who only record deliveries	Şirket içi kullanım içindir: müşteriye ve yalnızca teslimat kaydeden personele gösterilmez
 للمتابعة	To follow up	Takipte
 للمراجعة، ولا يمنع الترحيل	For review; does not block posting	İnceleme için; kesinleştirmeyi engellemez
 لم تتم بعد	Not done yet	Henüz yapılmadı
@@ -2004,11 +2068,15 @@
 لم يحن موعدها	Not yet due	Vadesi gelmedi
 لم يصل التنبيه التجريبي بعد	The test alert has not arrived yet	Deneme bildirimi henüz gelmedi
 لم يصل رد الخادم، وقد تكون العملية تمت. حدّث البيانات وتأكد قبل المحاولة من جديد	The server did not reply, and the action may have been completed. Refresh the data and check before trying again	Sunucudan yanıt gelmedi, işlem tamamlanmış olabilir. Yeniden denemeden önce verileri yenileyip kontrol edin
+لم يعد أي مستند مطلوباً	No documents are required any more	Artık gerekli belge yok
+لم يعد الملف على هذا الجوال. أضفه من جديد	The file is no longer on this phone. Add it again	Dosya artık bu telefonda değil. Yeniden ekleyin
 لم يعد هذا الجوال مسجّلاً لدى Google. أغلق التطبيق وافتحه ثم حاول من جديد	This phone is no longer registered with Google. Close the app, open it and try again	Bu telefon artık Google'da kayıtlı değil. Uygulamayı kapatıp açın ve yeniden deneyin
 لم يقبل الخادم الترحيل. تحقق من صلاحية الترحيل	The server did not accept the posting. Check the posting permission	Sunucu kesinleştirmeyi kabul etmedi. Kesinleştirme yetkisini kontrol edin
 لم يقبل الخادم عملية تحتاج مراجعتك	The server refused an action that needs your review	Sunucu, incelemenizi gerektiren bir işlemi kabul etmedi
+لم يقبله الخادم: {}	The server refused it: {1}	Sunucu kabul etmedi: {1}
 لم يقبلها الخادم	Refused by the server	Sunucu kabul etmedi
 لم يقبلها الخادم: {}	The server refused it: {1}	Sunucu kabul etmedi: {1}
+لم يكتمل رفع المستند. أعد إرساله	The document upload was not completed. Send it again	Belge yüklemesi tamamlanmadı. Yeniden gönderin
 لم يُحدد المسار	Route not set	Güzergâh belirtilmedi
 لم يُحفظ: عُدّل هذا السجل من جهاز آخر. ارجع وافتحه من جديد ثم أعد التعديل	Not saved: this record was edited from another device. Go back, open it again and repeat your edit	Kaydedilmedi: bu kayıt başka bir cihazdan düzenlendi. Geri dönüp yeniden açın ve düzenlemeyi tekrarlayın
 لم يُربط الوصل بالتحصيل: {}	The receipt was not linked to the collection: {1}	Makbuz tahsilata bağlanamadı: {1}
@@ -2018,6 +2086,7 @@
 لم يُعثر على رمز واضح في الصورة. قرّب الكاميرا من الرمز وصوّره من جديد	No clear code was found in the photo. Move the camera closer and take it again	Fotoğrafta net bir kod bulunamadı. Kamerayı yaklaştırıp yeniden çekin
 لم يُفتح بعد	Not opened yet	Henüz açılmadı
 لم يُورَّد	Not handed over	Teslim edilmedi
+لن يُرسل إن حذفته، ولا يمكن استعادته.	If you delete it, it will not be sent and cannot be recovered.	Silerseniz gönderilmez ve geri alınamaz.
 له {}	In credit {1}	Alacağı {1}
 لوحة المؤشرات	Dashboard	Gösterge paneli
 ليبيا	Libya	Libya
@@ -2098,6 +2167,13 @@
 مستخدمة وليست في الجدول	Used but not in the table	Kullanılıyor ama tabloda yok
 مستلم أو عميل أو رقم شحنة	Consignee, customer or shipment no.	Alıcı, müşteri veya sevkiyat no
 مستلم جديد	New receiver	Yeni alıcı
+مستند آخر	Other document	Diğer belge
+مستند لم يصل إلى الخادم	A document that has not reached the server	Sunucuya ulaşmamış belge
+مستند واحد	1 document	1 belge
+مستندات الحمولات والشحنات	Consignment and shipment documents	Yük ve sevkiyat belgeleri
+مستندات الشحنة	Shipment documents	Sevkiyat belgeleri
+مستندات مطلوبة لم تُضف بعد	Required documents not added yet	Gerekli olup henüz eklenmeyen belgeler
+مستندان	2 documents	2 belge
 مسح	Erase	Sil
 مسح البحث	Clear search	Aramayı temizle
 مسح التاريخ	Clear the date	Tarihi temizle
@@ -2126,6 +2202,7 @@
 مشتركة بين كل الحمولات	Shared by all consignments	Tüm yükler için ortak
 مصر	Egypt	Mısır
 مطابق	OK	Sorunsuz
+مطلوب، لم يُضف بعد	Required, not added yet	Gerekli, henüz eklenmedi
 مع {}	With {1}	Görevli: {1}
 مع الإعدادات	With settings	Ayarlarla birlikte
 مع زميل	With a colleague	Bir meslektaşla
@@ -2149,7 +2226,10 @@
 ملغاة	Cancelled	İptal edildi
 ملغاة، لا تدخل في الرصيد	Cancelled, not counted in the balance	İptal edildi, bakiyeye dahil değil
 ملغى	Void	İptal
+ملف PDF أو صور	PDF or images	PDF veya görsel
+ملف PDF واحد حتى 15 ميغابايت، أو صور صفحات المستند نفسه وتُجمع في ملف واحد	One PDF up to 15 MB, or images of the pages of the same document, which are combined into one file	En fazla 15 MB tek bir PDF ya da aynı belgenin sayfa görselleri; bunlar tek dosyada birleştirilir
 ملف الصورة غير موجود على هذا الجوال	The photo file is not on this phone	Fotoğraf dosyası bu telefonda yok
+ملف المستند غير موجود على هذا الجوال	The document file is not on this phone	Belge dosyası bu telefonda yok
 ملف غير مدعوم (PDF أو صورة فقط)	Unsupported file (PDF or image only)	Desteklenmeyen dosya (yalnızca PDF veya görsel)
 ملف واحد	1 file	1 dosya
 ملفات CSV تُفتح في Excel، وكل قائمة في ملف مستقل.	CSV files open in Excel, one separate file per list.	CSV dosyaları Excel'de açılır; her liste ayrı bir dosyadır.
@@ -2218,7 +2298,7 @@
 نسخة أمان	Safety copy	Güvenlik kopyası
 نسخة احتياطية على الخادم	Backup on the server	Sunucuda yedekleme
 نسخة الآن	Back up now	Şimdi yedekle
-نسخة تلقائية كل يوم، وتبقى آخر 14. لا تشمل الصور ولا حسابات المستخدمين. اضغط نسخة لحفظها ملفاً أو استعادتها.	One automatic backup a day; the last 14 are kept. Photos and user accounts are not included. Tap a backup to save it as a file or restore it.	Her gün bir otomatik yedek alınır, son 14 tanesi saklanır. Fotoğraflar ve kullanıcı hesapları dahil değildir. Dosya olarak kaydetmek veya geri yüklemek için bir yedeğe dokunun.
+نسخة تلقائية كل يوم، وتبقى آخر 14. لا تشمل الصور ولا المستندات ولا حسابات المستخدمين. اضغط نسخة لحفظها ملفاً أو استعادتها.	One automatic backup a day; the last 14 are kept. Photos, documents and user accounts are not included. Tap a backup to save it as a file or restore it.	Her gün bir otomatik yedek alınır, son 14 tanesi saklanır. Fotoğraflar, belgeler ve kullanıcı hesapları dahil değildir. Dosya olarak kaydetmek veya geri yüklemek için bir yedeğe dokunun.
 نص	Text	Metin
 نص الرمز	Code text	Kod metni
 نص غير صالح	The text is not valid	Geçersiz metin
@@ -2236,6 +2316,7 @@
 نقل الملفات	Move files	Dosyaları taşı
 نقل داخلي	Domestic transport	Yurtiçi nakliye
 نوع العمود	Column type	Sütun türü
+نوع المستند	Document type	Belge türü
 نوع الوصل	Receipt type	Makbuz türü
 نُسخت بيانات الدخول	Sign-in details copied	Giriş bilgileri kopyalandı
 نُقلت كل الملفات	All files were moved	Tüm dosyalar taşındı
@@ -2349,6 +2430,7 @@
 يُحذف العرض نهائياً من الموقع والتطبيق.	The quotation is permanently deleted from the website and the app.	Teklif web sitesinden ve uygulamadan kalıcı olarak silinir.
 يُحذف لكل المستخدمين، ولا تتغير الفواتير التي استخدمته.	It is deleted for all users; invoices that used it do not change.	Tüm kullanıcılar için silinir; onu kullanan faturalar değişmez.
 يُحذف من الدليل نهائياً. لا يُحذف عميل له فواتير أو وصولات أو حمولات.	Permanently deleted from the directory. A customer with invoices, receipts or consignments cannot be deleted.	Rehberden kalıcı olarak silinir. Faturası, makbuzu veya yükü olan müşteri silinemez.
+يُحذف نهائياً من الخادم.	It is permanently deleted from the server.	Sunucudan kalıcı olarak silinir.
 يُحفظ الرقم كاملاً في سجل العميل	The full number is saved in the customer's record	Tam numara müşteri kaydına yazılır
 يُحفظ المبلغ في «تحصيلات التسليم»، ومنها يُنشئ المحاسب وصل الاستلام.	The amount is saved in “Delivery collections”, where the accountant creates the receipt.	Tutar “Teslimat tahsilatları”na kaydedilir; muhasebeci makbuzu oradan oluşturur.
 يُحفظ المستلم تلقائياً مع أول حمولة له، ثم يُقترح عند الكتابة.	A receiver is saved automatically with their first consignment, then suggested while typing.	Alıcı, ilk yüküyle otomatik kaydedilir ve yazarken önerilir.

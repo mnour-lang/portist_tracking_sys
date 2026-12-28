@@ -63,7 +63,7 @@ import kotlinx.coroutines.withContext
 
 /** ما بين زر التصوير والكاميرا. fault: سبب يُعرض مكان الصورة */
 class Shutter { var ready by mutableStateOf(false); var fault by mutableStateOf(""); var light by mutableStateOf(false); var shoot: (File, (Boolean) -> Unit) -> Unit = { _, f -> f(false) } }
-/** كاميرا الجوال، ولها بديل في الاختبارات. fine: دقة أعلى لقراءة رمز صغير على ورقة */
+/** كاميرا الجوال، ولها بديل في الاختبارات. fine: دقة أعلى لورقة عليها كتابة أو رمز صغير */
 interface Lens { fun has(c: Context): Boolean; fun lamp(c: Context): Boolean; @Composable fun View(s: Shutter, fine: Boolean, modifier: Modifier) }
 object PhoneLens : Lens {
     override fun has(c: Context) = c.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
@@ -72,7 +72,7 @@ object PhoneLens : Lens {
         val ctx = LocalContext.current; val owner = LocalLifecycleOwner.current; val main = remember { ContextCompat.getMainExecutor(ctx) }
         val cam = remember { LifecycleCameraController(ctx).apply {
             setEnabledUseCases(CameraController.IMAGE_CAPTURE); imageCaptureMode = if (fine) ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY else ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY
-            // الصورة تُصغَّر إلى 1280 قبل حفظها، فلا حاجة إلى دقة تبطئ التصوير
+            // صورة البضاعة تُصغَّر إلى 1280 قبل حفظها، فلا حاجة إلى دقة تبطئ التصوير
             imageCaptureResolutionSelector = ResolutionSelector.Builder().setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY).setResolutionStrategy(ResolutionStrategy(if (fine) Size(4000, 3000) else Size(1920, 1440), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build()
         } }
         DisposableEffect(cam, owner) {
@@ -98,8 +98,8 @@ fun shots(c: Context) = File(c.cacheDir, "camera")
     return { if (!(ctx.applicationContext as PortistApp).lens.has(ctx)) model.say("لا توجد كاميرا على هذا الجهاز") else if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) go() else ask.launch(Manifest.permission.CAMERA) }
 }
 
-/** single: صورة واحدة تكفي فتُسلَّم فور التقاطها. وإلا تتجمع الصور في الشريط حتى «تم» */
-@Composable fun Shots(title: String, single: Boolean, close: () -> Unit, done: (List<Uri>) -> Unit) {
+/** single: صورة واحدة تكفي فتُسلَّم فور التقاطها. وإلا تتجمع الصور في الشريط حتى «تم». fine: ورقة عليها كتابة صغيرة */
+@Composable fun Shots(title: String, single: Boolean, close: () -> Unit, hint: String = if (single) "اجعل الرمز واضحاً وفي وسط الصورة" else "التقط كل الصور ثم اضغط «تم»", fine: Boolean = single, done: (List<Uri>) -> Unit) {
     val ctx = LocalContext.current; val lens = remember { (ctx.applicationContext as PortistApp).lens }; val s = remember { Shutter() }; var list by rememberSaveable { mutableStateOf(emptyList<String>()) }; var ask by remember { mutableStateOf(false) }; var del by remember { mutableStateOf<String?>(null) }; var busy by remember { mutableStateOf(false) }; var bad by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope(); val touch = LocalHapticFeedback.current; val blink = remember { Animatable(0f) }; val strip = rememberLazyListState(); val white = Color.White
     // لا يبقى من مرة سابقة إلا ما في الشريط
@@ -114,9 +114,9 @@ fun shots(c: Context) = File(c.cacheDir, "camera")
 
     val bar: @Composable () -> Unit = { Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) { IconButton(::leave) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "رجوع", tint = white) }; Text(title, Modifier.weight(1f), color = white, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (lens.lamp(ctx)) IconButton({ s.light = !s.light }) { Icon(if (s.light) Icons.Outlined.FlashlightOn else Icons.Outlined.FlashlightOff, if (s.light) "إطفاء الضوء" else "تشغيل الضوء", tint = white) } } }
-    val scene: @Composable (Modifier) -> Unit = { m -> Box(m, Alignment.Center) { lens.View(s, single, Modifier.fillMaxSize()); Box(Modifier.fillMaxSize().alpha(blink.value).background(Color.Black)); (if (bad) "تعذر التقاط الصورة. أعد المحاولة" else s.fault).let { if (it.isNotEmpty()) Text(it, Modifier.padding(24.dp).background(Color(0xCC000000), MaterialTheme.shapes.medium).padding(16.dp, 12.dp), color = white, textAlign = TextAlign.Center) } } }
+    val scene: @Composable (Modifier) -> Unit = { m -> Box(m, Alignment.Center) { lens.View(s, fine, Modifier.fillMaxSize()); Box(Modifier.fillMaxSize().alpha(blink.value).background(Color.Black)); (if (bad) "تعذر التقاط الصورة. أعد المحاولة" else s.fault).let { if (it.isNotEmpty()) Text(it, Modifier.padding(24.dp).background(Color(0xCC000000), MaterialTheme.shapes.medium).padding(16.dp, 12.dp), color = white, textAlign = TextAlign.Center) } } }
     val taken: @Composable () -> Unit = { Box(Modifier.fillMaxWidth().height(80.dp), Alignment.Center) {
-        if (list.isEmpty()) Text(if (single) "اجعل الرمز واضحاً وفي وسط الصورة" else "التقط كل الصور ثم اضغط «تم»", Modifier.padding(horizontal = 24.dp), color = white.copy(alpha = .8f), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+        if (list.isEmpty()) Text(hint, Modifier.padding(horizontal = 24.dp), color = white.copy(alpha = .8f), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
         else LazyRow(Modifier.fillMaxWidth(), strip, PaddingValues(16.dp, 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { itemsIndexed(list, { _, x -> x }) { i, x -> val b by produceState<Bitmap?>(null, x) { value = withContext(Dispatchers.IO) { runCatching { Shrink.load(ctx, Uri.parse(x), 160) }.getOrNull() } }
             Box(Modifier.size(64.dp).clip(MaterialTheme.shapes.small).background(Color(0xFF2A3335)).clickable(onClickLabel = tr("حذف الصورة")) { del = x }) { b?.let { Image(it.asImageBitmap(), tr("الصورة ${i + 1}"), Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }; Icon(Icons.Outlined.Close, null, Modifier.align(Alignment.TopEnd).padding(3.dp).size(18.dp).background(Color(0xB3000000), CircleShape).padding(2.dp), white) } } }
     } }

@@ -119,7 +119,7 @@ fun NavController.tab(route: String) = navigate(route) { popUpTo(graph.findStart
         add(Tab("more", "المزيد", Icons.Outlined.GridView, Icons.Filled.GridView))
     }
     // العدد على أيقونة «ما يحتاج إجراء» يظهر في كل الأقسام، فيُحسب هنا لا في صفحته
-    LaunchedEffect(d.ships, d.invoices, d.receipts, d.cod, u) { model.todo = withContext(Dispatchers.Default) { todo(u, d.ships.values, d.ledger, d.cod.values, d.receipts, today()) } }
+    LaunchedEffect(d.ships, d.invoices, d.receipts, d.cod, d.missing, d.loads, u) { model.todo = withContext(Dispatchers.Default) { todo(u, d.ships.values, d.ledger, d.cod.values, d.receipts, today(), d.missing, d.loads) } }
     CompositionLocalProvider(LocalDesk provides Desk(nav, u, waitingCount(model.todo, d), d.inbox.long("ch").toInt())) { Scaffold(contentWindowInsets = WindowInsets(0), bottomBar = { BottomTabs(nav, tabs) }) { p ->
         val back: () -> Unit = { nav.popBackStack() }
         Pages(nav, "home", tabs, Modifier.padding(p).consumeWindowInsets(p)) {
@@ -135,7 +135,10 @@ fun NavController.tab(route: String) = navigate(route) { popUpTo(graph.findStart
             composable("shipedit/{c}") { ShipEditScreen(model, d, it.arg("c"), nav) }
             composable("cargo/{c}/{id}") { CargoScreen(model, d, it.arg("c"), it.arg("id"), back) }
             composable("deliver/{c}/{id}") { DeliverScreen(model, d, u, it.arg("c"), it.arg("id"), back) }
-            composable("photos/{ship}/{cid}/{t}") { PhotosScreen(model, d, u, it.arg("ship"), it.arg("cid"), it.arg("t"), back) }
+            composable("photos/{ship}/{cid}/{t}") { val s = it.arg("ship"); val c = it.arg("cid"); PhotosScreen(model, d, u, s, c, it.arg("t"), back, if (holders(d, s, c).any { h -> u.seesAttachments(h.stock) }) ({ nav.go("attach", s, c) }) else null) }
+            composable("attach/{ship}/{cid}") { AttachScreen(model, d, u, it.arg("ship"), it.arg("cid"), nav) }
+            composable("attachnew/{ship}/{cid}/{k}") { AttachFormScreen(model, d, u, it.arg("ship"), it.arg("cid"), it.arg("k"), "", back) }
+            composable("attachedit/{ship}/{cid}/{id}") { AttachFormScreen(model, d, u, it.arg("ship"), it.arg("cid"), "", it.arg("id"), back) }
             composable("load/{id}") { LoadScreen(model, d, u, it.arg("id"), nav) }
             composable("invoice/{c}") { InvoiceScreen(model, d, u, it.arg("c"), nav) }
             composable("invoiceedit/{k}") { InvoiceEditScreen(model, d, u, it.arg("k"), nav) }

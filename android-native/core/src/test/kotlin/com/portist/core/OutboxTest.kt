@@ -30,15 +30,16 @@ class OutboxTest : WithServer() {
     private val phone by lazy { Portist(Api(relay.url, 1) { ses?.token }) { ses?.user } }
     private val me get() = ses!!.user
     private val pic = "AAAA" to "AAAA"
+    private val scan by lazy { java.io.File.createTempFile("scan", ".pdf").apply { deleteOnExit(); writeBytes("%PDF-1.4\n".toByteArray() + ByteArray(6_100_000) { (it * 17 % 253).toByte() }) } }
     @AfterTest fun mend() = relay.mend()
 
     /** يقطع عند كل طلب بطريقتين، ثم يعيد العملية كما تعيدها قائمة الإرسال */
     private suspend fun everyCut(make: suspend () -> FieldOp, check: suspend (FieldOp, Done, String) -> Unit) {
-        var steps = 0; make().let { o -> relay.mend(); val d = phone.perform(o) { pic }; steps = relay.seen; check(o, d, "دون انقطاع") }; assertTrue(steps > 0)
+        var steps = 0; make().let { o -> relay.mend(); val d = phone.perform(o, { scan }) { pic }; steps = relay.seen; check(o, d, "دون انقطاع") }; assertTrue(steps > 0)
         for (after in listOf(false, true)) for (n in 1..steps) {
             val o = make(); relay.cut(n, after); var d: Done? = null; var broke = false
-            try { d = phone.perform(o) { pic } } catch (_: NetworkException) { broke = true }
-            relay.mend(); if (broke) d = phone.perform(FieldOp.of(o.copy(tries = 1).toDoc())!!) { pic }
+            try { d = phone.perform(o, { scan }) { pic } } catch (_: NetworkException) { broke = true }
+            relay.mend(); if (broke) d = phone.perform(FieldOp.of(o.copy(tries = 1).toDoc())!!, { scan }) { pic }
             check(o, d!!, "انقطع عند الطلب $n من $steps ${if (after) "بعد" else "قبل"} تنفيذه")
         }
     }
@@ -57,6 +58,14 @@ class OutboxTest : WithServer() {
             assertNull(d.note, m)
         }
         assertEquals(p.shipments().values.flatMap(::cargoOf).flatMap { it.docs("dl") }.size, p.shipments().values.flatMap(::cargoOf).flatMap { it.docs("dl") }.map { it.str("no") }.distinct().size, "أرقام التسليم لا تتكرر")
+    }
+
+    @Test fun `a document is added once whatever breaks`() = boss {
+        val sh = cargo("عميل الورق"); val code = sh.str("code"); val h = holderOf(sh, cargoOf(sh)[0]); var n = 0; var last = ""
+        everyCut({ FieldOp.paper(me, h, AttachKind.GOODS, "", "INV-${++n}", "2025-02-01", "scan.pdf", Attachment.PDF) }) { o, d, m ->
+            val x = p.attachments(code).items.single { it.id == o.id }; last = x.id; assertEquals(n, p.attachments(code).items.size, m); assertEquals(o.id, d.paper!!.id, m); assertEquals("INV-$n", x.no, m); assertEquals(3, x.parts, m); assertEquals(scan.length(), x.size, m)
+        }
+        val b = java.io.ByteArrayOutputStream(); p.download(p.attachments(code).items.single { it.id == last }, b); assertContentEquals(scan.readBytes(), b.toByteArray())
     }
 
     @Test fun `a save after a pause works, and one that may have arrived is never sent twice`() = boss {

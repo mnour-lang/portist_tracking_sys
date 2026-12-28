@@ -15,6 +15,7 @@ import java.util.concurrent.TimeUnit
 open class TestApp : PortistApp() {
     override fun onCreate() { if (Said.lang.isNotEmpty()) { getSharedPreferences("ui", 0).edit().putString("lang", Said.lang).commit(); Said.start() }; org.robolectric.Shadows.shadowOf(this).grantPermissions(android.Manifest.permission.CAMERA); super.onCreate() }
     override val lens get() = FakeLens
+    override val pdf get() = FakePdf
     override val google get() = FakePhone
     override val server get() = LocalServer.url; override val outside get() = Elsewhere.url; override val rateSources get() = listOf(com.portist.core.RateSource("open.er-api.com", FakeRates.url, "", ""))
 }
@@ -94,4 +95,11 @@ object LocalServer {
         while ("SEEDED" !in log.readText()) { check(p.isAlive && System.currentTimeMillis() < end) { "لم يعمل الخادم المحلي:\n${log.readText()}" }; Thread.sleep(100) }
         "http://localhost:$port/api"
     }
+}
+
+/** صفحات PDF يرسمها pdftoppm (حزمة poppler-utils)، فمحرك الاختبار بلا قارئ PDF. والقارئ الحقيقي يُجرَّب على جوال أو محاكٍ */
+object FakePdf : PdfReader {
+    override fun open(f: File): Book { val dir = kotlin.io.path.createTempDirectory("pdf").toFile(); val p = ProcessBuilder("pdftoppm", "-png", "-r", "110", f.path, "$dir/p").redirectErrorStream(true).start(); val said = p.inputStream.bufferedReader().readText()
+        val l = dir.listFiles()!!.sortedBy { it.name }; if (p.waitFor() != 0 || l.isEmpty()) throw SecurityException(said)
+        return object : Book { override val pages = l.size; override fun page(i: Int): Bitmap = android.graphics.BitmapFactory.decodeFile(l[i].path); override fun close() { dir.deleteRecursively() } } }
 }

@@ -737,6 +737,8 @@ const { makeHandler } = require('../lib/core');
     const miss = async u => (await as(u, { a: 'dcmiss' })).items.map(x => x.ship + '/' + x.cid + ':' + x.k.join('+')).sort().join();
     await as('ops', { a: 'dcneed', ship: 'SH-1', cid: 'a', k: ['dec', 'inv', 'zip'] }); await as('store', { a: 'dcneed', ship: 'WH', cid: 'w1', k: ['inv'] }); await as('store', { a: 'dcneed', ship: 'WH', cid: 'w2', k: ['inv', 'dec'] });
     ck('docs: what is required is listed with the documents, in one fixed order', JSON.stringify((await as('ops', { a: 'dclist', ship: 'SH-1' })).need.sort((x, y) => x.cid < y.cid ? -1 : 1)) === '[{"cid":"a","k":["inv","dec"]},{"cid":"k1","k":["inv"]}]');
+    const one = async (u, cid) => { const r = await as(u, { a: 'dclist', ship: 'WH', cid }); return r.err || [r.items.map(x => x.cid + ':' + x.k).join(), r.need.map(x => x.cid + ':' + x.k.join('+')).join()].join('|'); };
+    ck('docs: the documents of one warehouse load alone, as the phone asks for them', await one('store', 'w1') === 'w1:dec,w1:pl,w1:coo|w1:inv' && await one('ops', 'w2') === '|w2:inv+dec' && await one('drv', 'w1') === NO && await one('cust', 'w1') === NO);
     ck('docs: missing = required and not added yet, at the place where the goods are now', await miss('ops') === 'SH-1/a:dec,SH-1/k1:inv,WH/w2:inv+dec' && await miss('store') === 'SH-1/k1:inv,WH/w2:inv+dec');
     await add('ops', { ship: 'SH-1', cid: 'a' }, { k: 'dec' }); ck('docs: adding it completes the requirement', await miss('ops') === 'SH-1/k1:inv,WH/w2:inv+dec');
     await as('store', { a: 'dcneed', ship: 'WH', cid: 'w2', k: [] }); ck('docs: no longer required', await miss('ops') === 'SH-1/k1:inv');

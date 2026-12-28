@@ -7,15 +7,19 @@ import java.time.temporal.ChronoUnit
 
 enum class Todo(val label: String) {
     SETTLE("شحنات بانتظار تخليص الذمم والترحيل"), CASH("تحصيلات تحتاج متابعة"), UNBILLED("حمولات بلا فاتورة صادرة"), OVERDUE("فواتير متأخرة عن الاستحقاق"),
-    DRAFT("مسودات فواتير لم تُصدر"), ARRIVED("شحنات وصلت ولم تُسلَّم"), COSTS("تكاليف غير مدفوعة للموردين")
+    DRAFT("مسودات فواتير لم تُصدر"), ARRIVED("شحنات وصلت ولم تُسلَّم"), COSTS("تكاليف غير مدفوعة للموردين"), PAPERS("مستندات مطلوبة لم تُضف بعد")
 }
-/** id: رقم الشحنة أو الفاتورة، أو معرّف التحصيل */
+/** id: رقم الشحنة أو الفاتورة، أو معرّف التحصيل، أو مكان المستند الناقص «الشحنة|الحمولة» */
 data class TodoItem(val id: String, val title: String, val sub: String)
 
-fun todo(u: User, ships: Collection<Doc>, ledger: Ledger, cash: Collection<Doc>, receipts: Map<String, Doc>, today: String): Map<Todo, List<TodoItem>> {
+fun todo(u: User, ships: Collection<Doc>, ledger: Ledger, cash: Collection<Doc>, receipts: Map<String, Doc>, today: String, missing: List<Missing> = emptyList(), loads: Map<String, Doc> = emptyMap()): Map<Todo, List<TodoItem>> {
     fun sum(m: Map<String, Double>) = m.entries.joinToString("، ") { money(it.value, it.key) }
     val open = ships.filter { rawStage(it) != "dn" }; val inv = ledger.invoices.values
+    val at = ships.associateBy { it.str("code") }
     return linkedMapOf(
+        Todo.PAPERS to missing.mapNotNull { m -> val need = kindsText(m.kinds); val id = "${m.ship}|${m.cid}"
+            if (m.ship == "WH") loads[m.cid]?.let { TodoItem(id, it.str("cu").ifEmpty { ltr(it.str("code")) }, "$need، ${ltr(it.str("code"))}") }
+            else at[m.ship]?.takeIf(::wants)?.let { h -> val c = cargoOf(h).firstOrNull { it.str("id") == m.cid }; if (m.cid.isNotEmpty() && c == null) null else TodoItem(id, c?.str("cust")?.ifEmpty { "—" } ?: WHOLE, "$need، ${ltr(m.ship)}") } },
         Todo.SETTLE to if (!u.can("post")) emptyList() else ships.filter { stageOf(it) == Stage.SETTLING }.map { TodoItem(it.str("code"), ltr(it.str("code")), cargoOf(it).map { c -> c.str("cust") }.distinct().joinToString("، ") { c -> own(c) }) },
         Todo.CASH to if (!u.can("rc", "deliver", "bal")) emptyList() else cash.filter { codHeld(it) > .004 || lacksReceipt(it, receipts) }.map { r ->
             val held = codHeld(r); TodoItem(r.str("id"), "${term(cashHolder(r))}: ${money(if (held > .004) held else r.num("amt"), r.str("cur"))}", listOf(own(r.str("cust")), ltr(r.str("ship")), if (lacksReceipt(r, receipts)) "بلا وصل استلام" else "").filter { it.isNotEmpty() }.joinToString("، ")) },

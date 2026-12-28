@@ -118,7 +118,7 @@ async function dcSave(){const f=DC.f;if(!f||f.busy)return;dcKeep();if(!f.k){toas
 
 /* ---------- العرض والتنزيل والمشاركة ---------- */
 async function dcBlob(x,on){const out=[];for(let i=0;i<x.parts;i++){on&&on(i);const j=await api('dcget',{id:x.id,n:i});out.push(dcBytes(j.d))}return new Blob(out,{type:x.mime})}
-const dcExt=x=>x.mime==='application/pdf'?'.pdf':x.mime==='image/png'?'.png':'.jpg',dcFn=x=>[DC.w?dcOwner(DC.w.ship,x.cid).n:'',dcN(x),x.no].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g,'-').slice(0,110)+dcExt(x);
+const dcExt=x=>x.mime==='application/pdf'?'.pdf':x.mime==='image/png'?'.png':'.jpg',dcFn=x=>[DC.w?x.cid?dcOwner(DC.w.ship,x.cid).n:DC.w.ship:'',dcN(x),x.no].filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g,'-').slice(0,110)+dcExt(x);
 function dcFree(){if(DC.v&&DC.v.u)URL.revokeObjectURL(DC.v.u);DC.v=null}
 async function dcView(id){const x=dcAt(DC.w.ship).items.find(y=>y.id===id);if(!x)return;dcFree();const v=DC.v={x:x},B=$('dcVB'),ed=dcW(DC.w.ship,dcOwner(DC.w.ship,x.cid).wid);$('dcVT').textContent=dcN(x)+(x.no?' '+x.no:'');
   $('dcVA').innerHTML=(ed?`<button type="button" class="b2" data-dco="edit">${_t("تعديل البيانات")}</button><button type="button" class="b3" data-dco="del">${_t("حذف")}</button>`:'')+`<button type="button" class="b2" data-dco="share" hidden>${_t("مشاركة")}</button><button type="button" class="b1" data-dco="dl" disabled>${_t("تنزيل")}</button>`;

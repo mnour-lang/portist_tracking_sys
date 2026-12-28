@@ -397,9 +397,9 @@ fun Modifier.semanticsLabel(t: String) = tr(t).let { s -> semantics { contentDes
     val s = LocalSignals.current; val red = MaterialTheme.colorScheme.error; val (bg, fg) = if (bad) red.copy(alpha = .1f) to red else if (good) s.doneBg to s.done else s.waitBg to s.wait
     Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(bg).padding(16.dp, 12.dp), Arrangement.spacedBy(6.dp)) { if (title.isNotEmpty()) Text(title, color = fg, style = MaterialTheme.typography.titleSmall); lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) } }
 }
-@Composable fun MenuButton(label: String, items: List<Triple<String, Boolean, () -> Unit>>) {
+@Composable fun MenuButton(label: String, items: List<Triple<String, Boolean, () -> Unit>>, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     var open by remember { mutableStateOf(false) }
-    if (items.isNotEmpty()) Box { IconButton({ open = true }) { Icon(Icons.Outlined.MoreVert, label, tint = MaterialTheme.colorScheme.onSurfaceVariant) }; DropdownMenu(open, { open = false }) { items.forEach { (t, danger, go) -> DropdownMenuItem({ Text(t, color = if (danger) MaterialTheme.colorScheme.error else Color.Unspecified) }, { open = false; go() }) } } }
+    if (items.isNotEmpty()) Box { IconButton({ open = true }) { Icon(Icons.Outlined.MoreVert, label, tint = tint) }; DropdownMenu(open, { open = false }) { items.forEach { (t, danger, go) -> DropdownMenuItem({ Text(t, color = if (danger) MaterialTheme.colorScheme.error else Color.Unspecified) }, { open = false; go() }) } } }
 }
 
 /** بيانات الدخول المنسوخة تُحجب في معاينة الحافظة */

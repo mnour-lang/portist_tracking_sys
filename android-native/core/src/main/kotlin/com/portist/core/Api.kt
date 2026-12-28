@@ -78,6 +78,8 @@ class Api(private val url: String, internal val pause: Long = 800, known: String
     }
 
     private companion object {
-        val READS = setOf("list", "rlist", "get", "rget", "shlist", "kvget", "sig", "inbox", "phlist", "phget", "tklist", "chlist", "cmlist", "tkstaff", "usalt", "ulist", "snaplist", "snapget", "syslog", "blobstat", "next", "dlvlist", "dlvprep")
+        val READS = setOf("list", "rlist", "get", "rget", "shlist", "kvget", "sig", "inbox", "phlist", "phget", "tklist", "chlist", "cmlist", "tkstaff", "usalt", "ulist", "snaplist", "snapget", "syslog", "blobstat", "next", "dlvlist", "dlvprep",
+            // dcadd: رقم المستند ورقم الجزء معه، فإعادته لا تكرر شيئاً
+            "dclist", "dcmiss", "dcget", "dcadd")
     }
 }

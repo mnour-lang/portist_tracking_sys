@@ -95,7 +95,7 @@ private fun creations(u: User, nav: NavController) = buildList {
 fun waitingCount(list: Map<Todo, List<TodoItem>>, d: Data) = list.values.sumOf { it.size } + mine(d).sum() + toGive(d).size
 private fun toGive(d: Data) = d.notices.filter { it.mine && it.open }
 private fun mine(d: Data) = d.inbox.obj("tk").let { listOf(it.long("over").toInt(), it.long("today").toInt(), d.inbox.long("men").toInt()) }
-private fun Todo.icon() = when (this) { Todo.SETTLE -> Icons.Outlined.Lock; Todo.CASH -> Icons.Outlined.Payments; Todo.UNBILLED -> Icons.AutoMirrored.Outlined.ReceiptLong; Todo.OVERDUE -> Icons.Outlined.EventBusy; Todo.DRAFT -> Icons.Outlined.EditNote; Todo.ARRIVED -> Icons.Outlined.Anchor; Todo.COSTS -> Icons.Outlined.Storefront }
+private fun Todo.icon() = when (this) { Todo.SETTLE -> Icons.Outlined.Lock; Todo.CASH -> Icons.Outlined.Payments; Todo.UNBILLED -> Icons.AutoMirrored.Outlined.ReceiptLong; Todo.OVERDUE -> Icons.Outlined.EventBusy; Todo.DRAFT -> Icons.Outlined.EditNote; Todo.ARRIVED -> Icons.Outlined.Anchor; Todo.COSTS -> Icons.Outlined.Storefront; Todo.PAPERS -> Icons.Outlined.Description }
 private const val SHOWN = 4
 
 @Composable fun TodoScreen(model: AppModel, d: Data, u: User, nav: NavController) {
@@ -116,7 +116,7 @@ private const val SHOWN = 4
     } } }
 }
 /** الشاشة التي يُنجَز فيها المطلوب */
-private fun NavController.fix(t: Todo, id: String) = when (t) { Todo.SETTLE -> go("settle", id); Todo.CASH -> go("cod"); Todo.OVERDUE, Todo.DRAFT -> go("invoice", id); Todo.COSTS -> go("shipfin", id); Todo.UNBILLED, Todo.ARRIVED -> go("ship", id) }
+private fun NavController.fix(t: Todo, id: String) = when (t) { Todo.SETTLE -> go("settle", id); Todo.CASH -> go("cod"); Todo.OVERDUE, Todo.DRAFT -> go("invoice", id); Todo.COSTS -> go("shipfin", id); Todo.UNBILLED, Todo.ARRIVED -> go("ship", id); Todo.PAPERS -> go("attach", id.substringBefore('|'), id.substringAfter('|').ifEmpty { ALL }) }
 
 // ---------- إغلاق التطبيق ----------
 /** الرجوع من أول شاشة يسأل قبل أن يُغلق التطبيق. يُكتب قبل بقية الشاشة، فما فيها من رجوع يسبقه */

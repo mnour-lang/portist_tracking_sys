@@ -48,11 +48,11 @@ abstract class Flow {
         val end = System.currentTimeMillis() + 15_000; while (i == null) { r.waitForIdle(); app.nextStartedActivity?.let { if (it.action != "android.content.pm.action.REQUEST_PERMISSIONS") i = it }; if (System.currentTimeMillis() > end) throw AssertionError("لم تُفتح المشاركة"); Thread.sleep(50) }
         return i!!.let { it.getParcelableExtra(android.content.Intent.EXTRA_INTENT) ?: it }
     }
-    /** يردّ على نافذة اختيار الملف أو الصورة بهذا الملف */
-    protected fun choose(f: java.io.File) {
+    /** يردّ على نافذة اختيار الملف أو الصورة بهذا الملف، أو بهذه الملفات معاً */
+    protected fun choose(vararg f: java.io.File) {
         r.waitForIdle(); val a = org.robolectric.Shadows.shadowOf(r.activity); val end = System.currentTimeMillis() + 15_000; var x = a.nextStartedActivityForResult
         while (x == null) { check(System.currentTimeMillis() < end) { "لم تُفتح نافذة الاختيار" }; Thread.sleep(50); r.waitForIdle(); x = a.nextStartedActivityForResult }
-        r.runOnUiThread { a.receiveResult(x.intent, android.app.Activity.RESULT_OK, android.content.Intent().setData(android.net.Uri.fromFile(f))) }; r.waitForIdle()
+        r.runOnUiThread { a.receiveResult(x.intent, android.app.Activity.RESULT_OK, f.map(android.net.Uri::fromFile).let { l -> if (l.size == 1) android.content.Intent().setData(l[0]) else android.content.Intent().apply { clipData = android.content.ClipData.newRawUri("", l[0]).apply { l.drop(1).forEach { addItem(android.content.ClipData.Item(it)) } } } }) }; r.waitForIdle()
     }
     protected fun login(who: String = "demo", land: String = "مسار الشحنات") {
         see("اسم الدخول")

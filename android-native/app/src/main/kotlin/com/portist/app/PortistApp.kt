@@ -40,6 +40,8 @@ open class PortistApp : Application(), Configuration.Provider {
     val api by lazy { Api(server, known = roads.getString("ok", null).orEmpty(), keep = { roads.edit().putString("ok", it).apply() }) { sessions.current?.token } }
     /** الاختبارات تضع مكانها كاميرا تكتب صورة جاهزة */
     open val lens: Lens get() = PhoneLens
+    /** محرك الاختبار لا يرسم ملفات PDF، فله بديل */
+    open val pdf: PdfReader get() = PhonePdf
     val portist by lazy { Portist(api) { sessions.current?.user } }
     /** الخادم برمز جلسة أُغلقت على هذا الجوال، لما يلزم بعد تسجيل الخروج */
     fun aside(token: String) = Portist(Api(server, known = roads.getString("ok", null).orEmpty()) { token }) { null }

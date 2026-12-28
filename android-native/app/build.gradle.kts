@@ -37,7 +37,7 @@ android {
         debug { applicationIdSuffix = ".debug" }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    testOptions { unitTests { isIncludeAndroidResources = true; all { it.maxParallelForks = 3; it.setForkEvery(1); it.maxHeapSize = "2g"; it.systemProperty("ui.lang", (findProperty("uiLang") ?: "").toString()) } } }
+    testOptions { unitTests { isIncludeAndroidResources = true; all { it.maxParallelForks = 3; it.setForkEvery(1); it.maxHeapSize = "2g"; it.environment("LC_ALL", "C.UTF-8"); it.systemProperty("ui.lang", (findProperty("uiLang") ?: "").toString()) } } }
     packaging { resources.excludes += "META-INF/{AL2.0,LGPL2.1}" }
 }
 gradle.taskGraph.whenReady { if (firebase.isEmpty() && allTasks.any { it.name == "assembleRelease" }) logger.warn("google-services.json غير موجود: هذه النسخة بلا تنبيهات فورية") }
