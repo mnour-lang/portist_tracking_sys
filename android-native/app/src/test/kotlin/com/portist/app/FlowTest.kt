@@ -13,19 +13,24 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.*
 import kotlinx.coroutines.CoroutineDispatcher
 
 /**
- * كما على الجوال: ما ينتهي على خيط خلفي (رد من الشبكة أو قراءة ملف) تكمله الواجهة على الخيط الرئيسي.
+ * كما على الجوال: ما ينتهي على خيط خلفي (رد من الشبكة أو قراءة ملف) تكمله الواجهة على الخيط الرئيسي، إن بقيت صفحته مفتوحة.
  * بيئة اختبار Compose 1.8 تكمله على خيطه هو، فيعمل محرّك الواجهة على خيطين معاً، ومرة كل مئات المرات يضيع تغيير أو يتداخل قياسان
  */
 private fun phoneThreads(rule: Any) {
     fun find(o: Any, n: String) = generateSequence<Class<*>>(o.javaClass) { it.superclass }.firstNotNullOf { c -> c.declaredFields.firstOrNull { it.name == n } }.apply { isAccessible = true }
-    val env = find(rule, "environment").get(rule)!!; val effects = find(env, "recomposerContinuationInterceptor").get(env)!!; val main = Handler(Looper.getMainLooper())
-    find(effects, "delegate").set(effects, object : CoroutineDispatcher() {
+    val env = find(rule, "environment").get(rule)!!; val effects = find(env, "recomposerContinuationInterceptor").get(env)!!; val inner = find(effects, "delegate"); val main = Handler(Looper.getMainLooper())
+    val phone = object : CoroutineDispatcher() {
         override fun isDispatchNeeded(context: CoroutineContext) = Looper.myLooper() != main.looper
         override fun dispatch(context: CoroutineContext, block: Runnable) { main.post(block) }
+    }
+    // يبقى داخله ما يؤجل العمل إلى ما بعد رسم الإطار
+    val frames = inner.get(effects) as ContinuationInterceptor
+    inner.set(effects, object : AbstractCoroutineContextElement(ContinuationInterceptor), ContinuationInterceptor {
+        override fun <T> interceptContinuation(continuation: Continuation<T>) = phone.interceptContinuation(frames.interceptContinuation(continuation))
     })
 }
 
