@@ -5,7 +5,7 @@
 const fmtTs=t=>new Date(t).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'});
 async function blDraw(){const B=$('snBlob');if(!B||!SRV.on)return;
   try{const j=await api('blobstat'),n=(j.photos||0)+(j.files||0);
-    B.innerHTML='<b>'+_t('تخزين الملفات')+'</b><p class="hint" style="margin:4px 0 8px">'+(j.on?esc(_t('صور البضاعة وملفات التصدير تُحفظ في تخزين خاص (Vercel Blob) خارج قاعدة البيانات.')):esc(_t('تخزين Blob غير مفعّل: الملفات تُحفظ داخل قاعدة البيانات.')))+(j.on?' — '+esc(String(j.inBlob||0))+' '+_t('ملف في Blob'):'')+'</p>'+(j.on&&n?`<button class="b2" id="blMig" type="button">${_t('نقل الملفات القديمة إلى Blob')} (${n})</button> <span class="hint" id="blSt"></span>`:'')}
+    B.innerHTML='<b>'+_t('تخزين الملفات')+'</b><p class="hint" style="margin:4px 0 8px">'+(j.on?esc(_t('الصور والمستندات وملفات التصدير تُحفظ في تخزين خاص (Vercel Blob) خارج قاعدة البيانات.')):esc(_t('تخزين Blob غير مفعّل: الملفات تُحفظ داخل قاعدة البيانات.')))+(j.on?' — '+esc(String(j.inBlob||0))+' '+_t('ملف في Blob'):'')+'</p>'+(j.on&&n?`<button class="b2" id="blMig" type="button">${_t('نقل الملفات القديمة إلى Blob')} (${n})</button> <span class="hint" id="blSt"></span>`:'')}
   catch(e){B.innerHTML=''}}
 async function snDraw(){blDraw();const L=$('snList');if(!L||!SRV.on)return;L.innerHTML='<p class="hint">'+_t('جارٍ التحميل')+'...</p>';
   try{const j=await api('snaplist'),K={auto:_t('تلقائية'),manual:_t('يدوية'),'pre-restore':_t('قبل استعادة'),'pre-clear':_t('قبل حذف الرموز'),'pre-migrate':_t('قبل ترحيل')};
@@ -37,7 +37,7 @@ function refreshProds(){const P=LS.get('pst_prod',{});$('prods').innerHTML=Objec
 const CL={u:()=>LS.get('pst_url',''),p:()=>LS.get('pst_pw','')};
 let cloudList=false;S.opened='';
 /* طلبات القراءة تُعاد تلقائياً عند تعثّر الشبكة أو الخادم (الحفظ لا يُعاد هنا: له طابور المزامنة) */
-const API_RO={list:1,rlist:1,get:1,rget:1,shlist:1,kvget:1,dlvlist:1,dlvprep:1};
+const API_RO={list:1,rlist:1,get:1,rget:1,shlist:1,kvget:1,dlvlist:1,dlvprep:1,dclist:1,dcmiss:1,dcget:1,dcall:1,dcadd:1,dcback:1};   // قراءة، أو ما لا يتكرر إن أُعيد إرساله (dcadd وdcback)
 async function api(a,d){let j,r;const usedTok=!!(ME&&ME.tok),wait=API_RO[a]?[1200,3500]:[];for(let i=0;;i++){try{r=await fetch(CL.u(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({pw:CL.p(),a:a,u:ME?ME.user:''},ME&&ME.tok?{tok:ME.tok}:{uh:ME?ME.hash:''},d||{}))});j=await r.json();break}catch(x){if(i<wait.length&&navigator.onLine){await new Promise(ok=>setTimeout(ok,wait[i]));continue}
     const e=new Error(r&&!r.ok?'HTTP '+r.status:(x.message||(_t("تعذر الاتصال"))));e.net=true;throw e}}
   if(j.err){const e=new Error(j.err);e.j=j;if(usedTok&&ME&&ME.tok&&/مصرّح|Unauthorized|Yetkisiz/.test(j.err)&&a!=='errrep'){setTimeout(()=>{if(ME&&ME.tok)logout(_t('انتهت الجلسة')+' — '+_t('سجّل الدخول من جديد'))},0)}throw e}return j}

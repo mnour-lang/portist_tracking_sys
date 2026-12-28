@@ -57,19 +57,20 @@ async function livePoll(force){if(LPB||!KVA()||!CL.u()||(document.hidden&&!force
     if(j.sig!==LSIG){const a=LSIG.split('|'),b=j.sig.split('|');LSIG=j.sig;
       if(a[4]!==b[4])kvUI(await kvPull());
       if(a[3]!==b[3])await syncUsers();
-      if(a[0]!==b[0]||a[1]!==b[1]||a[2]!==b[2]||a[4]!==b[4])await liveView()}
+      if(a[0]!==b[0]||a[1]!==b[1]||a[2]!==b[2]||a[4]!==b[4])await liveView();
+      if(a[5]!==b[5])await dcLive();else if(a[2]!==b[2])await dcPull()}   // حمولة انتقلت بين المستودع والشحنة: ما ينقصها يتبعها
   }catch(e){}finally{LPB=false}}
 setInterval(()=>livePoll(),2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)livePoll(true)});window.addEventListener('online',()=>livePoll(true));
 function liveWipe(why){if(!LS.get('pst_keep',0)&&!Object.keys(LS.get('pst_q',{})).length&&!Object.keys(LS.get('pst_kq',{})).length){
     ['pst_inv','pst_rc','pst_ship','pst_cust','pst_prod','pst_tpl','pst_curr','pst_icost','pst_wh','pst_qt','pst_cod','pst_log','pst_cols','pst_foot','pst_stamp','pst_seq','pst_rseq','pst_dseq','pst_shseq','pst_users','pst_q','pst_kq','pst_bk_at'].forEach(k=>localStorage.removeItem(k))}
   if(why)sessionStorage.setItem('pst_lgm',why);location.reload()}
 async function adoptLocal(silent){if(!CL.u()){toast(_t('الخادم غير مربوط'),'err');return}const b=$('gUpBtn');if(b)b.disabled=true;if(!silent)toast(_t('جارٍ رفع بيانات هذا الجهاز')+'...');
-  const T=[['pst_inv','save'],['pst_rc','rsave'],['pst_ship','shsave']];let ok=0,ex=0,er=0;
-  try{for(const [k,a] of T){const D=LS.get(k,{});for(const c of Object.keys(D)){try{await api(a,{code:c,d:D[c],isNew:true});ok++}catch(e){if(e.message==='exists')ex++;else if(e.net)throw e;else er++}}}
-    const ops=[];Object.keys(KV_MAP).forEach(k=>Object.entries(LS.get(k,{})).forEach(([id,v])=>ops.push({k:k,id:id,v:v,isNew:1})));
-    ['pst_foot','pst_stamp'].forEach(k=>{if(localStorage.getItem(k)!=null)ops.push({k:k,id:'',v:LS.get(k,''),isNew:1})});
-    if(localStorage.getItem('pst_dseq')!=null)ops.push({k:'pst_dseq',id:'',v:+LS.get('pst_dseq',0)||0,max:1});
-    LS.get('pst_log',[]).forEach((e,i)=>{const id=e._id||('L'+e.t+'-'+i);ops.push({k:'pst_log',id:id,v:Object.assign({},e,{_id:id}),isNew:1})});
+  const T=[['pst_inv','save'],['pst_rc','rsave'],['pst_ship','shsave']].map(([k,a])=>[LS.get(k,{}),a]);let ok=0,ex=0,er=0;   // تُقرأ كلها الآن: التحديث الحي يحذف من الجهاز ما لم يصل إلى الخادم بعد
+  const ops=[];Object.keys(KV_MAP).forEach(k=>Object.entries(LS.get(k,{})).forEach(([id,v])=>ops.push({k:k,id:id,v:v,isNew:1})));
+  ['pst_foot','pst_stamp'].forEach(k=>{if(localStorage.getItem(k)!=null)ops.push({k:k,id:'',v:LS.get(k,''),isNew:1})});
+  if(localStorage.getItem('pst_dseq')!=null)ops.push({k:'pst_dseq',id:'',v:+LS.get('pst_dseq',0)||0,max:1});
+  LS.get('pst_log',[]).forEach((e,i)=>{const id=e._id||('L'+e.t+'-'+i);ops.push({k:'pst_log',id:id,v:Object.assign({},e,{_id:id}),isNew:1})});
+  try{for(const [D,a] of T)for(const c of Object.keys(D)){try{await api(a,{code:c,d:D[c],isNew:true});ok++}catch(e){if(e.message==='exists')ex++;else if(e.net)throw e;else er++}}
     for(let i=0;i<ops.length;i+=150)await api('kvput',{ops:ops.slice(i,i+150)});KSINCE=0;kvUI(await kvPull())}
   catch(e){toast(_t('تعذر الاتصال بالخادم، تحقق من الإنترنت'),'err');if(b)b.disabled=false;return}
   if(b)b.disabled=false;logAct('رفع بيانات الجهاز','↑'+ok);toast(silent?_t('تم رفع بيانات هذا الجهاز إلى الخادم'):_t('تم الرفع')+': '+ok+' · '+_t('موجود مسبقاً')+': '+ex+(er?' · '+_t('فشل')+': '+er:''))}

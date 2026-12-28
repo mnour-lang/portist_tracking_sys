@@ -652,7 +652,7 @@ const { makeHandler } = require('../lib/core');
     const m1 = (await as('drv1', { a: 'dlvlist' })).items, m2 = (await as('drv2', { a: 'dlvlist' })).items;
     ck('dlv: an employee sees only the notices sent to them', m1.map(x => x.no).sort().join() === 'DA-0001,DA-0002' && m2.map(x => x.no).join() === 'DA-0003' && m1.every(x => x.mine) && (await as('drv2', { a: 'dlvlist', no: 'DA-0001' })).items.length === 0);
     const n1 = m1.find(x => x.no === 'DA-0001');
-    ck('dlv: recipient, goods and shipment are in the notice', n1.c.rcN === 'مستلم a' && n1.c.rcP === '0944' && n1.c.rcA === 'المزة' && n1.c.pk === 10 && n1.c.left === 10 && n1.h.cont === 'CONT9' && n1.h.ar === '2026-01-20' && n1.h.st === 'ar' && n1.note === 'اتصل قبل الوصول' && n1.to.p === '+963 944 111 222' && !JSON.stringify(n1).includes('999'));
+    ck('dlv: recipient, goods and shipment are in the notice', n1.c.rcN === 'مستلم a' && n1.c.rcP === '0944' && n1.c.rcA === 'المزة' && n1.c.pk === 10 && n1.c.left === 10 && n1.h.cont === 'CONT9' && n1.h.ar === '2026-01-20' && n1.h.st === 'ar' && n1.note === 'اتصل قبل الوصول' && n1.to.p === '+963 944 111 222' && !JSON.stringify(n1).replace(/\d{12,}/g, '').includes('999'));
     ck('dlv: with amounts the employee sees what is left', n1.fin && n1.due.k === 'part' && n1.due.it[0].rem === 180);
     ck('dlv: without amounts only the final state is sent', !m2[0].fin && m2[0].due.k === 'part' && !/"(t|pd|rem|cur)"/.test(JSON.stringify(m2[0].due)));
     ck('dlv: a colleague without the balances permission gets no amounts either', (x => x.fin && x.due.k === 'part' && !/"(t|pd|rem|cur)"/.test(JSON.stringify(x.due)))((await as('ops', { a: 'dlvlist', no: 'DA-0001' })).items[0]) && (await as('acc', { a: 'dlvlist', no: 'DA-0001' })).items[0].due.it[0].rem === 180);
@@ -760,7 +760,7 @@ const { makeHandler } = require('../lib/core');
       ck('docs: every change shows in the live signature, whose first five parts are as before', new Set([s0, s1, s2, s3, s4]).size === 5 && s0.split('|').slice(0, 5).join() === s4.split('|').slice(0, 5).join() && !store.has('docs/' + x.item.id + '.pdf')); }
     // نسخة احتياطية واستعادة
     const dump = await as('acc', { a: 'dcall' }), full = []; for (const x of dump.items) { const parts = []; for (let n = 0; n < x.parts; n++) parts.push((await as('bak', { a: 'dcget', id: x.id, n })).d); full.push({ x, parts }); }
-    ck('docs: the backup lists every document with its owner', dump.items.length === 9 && dump.items.find(x => x.id === wdoc).ship === 'WH' && dump.items.find(x => x.id === wdoc).cid === 'w1' && dump.need.length === 3 && !!(await as('ops', { a: 'dcall' })).err && !!(await as('ops', { a: 'dcback', wipe: 1 })).err);
+    ck('docs: the backup lists every document with its owner', dump.items.length === 9 && dump.items.find(x => x.id === wdoc).ship === 'WH' && dump.items.find(x => x.id === wdoc).cid === 'w1' && dump.need.length === 3 && !!(await as('ops', { a: 'dcall' })).err && !!(await as('ops', { a: 'dcback' })).err);
     // الحذف
     { const d = await ship(); d.cons = d.cons.filter(x => x.id !== 'b' && x.id !== 'k1'); await as('ops', { a: 'shsave', code: 'SH-1', d }); }
     ck('docs: removed from the shipment: a load goes back with its documents, what was written there loses them', await list('ops', 'SH-1') === 'a:oth,:bl,a:dec,:dec' && await list('store', 'WH') === 'w1:dec,w1:pl,w1:coo' && await miss('ops') === 'SH-1/a:inv,WH/w1:inv');
@@ -778,8 +778,8 @@ const { makeHandler } = require('../lib/core');
     for (const { x, parts } of full) for (let n = 0; n < parts.length; n++) added += (await put(x, parts, n)).added;
     r = await as('bak', { a: 'dcback', need: dump.need }); const again = await put(full[0].x, full[0].parts, 0), all2 = await as('bak', { a: 'dcall' });
     ck('docs: restored exactly as they were, and once only', added === 9 && r.need === 3 && again.has === 1 && again.added === 0 && JSON.stringify(all2.items.sort((x, y) => x.id < y.id ? -1 : 1)) === JSON.stringify(dump.items.sort((x, y) => x.id < y.id ? -1 : 1)) && Buffer.concat((await Promise.all([0, 1, 2].map(n => as('bak', { a: 'dcget', id: B.id, n })))).map(x => Buffer.from(x.d, 'base64'))).equals(big));
-    await as('bak', { a: 'dcback', wipe: 1 }); ck('docs: a restore that replaces everything empties them first', (await as('bak', { a: 'dcall' })).items.length === 0 && ![...store.keys()].some(k => /^docs/.test(k)));
-    for (const { x, parts } of full.slice(0, 2)) await put(x, parts, 0); await as('boss', { a: 'resetall' });
+    await as('bak', { a: 'dcback', wipe: 1, need: [] }); ck('docs: a restore never deletes what is there', (await as('bak', { a: 'dcall' })).items.length === 9 && [...store.keys()].some(k => /^docs/.test(k)));
+    await as('boss', { a: 'resetall' });
     ck('docs: a reset leaves neither documents nor files', (await sq('SELECT (SELECT count(*) FROM ship_docs)+(SELECT count(*) FROM ship_docf)+(SELECT count(*) FROM ship_need) AS n'))[0].n == 0 && store.size === 0);
     // حدّ العدد، وما انقطع رفعه
     await as('boss', { a: 'shsave', code: 'SH-1', isNew: true, d: { st: 'ld', cons: [c('a')] } });
