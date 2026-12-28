@@ -134,12 +134,12 @@ object Shrink {
         if (list.size > 1) Text("${page.currentPage + 1} من ${list.size}", Modifier.fillMaxWidth().padding(12.dp), color = w, textAlign = TextAlign.Center)
     }; Messages(Modifier.align(Alignment.BottomCenter)) }
 }
-/** صورة أو صفحة بعرض الشاشة: اللمستان أو الإصبعان للتكبير. here: هي المعروضة الآن. free: بحجمها فيُسمح بالانتقال عنها */
+/** صورة أو صفحة بعرض الشاشة: الإصبعان للتكبير، واللمستان تكبّران ما تحت الإصبع. here: هي المعروضة الآن. free: بحجمها فيُسمح بالانتقال عنها */
 @Composable internal fun Zoomable(b: Bitmap?, label: String, here: Boolean, free: (Boolean) -> Unit) {
     var z by remember { mutableFloatStateOf(1f) }; var off by remember { mutableStateOf(Offset.Zero) }; var area by remember { mutableStateOf(IntSize.Zero) }
     fun zoom(k: Float, o: Offset) { z = k.coerceIn(1f, 5f); val mx = area.width * (z - 1) / 2; val my = area.height * (z - 1) / 2; off = Offset(o.x.coerceIn(-mx, mx), o.y.coerceIn(-my, my)); free(z == 1f) }
     // ما تُرك مكبَّراً يعود إلى حجمه عند الانتقال عنه
     LaunchedEffect(here) { if (!here && z != 1f) { z = 1f; off = Offset.Zero } }
-    val ts = rememberTransformableState { k, pan, _ -> zoom(z * k, off + pan) }
-    Box(Modifier.fillMaxSize().clip(androidx.compose.ui.graphics.RectangleShape).onSizeChanged { area = it }.pointerInput(Unit) { detectTapGestures(onDoubleTap = { zoom(if (z > 1f) 1f else 2.5f, Offset.Zero) }) }.transformable(ts, canPan = { z > 1f }), Alignment.Center) { if (b == null) CircularProgressIndicator() else Image(b.asImageBitmap(), tr(label), Modifier.fillMaxSize().graphicsLayer { scaleX = z; scaleY = z; translationX = off.x; translationY = off.y }) }
+    val ts = rememberTransformableState { k, pan, _ -> val n = (z * k).coerceIn(1f, 5f); zoom(n, off * (n / z) + pan) }
+    Box(Modifier.fillMaxSize().clip(androidx.compose.ui.graphics.RectangleShape).onSizeChanged { area = it }.pointerInput(Unit) { detectTapGestures(onDoubleTap = { at -> if (z > 1f) zoom(1f, Offset.Zero) else zoom(2.5f, (Offset(area.width / 2f, area.height / 2f) - at) * 1.5f) }) }.transformable(ts, canPan = { z > 1f }), Alignment.Center) { if (b == null) CircularProgressIndicator() else Image(b.asImageBitmap(), tr(label), Modifier.fillMaxSize().graphicsLayer { scaleX = z; scaleY = z; translationX = off.x; translationY = off.y }) }
 }

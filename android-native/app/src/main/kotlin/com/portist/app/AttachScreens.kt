@@ -157,7 +157,7 @@ private fun facts(x: Attachment) = listOf(x.no, x.date).filter { it.isNotEmpty()
             // صورة واحدة تُرسل كما هي، والصفحات تُجمع في ملف PDF واحد
             val file = withContext(Dispatchers.IO) { if (pdf.isNotEmpty()) File(box, "pdf") else if (pages.size == 1) File(box, pages[0]) else File(box, "all").also { o -> try { o.outputStream().buffered().use { s -> pdfPages(pages.map { File(box, it) }, s) } } catch (_: IOException) { throw ApiException("تعذر حفظ الملف على الجوال. تحقق من المساحة المتاحة فيه") } } }
             if (!file.exists()) throw ApiException("لم يعد الملف على هذا الجوال. أضفه من جديد"); if (file.length() > ATTACH_MAX) throw ApiException("الملف أكبر من 15 ميغابايت")
-            model.outbox.add(FieldOp.paper(u, h, k, f.str("t"), f.str("no"), f.str("date"), pdf, if (pdf.isEmpty() && pages.size == 1) "image/jpeg" else Attachment.PDF), file = file); draft.done(); if (model.data.value.offline) model.say(LATER); back()
+            model.outbox.add(FieldOp.paper(u, h, k, f.str("t"), f.str("no"), f.str("date"), pdf, if (pdf.isEmpty() && pages.size == 1) "image/jpeg" else Attachment.PDF), file = file); withContext(Dispatchers.IO) { box.deleteRecursively() }; draft.done(); if (model.data.value.offline) model.say(LATER); back()
         }
     }, !prep, draft = draft) {
         Column { Text(h.title, style = MaterialTheme.typography.titleMedium); h.facts(if (ship == "WH") "" else ship).let { if (it.isNotEmpty()) Muted(it) } }
