@@ -64,14 +64,17 @@ object Shrink {
         val deg = try { ctx.contentResolver.openInputStream(uri)?.use { ExifInterface(it).rotationDegrees } ?: 0 } catch (e: Exception) { 0 }
         return if (deg == 0) raw else Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, Matrix().apply { postRotate(deg.toFloat()) }, true)
     }
-    private fun jpeg(b: Bitmap, max: Int, q: Int): String {
+    /** صفحة مستند: مقاس الموقع نفسه (2200 بكسل)، فتبقى الأرقام الصغيرة على الورقة مقروءة */
+    fun page(ctx: Context, uri: Uri, to: File) = to.writeBytes(bytes(load(ctx, uri, 2200), 2200, 75))
+    private fun jpeg(b: Bitmap, max: Int, q: Int): String = Base64.encodeToString(bytes(b, max, q), Base64.NO_WRAP)
+    private fun bytes(b: Bitmap, max: Int, q: Int): ByteArray {
         val k = minOf(1f, max.toFloat() / maxOf(b.width, b.height)); val w = maxOf(1, (b.width * k).toInt()); val h = maxOf(1, (b.height * k).toInt())
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); Canvas(out).apply { drawColor(android.graphics.Color.WHITE); drawBitmap(b, null, Rect(0, 0, w, h), Paint(Paint.FILTER_BITMAP_FLAG)) }
-        return Base64.encodeToString(ByteArrayOutputStream().also { out.compress(Bitmap.CompressFormat.JPEG, q, it) }.toByteArray(), Base64.NO_WRAP)
+        return ByteArrayOutputStream().also { out.compress(Bitmap.CompressFormat.JPEG, q, it) }.toByteArray()
     }
 }
 
-@Composable fun PhotosScreen(model: AppModel, d: Data, u: User, ship: String, cid: String, title: String, back: () -> Unit) {
+@Composable fun PhotosScreen(model: AppModel, d: Data, u: User, ship: String, cid: String, title: String, back: () -> Unit, docs: (() -> Unit)? = null) {
     val ctx = LocalContext.current; val busy = remember { mutableStateOf(false) }; var list by remember { mutableStateOf<List<Photo>?>(null) }; var open by remember { mutableStateOf<Photo?>(null) }; var del by remember { mutableStateOf<Photo?>(null) }; var sent by remember { mutableStateOf<FieldOp?>(null) }
     var shooting by rememberSaveable { mutableStateOf(false) }; var direct by rememberSaveable { mutableStateOf(false) }; val edit = if (ship == "WH") u.can("wh") else u.can("ship", "deliver", "wh")
     // ما لم يصل إلى الخادم: صور صُوّرت دون شبكة، وقد تكون الحمولة نفسها لم تصل بعد
@@ -100,7 +103,7 @@ object Shrink {
     }
     if (shooting) { Shots("صور ${own(title)}", false, { shooting = false; if (direct) back() }) { shooting = false; direct = false; upload(it) }; return }
     val full = open; if (full != null) Album(model, list.orEmpty(), full, !prep.value, { open = null }, ::save, if (edit) ({ del = it }) else null)
-    else Page("صور ${own(title)}", back, busy = busy.value, bottom = { if (edit) Dock { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    else Page("صور ${own(title)}", back, busy = busy.value, actions = { if (docs != null) IconButton(docs) { Icon(Icons.Outlined.Description, "المستندات") } }, bottom = { if (edit) Dock { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Button({ direct = false; cam() }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = !prep.value, shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.PhotoCamera, null); Spacer(Modifier.width(8.dp)); Text("التقاط صور") }
         OutlinedButton({ gal.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = !prep.value, shape = MaterialTheme.shapes.medium) { Text("من المعرض") }
     } } }) { p ->
@@ -126,13 +129,17 @@ object Shrink {
     Box(Modifier.fillMaxSize().background(Color.Black).windowInsetsPadding(WindowInsets.safeDrawing)) { Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) { IconButton(close) { Icon(Icons.Outlined.Close, "إغلاق", tint = w) }; Text("${own(x.by)}  ${clock(x.ts)}", Modifier.weight(1f), color = w); IconButton({ save(x) }, enabled = idle) { Icon(Icons.Outlined.Download, "حفظ على الجوال", tint = w) }; if (remove != null) IconButton({ remove(x) }) { Icon(Icons.Outlined.Delete, "حذف الصورة", tint = w) } }
         HorizontalPager(page, Modifier.weight(1f).fillMaxWidth(), pageSpacing = 16.dp, userScrollEnabled = free, key = { list[it].id }) { i -> val y = list[i]; val here = i == page.settledPage
-            val b by produceState<Bitmap?>(null, y.id) { value = model.image(y.id, true); model.image(y.id, false)?.let { value = it } }; var z by remember { mutableFloatStateOf(1f) }; var off by remember { mutableStateOf(Offset.Zero) }; var area by remember { mutableStateOf(IntSize.Zero) }
-            fun zoom(k: Float, o: Offset) { z = k.coerceIn(1f, 5f); val mx = area.width * (z - 1) / 2; val my = area.height * (z - 1) / 2; off = Offset(o.x.coerceIn(-mx, mx), o.y.coerceIn(-my, my)); free = z == 1f }
-            // صورة تُركت مكبَّرة تعود إلى حجمها عند الانتقال عنها
-            LaunchedEffect(here) { if (!here && z != 1f) { z = 1f; off = Offset.Zero } }
-            val ts = rememberTransformableState { k, pan, _ -> zoom(z * k, off + pan) }
-            Box(Modifier.fillMaxSize().clip(androidx.compose.ui.graphics.RectangleShape).onSizeChanged { area = it }.pointerInput(Unit) { detectTapGestures(onDoubleTap = { zoom(if (z > 1f) 1f else 2.5f, Offset.Zero) }) }.transformable(ts, canPan = { z > 1f }), Alignment.Center) { val v = b; if (v == null) CircularProgressIndicator() else Image(v.asImageBitmap(), tr("الصورة ${i + 1} من ${list.size}"), Modifier.fillMaxSize().graphicsLayer { scaleX = z; scaleY = z; translationX = off.x; translationY = off.y }) }
+            val b by produceState<Bitmap?>(null, y.id) { value = model.image(y.id, true); model.image(y.id, false)?.let { value = it } }; Zoomable(b, "الصورة ${i + 1} من ${list.size}", here) { free = it }
         }
         if (list.size > 1) Text("${page.currentPage + 1} من ${list.size}", Modifier.fillMaxWidth().padding(12.dp), color = w, textAlign = TextAlign.Center)
     }; Messages(Modifier.align(Alignment.BottomCenter)) }
+}
+/** صورة أو صفحة بعرض الشاشة: الإصبعان للتكبير، واللمستان تكبّران ما تحت الإصبع. here: هي المعروضة الآن. free: بحجمها فيُسمح بالانتقال عنها */
+@Composable internal fun Zoomable(b: Bitmap?, label: String, here: Boolean, free: (Boolean) -> Unit) {
+    var z by remember { mutableFloatStateOf(1f) }; var off by remember { mutableStateOf(Offset.Zero) }; var area by remember { mutableStateOf(IntSize.Zero) }
+    fun zoom(k: Float, o: Offset) { z = k.coerceIn(1f, 5f); val mx = area.width * (z - 1) / 2; val my = area.height * (z - 1) / 2; off = Offset(o.x.coerceIn(-mx, mx), o.y.coerceIn(-my, my)); free(z == 1f) }
+    // ما تُرك مكبَّراً يعود إلى حجمه عند الانتقال عنه
+    LaunchedEffect(here) { if (!here && z != 1f) { z = 1f; off = Offset.Zero } }
+    val ts = rememberTransformableState { k, pan, _ -> val n = (z * k).coerceIn(1f, 5f); zoom(n, off * (n / z) + pan) }
+    Box(Modifier.fillMaxSize().clip(androidx.compose.ui.graphics.RectangleShape).onSizeChanged { area = it }.pointerInput(Unit) { detectTapGestures(onDoubleTap = { at -> if (z > 1f) zoom(1f, Offset.Zero) else zoom(2.5f, (Offset(area.width / 2f, area.height / 2f) - at) * 1.5f) }) }.transformable(ts, canPan = { z > 1f }), Alignment.Center) { if (b == null) CircularProgressIndicator() else Image(b.asImageBitmap(), tr(label), Modifier.fillMaxSize().graphicsLayer { scaleX = z; scaleY = z; translationX = off.x; translationY = off.y }) }
 }

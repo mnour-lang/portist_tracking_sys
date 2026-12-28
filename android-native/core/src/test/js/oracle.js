@@ -20,13 +20,15 @@ const starts = ['function normNum(', 'const num=', 'const r2=', 'const DEF=', 'f
   'const DSTC=', 'const balDue=', 'const dlTxt=', 'function consBal(', 'function shBalDue(', 'function shFinOf(', 'function shFinCell(', 'function shFinTotal(', 'function shOpsReport0(', 'const ALB=', 'function shWarn(', 'function shProfitAll0(', 'function shProfitReport0(',
   // ما يحتاج إجراء، والبحث العام، ومراجعة ربط الفواتير، والأسماء القريبة
   'function shTodo(', 'const COD_K=', 'function codRcDoc(', 'const codRems=', 'const codHeld=', 'const codList=', 'const codRcVoid=', 'const codNoRc=', 'const codHolder=', 'function gsDo(', 'function lkReview(', 'function lev(', 'function custNear(', 'function shStepDates(', 'const custOf=', 'const rcvList=', 'const rcvFind=', 'function rcvSave(',
+  // مستندات الحمولات والشحنات
+  'const DCK=', 'const dcK=', 'const dcSep=', 'const dcOpenShip=', 'function dcTodo(', 'function jpgSize(', 'function pdfPages(',
   // إشعارات التسليم
   'const shDate=', 'const chTime=', 'const dnL=', 'const DNK=', 'const DNF=', 'const DNI=', 'const dnEnd=', 'const dnTime=', 'const dnAmt=', 'const dnLeft=', 'const dnAddr=', 'const dnPk=', 'const dnWhy=', 'function dnMsg(', 'function dnHello(', 'function dnPaper(',
   'const CCS=', 'function ccFiltered(', 'function ccTotals(', 'function ccLedgerReport(', 'function ccProfitData(', 'function ccSup(', 'function icProfit('];
 const sync = s => s.replace(/\basync /g, '').replace(/\bawait /g, '');
 const all = Object.values(files).map(l => l.join('\n')).join('\n'), between = (a, b) => { const i = all.indexOf(a), j = all.indexOf(b, i); if (i < 0 || j < 0) throw new Error('لم يُعثر على ' + a); return all.slice(i, j); };
 // إشعارات التسليم المنتظرة يرسلها الخادم، ولها في التطبيق سطرها الخاص فوق قوائم «ما يحتاج إجراء»
-const code = 'const dnTodo=()=>[];\n' + starts.map(grab).join('\n') + '\n' + sync(grab('async function runAudit(')) + '\nconst ACX=(()=>{' + between(' const inR=d=>{const a=$(', ' const FN={inv:') + 'return D})();';
+const code = 'const dnTodo=()=>[],DC={miss:[]},dcCan=()=>true;class Blob{constructor(l){this.b=Buffer.concat(l.map(x=>Buffer.from(x)))}}\n' + starts.map(grab).join('\n') + '\n' + sync(grab('async function runAudit(')) + '\nconst ACX=(()=>{' + between(' const inR=d=>{const a=$(', ' const FN={inv:') + 'return D})();';
 const i18 = files['00-i18n.js'].join('\n'), words = i18.slice(0, i18.indexOf('const docBase='));
 const click = "$('colList').addEventListener('click',", colClick = 'const colClick=' + between(click, "$('addCol')").slice(click.length).trim().replace(/\);$/, ';');
 const run = new Function('cases', `
@@ -64,7 +66,8 @@ const run = new Function('cases', `
     if (c.kind === 'profits') return shProfitAll0();
     if (c.kind === 'ledger') { CCS.f = c.f; return { html: ccLedgerReport(), list: ccFiltered().map(x => x._h + '/' + x.id), sup: ccSup() }; }
     if (c.kind === 'picked') { Object.assign(CCS, { cu: c.cur, per: c.per, q: c.q, sort: c.sort }); const D = ccProfitData(); return { cu: CCS.cu, curs: D.curs, list: D.rows.map(x => x.h.code), nets: [...icProfit().matchAll(/<tr><td dir="ltr"><b>(.*?)<\\/tr>/g)].map(m => m[1].replace(/<\\/td>/g, '|').replace(/<[^>]*>/g, '').trim()) }; }
-    if (c.kind === 'todo') { shTodo(Object.values(DB.pst_ship).map(h => Object.assign({}, h, { cons: h.cons || [] }))); return SHTODO_G.map(([t, l]) => [t, l.map(x => x.k)]); }
+    if (c.kind === 'pdf') return pdfPages(c.pages.map(x => new Uint8Array(Buffer.from(x, 'base64')))).b.toString('base64');
+    if (c.kind === 'todo') { DC.miss = DB.miss || []; shTodo(Object.values(DB.pst_ship).map(h => Object.assign({}, h, { cons: h.cons || [] }))); return SHTODO_G.map(([t, l]) => [t, l.map(x => x.k)]); }
     if (c.kind === 'find') { el('gs').value = c.q; el('gsBox').innerHTML = ''; gsDo(); return [...el('gsBox').innerHTML.matchAll(/data-gt="(.*?)" data-gi="(.*?)"/g)].map(m => [m[1], m[2]]); }
     if (c.kind === 'links2') { const r = lkReview(); return { a: r.A.map(x => [x.code, x.h.cons[x.ci].id]), b: r.B.map(x => [x.code, x.why]) }; }
     if (c.kind === 'near') return c.v.map(n => custNear(n).map(x => x.id));

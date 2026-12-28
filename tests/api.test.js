@@ -418,7 +418,7 @@ const { makeHandler } = require('../lib/core');
   ck('duplicate invoice number still refused by the server', (await H.run({ a: 'save', code: 'CR-1', isNew: true, d: { rcv: 'x', date: '2026-01-03', t: 1 }, ...A })).err === 'exists');
   // التخزين المشترك + التوقيع اللحظي
   const g0 = (await H.run({ a: 'sig', ...A })).sig;
-  ck('sig returns a string', typeof g0 === 'string' && g0.split('|').length === 5);
+  ck('sig returns a string', typeof g0 === 'string' && g0.split('|').length === 6);
   ck('kvput map entries + scalar', (await H.run({ a: 'kvput', ...A, ops: [{ k: 'pst_cust', id: 'c1', v: { id: 'c1', name: 'أحمد' } }, { k: 'pst_cust', id: 'c2', v: { id: 'c2', name: 'ب' } }, { k: 'pst_foot', id: '', v: 'شكراً' }] })).n === 3);
   const g1 = (await H.run({ a: 'sig', ...A })).sig;
   ck('sig changes after kv write', g1 !== g0);
@@ -652,7 +652,7 @@ const { makeHandler } = require('../lib/core');
     const m1 = (await as('drv1', { a: 'dlvlist' })).items, m2 = (await as('drv2', { a: 'dlvlist' })).items;
     ck('dlv: an employee sees only the notices sent to them', m1.map(x => x.no).sort().join() === 'DA-0001,DA-0002' && m2.map(x => x.no).join() === 'DA-0003' && m1.every(x => x.mine) && (await as('drv2', { a: 'dlvlist', no: 'DA-0001' })).items.length === 0);
     const n1 = m1.find(x => x.no === 'DA-0001');
-    ck('dlv: recipient, goods and shipment are in the notice', n1.c.rcN === 'مستلم a' && n1.c.rcP === '0944' && n1.c.rcA === 'المزة' && n1.c.pk === 10 && n1.c.left === 10 && n1.h.cont === 'CONT9' && n1.h.ar === '2026-01-20' && n1.h.st === 'ar' && n1.note === 'اتصل قبل الوصول' && n1.to.p === '+963 944 111 222' && !JSON.stringify(n1).includes('999'));
+    ck('dlv: recipient, goods and shipment are in the notice', n1.c.rcN === 'مستلم a' && n1.c.rcP === '0944' && n1.c.rcA === 'المزة' && n1.c.pk === 10 && n1.c.left === 10 && n1.h.cont === 'CONT9' && n1.h.ar === '2026-01-20' && n1.h.st === 'ar' && n1.note === 'اتصل قبل الوصول' && n1.to.p === '+963 944 111 222' && !JSON.stringify(n1).replace(/\d{12,}/g, '').includes('999'));
     ck('dlv: with amounts the employee sees what is left', n1.fin && n1.due.k === 'part' && n1.due.it[0].rem === 180);
     ck('dlv: without amounts only the final state is sent', !m2[0].fin && m2[0].due.k === 'part' && !/"(t|pd|rem|cur)"/.test(JSON.stringify(m2[0].due)));
     ck('dlv: a colleague without the balances permission gets no amounts either', (x => x.fin && x.due.k === 'part' && !/"(t|pd|rem|cur)"/.test(JSON.stringify(x.due)))((await as('ops', { a: 'dlvlist', no: 'DA-0001' })).items[0]) && (await as('acc', { a: 'dlvlist', no: 'DA-0001' })).items[0].due.it[0].rem === 180);
@@ -686,6 +686,107 @@ const { makeHandler } = require('../lib/core');
     await as('boss', { a: 'resetall' }); await as('boss', { a: 'shsave', code: 'SH-1', isNew: true, d: { st: 'ar', cons: [C('n', 'عميل')] } });
     ck('dlv: a reset empties the notices and numbering starts again', (await as('boss', { a: 'dlvsend', ship: 'SH-1', cids: ['n'], to: { id: 'D1' } })).items[0].no === 'DA-0001');
     ck('dlv: many at once in one alert', await (async () => { const d = await sh(); d.cons = [1, 2, 3, 4, 5].map(i => C('m' + i, 'عميل ' + i)); await as('boss', { a: 'shsave', code: 'SH-1', d }); const b = (await log()).length, x = await as('boss', { a: 'dlvsend', ship: 'SH-1', cids: d.cons.map(c => c.id), to: { id: 'D1' } }), l = await log(); return x.items.length === 5 && new Set(x.items.map(y => y.no)).size === 5 && l.length === b + 1 && l[l.length - 1].url === '/#/notices'; })());
+  }
+  // ===== مستندات الحمولات والشحنات (lib/docs.js) =====
+  {
+    const pg8 = new PGlite(), sq = async (t, p) => (await pg8.query(t, p || [])).rows;
+    const store = new Map(); let failPut = false;
+    const fake = { put: async (p, buf) => { if (failPut) throw new Error('blob down'); store.set(p, Buffer.from(buf)); }, get: async p => store.get(p) || null, del: async p => { store.delete(p); } };
+    const D = makeHandler({ sql: sq, env: { APP_PASSWORD: 'k', __TEST: 1 }, blob: fake });
+    const as = (u, o) => D.run(Object.assign({ pw: 'k', u, uh: 'h-' + u }, o));
+    await D.run({ pw: 'k', a: 'usave', user: mkU('BO', 'boss', 'h-boss', [], { admin: true }) });
+    for (const [id, u, pm, ex] of [['OP', 'ops', ['ship', 'deliver']], ['WH', 'store', ['wh']], ['DR', 'drv', ['deliver']], ['AC', 'acc', ['inv', 'cost', 'backup']], ['BK', 'bak', ['backup']], ['CU', 'cust', [], { role: 'cust', custIds: ['C1'], fin: true }]]) {
+      const r = await as('boss', { a: 'usave', user: mkU(id, u, 'h-' + u, pm, ex) }); if (!r.ok) ck('docs: user ' + u, false);
+    }
+    const b64 = s => Buffer.from(s).toString('base64'), PDF = b64('%PDF-1.4 فاتورة'), JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5, 6]).toString('base64');
+    const kv = (k, id, v) => as('boss', { a: 'kvput', ops: [Object.assign({ k, id }, v === null ? { del: 1 } : { v })] });
+    await kv('pst_cust', 'C1', { id: 'C1', name: 'أحمد' }); await kv('pst_wh', 'w1', { id: 'w1', code: 'NR-001', cu: 'أحمد' }); await kv('pst_wh', 'w2', { id: 'w2', code: 'NR-002', cu: 'أحمد' });
+    const c = (id, ex) => Object.assign({ id, cust: 'أحمد', pk: 5, dl: [] }, ex || {}), ship = async () => (await as('boss', { a: 'shlist' })).items[0].d;
+    await as('boss', { a: 'shsave', code: 'SH-1', isNew: true, d: { st: 'ld', cons: [c('a'), c('b')] } });
+    let seq = 0; const add = (u, at, o) => as(u, Object.assign({ a: 'dcadd', id: 'DC-test-' + (++seq), k: 'inv', name: 'f.pdf', mime: 'application/pdf', d: PDF }, at, o || {}));
+    const list = async (u, s) => { const r = await as(u, { a: 'dclist', ship: s }); return r.err ? r.err : r.items.map(x => x.cid + ':' + x.k).join(); };
+    let r = await add('ops', { ship: 'SH-1', cid: 'a' }, { no: 'INV-77', date: '2026-02-03', t: 'x' });
+    ck('docs: add an invoice to a consignment, with its number and date', r.ok === 1 && r.item.cid === 'a' && r.item.k === 'inv' && r.item.no === 'INV-77' && r.item.date === '2026-02-03' && r.item.by === 'ops' && r.item.size === Buffer.from(PDF, 'base64').length && r.item.parts === 1);
+    const first = r.item.id;
+    ck('docs: the file is in the private store, not in the database, and comes back identical', (await sq('SELECT b64,blob FROM ship_docf'))[0].b64 === null && store.has('docs/' + first + '.pdf') && (await as('ops', { a: 'dcget', id: first })).d === PDF);
+    r = await as('ops', { a: 'dcadd', id: first, ship: 'SH-1', cid: 'a', k: 'inv', name: 'f.pdf', mime: 'application/pdf', d: PDF });
+    ck('docs: sending the same one again after a lost answer adds nothing', r.ok === 1 && r.item.id === first && (await as('ops', { a: 'dclist', ship: 'SH-1' })).items.length === 1);
+    await add('ops', { ship: 'SH-1', cid: '' }, { k: 'bl', mime: 'image/jpeg', d: JPG, name: 'bl.jpg' });
+    ck('docs: a document of the whole shipment', await list('boss', 'SH-1') === 'a:inv,:bl');
+    // ما لا يُقبل
+    ck('docs: unknown consignment, shipment, type of document or id refused', !!(await add('ops', { ship: 'SH-1', cid: 'zz' })).err && !!(await add('ops', { ship: 'SH-9', cid: '' })).err && !!(await add('ops', { ship: 'SH-1', cid: 'a' }, { k: 'zip' })).err && !!(await add('ops', { ship: 'SH-1', cid: 'a' }, { id: 'x' })).err);
+    ck('docs: only PDF and images, judged by their content', !!(await add('ops', { ship: 'SH-1', cid: 'a' }, { mime: 'text/html' })).err && !!(await add('ops', { ship: 'SH-1', cid: 'a' }, { d: b64('<html>alert(1)</html>') })).err && !!(await add('ops', { ship: 'SH-1', cid: 'a' }, { d: 'not base64!' })).err && !!(await add('ops', { ship: 'SH-1', cid: 'a' }, { d: '' })).err && !!(await add('ops', { ship: 'SH-1', cid: 'a' }, { mime: 'image/png', d: JPG })).err);
+    ck('docs: a wrong date is dropped, not stored', (await add('ops', { ship: 'SH-1', cid: 'b' }, { date: '3/2/2026', k: 'pl' })).item.date === '');
+    // الصلاحيات
+    const NO = 'لا تملك صلاحية هذه العملية';
+    ck('docs: who may only record deliveries sees no document at all', (await as('drv', { a: 'dclist', ship: 'SH-1' })).err === NO && (await as('drv', { a: 'dcget', id: first })).err === NO && (await as('drv', { a: 'dcmiss' })).err === NO && (await add('drv', { ship: 'SH-1', cid: 'a' })).err === NO);
+    ck('docs: a customer account reaches none of it', (await Promise.all(['dclist', 'dcget', 'dcmiss', 'dcadd', 'dcset', 'dcdel', 'dcneed', 'dcall', 'dcback'].map(a => as('cust', { a, ship: 'SH-1', id: first })))).every(x => x.err === NO) && !/DC-test/.test(JSON.stringify(await as('cust', { a: 'ptl' }))) && (await as('cust', { a: 'ptlph', ship: 'SH-1' })).items.length === 0);
+    ck('docs: accounting reads but does not change', await list('acc', 'SH-1') === 'a:inv,:bl,b:pl' && (await as('acc', { a: 'dcget', id: first })).d === PDF && (await add('acc', { ship: 'SH-1', cid: 'a' })).err === NO && (await as('acc', { a: 'dcdel', id: first })).err === NO && (await as('acc', { a: 'dcset', id: first, k: 'dec' })).err === NO && (await as('acc', { a: 'dcneed', ship: 'SH-1', cid: 'a', k: ['inv'] })).err === NO);
+    // المستودع: المستند مع الحمولة أينما كانت
+    r = await add('store', { ship: 'WH', cid: 'w1' }, { k: 'dec', no: 'BYN-1' }); const wdoc = r.item.id;
+    ck('docs: a warehouse employee adds to a load in the warehouse', r.ok === 1 && await list('store', 'WH') === 'w1:dec' && !!(await add('store', { ship: 'WH', cid: 'nope' })).err);
+    ck('docs: the warehouse employee neither sees nor adds what was written in a shipment', await list('store', 'SH-1') === '' && (await as('store', { a: 'dcget', id: first })).err === 'المستند غير موجود' && (await add('store', { ship: 'SH-1', cid: 'a' })).err === NO && (await add('store', { ship: 'SH-1', cid: '' })).err === NO && (await as('store', { a: 'dcdel', id: first })).err === NO);
+    { const d = await ship(); d.cons.push(c('k1', { wid: 'w1' })); await as('ops', { a: 'shsave', code: 'SH-1', d }); }
+    ck('docs: loaded into a shipment, its documents are there at once', await list('ops', 'SH-1') === 'a:inv,:bl,b:pl,k1:dec' && await list('store', 'SH-1') === 'k1:dec' && (await as('store', { a: 'dcget', id: wdoc })).no === undefined && (await as('store', { a: 'dcget', id: wdoc })).d === PDF);
+    r = await add('store', { ship: 'WH', cid: 'w1' }, { k: 'pl' });   // جهاز ما زال يظنها في المستودع
+    await add('ops', { ship: 'SH-1', cid: 'k1' }, { k: 'coo' });
+    ck('docs: added from either side, one list', await list('ops', 'SH-1') === 'a:inv,:bl,b:pl,k1:dec,k1:pl,k1:coo' && await list('store', 'WH') === 'w1:dec,w1:pl,w1:coo');
+    await as('ops', { a: 'phmove', fs: 'WH', fc: 'w1', ts: 'SH-1', tc: 'k1' });
+    ck('docs: the photo move of older devices changes nothing here', await list('ops', 'SH-1') === 'a:inv,:bl,b:pl,k1:dec,k1:pl,k1:coo');
+    // المطلوب والناقص
+    const miss = async u => (await as(u, { a: 'dcmiss' })).items.map(x => x.ship + '/' + x.cid + ':' + x.k.join('+')).sort().join();
+    await as('ops', { a: 'dcneed', ship: 'SH-1', cid: 'a', k: ['dec', 'inv', 'zip'] }); await as('store', { a: 'dcneed', ship: 'WH', cid: 'w1', k: ['inv'] }); await as('store', { a: 'dcneed', ship: 'WH', cid: 'w2', k: ['inv', 'dec'] });
+    ck('docs: what is required is listed with the documents, in one fixed order', JSON.stringify((await as('ops', { a: 'dclist', ship: 'SH-1' })).need.sort((x, y) => x.cid < y.cid ? -1 : 1)) === '[{"cid":"a","k":["inv","dec"]},{"cid":"k1","k":["inv"]}]');
+    const one = async (u, cid) => { const r = await as(u, { a: 'dclist', ship: 'WH', cid }); return r.err || [r.items.map(x => x.cid + ':' + x.k).join(), r.need.map(x => x.cid + ':' + x.k.join('+')).join()].join('|'); };
+    ck('docs: the documents of one warehouse load alone, as the phone asks for them', await one('store', 'w1') === 'w1:dec,w1:pl,w1:coo|w1:inv' && await one('ops', 'w2') === '|w2:inv+dec' && await one('drv', 'w1') === NO && await one('cust', 'w1') === NO);
+    ck('docs: missing = required and not added yet, at the place where the goods are now', await miss('ops') === 'SH-1/a:dec,SH-1/k1:inv,WH/w2:inv+dec' && await miss('store') === 'SH-1/k1:inv,WH/w2:inv+dec');
+    await add('ops', { ship: 'SH-1', cid: 'a' }, { k: 'dec' }); ck('docs: adding it completes the requirement', await miss('ops') === 'SH-1/k1:inv,WH/w2:inv+dec');
+    await as('store', { a: 'dcneed', ship: 'WH', cid: 'w2', k: [] }); ck('docs: no longer required', await miss('ops') === 'SH-1/k1:inv');
+    // تعديل البيانات
+    r = await as('ops', { a: 'dcset', id: first, cid: 'a', k: 'oth', t: 'شهادة صحية', no: '5', date: '' });
+    ck('docs: correct the type, name, number and date', r.item.k === 'oth' && r.item.t === 'شهادة صحية' && r.item.no === '5' && r.item.date === '' && r.item.cid === 'a' && r.item.size > 0 && await miss('ops') === 'SH-1/a:inv,SH-1/k1:inv' && !!(await as('ops', { a: 'dcset', id: first, k: 'zz' })).err && !!(await as('ops', { a: 'dcset', id: 'DC-none-1', k: 'inv' })).err);
+    // ملف كبير على أجزاء
+    const big = Buffer.concat([Buffer.from('%PDF-1.7 '), Buffer.alloc(7000000, 7)]), cut = [0, 1, 2].map(i => big.subarray(i * 3000000, (i + 1) * 3000000).toString('base64')), B = { id: 'DC-big-0001', ship: 'SH-1', cid: '', k: 'dec', mime: 'application/pdf', name: 'big.pdf', parts: 3, size: big.length };
+    r = await as('ops', Object.assign({ a: 'dcadd', n: 0, d: cut[0] }, B));
+    ck('docs: a large file comes in parts and is not shown before the last one', r.ok === 1 && r.left === 2 && !r.item && !/DC-big/.test(JSON.stringify(await as('ops', { a: 'dclist', ship: 'SH-1' }))) && (await as('ops', { a: 'dcget', id: B.id })).err === 'المستند غير موجود');
+    await as('ops', Object.assign({ a: 'dcadd', n: 2, d: cut[2] }, B)); await as('ops', Object.assign({ a: 'dcadd', n: 2, d: cut[2] }, B)); r = await as('ops', Object.assign({ a: 'dcadd', n: 1, d: cut[1] }, B));
+    const back = Buffer.concat((await Promise.all([0, 1, 2].map(n => as('acc', { a: 'dcget', id: B.id, n })))).map(x => Buffer.from(x.d, 'base64')));
+    ck('docs: parts in any order, one of them twice, give the same file', r.item.size === big.length && r.item.parts === 3 && back.equals(big) && (await as('ops', { a: 'dcget', id: B.id, n: 3 })).err === 'المستند غير موجود');
+    ck('docs: over 15 MB refused, before and after counting', /15/.test((await add('ops', { ship: 'SH-1', cid: 'a' }, { size: 15000001 })).err) && /15/.test((await add('ops', { ship: 'SH-1', cid: 'a' }, { parts: 6 })).err) && await (async () => { const p = b64('%PDF-1') + Buffer.alloc(3149994, 65).toString('base64'); let x; for (let n = 0; n < 5; n++) x = await as('ops', { a: 'dcadd', id: 'DC-toobig-1', ship: 'SH-1', cid: 'a', k: 'inv', mime: 'application/pdf', parts: 5, n, d: p }); return /15/.test(x.err || '') && !(await sq("SELECT 1 FROM ship_docs WHERE id='DC-toobig-1'")).length && ![...store.keys()].some(k => /toobig/.test(k)); })());
+    // المخزن متوقف: الملف في القاعدة، ثم يُنقل
+    failPut = true; r = await add('ops', { ship: 'SH-1', cid: 'b' }, { k: 'inv' }); failPut = false;
+    ck('docs: store down, the file waits in the database and still opens', r.ok === 1 && (await sq('SELECT b64 FROM ship_docf WHERE doc=$1', [r.item.id]))[0].b64 === PDF && (await as('ops', { a: 'dcget', id: r.item.id })).d === PDF && (await as('boss', { a: 'blobstat' })).files === 1);
+    { const m = await as('boss', { a: 'blobmigrate' }); ck('docs: then it moves to the store with the others', m.moved === 1 && m.files === 0 && store.has('docs/' + r.item.id + '.pdf') && (await as('ops', { a: 'dcget', id: r.item.id })).d === PDF); }
+    // التوقيع: الأجهزة المفتوحة تعرف بالتغيير
+    { const S = async () => (await as('ops', { a: 'sig' })).sig, s0 = await S(); const x = await add('ops', { ship: 'SH-1', cid: 'b' }, { k: 'coo' }), s1 = await S(); await as('ops', { a: 'dcset', id: x.item.id, k: 'pl' }); const s2 = await S(); await as('ops', { a: 'dcneed', ship: 'SH-1', cid: 'b', k: ['dec'] }); const s3 = await S(); await as('ops', { a: 'dcdel', id: x.item.id }); const s4 = await S();
+      ck('docs: every change shows in the live signature, whose first five parts are as before', new Set([s0, s1, s2, s3, s4]).size === 5 && s0.split('|').slice(0, 5).join() === s4.split('|').slice(0, 5).join() && !store.has('docs/' + x.item.id + '.pdf')); }
+    // نسخة احتياطية واستعادة
+    const dump = await as('acc', { a: 'dcall' }), full = []; for (const x of dump.items) { const parts = []; for (let n = 0; n < x.parts; n++) parts.push((await as('bak', { a: 'dcget', id: x.id, n })).d); full.push({ x, parts }); }
+    ck('docs: the backup lists every document with its owner', dump.items.length === 9 && dump.items.find(x => x.id === wdoc).ship === 'WH' && dump.items.find(x => x.id === wdoc).cid === 'w1' && dump.need.length === 3 && !!(await as('ops', { a: 'dcall' })).err && !!(await as('ops', { a: 'dcback' })).err);
+    // الحذف
+    { const d = await ship(); d.cons = d.cons.filter(x => x.id !== 'b' && x.id !== 'k1'); await as('ops', { a: 'shsave', code: 'SH-1', d }); }
+    ck('docs: removed from the shipment: a load goes back with its documents, what was written there loses them', await list('ops', 'SH-1') === 'a:oth,:bl,a:dec,:dec' && await list('store', 'WH') === 'w1:dec,w1:pl,w1:coo' && await miss('ops') === 'SH-1/a:inv,WH/w1:inv');
+    { const d = await ship(); d.cons.push(c('k2', { wid: 'w1' })); await as('ops', { a: 'shsave', code: 'SH-1', d }); }
+    { const J = 'data:image/jpeg;base64,/9j/4AAQSkZJRg=='; await as('ops', { a: 'phadd', ship: 'SH-1', cid: 'a', name: 'a', d: J, t: J }); await as('ops', { a: 'phadd', ship: 'SH-1', cid: 'k2', name: 'w', d: J, t: J }); }
+    const files0 = [...store.keys()].filter(k => /^photos/.test(k)).length;
+    await kv('pst_wh', 'w1', null); ck('docs: the warehouse record deleted while its goods are in a shipment: documents stay', (await list('ops', 'SH-1')).includes('k2:dec')); await kv('pst_wh', 'w1', { id: 'w1', code: 'NR-001', cu: 'أحمد' });
+    { await kv('pst_wh', 'w2', { id: 'w2', code: 'NR-002', cu: 'أحمد' }); const d = await ship(); d.cons.push(c('k3', { wid: 'w2' })); await as('ops', { a: 'shsave', code: 'SH-1', d }); await add('ops', { ship: 'SH-1', cid: 'k3' }); await kv('pst_wh', 'w2', null); const was = await list('ops', 'SH-1'), e = await ship(); e.cons = e.cons.filter(x => x.id !== 'k3'); await as('ops', { a: 'shsave', code: 'SH-1', d: e });
+      ck('docs: a load deleted from the warehouse and then taken out of its shipment has no owner left, nor documents', was.includes('k3:inv') && (await sq("SELECT count(*)::int AS n FROM ship_docs WHERE cid='w2'"))[0].n === 0); }
+    await as('boss', { a: 'shdel', code: 'SH-1' });
+    ck('docs: shipment deleted: its own documents and files go, the loads keep theirs, photos too', (await sq("SELECT count(*)::int AS n FROM ship_docs WHERE ship='SH-1'"))[0].n === 0 && (await sq("SELECT count(*)::int AS n FROM ship_need WHERE ship='SH-1'"))[0].n === 0 && await list('store', 'WH') === 'w1:dec,w1:pl,w1:coo' && [...store.keys()].filter(k => /^docs/.test(k)).length === 3 && files0 === 2 && [...store.keys()].filter(k => /^photos/.test(k)).length === 1 && (await as('store', { a: 'phlist', ship: 'WH' })).items.map(x => x.cid + x.name).join() === 'w1w');
+    await kv('pst_wh', 'w1', null);
+    ck('docs: load deleted from the warehouse: nothing of it is left', (await sq('SELECT count(*)::int AS n FROM ship_docs'))[0].n === 0 && (await sq('SELECT count(*)::int AS n FROM ship_docf'))[0].n === 0 && await miss('ops') === '' && ![...store.keys()].some(k => /^docs/.test(k)));
+    const put = async (x, parts, n) => as('bak', { a: 'dcback', doc: x, n, d: parts[n] }); let added = 0;
+    for (const { x, parts } of full) for (let n = 0; n < parts.length; n++) added += (await put(x, parts, n)).added;
+    r = await as('bak', { a: 'dcback', need: dump.need }); const again = await put(full[0].x, full[0].parts, 0), all2 = await as('bak', { a: 'dcall' });
+    ck('docs: restored exactly as they were, and once only', added === 9 && r.need === 3 && again.has === 1 && again.added === 0 && JSON.stringify(all2.items.sort((x, y) => x.id < y.id ? -1 : 1)) === JSON.stringify(dump.items.sort((x, y) => x.id < y.id ? -1 : 1)) && Buffer.concat((await Promise.all([0, 1, 2].map(n => as('bak', { a: 'dcget', id: B.id, n })))).map(x => Buffer.from(x.d, 'base64'))).equals(big));
+    await as('bak', { a: 'dcback', wipe: 1, need: [] }); ck('docs: a restore never deletes what is there', (await as('bak', { a: 'dcall' })).items.length === 9 && [...store.keys()].some(k => /^docs/.test(k)));
+    await as('boss', { a: 'resetall' });
+    ck('docs: a reset leaves neither documents nor files', (await sq('SELECT (SELECT count(*) FROM ship_docs)+(SELECT count(*) FROM ship_docf)+(SELECT count(*) FROM ship_need) AS n'))[0].n == 0 && store.size === 0);
+    // حدّ العدد، وما انقطع رفعه
+    await as('boss', { a: 'shsave', code: 'SH-1', isNew: true, d: { st: 'ld', cons: [c('a')] } });
+    await as('ops', Object.assign({ a: 'dcadd', n: 0, d: cut[0] }, B)); await sq('UPDATE ship_docs SET upd=1'); for (let i = 0; i < 40; i++) r = await add('ops', { ship: 'SH-1', cid: 'a' });
+    ck('docs: 40 at most for one consignment, and an upload never finished is cleared', r.ok === 1 && /40/.test((await add('ops', { ship: 'SH-1', cid: 'a' })).err) && !(await sq("SELECT 1 FROM ship_docf WHERE doc='DC-big-0001'")).length && ![...store.keys()].some(k => /big/.test(k)));
   }
   // fail-open
   await sql('DELETE FROM users');

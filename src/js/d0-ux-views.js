@@ -9,6 +9,7 @@ function shCard(h,today){
     pct=n?Math.round(dn/n*100):0,mv=can('ship')&&!shLocked(h)&&shStat(h)!=='dn';
   return `<article class="kbK${late?' late':''}${DRW===h.code?' sel':''}" tabindex="0" role="button" draggable="${mv?'true':'false'}" data-kk="${esc(h.code)}" aria-label="${esc(h.code)}">`+
     `<div class="kbT"><b dir="ltr">${esc(h.code)}</b>${late?`<span class="kbLt">${_t("متأخرة")} ${days} ${_t("يوم")}</span>`:''}${h.posted?UIC('lock'):''}</div>`+
+    (dcMissOf(h.code).length?`<div><i class="dcM">${_t("ينقصها مستندات")}</i></div>`:'')+
     `<div class="kbC1">${n?esc(h.cons[0].cust||'—')+(n>1?` <span class="mu">+${n-1}</span>`:''):`<span class="mu">${_t("لا حمولات")}</span>`}</div>`+
     `<div class="kbR">${routeH(h)}</div>`+
     `<div class="kbM"><span dir="ltr">${h.eta?esc(h.eta):'—'}</span><span>${esc(SHM[h.mode]||'')}</span></div>`+

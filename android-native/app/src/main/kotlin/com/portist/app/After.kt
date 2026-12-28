@@ -36,7 +36,7 @@ fun paidBy(no: String, name: String, amount: String, note: String?) = After("ح�
         parcel = withContext(Dispatchers.IO) { val p = sheet.make(Lang(sheet.lang)); try { Parcel0(listOf(ctx.out(PaperDraw(ctx, p, look).pdf(papers(ctx)))), "application/pdf", p.say) } catch (_: java.io.IOException) { throw ApiException("لا مساحة كافية لتجهيز الملف") } }
     }
     fun print(w: Way) { close(); nav.go("paper", w.kind, w.id, w.sub) }
-    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(true)) { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding(), Arrangement.spacedBy(12.dp)) {
+    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(true)) { Tray { Column(Modifier.weight(1f, false).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding(), Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Box(Modifier.size(48.dp).background(s.doneBg, CircleShape), Alignment.Center) { Icon(Icons.Outlined.Check, null, Modifier.size(26.dp), s.done) }
             Column(Modifier.weight(1f)) { Text(x.title, style = MaterialTheme.typography.titleLarge); if (x.text.isNotEmpty()) Muted(x.text) } }
         x.note?.let { Notice("", listOf(it)) }
@@ -45,6 +45,6 @@ fun paidBy(no: String, name: String, amount: String, note: String?) = After("ح�
             if (i == 0) Button({ send(w) }, wide, !busy.value, m) { Icon(Icons.Outlined.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text(if (busy.value) "جارٍ التجهيز…" else w.send) } else OutlinedButton({ send(w) }, wide, !busy.value, m) { Text(w.send) }
             if (!one) Tool(Icons.Outlined.Print, "طباعة", 52.dp, !busy.value) { print(w) } } }
         Pair2 { val half = Modifier.weight(1f).heightIn(min = 52.dp); if (one) OutlinedButton({ print(x.papers[0]) }, half, !busy.value, m) { Text("طباعة") }; OutlinedButton(close, half, !busy.value, m) { Text("تم") } }
-    } }
+    } } }
     parcel?.let { ToWhatsApp(model, it) { parcel = null } }
 }

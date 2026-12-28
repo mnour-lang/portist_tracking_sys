@@ -229,7 +229,7 @@ private const val OTHER = "x"
 @Composable fun IssuedSheet(model: AppModel, d: Data, u: User, list: List<DeliveryNotice>, nav: NavController) {
     val s = LocalSignals.current; val m = MaterialTheme.shapes.medium; val close = { model.issued = emptyList() }; var send by remember(list) { mutableStateOf<DeliveryNotice?>(null) }; val a = list[0]; val one = list.size == 1
     fun print(n: DeliveryNotice) { close(); nav.go("paper", "notice", n.no, "-") }
-    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(true)) { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding(), Arrangement.spacedBy(12.dp)) {
+    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(true)) { Tray { Column(Modifier.weight(1f, false).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding(), Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Box(Modifier.size(48.dp).background(s.doneBg, CircleShape), Alignment.Center) { Icon(Icons.Outlined.Check, null, Modifier.size(26.dp), s.done) }
             Column(Modifier.weight(1f)) { Text(if (one) "صدر إشعار التسليم ${ltr(a.no)}" else counted(list.size, "", "صدر إشعاران", "إشعارات صدرت", "إشعاراً صدرت"), style = MaterialTheme.typography.titleLarge); Muted("أُرسل إلى ${own(a.toName)}") } }
         Muted(if (a.toId.isEmpty()) "ليس لهذا الشخص حساب في النظام: أرسل له الإشعار على واتساب أو اطبعه." else if (a.mine) "تجده في صفحة «إشعارات التسليم»." else "ظهر في حساب الموظف على الموقع والتطبيق. أرسله على واتساب أيضاً ليراه فوراً.")
@@ -240,6 +240,6 @@ private const val OTHER = "x"
             n.due?.let { Row(Modifier.padding(top = 6.dp)) { Tag(it.state.label, tone(it.state)) } } } }
         else { a.due?.let { FinalPanel(it, true) }; Button({ send = a }, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = m) { Icon(PhoneChat, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("إرسال عبر واتساب") } }
         Pair2 { val half = Modifier.weight(1f).heightIn(min = 52.dp); if (one) OutlinedButton({ print(a) }, half, shape = m) { Text("عرض وطباعة") }; OutlinedButton(close, half, shape = m) { Text("تم") } }
-    } }
+    } } }
     send?.let { ToAgent(model, d, u, it) { send = null } }
 }

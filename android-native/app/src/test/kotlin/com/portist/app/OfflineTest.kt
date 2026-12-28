@@ -60,3 +60,22 @@ class OfflineTest : RecordsFlow() {
         Wire.mend(); login(); tick { runBlocking { Outbox(app).of("u1").first() }.isEmpty() }; assertEquals(listOf(5.0, 6.0, 1.0), cargoOf(office { shipments() }.getValue("SH-0002")).first { it.str("id") == "k3" }.docs("dl").map { it.num("pk") })
     }
 }
+
+/** التحديث ينتظر رداً بطيئاً، وفي أثنائه يتغير شيء على الجوال: ما سُجّل لا يختفي، وما وصل لا يعود «بانتظار الإرسال»، ومن خرج لا تعود بياناته */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(application = WireApp::class)
+class SlowRefreshTest : RecordsFlow() {
+    private val app get() = r.activity.application as PortistApp
+    private fun until(b: () -> Boolean) = r.waitUntil(20_000) { r.waitForIdle(); b() }
+    @After fun mend() = Wire.mend()
+    @Test fun nothingOldComesBack() {
+        login(); tap("الشحنات"); see("SH-0003"); val model = androidx.lifecycle.ViewModelProvider(r.activity)[AppModel::class.java]; val now = { model.data.value }
+        fun settle() = repeat(10) { Thread.sleep(100); r.waitForIdle() }
+        fun during(change: () -> Unit) { until { !now().refreshing }; val slow = Wire.hold("\"dcmiss\""); r.runOnUiThread { model.refreshNow() }; until { slow.asked }; settle(); change(); slow.release(); settle(); until { !now().refreshing } }
+        val save = Wire.hold("\"code\":\"SH-0003\"")
+        during { runBlocking { app.outbox.add(FieldOp.stage(app.sessions.current!!.user, now().ships.getValue("SH-0003"), Stage.of("tr"), today())) }; until { save.asked }; see("عملية واحدة بانتظار الإرسال") }; assertEquals("اختفت وهي لم تصل", 1, now().ops.size); see("عملية واحدة بانتظار الإرسال")
+        during { save.release(); until { now().ops.isEmpty() } }; assertTrue("عادت بعد وصولها", now().ops.isEmpty()); absent("بانتظار الإرسال"); assertEquals("tr", rawStage(now().ships.getValue("SH-0003")))
+        during { r.runOnUiThread { model.signOut() }; see("اسم الدخول") }; assertTrue("عادت بياناته بعد خروجه", now().ships.isEmpty()); see("اسم الدخول"); absent("انتهت الجلسة")
+    }
+}

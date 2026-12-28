@@ -34,7 +34,7 @@ import java.time.format.DateTimeFormatter
 /* النسخ الاحتياطية: نسخ الخادم، وملف على الجوال بصيغة الموقع، والتصفير، وسجل أخطاء النظام */
 
 private suspend fun open(ctx: Context, f: Uri): Backup = withContext(Dispatchers.IO) { (try { ctx.contentResolver.openInputStream(f) } catch (_: Exception) { null } ?: throw ApiException("تعذر فتح الملف")).use(::readBackup) }
-private fun sizeOf(b: Long) = if (b < 1_000_000) "${ltr("${maxOf(1, b / 1000)}")} ك.ب" else "${ltr("${Math.round(b / 1e5) / 10.0}")} م.ب"
+internal fun sizeOf(b: Long) = if (b < 1_000_000) "${ltr("${maxOf(1, b / 1000)}")} ك.ب" else "${ltr("${Math.round(b / 1e5) / 10.0}")} م.ب"
 private fun kindOf(s: Doc) = SNAP_KINDS[s.str("kind")] ?: "نسخة أمان"
 private fun when0(iso: String): String = runCatching { clock(Instant.parse(iso).toEpochMilli()) }.getOrElse { "غير معروف" }
 
@@ -51,9 +51,9 @@ private fun when0(iso: String): String = runCatching { clock(Instant.parse(iso).
             add(Go(Icons.Outlined.FileOpen, "استيراد ملف نسخة", "يضيف الناقص فقط ولا يغيّر الموجود") { if (!busy.value) try { pick.launch(arrayOf("*/*")) } catch (_: android.content.ActivityNotFoundException) { model.say("لا يوجد تطبيق ملفات على هذا الجهاز") } })
             if (u.admin) add(Go(Icons.Outlined.DeleteForever, "تصفير البيانات", "مسح كل شيء والبدء من جديد") { nav.go("reset") })
         }) }
-        store?.takeIf { it.on && it.old > 0 && u.admin }?.let { s -> item { Panel { Text("ملفات قديمة داخل قاعدة البيانات", style = MaterialTheme.typography.titleSmall); Muted("${counted(s.old, "ملف واحد", "ملفان", "ملفات", "ملفاً")} من صور البضاعة وملفات التصدير. نقلها إلى تخزين الملفات الخاص يخفف القاعدة، ولا يغيّر شيئاً في العرض.")
+        store?.takeIf { it.on && it.old > 0 && u.admin }?.let { s -> item { Panel { Text("ملفات قديمة داخل قاعدة البيانات", style = MaterialTheme.typography.titleSmall); Muted("${counted(s.old, "ملف واحد", "ملفان", "ملفات", "ملفاً")} من الصور والمستندات وملفات التصدير. نقلها إلى تخزين الملفات الخاص يخفف القاعدة، ولا يغيّر شيئاً في العرض.")
             TextButton({ model.act(busy) { try { val left = model.api.moveOldFiles { step = "بقي $it" }; store = model.api.fileStorage(); model.say(if (left == 0) "نُقلت كل الملفات" else "تعذر نقل بعض الملفات. راجع سجل أخطاء النظام") } finally { step = "" } } }, enabled = !busy.value) { Text("نقل الملفات") } } } }
-        item { Column { Head("نسخ الخادم"); Muted("نسخة تلقائية كل يوم، وتبقى آخر 14. لا تشمل الصور ولا حسابات المستخدمين. اضغط نسخة لحفظها ملفاً أو استعادتها.") } }
+        item { Column { Head("نسخ الخادم"); Muted("نسخة تلقائية كل يوم، وتبقى آخر 14. لا تشمل الصور ولا المستندات ولا حسابات المستخدمين. اضغط نسخة لحفظها ملفاً أو استعادتها.") } }
         items(all.orEmpty(), { it.str("id") }) { s -> val n = s.obj("n"); Panel(onClick = { open = s }) { Row { Text(clock(s.long("ts")), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall); Tag(kindOf(s)) }; Muted("الشحنات ${n.long("shipments")}، الفواتير ${n.long("invoices")}، الوصولات ${n.long("receipts")}") } }
         if (all?.isEmpty() == true) item { Empty("لا توجد نسخ بعد", "تُحفظ نسخة تلقائية كل يوم") }
     } }
@@ -70,6 +70,7 @@ private fun when0(iso: String): String = runCatching { clock(Instant.parse(iso).
         Column { x.parts.forEach { t -> Line(t.label, if (!t.allowed) "لا تملك صلاحيتها" else if (t.missing.isEmpty()) "موجودة كلها (${t.total})" else "يُضاف ${t.missing.size} من ${t.total}") } }
         Notice("", listOf(if (x.size == 0) "كل ما تقدر على إضافته من هذا الملف موجود على الخادم" else "الموجود على الخادم لا يتغير. لاستبدال كل البيانات بوضع سابق استعد نسخة من نسخ الخادم"))
         if (x.stock) Muted("في الملف بيانات ستوك التصديرات، ولا تُستورد إلا من الموقع.")
+        if (x.files > 0) Muted("في الملف ${counted(x.files, "مستند واحد", "مستندان", "مستندات", "مستنداً")} للحمولات والشحنات، ولا تُستعاد إلا من الموقع.")
     } }
     result?.let { r -> Sheet("اكتمل الاستيراد", { result = null }, "تم", true, { result = null }) {
         Column { Line("أُضيف", "${r.added}"); Line("موجود مسبقاً", "${r.existing}"); if (r.failed.isNotEmpty()) Line("لم يُضف", "${r.failed.size}") }
@@ -84,7 +85,7 @@ private fun when0(iso: String): String = runCatching { clock(Instant.parse(iso).
     Page("تصفير البيانات", back, busy = busy.value, bottom = { Dock { Button({ ask = true }, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = ready, colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError), shape = MaterialTheme.shapes.medium) { Text("تصفير البيانات نهائياً") } } }) { p -> Column(Modifier.padding(p).imePadding().verticalScroll(rememberScrollState()).padding(16.dp, 12.dp, 16.dp, 24.dp), Arrangement.spacedBy(12.dp)) {
         Text("يُمسح كل شيء من الموقع والتطبيق لكل المستخدمين", style = MaterialTheme.typography.titleLarge)
         Panel { Line("الشحنات", "${d.ships.size}"); Line("الفواتير", "${d.invoices.size}"); Line("الوصولات", "${d.receipts.size}"); Line("العملاء", "${d.customers.all.size}"); Line("حمولات المستودع", "${d.loads.size}"); Line("عروض الأسعار", "${d.quotes.size}") }
-        Notice("يُمسح نهائياً ولا تعيده أي نسخة", listOf("صور البضاعة", "ملفات ستوك التصديرات", "المحادثات والتعليقات والمهام"), true)
+        Notice("يُمسح نهائياً ولا تعيده أي نسخة", listOf("صور البضاعة", "مستندات الحمولات والشحنات", "ملفات ستوك التصديرات", "المحادثات والتعليقات والمهام"), true)
         Muted("قبل المسح يحفظ الخادم نسخة أمان بنفسه، وتجدها في «النسخ الاحتياطية». استعادتها تعيد الفواتير والوصولات والشحنات والعملاء والمستودع والإعدادات وسجلات ستوك التصديرات. حسابات المستخدمين لا تُمسح.")
         Panel { Toggle("امسح الإعدادات أيضاً", settings, { settings = it }, "القوالب والختم والتذييل والعملات والسياسة المحاسبية") }
         Field("اكتب كلمة تصفير للتأكيد", word, { word = it }, enabled = !busy.value)

@@ -38,7 +38,7 @@ function whCard(r,st){const n=(WH.pc.WH||[]).filter(x=>x.cid===r.id).length,sh=S
    `<div class="whR"><span>${_t("المرسل")}</span><b>${esc(r.cu)}</b>${r.cc?` <small dir="ltr">${esc(r.cc)}</small>`:''}</div>`+
    `<div class="whR"><span>${_t("المستلم")}</span><b>${esc(r.rcN||'—')}</b>${r.rcC?' · '+esc(r.rcC):''}</div>`+
    (whPay(r).k==='none'?'':`<div class="whR"><span>${_t("المستحقات")}</span>${whPayHtml(r)}</div>`)+
-   `<div class="whN"><span>${wf(r.pk,0)} ${_t("قطعة")}</span><span dir="ltr">${wf(r.cbm)} m³</span><span dir="ltr">${wf(r.kg,1)} kg</span>${n?`<span>${n} ${_t("صور")}</span>`:''}</div>`+
+   `<div class="whN"><span>${wf(r.pk,0)} ${_t("قطعة")}</span><span dir="ltr">${wf(r.cbm)} m³</span><span dir="ltr">${wf(r.kg,1)} kg</span>${n?`<span>${n} ${_t("صور")}</span>`:''}${dcTag(r.id)}</div>`+
    `<div class="whA"><button type="button" class="b2" data-wa="open">${_t("فتح")}</button><button type="button" class="b2" data-wa="share">${_t("واتساب")}</button>${st==='in'&&can('ship')?`<button type="button" class="b2" data-wa="load">${_t("تحميل في شحنة")}</button>`:''}</div></article>`}
 /* ---------- نموذج الاستلام ---------- */
 const WHK=['code','date','cu','snP','snA','rcN','rcP','rcC','rcA','nt','goods','pr','pcu','pd'];
@@ -58,7 +58,7 @@ function whForm(){const r=WH.ed,ro=whState(r)==='ld',dis=ro?' disabled':'',T=whC
   `<div class="xsSec"><b>${_t("المالية")}</b><p class="hint" style="margin:2px 0 8px">${_t("تظهر في واتساب حالة المستحقات فقط دون الأرقام")}.</p><div class="whMy"><label class="xsF"><span>${_t("سعر البيع")}</span><input data-k="pr" value="${esc(r.pr)}" inputmode="decimal" dir="ltr" autocomplete="off"></label><label class="xsF"><span>${_t("العملة")}</span><select data-k="pcu">${curOpts(r.pcu||'')}</select></label><label class="xsF full"><span>${_t("المبلغ المستلم")}</span><span class="whMr"><input data-k="pd" value="${esc(r.pd)}" inputmode="decimal" dir="ltr" autocomplete="off"><button type="button" class="b2" data-wf="payall">${_t("مدفوع بالكامل")}</button></span></label></div><div class="whPr" id="whPay">${whPayHtml(r)}</div></div>`+
   `<div class="xsSec"><b>${_t("القطع")}</b><p class="hint" style="margin:2px 0 8px">${_t("الأبعاد بالسنتيمتر، والوزن هو وزن السطر كله")}.</p><div id="whLines">${r.lines.map((l,i)=>whLine(l,i,ro)).join('')}</div>${ro?'':`<button type="button" class="addrow" data-wf="addl">+ ${_t("إضافة سطر")}</button>`}`+
   `<div class="whTot" id="whTot">${whTotHtml(T)}</div></div>`+
-  `<div class="xsSec"><b>${_t("صور البضاعة")}</b> <span class="whPb"><button class="b2" type="button" data-wf="cam">${_t("التقاط صورة")}</button><button class="b2" type="button" data-wf="gal">${_t("من المعرض")}</button></span><p class="hint" id="whPh0" style="margin:6px 0"></p><div id="whPh" class="phGrid"></div></div>`+
+  `<div class="xsSec"><b>${_t("صور البضاعة")}</b> <span class="whPb"><button class="b2" type="button" data-wf="cam">${_t("التقاط صورة")}</button><button class="b2" type="button" data-wf="gal">${_t("من المعرض")}</button></span><p class="hint" id="whPh0" style="margin:6px 0"></p><div id="whPh" class="phGrid"></div></div>`+dcWhHtml(r)+
   `<div class="whFt"><button class="b1" type="button" data-wf="save">${_t(ro?"حفظ المبالغ":"حفظ")}</button><button class="b2" type="button" data-wf="share"${whDirty(r)?' disabled':''}>${_t("مشاركة عبر واتساب")}</button>${r._new||ro||!can('ship')?'':`<button class="b2" type="button" data-wf="load">${_t("تحميل في شحنة")}</button>`}${r._new||!can('cm')?'':`<button class="b2" type="button" data-co="wh|${esc(r.id)}|${esc(r.code||r.id)}">${UIC('msg')}${_t("تعليقات")}</button>`}${r._new||ro?'':`<button class="b3" type="button" data-wf="del">${_t("حذف")}</button>`}</div><p class="hint" id="whShHint"${whDirty(r)?'':' hidden'}>${_t("احفظ الحمولة أولاً لتفعيل المشاركة عبر واتساب")}.</p>`}
 function whCustChip(c,r){
   if(c&&String(c.code||'').trim())return `<span class="whCk ok" dir="ltr">${esc(c.code)}</span><small>${esc(c.name)}</small>`;
@@ -211,7 +211,7 @@ $('wh').addEventListener('click',async e=>{const b=e.target.closest('[data-wf],[
   else if(a==='cam')whCamOpen();else if(a==='gal')$('whFile').click();
   else if(a==='share'){if(whDirty(WH.ed)){toast(_t("احفظ الحمولة أولاً لتفعيل المشاركة عبر واتساب"),'err');return}whShare(WH.ed)}
   else if(a==='load'){if(!(await whSave(true)))return;whShipPick(WH.ed.id)}
-  else if(a==='del'){if(!b.dataset.arm){b.dataset.arm='1';b.textContent=_t("تأكيد الحذف؟");setTimeout(()=>{b.dataset.arm='';b.textContent=_t("حذف")},3000);return}
+  else if(a==='del'){if(!b.dataset.arm){b.dataset.arm='1';b.textContent=_t("تأكيد الحذف؟");{const n=dcCan()?dcOf('WH',WH.ed.id).length:0;if(n)toast(_t("تُحذف مع الحمولة مستنداتها")+' ('+n+')','err')}setTimeout(()=>{b.dataset.arm='';b.textContent=_t("حذف")},3000);return}
     const r=WH.ed;if(!need('wh'))return;if(whState(r)==='ld'){toast(_t("الحمولة محمّلة في شحنة"),'err');return}
     if(SRV.on)for(const p of whPhList(r)){try{await api('phdel',{id:p.id})}catch(er){}}
     delete WH.pc.WH;WH.pend=[];whDraftClear();const M=WHS();delete M[r.id];LS.set(WH_K,M);logAct('حذف حمولة مستودع',r.code);WH.ed=null;await whPhFetch('WH',true);whDraw();toast(_t("حُذفت الحمولة"))}});

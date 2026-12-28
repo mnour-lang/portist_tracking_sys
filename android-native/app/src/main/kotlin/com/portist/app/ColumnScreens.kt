@@ -29,7 +29,7 @@ private fun about(cols: List<Doc>, c: Doc): String {
 @Composable fun ColumnsSheet(model: AppModel, cols: List<Doc>, saved: Map<String, List<Doc>>, close: () -> Unit, set: (List<Doc>) -> Unit) = ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(true)) {
     var edit by rememberSaveable { mutableStateOf("") }; var sort by rememberSaveable { mutableStateOf(false) }; var name by rememberSaveable { mutableStateOf("") }; var del by remember { mutableStateOf("") }; val busy = remember { mutableStateOf(false) }
     val now = cols.firstOrNull { it.str("id") == edit }
-    Column(Modifier.imePadding().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding(), Arrangement.spacedBy(12.dp)) {
+    Tray { Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding(), Arrangement.spacedBy(12.dp)) {
         if (now != null) { ColumnEditor(cols, now, { edit = "" }, set); return@Column }
         Column { Text("أعمدة الفاتورة", style = MaterialTheme.typography.titleLarge); Muted("العمود المخفي لا يُطبع ولا يدخل في الإجمالي.") }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("كمية وسعر" to { quickColumns() }, "شحن وجمارك" to { defaultColumns() }, "مبسطة للعميل" to { clientColumns(cols) }, "كل الأعمدة" to { fullColumns(cols) }).forEach { (n, c) -> Hint(n) { set(c()) } } }
@@ -54,7 +54,7 @@ private fun about(cols: List<Doc>, c: Doc): String {
             Muted("القوالب مشتركة مع الموقع وكل المستخدمين.")
         }
         Button(close, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.medium) { Text("تم") }
-    }
+    } }
     if (del.isNotEmpty()) Confirm("حذف القالب «${own(del)}»؟", "يُحذف لكل المستخدمين، ولا تتغير الفواتير التي استخدمته.", "حذف", true, { del = "" }) { val n = del; model.act(busy) { model.api.deleteTemplate(n); model.sync(); model.say("حُذف القالب") } }
 }
 

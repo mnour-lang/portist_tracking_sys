@@ -7,11 +7,14 @@ import android.util.Base64
 import android.util.LruCache
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.portist.core.*
+import java.io.File
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
@@ -29,6 +32,8 @@ data class Data(
     val ops: List<FieldOp> = emptyList(),
     /** إشعارات التسليم: المرسلة إليّ، وكلها لمن يصدرها أو يتابع التحصيل */
     val notices: List<DeliveryNotice> = emptyList(),
+    /** مستندات حُدّدت مطلوبة ولم تُضف بعد، في كل الشحنات والمستودع. files: يتغير على الخادم مع كل مستند */
+    val missing: List<Missing> = emptyList(), val files: String = "",
 ) {
     val ledger by lazy { Ledger(invoices, customers) }
     val currencies get() = currency.active
@@ -60,6 +65,14 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var issued by mutableStateOf(emptyList<DeliveryNotice>())
     /** صفحة طلبها تنبيه لُمس على الجوال، تُفتح ثم تُنسى */
     var open by mutableStateOf<String?>(null)
+    private val attached = mutableStateMapOf<String, Attachments>()
+    /** مستندات مكان فُتح من قبل: الشحنة بحمولاتها، أو حمولة واحدة في المستودع (ship = WH) */
+    fun attachments(ship: String, cid: String) = attached[spot(ship, cid)]
+    /** ما حُدّد مطلوباً يظهر فور حفظه: من يفتح نافذته ثانية على شبكة بطيئة لا يحفظ فوق حالة قديمة */
+    fun asked(ship: String, cid: String, of: String, l: List<AttachKind>) { attached[spot(ship, cid)]?.let { attached[spot(ship, cid)] = it.asking(of, l) } }
+    private fun spot(ship: String, cid: String) = if (ship == "WH") "WH/$cid" else ship
+    /** يزيد حين يغيّر هذا الجوال مستنداً، فتُجلب من جديد في الصفحة المفتوحة */
+    var fresh by mutableIntStateOf(0); private set
     private val _data = MutableStateFlow(Data())
     val data: StateFlow<Data> = _data
     private val _msg = Channel<String>(Channel.BUFFERED)
@@ -76,7 +89,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { _user.flatMapLatest { a.outbox.of(it?.id) }.collect { l -> _data.update { it.copy(ops = l) } } }
         // رسالة من الخادم والتطبيق مفتوح: يُجلب الجديد الآن بدل انتظار المزامنة
         viewModelScope.launch { a.nudges.collect { try { refresh(_user.value?.customer == true) } catch (e: SessionExpired) { signOut(); say(e.message!!) } catch (_: ApiException) {} } }
-        viewModelScope.launch { a.outbox.done.collect { x -> x.ship?.let(::putShip); x.load?.let { r -> _data.update { it.copy(loads = it.loads + (r.str("id") to r)) } }; x.notice?.let(::putNotice) } }
+        viewModelScope.launch { a.outbox.done.collect { x -> x.ship?.let(::putShip); x.load?.let { r -> puts++; _data.update { it.copy(loads = it.loads + (r.str("id") to r)) } }; x.notice?.let(::putNotice); x.paper?.let { p -> landed(p); launch { filed() } } } }
     }
 
     fun say(m: String) { _msg.trySend(m) }
@@ -99,7 +112,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun signIn(login: String, pw: String, busy: MutableState<Boolean>) = act(busy) {
         val s = api.login(login.trim(), pw); a.sessions.save(s); _user.value = s.user; InboxWorker.start(a); Push.start(a, true); if (a.outbox.ready().isNotEmpty()) a.outbox.send(); refresh(true); a.sendCrash()
     }
-    fun signOut() { Push.stop(a); a.sessions.clear(); a.cache.clear(); images.evictAll(); sig = ""; rcFull = null; _rates.value = EMPTY; todo = emptyMap(); after = null; issued = emptyList(); open = null; _data.value = Data(); _user.value = null; InboxWorker.stop(a) }
+    fun signOut() { Push.stop(a); a.sessions.clear(); a.cache.clear(); images.evictAll(); sig = ""; rcFull = null; _rates.value = EMPTY; todo = emptyMap(); after = null; issued = emptyList(); open = null; attached.clear(); a.scope.launch(Dispatchers.IO) { listOf("attach", "attachnew", "papers/out").forEach { File(a.cacheDir, it).deleteRecursively() } }; _data.value = Data(); _user.value = null; InboxWorker.stop(a) }
 
     /** يحدّث الجلسة المحفوظة بعد تغيير حسابي أو كلمة سري */
     fun keepSession(raw: Doc?, token: String?) { val s = a.sessions.current ?: return; val n = Session(token ?: s.token, raw?.let(User::of) ?: s.user, raw ?: s.raw); a.sessions.save(n); _user.value = n.user }
@@ -112,7 +125,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun loadCache() = withContext(Dispatchers.IO) {
         val c = a.cache
-        val d = Data(c.read("ships"), c.read("invoices"), c.read("receipts"), Customers(c.read("customers")), c.read("loads"), Currencies(c.read("currencies")), c.read("quotes"), c.read("products"), icosts = c.read("icosts"), cod = c.read("cod"), policy = c.read("policy")[""]?.str("v") ?: "cash", portal = c.read("portal")[""] ?: EMPTY, syncedAt = c.time, notices = c.read("notices").values.map(::DeliveryNotice))
+        val d = Data(c.read("ships"), c.read("invoices"), c.read("receipts"), Customers(c.read("customers")), c.read("loads"), Currencies(c.read("currencies")), c.read("quotes"), c.read("products"), icosts = c.read("icosts"), cod = c.read("cod"), policy = c.read("policy")[""]?.str("v") ?: "cash", portal = c.read("portal")[""] ?: EMPTY, syncedAt = c.time, notices = c.read("notices").values.map(::DeliveryNotice), missing = c.read("missing")[""]?.docs("l").orEmpty().map(Missing::of))
         _data.update { if (it.syncedAt == 0L) d.copy(refreshing = it.refreshing, ops = it.ops) else it }; _rates.value = kept("rates")
     }
 
@@ -143,33 +156,47 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val u = _user.value ?: return@withLock
         // العميل لا توقيع تغيّر له: تُجلب بوابته كاملة عند الفتح والسحب، ثم كل ثلاث دقائق
         if (u.customer && !force && System.currentTimeMillis() - _data.value.syncedAt < 180_000) return@withLock
+        // خرج أثناء الجلب: لا تُكتب بياناته بعد خروجه
+        fun left() = _user.value?.id != u.id
         if (force) _data.update { it.copy(refreshing = true) }
         try {
             if (u.customer) {
-                val x = api.portal(); _data.update { it.copy(portal = x, offline = false, syncedAt = System.currentTimeMillis()) }; InboxWorker.seen(a, Portal(x).stages())
+                val x = api.portal(); if (left()) return@withLock; _data.update { it.copy(portal = x, offline = false, syncedAt = System.currentTimeMillis()) }; InboxWorker.seen(a, Portal(x).stages())
                 withContext(Dispatchers.IO) { a.cache.write("portal", mapOf("" to x)); a.cache.time = 0 }; return@withLock
             }
-            val s = api.signature()
-            if (force || s != sig) coroutineScope {
-                val ships = async { api.shipments() }
-                val inv = async { if (u.can("inv", "rc", "cust", "bal", "cost", "audit")) api.invoices() else emptyMap() }
-                val rc = async { if (u.can("rc", "cust", "audit")) api.receipts() else emptyMap() }
-                val kv = async { api.kv("pst_cust", "pst_wh", "pst_curr", "pst_qt", "pst_prod", "pst_tpl", "pst_icost", "pst_cod", "pst_revpol") }
-                val users = async { api.users() }
-                val dlv = async { if (u.notices) try { api.notices() } catch (e: NetworkException) { throw e } catch (e: SessionExpired) { throw e } catch (e: ApiException) { _data.value.notices } else emptyList() }
-                val k = kv.await(); val cus = k["pst_cust"]!!; val wh = k["pst_wh"]!!
-                val d = Data(ships.await(), inv.await(), rc.await(), Customers(cus), wh, Currencies(k["pst_curr"]!!), k["pst_qt"]!!, k["pst_prod"]!!, k["pst_tpl"]!!.mapValues { it.value.docs("v") }, k["pst_icost"]!!, k["pst_cod"]!!, k["pst_revpol"]!![""]?.str("v") ?: "cash", users.await(), _data.value.inbox, System.currentTimeMillis(), ops = _data.value.ops, notices = dlv.await())
-                _data.value = d; sig = s
+            // المستندات في آخر التوقيع: تغيّرها وحدها لا يجلب بقية القوائم
+            val all = api.signature().split('|'); val s = all.take(5).joinToString("|"); val files = all.getOrElse(5) { "" }
+            if (force || s != sig) {
+                var n = puts; var got = lists(u, files); var i = 0
+                // حفظ هذا الجوال سجلاً أثناء الجلب، وما وصل أقدم منه: يُجلب من جديد بدل أن تعود الشحنة إلى حالها السابق حتى المزامنة التالية
+                while (n != puts && i++ < 2) { n = puts; got = lists(u, files) }
+                val (k, d) = got; if (left()) return@withLock
+                // قائمة الإرسال تتغير أثناء الجلب، ولا يعيدها تحديث لاحق: تبقى كما هي لحظة الكتابة، فلا يظهر من جديد ما وصل أو حُذف
+                _data.update { d.copy(inbox = it.inbox, ops = it.ops) }; sig = s
                 // صلاحياتي قد يغيّرها المدير وأنا داخل
                 d.users.firstOrNull { it.str("id") == u.id }?.let { x -> if (User.of(x) != u) keepSession(x, null) }
                 // خبر وصل والتطبيق مفتوح: سطر قصير يكفي، فالقائمة نفسها تحدّثت، ويزول تنبيه سابق عن الإشعار نفسه. وإن أُغلقت الشاشة أثناء الجلب تُرك للتنبيه
                 if (MainActivity.visible) InboxWorker.news(a, u, d.notices).let { l -> l.forEach { InboxWorker.clear(a, it.no) }; if (!force && l.isNotEmpty()) say(if (l.size == 1) "${l[0].title}: ${l[0].text}" else newsText(l.size)) }
-                withContext(Dispatchers.IO) { a.cache.run { write("notices", d.notices.associate { it.no to it.d }); write("ships", d.ships); write("invoices", d.invoices); write("receipts", d.receipts); write("customers", cus); write("loads", wh); write("currencies", k["pst_curr"]!!); write("quotes", d.quotes); write("products", d.products); write("icosts", d.icosts); write("cod", d.cod); write("policy", k["pst_revpol"]!!); time = 0 } }
-            }
+                withContext(Dispatchers.IO) { a.cache.run { write("notices", d.notices.associate { it.no to it.d }); write("missing", mapOf("" to doc("l" to d.missing.map { it.toDoc() }))); write("ships", d.ships); write("invoices", d.invoices); write("receipts", d.receipts); write("customers", k["pst_cust"]!!); write("loads", d.loads); write("currencies", k["pst_curr"]!!); write("quotes", d.quotes); write("products", d.products); write("icosts", d.icosts); write("cod", d.cod); write("policy", k["pst_revpol"]!!); time = 0 } }
+            } else if (files != _data.value.files) { val l = missing(u); _data.update { it.copy(missing = l, files = files) }; keep("missing", doc("l" to l.map { it.toDoc() })) }
+            if (left()) return@withLock
             val box = try { api.inbox() } catch (e: SessionExpired) { throw e } catch (e: ApiException) { _data.value.inbox }
+            if (left()) return@withLock
             _data.update { it.copy(inbox = box, offline = false, syncedAt = System.currentTimeMillis()) }; if (MainActivity.visible) InboxWorker.read(a, box)
         } catch (e: NetworkException) { _data.update { it.copy(offline = true) }; if (force) throw e }
         finally { _data.update { it.copy(refreshing = false) } }
+    }
+    /** كل القوائم معاً، ومعها السجلات كما جاءت لتُحفظ للعمل دون اتصال */
+    private suspend fun lists(u: User, files: String): Pair<Map<String, Map<String, Doc>>, Data> = coroutineScope {
+        val ships = async { api.shipments() }
+        val inv = async { if (u.can("inv", "rc", "cust", "bal", "cost", "audit")) api.invoices() else emptyMap() }
+        val rc = async { if (u.can("rc", "cust", "audit")) api.receipts() else emptyMap() }
+        val kv = async { api.kv("pst_cust", "pst_wh", "pst_curr", "pst_qt", "pst_prod", "pst_tpl", "pst_icost", "pst_cod", "pst_revpol") }
+        val users = async { api.users() }
+        val dlv = async { if (u.notices) try { api.notices() } catch (e: NetworkException) { throw e } catch (e: SessionExpired) { throw e } catch (e: ApiException) { _data.value.notices } else emptyList() }
+        val lack = async { missing(u) }
+        val k = kv.await(); val cus = k["pst_cust"]!!; val wh = k["pst_wh"]!!
+        k to Data(ships.await(), inv.await(), rc.await(), Customers(cus), wh, Currencies(k["pst_curr"]!!), k["pst_qt"]!!, k["pst_prod"]!!, k["pst_tpl"]!!.mapValues { it.value.docs("v") }, k["pst_icost"]!!, k["pst_cod"]!!, k["pst_revpol"]!![""]?.str("v") ?: "cash", users.await(), syncedAt = System.currentTimeMillis(), notices = dlv.await(), missing = lack.await(), files = files)
     }
     /** مزامنة هادئة أثناء بقاء التطبيق مفتوحاً */
     suspend fun poll() {
@@ -189,12 +216,24 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         try { api.fullReceipts(list, have).also { n -> rcFull = n; if (n != have) withContext(Dispatchers.IO) { a.cache.write("rcfull", n) } } to true }
         catch (e: SessionExpired) { signOut(); say(e.message!!); have to false } catch (_: ApiException) { have to false }
     }
-    fun putNotice(n: DeliveryNotice) { _data.update { x -> x.copy(notices = if (x.notices.any { it.no == n.no }) x.notices.map { if (it.no == n.no) n else it } else listOf(n) + x.notices) } }
+    /** ما طُلب ولم يُضف. خادم لا يعرفها بعد يبقى معه آخر ما وصل */
+    private suspend fun missing(u: User): List<Missing> = if (!u.seesAttachments(true)) emptyList() else try { api.missingAttachments() } catch (e: NetworkException) { throw e } catch (e: SessionExpired) { throw e } catch (_: ApiException) { _data.value.missing }
+    /** أُضيف مستند من هذا الجوال أو تغيّر: تتحدّث الصفحات المفتوحة وما ينقص دون انتظار المزامنة */
+    suspend fun filed() { fresh++; val u = _user.value ?: return; try { val l = missing(u); _data.update { it.copy(missing = l) } } catch (_: ApiException) {} }
+    /** وصل مستند أُرسل من هنا: يحل محل ما كان ينتظر الإرسال في اللحظة نفسها. وحمولة المستودع قد تكون في شحنة */
+    private fun landed(p: Attachment) { val d = _data.value; val ship = p.d.str("ship"); val load = if (ship == "WH") d.loads[p.cid] else null
+        for ((s, c) in listOfNotNull(ship to p.cid, load?.let { loadedIn(it, d.ships) }?.let { it to load.str("cons") })) attached[spot(s, c)]?.let { attached[spot(s, c)] = it.with(Attachment(p.d.with("cid" to c))) }
+    }
+    /** false: تعذر الجلب فبقي آخر ما وصل */
+    suspend fun loadAttached(ship: String, cid: String = ""): Boolean = try { attached[spot(ship, cid)] = api.attachments(ship, if (ship == "WH") cid else ""); true } catch (e: SessionExpired) { signOut(); say(e.message!!); false } catch (_: ApiException) { false }
+    fun putNotice(n: DeliveryNotice) { puts++; _data.update { x -> x.copy(notices = if (x.notices.any { it.no == n.no }) x.notices.map { if (it.no == n.no) n else it } else listOf(n) + x.notices) } }
     /** فتح الموظف إشعاره، ويصل ذلك إلى من أصدره. دون شبكة يصل عند فتحه من جديد */
     fun opened(n: DeliveryNotice) { InboxWorker.clear(a, n.no); if (n.mine && n.fresh) viewModelScope.launch { try {
         api.openedNotices(listOf(n.no)); putNotice(DeliveryNotice(n.d.with("seen" to System.currentTimeMillis(), "k" to if (n.reach == NoticeStep.NEW) NoticeStep.SEEN.key else n.reach.key)))
     } catch (_: ApiException) {} } }
-    fun putShip(d: Doc) { _data.update { it.copy(ships = it.ships + (d.str("code") to d)) } }
+    /** سجلات حفظها هذا الجوال وكُتبت هنا قبل أن يجلبها التحديث */
+    private var puts = 0
+    fun putShip(d: Doc) { puts++; _data.update { it.copy(ships = it.ships + (d.str("code") to d)) } }
 
     suspend fun image(id: String, thumb: Boolean): Bitmap? {
         val k = "$id$thumb"; images.get(k)?.let { return it }

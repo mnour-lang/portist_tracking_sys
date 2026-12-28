@@ -78,6 +78,8 @@ class Api(private val url: String, internal val pause: Long = 800, known: String
     }
 
     private companion object {
-        val READS = setOf("list", "rlist", "get", "rget", "shlist", "kvget", "sig", "inbox", "phlist", "phget", "tklist", "chlist", "cmlist", "tkstaff", "usalt", "ulist", "snaplist", "snapget", "syslog", "blobstat", "next", "dlvlist", "dlvprep")
+        val READS = setOf("list", "rlist", "get", "rget", "shlist", "kvget", "sig", "inbox", "phlist", "phget", "tklist", "chlist", "cmlist", "tkstaff", "usalt", "ulist", "snaplist", "snapget", "syslog", "blobstat", "next", "dlvlist", "dlvprep",
+            // ما بعد dcget يكتب، وإعادته لا تكرر شيئاً: الجزء برقمه، والباقي يضع القيمة نفسها مرة ثانية
+            "dclist", "dcmiss", "dcget", "dcadd", "dcset", "dcneed", "dcdel")
     }
 }

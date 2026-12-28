@@ -19,7 +19,7 @@ import java.util.zip.GZIPInputStream
 
 /*
  * نسخ الخادم، وملف النسخة بصيغة الموقع نفسها (src/js/70-closing-backup.js) فيُفتح في الاثنين.
- * لا يدخل الملفَّ ستوك التصديرات ولا الصور ولا حسابات المستخدمين.
+ * لا يدخل الملفَّ ستوك التصديرات ولا الصور ولا المستندات ولا حسابات المستخدمين. وملف الموقع قد تكون فيه المستندات، ويعيدها الموقع وحده.
  */
 val SNAP_KINDS = mapOf("auto" to "تلقائية", "manual" to "يدوية", "pre-restore" to "قبل استعادة", "pre-reset" to "قبل تصفير", "pre-clear" to "قبل حذف الرموز", "pre-migrate" to "قبل ترحيل")
 
@@ -34,7 +34,8 @@ private val KINDS = listOf(
 private val ONES = listOf("pst_foot", "pst_stamp", "pst_revpol")
 private const val LIMIT = 80 * 1024 * 1024
 
-class Backup(val at: String, val data: Doc, val stock: Boolean) {
+/** files: عدد مستندات الحمولات والشحنات في الملف */
+class Backup(val at: String, val data: Doc, val stock: Boolean, val files: Int = 0) {
     fun rows(k: String): Map<String, JsonElement> = (data[k] as? JsonObject).orEmpty()
     fun text(): String = doc("app" to "portist", "v" to 1, "at" to at, "data" to data).toString()
 }
@@ -48,7 +49,7 @@ fun readBackup(file: InputStream): Backup {
         if (b.size > LIMIT) throw ApiException("الملف أكبر من أن يُفتح على الجوال. استورده من الموقع")
         Json.parseToJsonElement(b.toString(Charsets.UTF_8).removePrefix("\uFEFF")) as? JsonObject
     } catch (e: IOException) { null } catch (e: IllegalArgumentException) { null } ?: throw bad
-    if (j.str("app") == "portist" && j["data"] is JsonObject) return Backup(j.str("at"), j.obj("data"), "xs" in j)
+    if (j.str("app") == "portist" && j["data"] is JsonObject) return Backup(j.str("at"), j.obj("data"), "xs" in j, j.obj("docs").docs("items").size)
     if (j["t"] is JsonObject) return fromSnapshot(j)
     throw bad
 }
@@ -77,7 +78,7 @@ suspend fun Portist.resetAll(settings: Boolean) { whole { api.call("resetall", "
 /** gone: حُذف من الخادم سابقاً، فلا تعيده إلا كتابة صريحة */
 class ImportItem internal constructor(val k: String, val id: String, val v: JsonElement, internal val gone: Boolean)
 class ImportPart internal constructor(val label: String, val total: Int, val missing: List<ImportItem>, val allowed: Boolean)
-class ImportPlan internal constructor(val at: String, val parts: List<ImportPart>, val stock: Boolean, internal val dseq: Double) { val size get() = parts.filter { it.allowed }.sumOf { it.missing.size } }
+class ImportPlan internal constructor(val at: String, val parts: List<ImportPart>, val stock: Boolean, val files: Int, internal val dseq: Double) { val size get() = parts.filter { it.allowed }.sumOf { it.missing.size } }
 class ImportResult(val added: Int, val existing: Int, val failed: List<String>)
 
 /** يقارن الملف بما على الخادم الآن: يُضاف الناقص فقط، ولا يتغير موجود */
@@ -88,7 +89,7 @@ suspend fun Portist.planImport(b: Backup): ImportPlan = coroutineScope {
     val docs = mapOf("pst_inv" to inv.await(), "pst_rc" to rc.await(), "pst_ship" to sh.await())
     val parts = KINDS.map { k -> val all = b.rows(k.key).filter { (id, v) -> id.isNotBlank() && id.length <= 200 && v != JsonNull }; ImportPart(k.label, all.size, all.filter { (id, _) -> docs[k.key]?.let { id !in it } ?: ((k.key to id) !in live) }.map { (id, v) -> ImportItem(k.key, id, v, (k.key to id) in gone) }, u.can(*k.perms)) }
     val ones = ONES.filter { b.data.str(it).isNotEmpty() }
-    ImportPlan(b.at, (parts + ImportPart("الختم والتذييل والسياسة", ones.size, ones.filter { (it to "") !in live }.map { ImportItem(it, "", b.data.getValue(it), (it to "") in gone) }, u.can("settings"))).filter { it.total > 0 }, b.stock, if (u.can("deliver", "ship")) b.data.num("pst_dseq") else 0.0)
+    ImportPlan(b.at, (parts + ImportPart("الختم والتذييل والسياسة", ones.size, ones.filter { (it to "") !in live }.map { ImportItem(it, "", b.data.getValue(it), (it to "") in gone) }, u.can("settings"))).filter { it.total > 0 }, b.stock, b.files, if (u.can("deliver", "ship")) b.data.num("pst_dseq") else 0.0)
 }
 /** الاستيراد لا يكرر شيئاً، فإن انقطع يكفي استيراد الملف نفسه مرة أخرى */
 suspend fun Portist.importBackup(plan: ImportPlan, step: (Int) -> Unit = {}): ImportResult {

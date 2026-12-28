@@ -6,6 +6,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.PersistableBundle
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -39,6 +40,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
@@ -61,6 +63,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -82,6 +85,8 @@ fun dueText(m: Map<String, Double>) = m.entries.joinToString(" + ") { money(it.v
 /** رسائل التطبيق القصيرة: تظهر في الصفحة المفتوحة فوق أزرارها السفلية، ولمسها يخفيها */
 val LocalMessages = staticCompositionLocalOf { SnackbarHostState() }
 @Composable fun Messages(modifier: Modifier = Modifier) = SnackbarHost(LocalMessages.current, modifier) { s -> Snackbar(s, Modifier.clickable(onClickLabel = tr("إخفاء الرسالة")) { s.dismiss() }, shape = MaterialTheme.shapes.medium) }
+/** ما في لوحة سفلية، وتحته الرسائل فوق لوحة المفاتيح: الصفحة وراء اللوحة، فرسالة تظهر هناك وحدها لا يراها من ضغط «حفظ» هنا */
+@Composable fun Tray(content: @Composable ColumnScope.() -> Unit) = Column(Modifier.imePadding()) { content(); Box(Modifier.animateContentSize()) { Messages() } }
 
 /** صفحة قسم (بلا back) شريطها MainBar باختصاراته، وما تحتها شريطه سهم الرجوع وأزرار السجل. sub: سطر صغير تحت العنوان، below: ما يلتصق بالشريط */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -236,8 +241,16 @@ private val ROOM = PaddingValues(16.dp, 8.dp)
 @Composable fun edge() = MaterialTheme.colorScheme.outline.copy(alpha = .55f)
 @Composable fun Button(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = ButtonDefaults.shape, colors: ButtonColors = ButtonDefaults.buttonColors(), contentPadding: PaddingValues = ROOM, content: @Composable RowScope.() -> Unit) =
     androidx.compose.material3.Button(onClick, modifier, enabled, shape, colors, contentPadding = contentPadding) { ProvideTextStyle(TextStyle(textAlign = TextAlign.Center)) { content() } }
-@Composable fun OutlinedButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = ButtonDefaults.outlinedShape, content: @Composable RowScope.() -> Unit) =
-    androidx.compose.material3.OutlinedButton(onClick, modifier, enabled, shape, ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), border = BorderStroke(1.dp, if (enabled) edge() else LocalSignals.current.line), contentPadding = ROOM) { ProvideTextStyle(TextStyle(textAlign = TextAlign.Center)) { content() } }
+@Composable fun OutlinedButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = ButtonDefaults.outlinedShape, contentPadding: PaddingValues = ROOM, content: @Composable RowScope.() -> Unit) =
+    androidx.compose.material3.OutlinedButton(onClick, modifier, enabled, shape, ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), border = BorderStroke(1.dp, if (enabled) edge() else LocalSignals.current.line), contentPadding = contentPadding) { ProvideTextStyle(TextStyle(textAlign = TextAlign.Center)) { content() } }
+
+/** اثنان في سطر واحد إن اتسع نصيب كل منهما لنصه، وإلا كلٌّ في سطر: لا تُقسم كلمة على جوال ضيق بخط كبير. [share] نصيب الثاني مقابل 1 للأول */
+@Composable fun Duo(share: Float, modifier: Modifier = Modifier, content: @Composable () -> Unit) = Layout(content, modifier) { list, c ->
+    val w = c.maxWidth; val gap = 8.dp.roundToPx(); val a = ((w - gap) / (1 + share)).toInt(); val part = if (list.size == 2) listOf(a, w - gap - a) else list.map { w }
+    val row = list.size == 2 && list.indices.all { list[it].maxIntrinsicWidth(Constraints.Infinity) <= part[it] }; val p = list.mapIndexed { i, m -> m.measure(Constraints.fixedWidth(if (row) part[i] else w)) }
+    if (row) p.maxOf { it.height }.let { h -> layout(w, h) { p[0].placeRelative(0, (h - p[0].height) / 2); p[1].placeRelative(a + gap, (h - p[1].height) / 2) } }
+    else layout(w, p.sumOf { it.height } + gap * (p.size - 1).coerceAtLeast(0)) { var y = 0; p.forEach { it.placeRelative(0, y); y += it.height + gap } }
+}
 
 /** لون الحقول في كل الشاشات */
 @Composable fun boxes(): TextFieldColors { val c = MaterialTheme.colorScheme; return OutlinedTextFieldDefaults.colors(focusedContainerColor = c.surfaceContainer, unfocusedContainerColor = c.surfaceContainer, disabledContainerColor = c.surfaceVariant, errorContainerColor = c.surfaceContainer, unfocusedBorderColor = edge(), disabledBorderColor = LocalSignals.current.line) }
@@ -383,7 +396,7 @@ fun Modifier.semanticsLabel(t: String) = tr(t).let { s -> semantics { contentDes
     // الرجوع من المكتبة يصغّر اللوحة قبل إخفائها ولا يعيد حجمها، فيُعالج هنا
     ModalBottomSheet(::leave, sheetState = state, properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false)) {
         BackHandler { scope.launch { state.hide(); leave() } }
-        CompositionLocalProvider(LocalChain provides chain) { Writing(Modifier.imePadding().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding()) { Text(title, style = MaterialTheme.typography.titleLarge); content() } }
+        Tray { CompositionLocalProvider(LocalChain provides chain) { Writing(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding()) { Text(title, style = MaterialTheme.typography.titleLarge); content() } } }
     }
     if (ask) Question("ما كتبته لم يُحفظ بعد", "كتبت بيانات ولم تضغط «${term(save)}».", null, "متابعة الكتابة", "تجاهل ما كُتب", {}, { ask = false; scope.launch { state.show() } }, { ask = false; end() })
 }
@@ -397,9 +410,9 @@ fun Modifier.semanticsLabel(t: String) = tr(t).let { s -> semantics { contentDes
     val s = LocalSignals.current; val red = MaterialTheme.colorScheme.error; val (bg, fg) = if (bad) red.copy(alpha = .1f) to red else if (good) s.doneBg to s.done else s.waitBg to s.wait
     Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(bg).padding(16.dp, 12.dp), Arrangement.spacedBy(6.dp)) { if (title.isNotEmpty()) Text(title, color = fg, style = MaterialTheme.typography.titleSmall); lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) } }
 }
-@Composable fun MenuButton(label: String, items: List<Triple<String, Boolean, () -> Unit>>) {
+@Composable fun MenuButton(label: String, items: List<Triple<String, Boolean, () -> Unit>>, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     var open by remember { mutableStateOf(false) }
-    if (items.isNotEmpty()) Box { IconButton({ open = true }) { Icon(Icons.Outlined.MoreVert, label, tint = MaterialTheme.colorScheme.onSurfaceVariant) }; DropdownMenu(open, { open = false }) { items.forEach { (t, danger, go) -> DropdownMenuItem({ Text(t, color = if (danger) MaterialTheme.colorScheme.error else Color.Unspecified) }, { open = false; go() }) } } }
+    if (items.isNotEmpty()) Box { IconButton({ open = true }) { Icon(Icons.Outlined.MoreVert, label, tint = tint) }; DropdownMenu(open, { open = false }) { items.forEach { (t, danger, go) -> DropdownMenuItem({ Text(t, color = if (danger) MaterialTheme.colorScheme.error else Color.Unspecified) }, { open = false; go() }) } } }
 }
 
 /** بيانات الدخول المنسوخة تُحجب في معاينة الحافظة */

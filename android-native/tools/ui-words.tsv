@@ -34,7 +34,7 @@
 تعذر نقل بعض الملفات. راجع سجل أخطاء النظام	Some files could not be moved. Check the system error log	Bazı dosyalar taşınamadı. Sistem hata günlüğüne bakın
 نقل الملفات	Move files	Dosyaları taşı
 نسخ الخادم	Server backups	Sunucu yedekleri
-نسخة تلقائية كل يوم، وتبقى آخر 14. لا تشمل الصور ولا حسابات المستخدمين. اضغط نسخة لحفظها ملفاً أو استعادتها.	One automatic backup a day; the last 14 are kept. Photos and user accounts are not included. Tap a backup to save it as a file or restore it.	Her gün bir otomatik yedek alınır, son 14 tanesi saklanır. Fotoğraflar ve kullanıcı hesapları dahil değildir. Dosya olarak kaydetmek veya geri yüklemek için bir yedeğe dokunun.
+نسخة تلقائية كل يوم، وتبقى آخر 14. لا تشمل الصور ولا المستندات ولا حسابات المستخدمين. اضغط نسخة لحفظها ملفاً أو استعادتها.	One automatic backup a day; the last 14 are kept. Photos, documents and user accounts are not included. Tap a backup to save it as a file or restore it.	Her gün bir otomatik yedek alınır, son 14 tanesi saklanır. Fotoğraflar, belgeler ve kullanıcı hesapları dahil değildir. Dosya olarak kaydetmek veya geri yüklemek için bir yedeğe dokunun.
 لا توجد نسخ بعد	No backups yet	Henüz yedek yok
 تُحفظ نسخة تلقائية كل يوم	An automatic backup is saved every day	Her gün otomatik yedek alınır
 حفظ ملف على الجوال	Save a file to the phone	Telefona dosya kaydet
@@ -433,10 +433,10 @@
 إرسال الآن	Send now	Şimdi gönder
 لا يوجد اتصال بالخادم. تُرسل وحدها عند عودة الشبكة	No connection to the server. They are sent on their own once the network is back	Sunucuya bağlantı yok. Ağ geri gelince kendiliğinden gönderilir
 وصل كل شيء إلى الخادم	Everything has reached the server	Her şey sunucuya ulaştı
-عند انقطاع الشبكة تُحفظ هنا التسليمات والحمولات الجديدة والصور ونقل المراحل، ثم تُرسل وحدها	When the network drops, deliveries, new consignments, photos and stage changes are kept here, then sent on their own	Ağ kesilince teslimatlar, yeni yükler, fotoğraflar ve aşama değişiklikleri burada saklanır, sonra kendiliğinden gönderilir
+عند انقطاع الشبكة تُحفظ هنا التسليمات والحمولات الجديدة والصور والمستندات ونقل المراحل، ثم تُرسل وحدها	When the network drops, deliveries, new consignments, photos, documents and stage changes are kept here, then sent on their own	Ağ kesilince teslimatlar, yeni yükler, fotoğraflar, belgeler ve aşama değişiklikleri burada saklanır, sonra kendiliğinden gönderilir
 بقية العمليات، كالفواتير والوصولات، تحتاج اتصالاً عند حفظها.	Everything else, such as invoices and receipts, needs a connection to be saved.	Fatura ve makbuz gibi diğer işlemler kaydedilirken bağlantı gerektirir.
 حذف العملية من القائمة؟	Delete this action from the list?	Bu işlem listeden silinsin mi?
- تُحذف معها صور الحمولة التي لم تُرسل.	 The consignment photos that were not sent are deleted with it.	 Gönderilmemiş yük fotoğrafları da silinir.
+ تُحذف معها صورها ومستنداتها التي لم تُرسل.	 Its photos and documents that were not sent are deleted with it.	 Gönderilmemiş fotoğrafları ve belgeleri de silinir.
 المستند غير موجود. ربما حُذف من جهاز آخر	Document not found. It may have been deleted from another device	Belge bulunamadı. Başka bir cihazdan silinmiş olabilir
 واتساب للأعمال	WhatsApp Business	WhatsApp Business
 تعذر فتح تطبيق للمشاركة	Could not open an app for sharing	Paylaşım uygulaması açılamadı
@@ -624,10 +624,10 @@
 مُرحَّلة: الحمولات مقفلة، والتسليم متاح	Posted: consignments are locked, delivery is available	Kesinleştirildi: yükler kilitli, teslim açık
 لا حمولات في هذه الشحنة	No consignments in this shipment	Bu sevkiyatta yük yok
 أضف حمولة، أو حمّلها من المستودع	Add a consignment, or load one from the warehouse	Yük ekleyin veya depodan yükleyin
-تُحذف الشحنة وحمولاتها وصورها نهائياً.	The shipment, its consignments and photos are permanently deleted.	Sevkiyat, yükleri ve fotoğrafları kalıcı olarak silinir.
+تُحذف الشحنة وحمولاتها وصورها ومستنداتها نهائياً.	The shipment, its consignments, photos and documents are permanently deleted.	Sevkiyat, yükleri, fotoğrafları ve belgeleri kalıcı olarak silinir.
 حُذفت الشحنة	Shipment deleted	Sevkiyat silindi
-تعود الحمولة إلى المستودع مع صورها.	The consignment returns to the warehouse with its photos.	Yük, fotoğraflarıyla birlikte depoya döner.
-تُحذف الحمولة من الشحنة.	The consignment is deleted from the shipment.	Yük sevkiyattan silinir.
+تعود الحمولة إلى المستودع مع صورها ومستنداتها.	The consignment returns to the warehouse with its photos and documents.	Yük, fotoğrafları ve belgeleriyle birlikte depoya döner.
+تُحذف الحمولة من الشحنة، ومعها مستنداتها إن وُجدت.	The consignment is deleted from the shipment, together with any documents.	Yük, varsa belgeleriyle birlikte sevkiyattan silinir.
 خيارات الحمولة	Consignment options	Yük seçenekleri
 مشاركة المعلومات والصور	Share details and photos	Bilgileri ve fotoğrafları paylaş
 إنشاء فاتورة للحمولة	Create an invoice for the consignment	Yük için fatura oluştur
@@ -717,7 +717,7 @@
 طول	Length	Uzunluk
 عرض	Width	Genişlik
 ارتفاع	Height	Yükseklik
-تُحذف من المستودع نهائياً مع صورها.	It is permanently deleted from the warehouse with its photos.	Fotoğraflarıyla birlikte depodan kalıcı olarak silinir.
+تُحذف من المستودع نهائياً مع صورها ومستنداتها.	It is permanently deleted from the warehouse with its photos and documents.	Fotoğrafları ve belgeleriyle birlikte depodan kalıcı olarak silinir.
 لا شحنة في مرحلة التحميل	No shipment is in the loading stage	Yükleme aşamasında sevkiyat yok
 أنشئ شحنة جديدة أولاً	Create a new shipment first	Önce yeni bir sevkiyat oluşturun
 وصل استلام بعملة	Receipt in currency	Şu para biriminde makbuz:
@@ -889,7 +889,7 @@
 # جمل فيها قيم
 {#} ك.ب	{1} KB	{1} KB
 {#} م.ب	{1} MB	{1} MB
-{} من صور البضاعة وملفات التصدير. نقلها إلى تخزين الملفات الخاص يخفف القاعدة، ولا يغيّر شيئاً في العرض.	{1} of goods photos and export files. Moving them to private file storage lightens the database and changes nothing in how they are shown.	{1} mal fotoğrafı ve dışa aktarma dosyası. Özel dosya deposuna taşımak veritabanını hafifletir, görünümde bir şey değiştirmez.
+{} من الصور والمستندات وملفات التصدير. نقلها إلى تخزين الملفات الخاص يخفف القاعدة، ولا يغيّر شيئاً في العرض.	{1} of photos, documents and export files. Moving them to private file storage lightens the database and changes nothing in how they are shown.	{1} fotoğraf, belge ve dışa aktarma dosyası. Özel dosya deposuna taşımak veritabanını hafifletir, görünümde bir şey değiştirmez.
 بقي {}	{1} left	{1} kaldı
 الشحنات {}، الفواتير {}، الوصولات {}	Shipments {1}, invoices {2}, receipts {3}	Sevkiyat {1}, fatura {2}, makbuz {3}
 نسخة {}	Backup of {1}	{1} yedeği
@@ -1539,3 +1539,47 @@
 خدمة التنبيهات لدى Google لا تستجيب الآن. حاول بعد قليل	Google's alert service is not responding now. Try again shortly	Google'ın bildirim hizmeti şu anda yanıt vermiyor. Birazdan yeniden deneyin
 خدمة التنبيهات لدى Google لا تستجيب الآن. حاول بعد قليل ({})	Google's alert service is not responding now. Try again shortly ({1})	Google'ın bildirim hizmeti şu anda yanıt vermiyor. Birazdan yeniden deneyin ({1})
 -لم يعد هذا الجوال
+المستندات	Documents	Belgeler
+المستندات ({})	Documents ({1})	Belgeler ({1})
+الحمولة غير موجودة	The consignment does not exist	Yük bulunamadı
+تعذر جلب المستندات	Could not load the documents	Belgeler alınamadı
+تُحفظ على الخادم، فيحتاج عرضها اتصالاً. وما تضيفه الآن يُحفظ على هذا الجوال ويُرسل وحده	They are kept on the server, so showing them needs a connection. What you add now is kept on this phone and sent on its own	Belgeler sunucuda saklanır, göstermek için bağlantı gerekir. Şimdi ekledikleriniz bu telefonda saklanır ve kendiliğinden gönderilir
+أضف فاتورة البضاعة أو البيان الجمركي أو غيرهما: صوّر الورقة أو اختر ملفها	Add the commercial invoice, the customs declaration or another document: photograph the paper or choose its file	Mal faturasını, gümrük beyannamesini veya başka bir belgeyi ekleyin: kâğıdın fotoğrafını çekin ya da dosyasını seçin
+تظهر هنا فاتورة البضاعة والبيان الجمركي وغيرهما بعد إضافتها	The commercial invoice, customs declaration and other documents appear here once added	Mal faturası, gümrük beyannamesi ve diğer belgeler eklendikten sonra burada görünür
+لم يقبله الخادم: {}	The server refused it: {1}	Sunucu kabul etmedi: {1}
+تعذر جلبها دون اتصال	Could not load them without a connection	Bağlantı olmadan alınamadı
+جارٍ التحميل…	Loading…	Yükleniyor…
+لم يعد أي مستند مطلوباً	No documents are required any more	Artık gerekli belge yok
+حُفظ المطلوب	Required documents saved	Gerekli belgeler kaydedildi
+مستند لم يصل إلى الخادم	A document that has not reached the server	Sunucuya ulaşmamış belge
+لن يُرسل إن حذفته، ولا يمكن استعادته.	If you delete it, it will not be sent and cannot be recovered.	Silerseniz gönderilmez ve geri alınamaz.
+حذف المستند؟	Delete the document?	Belge silinsin mi?
+يُحذف نهائياً من الخادم.	It is permanently deleted from the server.	Sunucudan kalıcı olarak silinir.
+جارٍ الإرسال: {}	Sending: {1}	Gönderiliyor: {1}
+جارٍ الإرسال…	Sending…	Gönderiliyor…
+المستندات المطلوبة	Required documents	Gerekli belgeler
+المستند لم يُحفظ بعد	The document is not saved yet	Belge henüz kaydedilmedi
+التعديل لم يُحفظ بعد	The changes are not saved yet	Değişiklikler henüz kaydedilmedi
+تصوير المستند	Photograph the document	Belgeyi fotoğrafla
+صوّر كل صفحة وحدها، ثم اضغط «تم»	Photograph each page separately, then tap “Done”	Her sayfayı ayrı çekin, sonra “Tamam”a dokunun
+حُفظت بيانات المستند	Document details saved	Belge bilgileri kaydedildi
+تعذر حفظ الملف على الجوال. تحقق من المساحة المتاحة فيه	Could not save the file on the phone. Check its free storage	Dosya telefona kaydedilemedi. Boş alanı kontrol edin
+لم يعد الملف على هذا الجوال. أضفه من جديد	The file is no longer on this phone. Add it again	Dosya artık bu telefonda değil. Yeniden ekleyin
+الملف	File	Dosya
+إزالة الملف	Remove the file	Dosyayı kaldır
+حذف الصفحة	Delete the page	Sayfayı sil
+ملف PDF أو صور	PDF or images	PDF veya görsel
+حذف الصفحة {}؟	Delete page {1}?	{1}. sayfa silinsin mi?
+تعذر قراءة الملف	Could not read the file	Dosya okunamadı
+لا مساحة كافية لفتح الملف	Not enough space to open the file	Dosyayı açmak için yer yok
+لا يمكن عرض هذا الملف هنا. قد يكون محمياً بكلمة سر	This file cannot be shown here. It may be password protected	Bu dosya burada gösterilemiyor. Parola korumalı olabilir
+لا يوجد تطبيق يفتح هذا الملف	There is no app that opens this file	Bu dosyayı açacak uygulama yok
+خيارات المستند	Document options	Belge seçenekleri
+فتح في تطبيق آخر	Open in another app	Başka uygulamada aç
+حذف المستند	Delete document	Belgeyi sil
+جارٍ التحميل: {} من {}	Loading: {1} of {2}	Yükleniyor: {1} / {2}
+تعذر عرض هذه الصفحة	Could not show this page	Bu sayfa gösterilemedi
+في الملف {} للحمولات والشحنات، ولا تُستعاد إلا من الموقع.	The file contains {1} for consignments and shipments, which can only be restored from the website.	Dosyada yük ve sevkiyatlara ait {1} var; bunlar yalnızca web sitesinden geri yüklenir.
+لم يكتمل رفع المستند. أعد إرساله	The document upload was not completed. Send it again	Belge yüklemesi tamamlanmadı. Yeniden gönderin
+ملف المستند غير موجود على هذا الجوال	The document file is not on this phone	Belge dosyası bu telefonda yok
+مستند واحد|مستندان|مستندات|مستنداً	1 document|documents	1 belge|belge

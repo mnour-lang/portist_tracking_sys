@@ -135,6 +135,6 @@ class NoticeIssueOfflineTest : NoticeFlow() {
 class NoticeLargeTextTest : NoticeFlow() {
     @Test fun narrowPhoneLargeText() {
         val khaled = hire(); login(); tap("الشحنات"); open("SH-0002"); see("نقل إلى"); scrollTo("إصدار إشعارات التسليم (2)"); tap("إصدار إشعارات التسليم (2)"); see("الحمولات"); shot("427-issue-large"); pick("إرسال إلى", "خالد"); r.onNode(hasText("إظهار المبالغ في الإشعار", true) and isToggleable()).performScrollTo(); shot("428-issue-large-end"); yes("إصدار الإشعارات (2)"); see("صدر إشعاران"); shot("429-issued-large"); yes("تم"); clear()
-        scrollTo("إشعار ${ltr("DA-0001")} مع خالد"); open("إشعار ${ltr("DA-0001")} مع خالد"); see("متابعة الإشعار"); shot("430-notice-large"); back(); back(); tap("اليوم"); open("إشعارات التسليم"); see("DA-0002"); shot("431-list-large"); assertEquals(khaled.id, all().getValue("DA-0001").toId)
+        scrollTo("إشعار ${ltr("DA-0001")} مع خالد"); shot("432-card-large"); open("إشعار ${ltr("DA-0001")} مع خالد"); see("متابعة الإشعار"); shot("430-notice-large"); back(); back(); tap("اليوم"); open("إشعارات التسليم"); see("DA-0002"); shot("431-list-large"); assertEquals(khaled.id, all().getValue("DA-0001").toId)
     }
 }

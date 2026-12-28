@@ -46,8 +46,8 @@ class Outbox(private val app: PortistApp) {
     /** العملية نفسها حين تصل. من ينتظرها لا يكتفي بعدد ما بقي: قد تُضاف وتُرسل بين رسمتين فلا يراه يتغير */
     val sent: SharedFlow<FieldOp> = _sent
     fun of(user: String?): Flow<List<FieldOp>> = list.combine(watched) { l, w -> l.filter { it.by == user && it.id !in w } }.distinctUntilChanged()
-    /** ما يمكن إرساله الآن: صور حمولة لم تصل إلى الخادم تنتظرها */
-    fun ready(): List<FieldOp> { val me = app.sessions.current?.user?.id; val l = list.value; return l.filter { o -> o.by == me && o.waiting && !(o.kind == FieldOp.Kind.PHOTO && l.any { it.kind == FieldOp.Kind.LOAD && it.id == o.args.str("cid") && !it.waiting }) } }
+    /** ما يمكن إرساله الآن: صور حمولة لم تصل إلى الخادم ومستنداتها تنتظرها */
+    fun ready(): List<FieldOp> { val me = app.sessions.current?.user?.id; val l = list.value; return l.filter { o -> o.by == me && o.waiting && !(o.kind in FOLLOWS && l.any { it.kind == FieldOp.Kind.LOAD && it.id == o.args.str("cid") && !it.waiting }) } }
     fun refused(): List<FieldOp> { val me = app.sessions.current?.user?.id; return list.value.filter { it.by == me && !it.waiting } }
 
     @Synchronized private fun edit(f: (List<FieldOp>) -> List<FieldOp>) {
@@ -56,14 +56,18 @@ class Outbox(private val app: PortistApp) {
         list.value = l
     }
     private fun set(o: FieldOp) = edit { l -> l.map { if (it.id == o.id) o else it } }
-    private fun drop(ids: Set<String>) { edit { l -> l.filter { it.id !in ids } }; ids.forEach { File(dir, "$it.full").delete(); File(dir, "$it.thumb").delete() } }
+    private fun drop(ids: Set<String>) { edit { l -> l.filter { it.id !in ids } }; ids.forEach { id -> listOf("full", "thumb", "file").forEach { File(dir, "$id.$it").delete() } } }
     private fun photo(id: String): Pair<String, String>? = try { File(dir, "$id.full").readText() to File(dir, "$id.thumb").readText() } catch (_: IOException) { null }
     suspend fun thumb(id: String): Bitmap? = withContext(Dispatchers.IO) { photo(id)?.second?.let { val b = Base64.decode(it, Base64.DEFAULT); BitmapFactory.decodeByteArray(b, 0, b.size) } }
 
-    /** يضيفها إلى القائمة ويرسلها في الخلفية */
-    suspend fun add(op: FieldOp, pic: Pair<String, String>? = null) = withContext(Dispatchers.IO) { keep(op, pic); send() }
-    private fun keep(op: FieldOp, pic: Pair<String, String>?) {
+    /** ملف مستند ما زال على هذا الجوال */
+    fun file(id: String): File? = File(dir, "$id.file").takeIf { it.exists() }
+
+    /** يضيفها إلى القائمة ويرسلها في الخلفية. file: ملف المستند، يُنقل إلى جوار القائمة */
+    suspend fun add(op: FieldOp, pic: Pair<String, String>? = null, file: File? = null) = withContext(Dispatchers.IO) { keep(op, pic, file); send() }
+    private fun keep(op: FieldOp, pic: Pair<String, String>?, file: File? = null) {
         try { if (pic != null) { dir.mkdirs(); File(dir, "${op.id}.full").writeText(pic.first); File(dir, "${op.id}.thumb").writeText(pic.second) } } catch (e: IOException) { throw ApiException("تعذر حفظ الصورة على الجوال. تحقق من المساحة المتاحة فيه") }
+        if (file != null) try { dir.mkdirs(); val to = File(dir, "${op.id}.file"); if (!file.renameTo(to)) { file.copyTo(to, true); file.delete() } } catch (e: IOException) { throw ApiException("تعذر حفظ الملف على الجوال. تحقق من المساحة المتاحة فيه") }
         edit { it + op }
     }
     fun send() { OutboxWorker.start(app); scope.launch { flush() } }
@@ -91,13 +95,16 @@ class Outbox(private val app: PortistApp) {
     /** يرسل عمليات صاحب الجلسة بترتيبها. انقطاع الاتصال يوقفها حتى المحاولة التالية */
     suspend fun flush() = sending.withLock { withContext(Dispatchers.IO) {
         while (true) {
-            val op = ready().firstOrNull() ?: break; val now = op.copy(tries = op.tries + 1)
+            // المستندات آخراً: ملف كبير لا يؤخر تسليماً أو صورة
+            val op = ready().let { l -> l.firstOrNull { it.kind != FieldOp.Kind.PAPER } ?: l.firstOrNull() } ?: break; val now = op.copy(tries = op.tries + 1)
             // يُكتب قبل الإرسال: إن أُغلق التطبيق في منتصفه فالمحاولة التالية تفحص ما وصل
             try { set(now) } catch (_: ApiException) { break }
             try {
-                val d = app.portist.perform(op) { photo(op.id) }; if (d.note == null) drop(setOf(op.id)) else set(now.copy(state = FieldOp.State.REVIEW, note = d.note!!))
+                // ما وصل من ملف كبير يُكتب، فالمحاولة التالية تبدأ من بعده. ومن حفظ نموذجاً أثناءه وينتظر نتيجته يسبق بقية الملف
+                val d = app.portist.perform(op, { file(op.id) }, { n -> try { set(now.copy(args = now.args.with("sent" to n))) } catch (_: ApiException) {}; if (watched.value.isNotEmpty() || op.id in leaving) throw MakeWay() }) { photo(op.id) }; if (d.note == null) drop(setOf(op.id)) else set(now.copy(state = FieldOp.State.REVIEW, note = d.note!!))
                 _done.tryEmit(d); _sent.tryEmit(op); release(op.id)?.complete(d)
             } catch (e: CancellationException) { throw e }
+            catch (_: MakeWay) { if (op.id in leaving) break }
             catch (e: NetworkException) { watched.value.keys.forEach { release(it)?.complete(null) }; break }
             catch (e: SessionExpired) { watched.value.keys.forEach { release(it)?.completeExceptionally(e) }; break }
             catch (e: Exception) {
@@ -108,10 +115,16 @@ class Outbox(private val app: PortistApp) {
     } }
     /** إعادة عملية رفضها الخادم */
     suspend fun retry(id: String) { withContext(Dispatchers.IO) { list.value.firstOrNull { it.id == id }?.let { set(it.copy(state = FieldOp.State.WAITING, note = "")) } }; flush() }
-    /** حذف عملية من القائمة، ومع الحمولة صورها. ينتظر انتهاء إرسال جارٍ */
-    suspend fun discard(id: String) = sending.withLock { withContext(Dispatchers.IO) { drop(list.value.filter { it.id == id || (it.kind == FieldOp.Kind.PHOTO && it.args.str("cid") == id) }.map { it.id }.toSet()) } }
+    /** حذف عملية من القائمة، ومع الحمولة صورها ومستنداتها. ينتظر انتهاء إرسال جارٍ */
+    suspend fun discard(id: String) { leaving += id
+        try { sending.withLock { withContext(Dispatchers.IO) { drop(list.value.filter { it.id == id || (it.kind in FOLLOWS && it.args.str("cid") == id) }.map { it.id }.toSet()) } } } finally { leaving -= id }
+        if (ready().isNotEmpty()) scope.launch { flush() }
+    }
+    /** ما طُلب حذفه وما زال يُرسل: يتوقف بعد الجزء الجاري */
+    private val leaving = java.util.Collections.synchronizedSet(HashSet<String>())
+    private class MakeWay : Exception()
 
-    private companion object { const val PATIENCE = 15_000L }
+    private companion object { const val PATIENCE = 15_000L; val FOLLOWS = setOf(FieldOp.Kind.PHOTO, FieldOp.Kind.PAPER) }
 }
 
 /** يرسل ما بقي في القائمة عند عودة الشبكة ولو كان التطبيق مغلقاً */
@@ -157,10 +170,10 @@ fun waitingText(n: Int) = counted(n, "عملية واحدة بانتظار ال�
             } }
             if (wait.isNotEmpty()) item { Head("بانتظار الشبكة", action = "إرسال الآن") { model.act(busy) { model.outbox.flush(); if (model.outbox.ready().isEmpty()) model.refreshNow() else model.say("لا يوجد اتصال بالخادم. تُرسل وحدها عند عودة الشبكة") } } }
             items(wait, { it.id }) { o -> Panel { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { OpHead(o) }; IconButton({ del = o }, enabled = !busy.value) { Icon(Icons.Outlined.Close, "حذف ${term(o.title)}") } } } }
-            if (d.ops.isEmpty()) item { Empty("وصل كل شيء إلى الخادم", "عند انقطاع الشبكة تُحفظ هنا التسليمات والحمولات الجديدة والصور ونقل المراحل، ثم تُرسل وحدها", Icons.Outlined.CloudDone) }
+            if (d.ops.isEmpty()) item { Empty("وصل كل شيء إلى الخادم", "عند انقطاع الشبكة تُحفظ هنا التسليمات والحمولات الجديدة والصور والمستندات ونقل المراحل، ثم تُرسل وحدها", Icons.Outlined.CloudDone) }
             else item { Muted("بقية العمليات، كالفواتير والوصولات، تحتاج اتصالاً عند حفظها.") }
         }
     }
-    del?.let { o -> Confirm("حذف العملية من القائمة؟", "${term(o.title)}\n\nلن تصل إلى الخادم، ولا يمكن استعادتها." + if (o.kind == FieldOp.Kind.LOAD) " تُحذف معها صور الحمولة التي لم تُرسل." else "", "حذف", true, { del = null }) { model.act(busy) { model.outbox.discard(o.id) } } }
+    del?.let { o -> Confirm("حذف العملية من القائمة؟", "${term(o.title)}\n\nلن تصل إلى الخادم، ولا يمكن استعادتها." + if (o.kind == FieldOp.Kind.LOAD) " تُحذف معها صورها ومستنداتها التي لم تُرسل." else "", "حذف", true, { del = null }) { model.act(busy) { model.outbox.discard(o.id) } } }
 }
 @Composable private fun OpHead(o: FieldOp) { Text(o.title, style = MaterialTheme.typography.titleSmall); Muted("سُجّلت ${clock(o.at)}") }

@@ -9,11 +9,15 @@ class LookupTest : WithSite(9107) {
     private fun cash(n: Int, w: Doc) = List(rnd.nextInt(5)) { k -> val a = amt(900); "cod$k" to doc("id" to "cod$k", "ship" to "SH-${rnd.nextInt(3)}", "cust" to pick(*names.toTypedArray()), "amt" to a, "cur" to pick("$", "₺"), "holder" to pick("car", "staff"), "car" to pick("", "أبو سعيد"), "by" to pick("", "ماجد"), "rc" to pick("", "RC-0001", "RC-0002", "RC-0003"), "ts" to n, "rems" to if (rnd.nextBoolean()) listOf(doc("net" to pick(a, r2(a / 2)), "fee" to 0)) else emptyList<Doc>()) }.toMap().let { w.with("pst_cod" to it) }
         .let { it.with("pst_inv" to it.obj("pst_inv").mapValues { (_, i) -> if (rnd.nextBoolean()) (i as Doc).with("due" to day()) else i }, "pst_ship" to it.obj("pst_ship").mapValues { (_, h) -> if (rnd.nextBoolean()) (h as Doc).with("costs" to listOf(doc("id" to "k", "type" to "أخرى", "amt" to pick("0", "50"), "cur" to pick("", "₺"), "pd" to rnd.nextBoolean()))) else h }) }
 
+    /** مستندات مطلوبة: في المستودع وفي الشحنات، ومنها ما حُذف مكانه */
+    private fun papers(w: Doc): Doc { val cons = w.rows("pst_ship").values.flatMap { h -> cargoOf(h).map { h.str("code") to it.str("id") } }
+        return w.with("pst_wh" to mapOf("w1" to doc("id" to "w1", "cu" to "شركة النور", "code" to "C-0001-001")), "miss" to List(rnd.nextInt(4)) { (cons + listOf("SH-0" to "", "SH-1" to "", "SH-9" to "", "SH-0" to "zz", "WH" to "w1", "WH" to "w9")).random(rnd).let { (s, c) -> Missing(s, c, AttachKind.asked.shuffled(rnd).take(rnd.nextInt(1, 4))) } }.distinctBy { it.ship + it.cid }.map { it.toDoc() }) }
+
     @Test fun `what needs action is the same list`() {
-        val worlds = List(300) { cash(it, world(it)) }; val res = site(worlds.map { doc("kind" to "todo", "db" to it) }); val seen = HashSet<Todo>()
+        val worlds = List(300) { papers(cash(it, world(it))) }; val res = site(worlds.map { doc("kind" to "todo", "db" to it) }); val seen = HashSet<Todo>()
         worlds.zip(res).forEachIndexed { n, (w, r) ->
-            val l = Ledger(w.rows("pst_inv"), Customers(customers)); val got = todo(boss, w.rows("pst_ship").values, l, w.rows("pst_cod").values, w.rows("pst_rc"), w.str("today")); seen += got.keys
-            fun key(t: Todo, i: TodoItem) = when (t) { Todo.CASH -> "cod:"; Todo.OVERDUE, Todo.DRAFT -> "inv:"; else -> "ship:" } + i.id
+            val l = Ledger(w.rows("pst_inv"), Customers(customers)); val got = todo(boss, w.rows("pst_ship").values, l, w.rows("pst_cod").values, w.rows("pst_rc"), w.str("today"), w.docs("miss").map(Missing::of), w.obj("pst_wh").mapValues { it.value as Doc }); seen += got.keys
+            fun key(t: Todo, i: TodoItem) = when (t) { Todo.CASH -> "cod:"; Todo.OVERDUE, Todo.DRAFT -> "inv:"; Todo.PAPERS -> "dc:"; else -> "ship:" } + i.id
             // الترتيب بين متساويي التاريخ لا يهم
             assertEquals(r.jsonArray.filter { "نسخة" !in it.jsonArray[0].jsonPrimitive.content }.map { it.jsonArray[1].jsonArray.map { x -> x.jsonPrimitive.content }.sorted() }.filter { it.isNotEmpty() }.toSet(), got.map { (t, x) -> x.map { key(t, it) }.sorted() }.toSet(), "world $n")
         }

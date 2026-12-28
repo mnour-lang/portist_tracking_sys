@@ -49,12 +49,14 @@ private fun recorded(sh: Doc, s: Stage) = sh.docs("hist").firstOrNull { it.str("
 private fun orderNote(sh: Doc) = listOfNotNull(outOfOrder(sh)?.let { "تاريخ «${it.label}» أسبق من مرحلة سابقة لها" })
 
 /** choose: يختار المستخدم المرحلة داخل النموذج (من اللوحة) */
-@Composable fun MoveSheet(sh: Doc, first: Stage, choose: Boolean, close: () -> Unit, go: (Stage, String) -> Unit) {
+@Composable fun MoveSheet(sh: Doc, first: Stage, choose: Boolean, close: () -> Unit, lack: List<Pair<String, List<AttachKind>>> = emptyList(), go: (Stage, String) -> Unit) {
     var to by rememberSaveable { mutableStateOf(first) }; val ahead = to.ordinal > Stage.of(rawStage(sh)).ordinal
     var date by rememberSaveable(to) { mutableStateOf(if (ahead) today() else recorded(sh, to).ifEmpty { today() }) }
     Sheet(if (choose) "نقل ${ltr(sh.str("code"))}" else "نقل ${ltr(sh.str("code"))} إلى «${to.label}»", close, "نقل", date.isNotEmpty(), { go(to, date) }) {
         if (choose) Chips(Stage.manual.filter { it.key != rawStage(sh) }.map { Triple(it, it.label, null as Int?) }, to) { to = it }
         DateField("تاريخ المرحلة", date, { date = it }); if (date.isNotEmpty()) Notice("راجع ترتيب التواريخ", orderNote(withStage(sh, to, date)))
+        // تنبيه لا يمنع النقل
+        if (ahead) Notice("مستندات مطلوبة لم تُضف بعد", lackLines(lack))
         Muted("يصل إشعار للعملاء المرتبطين بالشحنة.")
     }
 }
