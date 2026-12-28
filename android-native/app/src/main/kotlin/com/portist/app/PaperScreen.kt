@@ -172,7 +172,7 @@ private suspend fun AppModel.photoFiles(ctx: Context, list: List<Photo>, name: S
     LaunchedEffect(x) { model.act { list = try { model.api.photos(x.ship).filter { it.cid == x.cid }.take(10) } catch (e: SessionExpired) { throw e } catch (_: ApiException) { fail = true; emptyList() } } }
     fun go(then: (Parcel0) -> Unit) = model.act(busy) { val l = if (with) list.orEmpty() else emptyList(); then(Parcel0(if (l.isEmpty()) emptyList() else model.photoFiles(ctx, l, x.name), "image/jpeg", x.text)) }
     parcel?.let { ToWhatsApp(model, it) { parcel = null; close() }; return }
-    ModalBottomSheet({ if (!busy.value) close() }, sheetState = rememberModalBottomSheetState(true)) { Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding(), Arrangement.spacedBy(14.dp)) {
+    ModalBottomSheet({ if (!busy.value) close() }, sheetState = rememberModalBottomSheetState(true)) { Tray { Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding(), Arrangement.spacedBy(14.dp)) {
         Text("مشاركة معلومات الحمولة", style = MaterialTheme.typography.titleLarge); Panel { Text(AnnotatedString(x.text), style = MaterialTheme.typography.bodyMedium.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content)) }
         val l = list
         if (l == null) Row(Modifier.height(48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp); Muted("جارٍ البحث عن صور الحمولة…") }
@@ -182,5 +182,5 @@ private suspend fun AppModel.photoFiles(ctx: Context, list: List<Photo>, name: S
         val on = l != null && !busy.value
         Pair2 { Button({ go { parcel = it } }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = on, shape = MaterialTheme.shapes.medium) { Text(if (busy.value) "جارٍ التجهيز…" else "إرسال عبر واتساب", maxLines = 1) }
             OutlinedButton({ go { if (!send(ctx, it.files, it.mime, it.text, "")) model.say("لا يوجد تطبيق للمشاركة"); close() } }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = on, shape = MaterialTheme.shapes.medium) { Text("تطبيق آخر", maxLines = 1) } }
-    } }
+    } } }
 }
