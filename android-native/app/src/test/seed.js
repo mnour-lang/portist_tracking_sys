@@ -1,5 +1,5 @@
 // يشغّل خادم المشروع في الذاكرة ويملؤه ببيانات وهمية لاختبار الواجهات: PORT=8791 node app/src/test/seed.js
-process.env.PORT = process.env.PORT || '8791';
+process.env.PORT = process.env.PORT || '8791'; process.env.FAKE_GOOGLE = '1';
 const path = require('path'), crypto = require('crypto'), root = path.join(__dirname, '../../../..');
 require(path.join(root, 'tests/devserver.js'));
 const url = `http://localhost:${process.env.PORT}/api`, sha = t => crypto.createHash('sha256').update(t).digest('hex');

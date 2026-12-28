@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -107,6 +108,7 @@ private fun receiver(c: Doc) = listOf(c.str("rcN"), c.str("rcC")).filter { it.is
 }
 
 @Composable private fun MyAccount(model: AppModel, d: Data, x: Portal, u: User, nav: NavController) {
+    val ctx = LocalContext.current; var alerts by rememberSaveable { mutableStateOf(false) }; if (alerts) AlertsDrawer(model) { alerts = false }
     var out by remember { mutableStateOf(false) }; var check by rememberSaveable { mutableStateOf(false) }; if (check) CheckDrawer(model) { check = false }
     Page("حسابي", sub = "إصدار التطبيق ${ltr(BuildConfig.VERSION_NAME)}") { p -> Column(Modifier.padding(p).verticalScroll(rememberScrollState()).padding(16.dp, 12.dp), Arrangement.spacedBy(10.dp)) {
         SyncNote(model, d)
@@ -114,7 +116,7 @@ private fun receiver(c: Doc) = listOf(c.str("rcN"), c.str("rcC")).filter { it.is
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Face(u.name, 48.dp); Column(Modifier.weight(1f)) { Text(u.name, style = MaterialTheme.typography.titleMedium); Muted("آخر تحديث ${if (d.syncedAt > 0) clock(d.syncedAt) else "لم يتم بعد"}") } }
             if (x.customers.isNotEmpty()) Spacer(Modifier.height(10.dp)); x.customers.forEach { c -> Line(c.str("name"), ltr(c.str("code"))) }
         }
-        Links("", listOf(Go(Icons.Outlined.Lock, "تغيير كلمة السر") { nav.go("password") }, Go(Icons.Outlined.NetworkCheck, "فحص الاتصال") { check = true }))
+        Links("", listOf(Go(Icons.Outlined.Lock, "تغيير كلمة السر") { nav.go("password") }, Go(Icons.Outlined.NotificationsActive, "التنبيهات", alertsNote(ctx)) { alerts = true }, Go(Icons.Outlined.NetworkCheck, "فحص الاتصال") { check = true }))
         LanguagePanel()
         Muted("يصلك إشعار على الجوال عند انتقال شحنتك إلى مرحلة جديدة")
         OutlinedButton({ out = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("تسجيل الخروج", color = MaterialTheme.colorScheme.error) }

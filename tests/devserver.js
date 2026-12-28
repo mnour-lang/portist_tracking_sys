@@ -11,7 +11,7 @@ const { makeHandler } = require('../lib/core');
   let H = start(google ? google.file : '');
   async function control(req, res) {
     let b = ''; for await (const c of req) b += c;
-    if (b) { const j = JSON.parse(b); if ('key' in j) H = start(j.key ? google.file : ''); if (j.say) google.say.push(...j.say); }
+    if (b) { const j = JSON.parse(b); if ('key' in j) H = start(j.key ? google.file : ''); if (j.say) google.say.push(...j.say); if (j.loginSay) google.loginSay.push(...j.loginSay); }
     res.end(JSON.stringify(google.sent));
   }
   const page = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'));

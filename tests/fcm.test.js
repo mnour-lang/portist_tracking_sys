@@ -85,6 +85,10 @@ const G = require('./fake-google'), { PGlite } = require('@electric-sql/pglite')
   ck('key: the other Firebase file is recognised', /google-services\.json/.test(await with_('{"project_info":{"project_id":"x"},"client":[]}')));
   ck('key: a part of the file, or other text', /غير كامل/.test(await with_(G.file.slice(0, 300))) && /غير كامل/.test(await with_('abc')) && /غير كامل/.test(await with_('null')) && /غير كامل/.test(await with_(G.file.replace(/MII\w{40}/, 'x'))));
   G.loginSay.push({ code: 400, why: 'invalid_grant', text: 'Invalid JWT Signature.' }); ck('key: deleted in Google', /رفض Google/.test(await with_(G.file)));
+  const says = async (who, v, say) => { H = make(v); if (say) G.loginSay.push(...say); const x = await as(who, { a: 'pushphone', id: fid(who === 'boss' ? 9 : 1) }); return x.on + ' ' + x.why; }, no = [{ code: 400, why: 'invalid_grant', text: 'Invalid JWT Signature.' }];
+  ck('key: a wrong one is found when the phone registers, and the manager reads why', /^0 رفض Google/.test(await says('boss', G.file, no)) && /^0 مفتاح .* غير كامل/.test(await says('boss', 'abc')) && /^0 لم يُضف/.test(await says('boss')));
+  ck('key: an employee only learns that alerts are not instant', await says('d1', G.file, no) === '0 ' && await says('d1') === '0 ');
+  ck('key: Google not answering does not condemn it', await says('boss', G.file, ['down', 'down']) === '1 ' && await says('boss', G.file) === '1 ');
   H = make(undefined); ck('no key: the phone registers and is told so, nothing is sent and nothing breaks', (await as('d1', { a: 'pushphone', id: fid(1) })).on === 0 && /لم يُضف مفتاح/.test((await test1()).err) && (await give(['a'])).ok === 1 && took().length === 0);
   console.log(fails ? 'FAILED: ' + fails : 'FCM OK'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -4,9 +4,10 @@
 {#} أخطاء تحتاج تصحيحاً	{1} errors to fix	Düzeltilecek {1} hata
 {#} أيام	{1} days	{1} gün
 {#} إشارات إليك	{1} mentions of you	Sizden {1} kez söz edildi
-{#} إشارات إليك في التعليقات	{1} mentions of you in comments	Yorumlarda sizden {1} söz edilme
+{#} إشارات إليك في التعليقات	{1} mentions of you in comments	Yorumlarda sizden {1} kez söz edildi
 {#} إشارات إليك في التعليقات لم تُقرأ	{1} unread mentions of you in comments	Sizden söz eden {1} okunmamış yorum
 {#} إشارة إليك	{1} mentions of you	Sizden {1} kez söz edildi
+{#} إشارة إليك في التعليقات	{1} mentions of you in comments	Yorumlarda sizden {1} kez söz edildi
 {#} إشارة إليك في التعليقات لم تُقرأ	{1} unread mentions of you in comments	Sizden söz eden {1} okunmamış yorum
 {#} إشعارات بانتظار التسليم	{1} notices awaiting delivery	Teslim bekleyen {1} bildirim
 {#} إشعارات صدرت	{1} notices issued	{1} bildirim düzenlendi
@@ -30,6 +31,7 @@
 {#} حمولة أُضيفت من المستودع	{1} consignments added from the warehouse	{1} yük depodan eklendi
 {#} خطأً يحتاج تصحيحاً	{1} errors to fix	Düzeltilecek {1} hata
 {#} رسائل غير مقروءة	{1} unread messages	{1} okunmamış mesaj
+{#} رسالة غير مقروءة	{1} unread messages	{1} okunmamış mesaj
 {#} شحنات	{1} shipments	{1} sevkiyat
 {#} شحنات نشطة	{1} active shipments	{1} aktif sevkiyat
 {#} شحنة	{1} shipments	{1} sevkiyat
@@ -80,8 +82,11 @@
 {#} ملفاً	{1} files	{1} dosya
 {#} ملفاً حُفظ	{1} files saved	{1} dosya kaydedildi
 {#} مهام	{1} tasks	{1} görev
+{#} مهام متأخرة	{1} overdue tasks	{1} gecikmiş görev
 {#} مهام مفتوحة	{1} open tasks	{1} açık görev
 {#} مهمة	{1} tasks	{1} görev
+{#} مهمة متأخرة	{1} overdue tasks	{1} gecikmiş görev
+{#} مهمة مفتوحة	{1} open tasks	{1} açık görev
 {#} وصلاً	{1} receipts	{1} makbuz
 {#} وصولات	{1} receipts	{1} makbuz
 {#} يوماً	{1} days	{1} gün
@@ -253,6 +258,7 @@
 إرسال إلى	Send to	Gönderilecek kişi
 إرسال الآن	Send now	Şimdi gönder
 إرسال الوصل	Send receipt	Makbuzu gönder
+إرسال تنبيه تجريبي	Send a test alert	Deneme bildirimi gönder
 إرسال عبر	Send with	Şununla gönder
 إرسال عبر واتساب	Send with WhatsApp	WhatsApp ile gönder
 إرسال نص الإشعار عبر واتساب	Send the notice text on WhatsApp	Bildirim metnini WhatsApp ile gönder
@@ -262,12 +268,14 @@
 إرفاق سجل	Attach a record	Kayıt ekle
 إزالة التصفية	Remove the filter	Filtreyi kaldır
 إزالة العميل	Remove customer	Müşteriyi kaldır
-إشارات إليك في التعليقات	Mentions of you in comments	Yorumlarda sizden söz edildi
 إشارة واحدة إليك	1 mention of you	Sizden 1 kez söz edildi
+إشارة واحدة إليك في التعليقات	1 mention of you in comments	Yorumlarda sizden 1 kez söz edildi
 إشارة واحدة إليك في التعليقات لم تُقرأ	1 unread mention of you in comments	Sizden söz eden 1 okunmamış yorum
 إشارتان إليك	2 mentions of you	Sizden 2 kez söz edildi
+إشارتان إليك في التعليقات	2 mentions of you in comments	Yorumlarda sizden 2 kez söz edildi
 إشارتان إليك في التعليقات لم تُقرآ	2 unread mentions of you in comments	Sizden söz eden 2 okunmamış yorum
 إشعار {} مع {}	Notice {1} with {2}	{1} bildirimi, görevli: {2}
+إشعار التسليم {}	Delivery notice {1}	{1} teslimat bildirimi
 إشعار تسليم	Delivery notice	Teslimat bildirimi
 إشعار دائن	Credit note	Alacak dekontu
 إشعار دائن أو مدين	Credit or debit note	Alacak veya borç dekontu
@@ -329,6 +337,7 @@
 إعادة فتح الشحنة؟	Reopen the shipment?	Sevkiyat yeniden açılsın mı?
 إعادة فتح شحنة	Reopen a shipment	Sevkiyatı yeniden aç
 إعادة فتح شحنة مسلّمة للمدير فقط	Only an administrator can reopen a delivered shipment	Teslim edilmiş sevkiyatı yalnızca yönetici yeniden açabilir
+إعدادات الإشعارات في الجوال	Notification settings on the phone	Telefondaki bildirim ayarları
 إغلاق	Close	Kapat
 إغلاق التطبيق؟	Close the app?	Uygulama kapatılsın mı?
 إكمال الإلغاء	Finish cancelling	İptali tamamla
@@ -504,6 +513,7 @@
 الإشعار لم يصدر بعد	The notice is not issued yet	Bildirim henüz düzenlenmedi
 الإشعارات	Notes	Dekontlar
 الإشعارات للفواتير الصادرة فقط	Notes can only be issued against issued invoices	Dekontlar yalnızca kesilmiş faturalar için verilir
+الإشعارات موقوفة في إعدادات الجوال	Notifications are off in the phone's settings	Bildirimler telefon ayarlarında kapalı
 الإعدادات	Settings	Ayarlar
 الإلغاء لم يكتمل	Cancellation did not finish	İptal tamamlanmadı
 الإمارات	UAE	BAE
@@ -566,12 +576,20 @@
 التكاليف المدفوعة	Paid costs	Ödenen maliyetler
 التكلفة	Cost	Maliyet
 التكلفة لم تُحفظ بعد	The cost is not saved yet	Maliyet henüz kaydedilmedi
+التنبيهات	Alerts	Bildirimler
+التنبيهات الفورية تحتاج خدمات Google Play، وهي غير متاحة على هذا الجوال أو تحتاج تحديثاً.	Instant alerts need Google Play services, which are not available on this phone or need an update.	Anında bildirim için Google Play hizmetleri gerekir; bu telefonda yok veya güncellenmesi gerekiyor.
+التنبيهات الفورية تعمل على هذا الجوال	Instant alerts work on this phone	Anında bildirimler bu telefonda çalışıyor
+التنبيهات الفورية غير مفعّلة على الخادم بعد.	Instant alerts are not enabled on the server yet.	Anında bildirimler sunucuda henüz etkin değil.
+التنبيهات تصل خلال 15 دقيقة تقريباً	Alerts arrive within about 15 minutes	Bildirimler yaklaşık 15 dakika içinde gelir
+التنبيهات على هذا الجوال	Alerts on this phone	Bu telefondaki bildirimler
+التنبيهات فورية	Alerts are instant	Bildirimler anında geliyor
 التواصل مع المستلم	Contact the consignee	Alıcıyla iletişim
 التواصل مع المستلم بانتظار الإرسال	Contact with the consignee is waiting to be sent	Alıcıyla iletişim kaydı gönderilmeyi bekliyor
 التوقيع	Signature	İmza
 الجزء الملوَّن متبقٍ، والفاتح مُسلَّم	The coloured part is what remains; the light part is delivered	Renkli kısım kalan, açık kısım teslim edilendir
 الجزائر	Algeria	Cezayir
 الجمارك	Customs	Gümrük
+الجوال يمنع التطبيق من العمل في الخلفية	The phone stops the app from working in the background	Telefon, uygulamanın arka planda çalışmasını engelliyor
 الحالة	Status	Durum
 الحالة المالية النهائية	Final payment status	Nihai ödeme durumu
 الحالة المالية النهائية تظهر دائماً: مدفوعة بالكامل، أو باقي جزء، أو غير مدفوعة. وتتحدّث مع كل دفعة.	The final payment status always shows: fully paid, partly unpaid or unpaid. It updates with every payment.	Nihai ödeme durumu her zaman görünür: tamamı ödendi, bir kısmı ödenmedi veya ödenmedi. Her ödemeyle güncellenir.
@@ -830,6 +848,7 @@
 الملف أكبر من 3 ميغابايت	The file is larger than 3 MB	Dosya 3 MB'dan büyük
 الملف أكبر من أن يُفتح على الجوال. استورده من الموقع	The file is too large to open on the phone. Import it from the website	Dosya telefonda açılamayacak kadar büyük. Web sitesinden içe aktarın
 الملف أكبر من الحد المسموح	The file is larger than allowed	Dosya izin verilen sınırdan büyük
+الملف الموضوع في إعدادات الخادم هو google-services.json. المطلوب ملف المفتاح الذي في اسمه firebase-adminsdk	The file in the server's settings is google-services.json. The key file with firebase-adminsdk in its name is needed	Sunucu ayarlarındaki dosya google-services.json. Adında firebase-adminsdk geçen anahtar dosyası gerekiyor
 الملف غير موجود	File not found	Dosya bulunamadı
 الملف يُفتح في الموقع والتطبيق، وفيه أسماء العملاء وأرقامهم وكل الحسابات. لا يشمل ستوك التصديرات.	The file opens in the website and the app. It holds customer names, phone numbers and all accounts. Export Stock is not included.	Dosya web sitesinde ve uygulamada açılır. Müşteri adlarını, telefonlarını ve tüm hesapları içerir. İhracat Stok dahil değildir.
 المنجزة آخر 14 يوماً	Done in the last 14 days	Son 14 günde tamamlananlar
@@ -910,6 +929,7 @@
 بانتظار التسليم	Awaiting delivery	Teslimat bekliyor
 بانتظار التواصل مع المستلم	Consignee to be contacted	Alıcıyla iletişim bekliyor
 بانتظار الشبكة	Waiting for the network	Ağ bekleniyor
+بانتظار وصول التنبيه…	Waiting for the alert…	Bildirim bekleniyor…
 بتاريخ {}	On {1}	Tarih: {1}
 بتاريخ {}، {}	On {1}, {2}	Tarih: {1}, {2}
 بتصوير رمز QR	By photographing the QR code	QR kodunu çekerek
@@ -1069,6 +1089,8 @@
 تصفير البيانات	Reset data	Verileri sıfırla
 تصفير البيانات نهائياً	Permanently reset data	Verileri kalıcı olarak sıfırla
 تصفير جميع البيانات	Reset all data	Tüm verileri sıfırla
+تصل إلى هذا الجوال خلال 15 دقيقة تقريباً	They reach this phone within about 15 minutes	Bu telefona yaklaşık 15 dakika içinde gelir
+تصل إلى هذا الجوال فوراً	They reach this phone at once	Bu telefona anında gelir
 تصوير الرمز	Photograph the code	Kodu çek
 تطابق الوصولات مع «المدفوع» في الفواتير	Receipts reconcile with “Paid” on invoices	Makbuzlar faturalardaki “Ödenen” ile uyuşuyor
 تطبيق	Apply	Uygula
@@ -1114,6 +1136,7 @@
 تعديل حمولات	Edit consignments	Yükleri düzenle
 تعديل عميل	Edit a customer	Müşteri düzenle
 تعديل مستخدم	Edit user	Kullanıcıyı düzenle
+تعذر إرسال التنبيه التجريبي	Could not send the test alert	Deneme bildirimi gönderilemedi
 تعذر التقاط الصورة. أعد المحاولة	The photo could not be taken. Try again	Fotoğraf çekilemedi. Yeniden deneyin
 تعذر الحفظ بسبب ازدحام — أعد المحاولة	Could not save because the server is busy — try again	Yoğunluk nedeniyle kaydedilemedi — yeniden deneyin
 تعذر الحفظ على الجوال. تحقق من المساحة المتاحة فيه	Could not save on the phone. Check its free storage	Telefona kaydedilemedi. Boş alanı kontrol edin
@@ -1198,6 +1221,7 @@
 تمت المراجعة	Reviewed	İncelendi
 تمّ	Done	Tamam
 تمّت	Done	Tamam
+تنبيهات الشركة تصل إلى هذا الجوال بالطريق نفسه، لحظة صدورها.	Company alerts reach this phone the same way, the moment they are sent.	Şirket bildirimleri bu telefona aynı yoldan, gönderildiği anda gelir.
 تنتقل الإشعارات بين القوائم وحدها مع كل تسليم	Notices move between the lists on their own with each delivery	Bildirimler her teslimatla listeler arasında kendiliğinden geçer
 تواريخ المراحل	Stage dates	Aşama tarihleri
 تواصل مع {}، {}	Contact with {1}, {2}	{1} ile iletişim, {2}
@@ -1435,6 +1459,8 @@
 حُفظت نسخة على الخادم	A backup was saved on the server	Sunucuya yedek kaydedildi
 حُمّلت في {}	Loaded in {1}	Yüklendi: {1}
 حُوّل هذا العرض من قبل إلى الفاتورة {}	This quotation was already converted to invoice {1}	Bu teklif daha önce {1} faturasına dönüştürüldü
+خدمة التنبيهات لدى Google لا تستجيب الآن. حاول بعد قليل	Google's alert service is not responding now. Try again shortly	Google'ın bildirim hizmeti şu anda yanıt vermiyor. Birazdan yeniden deneyin
+خدمة التنبيهات لدى Google لا تستجيب الآن. حاول بعد قليل ({})	Google's alert service is not responding now. Try again shortly ({1})	Google'ın bildirim hizmeti şu anda yanıt vermiyor. Birazdan yeniden deneyin ({1})
 خروج	Log out	Çıkış yap
 خصم	Discount	İndirim
 خلل واحد يحتاج تصحيحاً	1 error to fix	Düzeltilecek 1 hata
@@ -1491,13 +1517,16 @@
 رجوع إلى الأعمدة	Back to columns	Sütunlara dön
 رد غير مفهوم من الخادم	The server's reply was not understood	Sunucunun yanıtı anlaşılamadı
 ردّ الخادم مرة ولم يردّ أخرى. أعد المحاولة، أو جرّب شبكة أخرى.	The server answered once and then did not. Try again, or use another network.	Sunucu bir kez yanıt verdi, sonra vermedi. Yeniden deneyin veya başka bir ağ kullanın.
-رسائل غير مقروءة	Unread messages	Okunmamış mesaj
+رسالة واحدة غير مقروءة	1 unread message	1 okunmamış mesaj
+رسالتان غير مقروءتين	2 unread messages	2 okunmamış mesaj
 رسم الإنفاق الاستهلاكي	Consumption spending fee	Tüketim harcama vergisi
 رسوم ميناء وأرضيات	Port and demurrage fees	Liman ve ardiye ücretleri
 رسوم وضرائب	Fees and taxes	Harç ve vergiler
 رصيد دائن	Credit balance	Alacak bakiyesi
 رصيد دائن للعميل	Customer credit balance	Müşteri alacak bakiyesi
 رصيد دائن للعميل: {}	Customer credit balance: {1}	Müşteri alacak bakiyesi: {1}
+رفض Google مفتاح Firebase. أنشئ مفتاحاً جديداً وضعه في إعدادات الخادم	Google rejected the Firebase key. Create a new key and put it in the server's settings	Google, Firebase anahtarını reddetti. Yeni bir anahtar oluşturup sunucu ayarlarına koyun
+رفض Google مفتاح Firebase. أنشئ مفتاحاً جديداً وضعه في إعدادات الخادم ({})	Google rejected the Firebase key. Create a new key and put it in the server's settings ({1})	Google, Firebase anahtarını reddetti. Yeni bir anahtar oluşturup sunucu ayarlarına koyun ({1})
 رفع بيانات الجهاز	Upload device data	Cihaz verilerini yükle
 رقم	Number	Sayı
 رقم أو عميل أو بوليصة	Shipment, customer or B/L	Sevkiyat, müşteri, konşimento
@@ -1767,6 +1796,7 @@
 في المستودع بانتظار التحميل	In warehouse, waiting to be loaded	Depoda, yüklenmeyi bekliyor
 في الملف بيانات ستوك التصديرات، ولا تُستورد إلا من الموقع.	The file contains Export Stock data, which can only be imported from the website.	Dosyada İhracat Stok verileri var; bunlar yalnızca web sitesinden içe aktarılır.
 في ذمة {}	Held by {1}	Tutan: {1}
+فيه جديد. المسه لعرض التفاصيل	There is something new. Touch to see the details	Yeni bir gelişme var. Ayrıntılar için dokunun
 فيها أرقام لكنها مخفية فلا تدخل في الإجمالي: {}	These hold numbers but are hidden, so they do not count in the total: {1}	İçinde rakam var ama gizli olduğu için toplama girmiyor: {1}
 قائمة الإرسال	Send queue	Gönderim listesi
 قائمة الدخل	Income statement	Gelir tablosu
@@ -1782,6 +1812,7 @@
 قبل تصفير	Before reset	Sıfırlamadan önce
 قبل حذف الرموز	Before deleting codes	Kodlar silinmeden önce
 قبل خصم الدفعات غير الموزعة، لأن حسابك لا يطلع على الوصولات	Before unallocated payments are deducted, because your account cannot see receipts	Hesabınız makbuzları görmediği için dağıtılmamış ödemeler düşülmeden önce
+قد يؤخره توفير البطارية. اسمح للتطبيق بالعمل في الخلفية من إعدادات البطارية في الجوال، ثم أعد التجربة.	Battery saving may delay it. Allow the app to work in the background in the phone's battery settings, then test again.	Pil tasarrufu geciktirebilir. Telefonun pil ayarlarından uygulamanın arka planda çalışmasına izin verip yeniden deneyin.
 قطر	Qatar	Katar
 قطعة	Piece	Parça
 قطعة واحدة	1 piece	1 parça
@@ -1848,7 +1879,9 @@
 لا بيانات بعد	No data yet	Henüz veri yok
 لا تحصيلات بعد	No collections yet	Henüz tahsilat yok
 لا تشمل المسودات	Drafts excluded	Taslaklar hariç
+لا تصلك التنبيهات والتطبيق مغلق. ارفع المنع من إعدادات البطارية في صفحة التطبيق.	Alerts do not reach you while the app is closed. Allow it in the battery settings on the app's page.	Uygulama kapalıyken bildirim almazsınız. Uygulama sayfasındaki pil ayarlarından izin verin.
 لا تطابق الأولى	Does not match the first	İlkiyle eşleşmiyor
+لا تظهر تنبيهات التطبيق حتى تسمح بها.	The app's alerts are not shown until you allow them.	İzin verene kadar uygulamanın bildirimleri görünmez.
 لا تكاليف مسجلة بعد	No costs recorded yet	Henüz maliyet kaydedilmedi
 لا تكاليف مطابقة	No matching costs	Eşleşen maliyet yok
 لا تملك صلاحية إدارة المستخدمين	You do not have permission to manage users	Kullanıcı yönetme yetkiniz yok
@@ -1918,6 +1951,8 @@
 لا وصولات بعد	No receipts yet	Henüz makbuz yok
 لا يحتاج أي إجراء	No action needed	İşlem gerekmiyor
 لا يدخل	Not counted	Dahil değil
+لا يسمح مشروع Firebase لهذا المفتاح بإرسال التنبيهات. تأكد أن خدمة Firebase Cloud Messaging مفعّلة فيه	The Firebase project does not let this key send alerts. Make sure Firebase Cloud Messaging is enabled in it	Firebase projesi bu anahtarın bildirim göndermesine izin vermiyor. Projede Firebase Cloud Messaging'in etkin olduğundan emin olun
+لا يسمح مشروع Firebase لهذا المفتاح بإرسال التنبيهات. تأكد أن خدمة Firebase Cloud Messaging مفعّلة فيه ({})	The Firebase project does not let this key send alerts. Make sure Firebase Cloud Messaging is enabled in it ({1})	Firebase projesi bu anahtarın bildirim göndermesine izin vermiyor. Projede Firebase Cloud Messaging'in etkin olduğundan emin olun ({1})
 لا يغيّره التحديث من الإنترنت	Internet updates do not change it	İnternet güncellemesi bunu değiştirmez
 لا يمكن إيقاف آخر مدير	The last administrator cannot be suspended	Son yönetici askıya alınamaz
 لا يمكن حذف آخر مدير	The last administrator cannot be deleted	Son yönetici silinemez
@@ -1928,6 +1963,7 @@
 لا يمكن حذف عميل له فواتير أو وصولات أو حمولات	A customer with invoices, receipts or consignments cannot be deleted	Faturası, makbuzu veya yükü olan müşteri silinemez
 لا يمكنك حذف حسابك	You cannot delete your own account	Kendi hesabınızı silemezsiniz
 لا يوجد اتصال الآن. حُفظت على الجوال وتُرسل وحدها عند عودة الشبكة	No connection now. Saved on the phone and sent on its own once the network is back	Şu anda bağlantı yok. Telefona kaydedildi, ağ geri gelince kendiliğinden gönderilir
+لا يوجد اتصال بالخادم الآن. أعد المحاولة عند توفر الشبكة.	No connection to the server now. Try again when the network is back.	Şu anda sunucuya bağlantı yok. Ağ gelince yeniden deneyin.
 لا يوجد اتصال بالخادم. تحقق من الإنترنت	No connection to the server. Check the internet	Sunucuya bağlantı yok. İnterneti kontrol edin
 لا يوجد اتصال بالخادم. تُرسل وحدها عند عودة الشبكة	No connection to the server. They are sent on their own once the network is back	Sunucuya bağlantı yok. Ağ geri gelince kendiliğinden gönderilir
 لا يوجد تطبيق للمشاركة	No app available for sharing	Paylaşım için uygulama yok
@@ -1947,6 +1983,7 @@
 للمتابعة	To follow up	Takipte
 للمراجعة، ولا يمنع الترحيل	For review; does not block posting	İnceleme için; kesinleştirmeyi engellemez
 لم تتم بعد	Not done yet	Henüz yapılmadı
+لم تسجّل خدمات Google هذا الجوال. تحقق من الإنترنت ومن تحديث «خدمات Google Play»، ثم أعد المحاولة.	Google services did not register this phone. Check the internet and that “Google Play services” is up to date, then try again.	Google hizmetleri bu telefonu kaydetmedi. İnterneti ve “Google Play hizmetleri” güncellemesini kontrol edip yeniden deneyin.
 لم تسجّل دخولك بعد.	You are not signed in yet.	Henüz giriş yapmadınız.
 لم تصدر فاتورة بعد	No invoice issued yet	Henüz fatura düzenlenmedi
 لم تكتمل الوصولات، فقد تنقص أرقام التحصيل والأرصدة. اسحب للأسفل للتحديث.	Receipts are not complete, so collection and balance figures may be short. Pull down to refresh.	Makbuzlar tamamlanmadı; tahsilat ve bakiye rakamları eksik olabilir. Yenilemek için aşağı çekin.
@@ -1965,7 +2002,9 @@
 لم يبدأ	Not started	Başlamadı
 لم يتم بعد	Not done yet	Henüz yapılmadı
 لم يحن موعدها	Not yet due	Vadesi gelmedi
+لم يصل التنبيه التجريبي بعد	The test alert has not arrived yet	Deneme bildirimi henüz gelmedi
 لم يصل رد الخادم، وقد تكون العملية تمت. حدّث البيانات وتأكد قبل المحاولة من جديد	The server did not reply, and the action may have been completed. Refresh the data and check before trying again	Sunucudan yanıt gelmedi, işlem tamamlanmış olabilir. Yeniden denemeden önce verileri yenileyip kontrol edin
+لم يعد هذا الجوال مسجّلاً لدى Google. أغلق التطبيق وافتحه ثم حاول من جديد	This phone is no longer registered with Google. Close the app, open it and try again	Bu telefon artık Google'da kayıtlı değil. Uygulamayı kapatıp açın ve yeniden deneyin
 لم يقبل الخادم الترحيل. تحقق من صلاحية الترحيل	The server did not accept the posting. Check the posting permission	Sunucu kesinleştirmeyi kabul etmedi. Kesinleştirme yetkisini kontrol edin
 لم يقبل الخادم عملية تحتاج مراجعتك	The server refused an action that needs your review	Sunucu, incelemenizi gerektiren bir işlemi kabul etmedi
 لم يقبلها الخادم	Refused by the server	Sunucu kabul etmedi
@@ -1975,6 +2014,7 @@
 لم يُربط الوصل بالتحصيل: {}	The receipt was not linked to the collection: {1}	Makbuz tahsilata bağlanamadı: {1}
 لم يُضبط APP_PASSWORD (رمز الإعداد) في إعدادات Vercel (Environment Variables)	APP_PASSWORD (setup key) is not set in the Vercel settings (Environment Variables)	APP_PASSWORD (kurulum anahtarı) Vercel ayarlarında (Environment Variables) tanımlı değil
 لم يُضف	Not added	Eklenmedi
+لم يُضف مفتاح Firebase إلى إعدادات الخادم بعد	The Firebase key has not been added to the server's settings yet	Firebase anahtarı sunucu ayarlarına henüz eklenmedi
 لم يُعثر على رمز واضح في الصورة. قرّب الكاميرا من الرمز وصوّره من جديد	No clear code was found in the photo. Move the camera closer and take it again	Fotoğrafta net bir kod bulunamadı. Kamerayı yaklaştırıp yeniden çekin
 لم يُفتح بعد	Not opened yet	Henüz açılmadı
 لم يُورَّد	Not handed over	Teslim edilmedi
@@ -2092,6 +2132,8 @@
 معادلة بين عمودين	Formula between two columns	İki sütun arasında formül
 معدّل	Edited	Düzenlendi
 معلومات الدفع · Payment Details	Payment details · Payment Details	Ödeme bilgileri · Payment Details
+مفتاح Firebase في إعدادات الخادم غير كامل. انسخ محتوى ملف firebase-adminsdk كله من جديد	The Firebase key in the server's settings is incomplete. Copy the whole firebase-adminsdk file again	Sunucu ayarlarındaki Firebase anahtarı eksik. firebase-adminsdk dosyasının tamamını yeniden kopyalayın
+مفتاح Firebase في إعدادات الخادم لمشروع آخر غير مشروع التطبيق	The Firebase key in the server's settings belongs to another project, not the app's	Sunucu ayarlarındaki Firebase anahtarı uygulamanın projesine değil, başka bir projeye ait
 مفتوحة	Open	Açık
 مقبول	Accepted	Kabul edildi
 مكتوبة يدوياً، وتلغي الحساب من الحجم	Entered by hand; replaces the calculation by volume	Elle yazıldı; hacme göre hesabın yerine geçer
@@ -2127,7 +2169,6 @@
 منجزة	Done	Tamamlandı
 منخفضة	Low	Düşük
 منها رسوم مُعاد فوترتها (نيابة عن العميل)	Of which re-billed charges (on behalf of customer)	Bunun yeniden faturalanan masrafları (müşteri adına)
-مهام مفتوحة	Open tasks	Açık görev
 مهام هذا السجل	Tasks for this record	Bu kaydın görevleri
 مهامك	Your tasks	Görevleriniz
 مهامي	My tasks	Görevlerim
@@ -2138,7 +2179,11 @@
 مهمة جديدة	New task	Yeni görev
 مهمة عند بقاء حمولة في المستودع دون تحميلها	A task when a consignment stays in the warehouse without being loaded	Yük, yüklenmeden depoda kalınca görev
 مهمة واحدة	1 task	1 görev
+مهمة واحدة متأخرة	1 overdue task	1 gecikmiş görev
+مهمة واحدة مفتوحة	1 open task	1 açık görev
 مهمتان	2 tasks	2 görev
+مهمتان متأخرتان	2 overdue tasks	2 gecikmiş görev
+مهمتان مفتوحتان	2 open tasks	2 açık görev
 موجود مسبقاً	Already there	Zaten var
 موجودة كلها ({})	All there already ({1})	Hepsi zaten var ({1})
 موجَّه إلى	Assigned to	Görevli
@@ -2205,6 +2250,7 @@
 هذا الاسم محفوظ من قبل	This name is already saved	Bu isim zaten kayıtlı
 هذا البند يحل محل أجرة الشحنة {} المحسوبة تلقائياً في التكاليف. اكتب الأجرة كاملة	This item replaces the shipment freight {1} that was calculated automatically in the costs. Enter the full freight	Bu kalem, maliyetlerde otomatik hesaplanan {1} sevkiyat navlununun yerine geçer. Navlunun tamamını yazın
 هذا التحصيل غير موجود	This collection does not exist	Bu tahsilat yok
+هذا الجوال غير مسجّل للتنبيهات الفورية. أغلق التطبيق وافتحه ثم حاول من جديد	This phone is not registered for instant alerts. Close the app, open it and try again	Bu telefon anında bildirimler için kayıtlı değil. Uygulamayı kapatıp açın ve yeniden deneyin
 هذا الرمز بنفس الوصف مسجّل مسبقاً	This code with the same description already exists	Bu kod aynı açıklamayla zaten kayıtlı
 هذا الرمز ليس رمز فاتورة من النظام	This is not an invoice code from the system	Bu, sistemden bir fatura kodu değil
 هذا الشهر	This month	Bu ay
@@ -2237,6 +2283,7 @@
 وصل استلام بعملة	Receipt in currency	Şu para biriminde makbuz:
 وصل الاستلام ملغى	The receipt is cancelled	Makbuz iptal edildi
 وصل التطبيق إلى الخادم، لكنه لم يردّ رداً سليماً. أعد المحاولة بعد قليل، وإن تكرر فأرسل نتيجة الفحص إلى من يتابع النظام.	The app reached the server but got no valid answer. Try again in a while; if it keeps happening, send this result to whoever looks after the system.	Uygulama sunucuya ulaştı ama geçerli bir yanıt alamadı. Biraz sonra yeniden deneyin; sürerse sonucu sistemle ilgilenen kişiye gönderin.
+وصل التنبيه التجريبي	The test alert arrived	Deneme bildirimi geldi
 وصل تسليم	Delivery receipt	Teslim makbuzu
 وصل تسليم بضاعة	Goods delivery receipt	Mal teslim makbuzu
 وصل جديد	New receipt	Yeni makbuz
@@ -2267,10 +2314,12 @@
 يراها كل الموظفين	All staff can see it	Tüm personel görür
 يرى فواتيره ورصيده	Sees their invoices and balance	Faturalarını ve bakiyesini görür
 يسأل التطبيق الخادم من هذه الشبكة. قد يستغرق ذلك نصف دقيقة	The app is trying to reach the server from this network. This can take half a minute	Uygulama bu ağdan sunucuya ulaşmayı deniyor. Bu, yarım dakika sürebilir
+يسأل التطبيق الخادم وخدمات Google على هذا الجوال	The app is asking the server and Google services on this phone	Uygulama sunucuya ve bu telefondaki Google hizmetlerine soruyor
 يصدر الإشعار لحمولة داخل شحنة لم تُسلَّم بعد	A notice is issued for a consignment in a shipment that is not delivered yet	Bildirim, sevkiyattaki henüz teslim edilmemiş yük için düzenlenir
 يصدر لكل حمولة إشعار مستقل برقمه، فلكل حمولة مستلمها.	Each consignment gets its own numbered notice, as each has its own consignee.	Her yükün alıcısı ayrı olduğundan, her birine kendi numarasıyla ayrı bildirim düzenlenir.
 يصل إشعار للعملاء المرتبطين بالشحنة.	Customers linked to the shipment are notified.	Sevkiyata bağlı müşterilere bildirim gider.
 يصلك إشعار على الجوال عند انتقال شحنتك إلى مرحلة جديدة	You get a notification on the phone when your shipment moves to a new stage	Sevkiyatınız yeni bir aşamaya geçince telefonunuza bildirim gelir
+يصلك التنبيه لحظة صدوره، ولو كان التطبيق مغلقاً.	An alert reaches you the moment it is sent, even when the app is closed.	Uygulama kapalı olsa bile bildirim gönderildiği anda gelir.
 يضيع ما كُتب فيها، ولم يصل إلى الخادم.	What was written in it is lost; it never reached the server.	İçinde yazılanlar kaybolur; sunucuya hiç ulaşmadı.
 يضيف الناقص فقط ولا يغيّر الموجود	Adds only what is missing and never changes what exists	Yalnızca eksikleri ekler, var olanı değiştirmez
 يضيف مبلغاً جديداً على العميل، ويُحصَّل بوصل استلام كأي فاتورة	Adds a new amount to the customer, collected by receipt like any invoice	Müşteriye yeni bir tutar ekler; her fatura gibi makbuzla tahsil edilir

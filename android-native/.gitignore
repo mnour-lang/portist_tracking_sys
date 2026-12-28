@@ -6,3 +6,6 @@ local.properties
 .kotlin/
 # .gitignore في جذر المستودع يستبعد كل الصور، وهذه جزء من التطبيق
 !app/src/main/res/**/*.png
+# إعدادات Firebase تخص مشروع الشركة، والمستودع عام
+google-services.json
+*firebase-adminsdk*.json
