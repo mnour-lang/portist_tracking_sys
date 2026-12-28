@@ -53,22 +53,25 @@ object Wire {
     private val live = java.util.Collections.synchronizedSet(HashSet<java.net.Socket>()); @Volatile private var up = true; @Volatile private var still = false; private var door: ServerSocket? = null
     private fun open(port: Int): Int {
         val to = java.net.URI(LocalServer.url).port; val s = ServerSocket(port); val run = { b: () -> Unit -> kotlin.concurrent.thread(isDaemon = true) { try { b() } catch (_: java.io.IOException) {} } }
-        run { while (true) { val c = s.accept(); if (!up) { c.close(); continue }; if (still) { live += c; continue }; val t = java.net.Socket("localhost", to); live += listOf(c, t); for ((a, b) in listOf(c to t, t to c)) run { try { a.getInputStream().copyTo(b.getOutputStream()) } finally { a.close(); b.close(); live -= setOf(a, b) } } } }
+        run { while (true) { val c = s.accept(); if (!up) { c.close(); continue }; if (still) { live += c; continue }; val t = java.net.Socket("localhost", to); live += listOf(c, t); for ((a, b) in listOf(c to t, t to c)) run { try { pass(a, b, a === c) } finally { a.close(); b.close(); live -= setOf(a, b) } } } }
         door = s; return s.localPort
     }
+    private fun pass(a: java.net.Socket, b: java.net.Socket, asks: Boolean) { val buf = ByteArray(65_536); while (true) { val n = a.getInputStream().read(buf); if (n < 0) break
+        if (asks) String(buf, 0, n).let { x -> held.filter { it.word in x } }.forEach { it.asked = true; it.go.await() }; b.getOutputStream().write(buf, 0, n) } }
     private val port by lazy { open(0) }; val url get() = "http://localhost:$port/api"
     fun cut() { up = false; live.toList().forEach { it.close() } }
     /** يُفتح الاتصال ولا يأتي ردّ: كشبكة معلّقة */
     fun hang() { live.toList().forEach { it.close() }; still = true }
+    /** طلب فيه word ينتظر في الطريق حتى release، وبقية الطلبات تمر */
+    class Held(internal val word: String) { internal val go = java.util.concurrent.CountDownLatch(1); @Volatile var asked = false; internal set; fun release() { held -= this; go.countDown() } }
+    private val held = java.util.concurrent.CopyOnWriteArraySet<Held>()
+    fun hold(word: String) = Held(word).also { held += it }
     /** لا يجيب أحد أصلاً: كشبكة لا تصل إلى الخادم */
     fun shut() { check(port > 0); cut(); door!!.close() }
-    fun mend() { up = true; if (still) { still = false; live.toList().forEach { it.close() } }; if (door?.isClosed == true) open(port) }
+    fun mend() { up = true; held.toList().forEach { it.release() }; if (still) { still = false; live.toList().forEach { it.close() } }; if (door?.isClosed == true) open(port) }
 }
 
-/**
- * موقع غير موقع الشركة، يعرف به فحص الاتصال هل في الشبكة إنترنت.
- * يردّ بعد قليل كأي شبكة: محرك الاختبار يُكمل المؤثرات على خيط جانبي (وفي الجوال على خيط الواجهة)، فإن وصلت النتيجة أثناء أول رسم للنافذة فاتتها.
- */
+/** موقع غير موقع الشركة، يعرف به فحص الاتصال هل في الشبكة إنترنت. يردّ بعد قليل كأي شبكة */
 object Elsewhere {
     @Volatile var up = true
     val url: String by lazy {
