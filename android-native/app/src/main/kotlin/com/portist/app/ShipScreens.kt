@@ -156,10 +156,10 @@ private fun code1(s: String) = if (s.isEmpty()) "" else ltr(s)
         holderOf(sh, c).let { h -> if (u.seesAttachments(h.stock)) { val a = model.attached(d, h); if (a.n > 0 || a.lack.isNotEmpty() || u.addsAttachments(h.stock)) AttachLine(a) { nav.go("attach", code, id) } } }
         c.docs("dl").forEach { x -> Row(verticalAlignment = Alignment.CenterVertically) { Muted("${ltr(x.str("no"))} بتاريخ ${ltr(x.str("date"))}: ${packsText(x.num("pk"))}${x.str("by").let { if (it.isEmpty()) "" else "، استلمها ${own(it)}" }}", Modifier.weight(1f)); IconButton({ nav.go("paper", "delivery", code, "$id/${x.str("no")}") }) { Icon(Icons.Outlined.Print, "طباعة وصل التسليم ${x.str("no")}", tint = MaterialTheme.colorScheme.primary) } } }
         sending.forEach { x -> Pending("تسليم ${packsText(x.args.num("pk"))} بانتظار الإرسال") }
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(8.dp)) {
-            if (u.can("deliver") && !full && leftPk(c) > sending.packs()) Button({ nav.go("deliver", code, id) }, Modifier.weight(1f).heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("تسليم") }
-            if (u.can("ship", "deliver", "cost", "inv", "wh")) OutlinedButton({ nav.go("photos", code, id, c.str("cust").ifEmpty { "حمولة" }) }, Modifier.weight(1f).heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.PhotoCamera, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("الصور") }
-            talkTo(d, c.str("cust"), c.str("snP"), "")?.let { t -> Tool(PhoneChat, "مراسلة ${own(t.name)} على واتساب", 48.dp) { talk(Talk(t.name, t.phone, cargoInfo(d, sh, c).text, t.cid)) } }
+        Duo(1.4f, Modifier.padding(top = 10.dp)) {
+            if (u.can("deliver") && !full && leftPk(c) > sending.packs()) Button({ nav.go("deliver", code, id) }, Modifier.heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("تسليم") }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { if (u.can("ship", "deliver", "cost", "inv", "wh")) OutlinedButton({ nav.go("photos", code, id, c.str("cust").ifEmpty { "حمولة" }) }, Modifier.weight(1f).heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Icon(Icons.Outlined.PhotoCamera, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("الصور") }
+            talkTo(d, c.str("cust"), c.str("snP"), "")?.let { t -> Tool(PhoneChat, "مراسلة ${own(t.name)} على واتساب", 48.dp) { talk(Talk(t.name, t.phone, cargoInfo(d, sh, c).text, t.cid)) } } }
         }
     }
 }

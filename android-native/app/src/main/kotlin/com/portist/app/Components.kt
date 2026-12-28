@@ -40,6 +40,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
@@ -62,6 +63,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -241,6 +243,14 @@ private val ROOM = PaddingValues(16.dp, 8.dp)
     androidx.compose.material3.Button(onClick, modifier, enabled, shape, colors, contentPadding = contentPadding) { ProvideTextStyle(TextStyle(textAlign = TextAlign.Center)) { content() } }
 @Composable fun OutlinedButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = ButtonDefaults.outlinedShape, contentPadding: PaddingValues = ROOM, content: @Composable RowScope.() -> Unit) =
     androidx.compose.material3.OutlinedButton(onClick, modifier, enabled, shape, ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), border = BorderStroke(1.dp, if (enabled) edge() else LocalSignals.current.line), contentPadding = contentPadding) { ProvideTextStyle(TextStyle(textAlign = TextAlign.Center)) { content() } }
+
+/** اثنان في سطر واحد إن اتسع نصيب كل منهما لنصه، وإلا كلٌّ في سطر: لا تُقسم كلمة على جوال ضيق بخط كبير. [share] نصيب الثاني مقابل 1 للأول */
+@Composable fun Duo(share: Float, modifier: Modifier = Modifier, content: @Composable () -> Unit) = Layout(content, modifier) { list, c ->
+    val w = c.maxWidth; val gap = 8.dp.roundToPx(); val a = ((w - gap) / (1 + share)).toInt(); val part = if (list.size == 2) listOf(a, w - gap - a) else list.map { w }
+    val row = list.size == 2 && list.indices.all { list[it].maxIntrinsicWidth(Constraints.Infinity) <= part[it] }; val p = list.mapIndexed { i, m -> m.measure(Constraints.fixedWidth(if (row) part[i] else w)) }
+    if (row) p.maxOf { it.height }.let { h -> layout(w, h) { p[0].placeRelative(0, (h - p[0].height) / 2); p[1].placeRelative(a + gap, (h - p[1].height) / 2) } }
+    else layout(w, p.sumOf { it.height } + gap * (p.size - 1).coerceAtLeast(0)) { var y = 0; p.forEach { it.placeRelative(0, y); y += it.height + gap } }
+}
 
 /** لون الحقول في كل الشاشات */
 @Composable fun boxes(): TextFieldColors { val c = MaterialTheme.colorScheme; return OutlinedTextFieldDefaults.colors(focusedContainerColor = c.surfaceContainer, unfocusedContainerColor = c.surfaceContainer, disabledContainerColor = c.surfaceVariant, errorContainerColor = c.surfaceContainer, unfocusedBorderColor = edge(), disabledBorderColor = LocalSignals.current.line) }
