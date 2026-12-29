@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.portist.core.*
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -266,6 +267,33 @@ class ReceiptFlowTest : Flow() {
         r.onNodeWithText("نوع الوصل").performScrollTo().performClick(); r.waitForIdle(); yes("بضاعة ومبلغ"); type("الصنف", "كرتون عينات"); type("العدد", "4"); shot("88-goods"); yes("حفظ الوصل"); see("حُفظ الوصل"); yes("تم"); see("الأصناف المستلمة"); shot("89-both")
     }
     private fun scrollField(t: String) { r.onAllNodes(hasText(t, true)).onFirst().performScrollTo(); r.waitForIdle() }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ReceiptOptionsTest : RecordsFlow() {
+    /** خيارات الوصل في الموقع كلها: الرقم، والفاتورة المرتبطة، ومسح التوزيع، والإلغاء والعودة منه، والمعاينة، وحجم الملف */
+    @Test fun everyOptionOfTheSite() {
+        fun has(l: String, t: String) { r.waitUntil(15_000) { r.waitForIdle(); r.onAllNodes(hasText(l) and hasSetTextAction() and hasText(t)).fetchSemanticsNodes().isNotEmpty() } }
+        /** طول الصفحة إلى عرضها كما تظهر: 1.41 لورقة A4 */
+        fun tall(v: ClosedRange<Double>) = r.waitUntil(15_000) { r.waitForIdle(); r.onAllNodes(hasContentDescription("الصفحة 1 من 1")).fetchSemanticsNodes().any { it.size.height / it.size.width.toDouble() in v } }
+        login(); tap("المالية"); tap("الوصولات"); icon("وصل جديد"); val next = ask { nextReceipt() }; has("رقم الوصل", next)
+        // فاتورة بلا عميل ولا مبلغ: تملأ ما بقي فارغاً
+        type("الفاتورة المرتبطة", "5"); tap("PST-0005", true); see("شركة البيان"); find("تعبئة المبلغ بالمتبقي"); has("استلمنا من", "شركة البيان"); has("وذلك عن", "دفعة عن الفاتورة PST-0005"); absent("تعبئة المبلغ بالمتبقي"); shot("90-linked")
+        find("مسح التوزيع"); see("غير موزَّع، يُسجَّل رصيداً دائناً"); r.onNodeWithText("مسح التوزيع").assertIsNotEnabled(); find("توزيع تلقائي"); r.waitUntil(15_000) { r.waitForIdle(); r.onAllNodesWithText("غير موزَّع", true).fetchSemanticsNodes().isEmpty() }
+        // الرقم: يُكتب غيره، ومن يمسحه يعود إليه الرقم التالي
+        type("رقم الوصل", ""); type("الهاتف", "+90 555"); has("رقم الوصل", next); type("رقم الوصل", "RC-0900"); type("المستلم من الشركة", ""); type("ملاحظات", "الباقي عند التسليم"); type("رقم الشيك / الحوالة / البنك", "TR-1")
+        // ورقة A4 في النموذج هي نفسها في صفحة الطباعة
+        r.onNodeWithText("معاينة الوصل").performScrollTo(); tap("ورقة A4 كاملة"); shot("91-options"); icon("معاينة الوصل"); await(hasContentDescription("الصفحة 1")); shot("92-preview"); icon("إغلاق")
+        yes("حفظ الوصل"); see("حُفظ الوصل"); yes("طباعة"); see("حجم الملف عند الحفظ والمشاركة"); tall(1.40..1.43); assertTrue(Ui.fullSheet); shot("93-print"); find("بحجم الوصل نفسه"); assertFalse(Ui.fullSheet); tall(.6..1.0); shot("94-fit"); back()
+        val d = ask { receipt("RC-0900") }; assertEquals(listOf("RC-0900", "PST-0005", "", "TR-1", "الباقي عند التسليم", "+90 555"), listOf("no", "inv", "emp", "ref", "notes", "phone").map(d::str)); assertEquals(d.num("t"), allocated(d).getValue("PST-0005"), 0.0)
+        // الإلغاء من النموذج، ثم العودة منه بتوزيع جديد
+        icon("تعديل الوصل"); see("تعديل الوصل"); see("توزيع المبلغ على الفواتير"); r.onNode(hasText("رقم الوصل") and hasText("RC-0900")).assertIsNotEnabled(); find("وصل ملغى"); type("سبب الإلغاء", "سُجّل بالخطأ"); absent("توزيع المبلغ على الفواتير"); shot("95-void"); yes("حفظ الوصل"); see("حُفظ الوصل"); see("ملغى"); see("سُجّل بالخطأ"); clear(); assertTrue(allocated(ask { receipt("RC-0900") }).isEmpty())
+        icon("تعديل الوصل"); see("سبب الإلغاء"); find("وصل ملغى"); see("غير موزَّع، يُسجَّل رصيداً دائناً"); find("توزيع تلقائي"); yes("حفظ الوصل"); see("حُفظ الوصل"); see("موزّع على الفواتير"); clear(); assertEquals(d.num("t"), allocated(ask { receipt("RC-0900") }).getValue("PST-0005"), 0.0)
+        // بضاعة: الحالة وملاحظتها حقلان معاً، والفاتورة تبقى مكتوبة وإن لم يوزَّع عليها شيء
+        icon("رجوع"); icon("وصل جديد"); see("نوع الوصل"); r.onNodeWithText("نوع الوصل").performClick(); r.waitForIdle(); yes("استلام بضاعة"); type("استلمنا من", "شركة البيان"); type("الفاتورة المرتبطة", "PST-7777"); type("الصنف", "كرتون"); see("غير موجودة في الفواتير المحفوظة"); type("ملاحظة الحالة", "زاوية مبللة"); r.onNodeWithText("الحالة").performScrollTo().performClick(); r.waitForIdle(); yes("بها ملاحظة"); shot("96-goods"); yes("حفظ الوصل"); see("حُفظ الوصل"); yes("تم"); see("زاوية مبللة")
+        ask { receipts() }.values.maxBy { it.long("ts") }.let { x -> val g = ask { receipt(x.str("code")) }; assertEquals("PST-7777", g.str("inv")); assertEquals("n", g.docs("items")[0].str("c")) }
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)

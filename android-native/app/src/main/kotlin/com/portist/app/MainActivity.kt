@@ -162,7 +162,7 @@ fun NavController.tab(route: String) = navigate(route) { popUpTo(graph.findStart
             composable("reset") { ResetScreen(model, d, back) }
             composable("syslog") { SystemLogScreen(model, back) }
             composable("receipt/{c}") { ReceiptScreen(model, d, u, it.arg("c"), nav) }
-            composable("receiptedit/{k}") { ReceiptEditScreen(model, d, it.arg("k"), nav) }
+            composable("receiptedit/{k}") { ReceiptEditScreen(model, d, u, it.arg("k"), nav) }
             composable("dash") { DashScreen(model, d, u, nav) }
             composable("audit") { AuditScreen(model, d, nav) }
             composable("export") { ExportScreen(model, d, u, back) }

@@ -33,7 +33,10 @@ object Ui {
     /** الأرقام لاتينية في كل اللغات كما في الموقع */
     val locale: Locale get() = Locale.forLanguageTag(if (arabic) "ar-u-nu-latn" else lang)
     private fun prefs(c: Context) = c.getSharedPreferences("ui", Context.MODE_PRIVATE)
-    fun load(c: Context) = use(prefs(c).getString("lang", null).orEmpty())
+    /** حجم ملف وصل الاستلام عند الحفظ والمشاركة: بحجم الوصل نفسه، أو ورقة A4 كاملة. يُحفظ على هذا الجوال كما يحفظه الموقع في المتصفح */
+    var fullSheet by mutableStateOf(false); private set
+    fun load(c: Context) { fullSheet = prefs(c).getString("rpage", null) == "a4"; use(prefs(c).getString("lang", null).orEmpty()) }
+    fun sheet(c: Context, full: Boolean) { prefs(c).edit().putString("rpage", if (full) "a4" else "fit").apply(); fullSheet = full }
     fun pick(c: Context, v: String) { prefs(c).edit().putString("lang", v).commit(); use(v); (c.applicationContext as? PortistApp)?.nameChannel() }
     private fun use(v: String) { lang = Tongue.ALL.firstOrNull { it.first == v }?.first ?: "ar"; Tongue.docLang = lang }
     /** نصوص أندرويد نفسه (التقويم ونوافذ النظام داخل التطبيق) تتبع لغة الواجهة لا لغة الجوال */

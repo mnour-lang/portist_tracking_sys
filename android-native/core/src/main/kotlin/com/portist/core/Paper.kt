@@ -5,7 +5,7 @@ import java.math.RoundingMode
 
 /*
  * محتوى الأوراق المطبوعة كما في الموقع (10-core-utils، 20-api-sync، 30-payments، 50-documents، c3-quotes).
- * هنا النصوص والأرقام وترتيبها فقط؛ والرسم على الصفحة في التطبيق (PaperDraw.kt).
+ * هنا النصوص والأرقام وترتيبها فقط؛ والرسم على الصفحة في التطبيق (PaperDraw.kt، ووصل الاستلام في ReceiptDraw.kt).
  */
 
 /** نص رئيسي وترجمته الصغيرة تحته في اللغات المزدوجة */
@@ -56,13 +56,11 @@ class Grand(val label: Tx, val value: String) : Block { override fun texts() = l
 /** tone: إطار أحمر أو أخضر لما ينتظر أو اكتمل */
 class Strip(val items: List<Pair<String, String>>, val tone: MarkTone? = null) : Block { override fun texts() = items.flatMap { listOf(it.first, it.second) } }
 class Sums(val items: List<Pair<String, String>>) : Block { override fun texts() = items.flatMap { listOf(it.first, it.second) } }
-/** مبلغ الوصل كبيراً وتحته كتابةً */
-class Amount(val label: Tx, val value: String, val words: String) : Block { override fun texts() = listOf(label.toString(), value, words) }
 class Notes(val label: Tx, val s: String) : Block { override fun texts() = listOf(label.toString(), s) }
 class Bank(val name: String, val swift: String, val ibans: List<Pair<String, String>>)
 class Banks(val list: List<Int>) : Block { override fun texts() = list.map { BANKS[it] } }
-/** سطر التوقيع: عنوان، ثم خط، ثم الاسم؛ والختم في الوسط، ورمز التحقق */
-class Signs(val from: Tx, val fromName: String, val to: Tx?, val toName: String, val qr: String) : Block { override fun texts() = listOfNotNull(from.toString(), fromName, to?.toString(), toName) }
+/** سطر التوقيع: عنوان ثم خط، والختم في الوسط، ورمز التحقق */
+class Signs(val label: Tx, val qr: String) : Block { override fun texts() = listOf(label.toString()) }
 class Boxes(val items: List<String>) : Block { override fun texts() = items }
 /** محطات متتابعة. at: رقم الحالية، وما قبلها منتهٍ؛ warm: موعد منتظر يُلفت إليه */
 class Stop(val label: String, val sub: String, val warm: Boolean = false)
@@ -82,9 +80,21 @@ class Verdict(val s: String, val tail: String, val tone: MarkTone) : Block { ove
 
 enum class MarkTone { GREEN, AMBER, RED }
 class Mark(val s: String, val tone: MarkTone)
-/** note: سطر أسفل الصفحة؛ stamp: ختم الشركة بجانبه؛ name: اسم الملف؛ say: نص الرسالة المرافقة */
-class Paper(val title: String, val sub: Tx, val lang: Lang, val blocks: List<Block>, val note: String, val name: String, val say: String, val land: Boolean = false, val stamp: Boolean = true, val mark: Mark? = null, val badge: Pair<String, String>? = null) {
-    fun text() = (listOf(title, sub.toString(), badge?.first.orEmpty(), badge?.second.orEmpty()) + blocks.flatMap { it.texts() } + note + listOfNotNull(mark?.takeIf { it.tone == MarkTone.RED }?.s)).joinToString(" ")
+/**
+ * وصل الاستلام: حقوله بأسمائها وبترتيب الموقع (rcCopy)، ولكل منها مكانه على الورقة.
+ * pairs حقول قصيرة في عمودين؛ sum المبلغ المستلم؛ void كلمة ختم الإلغاء، فارغة في وصل سليم
+ */
+class Voucher(val no: String, val date: Pair<Tx, String>, val from: Fact, val phone: Fact?, val sum: Sum?, val pairs: List<Fact>, val about: Fact?, val goods: Goods?, val notes: List<Fact>, val giver: Fact, val taker: Fact, val qr: String, val void: String) {
+    /** رمز العملة منفصل عن الرقم لأنه أصغر منه؛ words: المبلغ كتابةً */
+    class Sum(val label: Tx, val number: String, val cur: String, val words: String) { fun texts() = listOf(label.toString(), number, cur, words) }
+    /** الأصناف المستلمة: كل سطر رقمه ووصفه وعدده ووزنه وحالته، ثم مجموع العدد والوزن */
+    class Goods(val head: List<Tx>, val rows: List<List<String>>, val total: Tx, val count: String, val weight: String) { fun texts() = head.map { it.toString() } + rows.flatten() + listOf(total.toString(), count, weight) }
+    fun texts() = listOf(no, "${date.first}: ${date.second}") + listOfNotNull(from, phone).text() + sum?.texts().orEmpty() + (pairs + listOfNotNull(about)).text() + goods?.texts().orEmpty() + (notes + giver + taker).text() + void
+    private fun List<Fact>.text() = flatMap { listOf(it.label.toString(), it.value) }
+}
+/** note: سطر أسفل الصفحة؛ stamp: ختم الشركة بجانبه؛ name: اسم الملف؛ say: نص الرسالة المرافقة؛ voucher: ورقة وصل استلام، ولها شكلها وحدها */
+class Paper(val title: String, val sub: Tx, val lang: Lang, val blocks: List<Block>, val note: String, val name: String, val say: String, val land: Boolean = false, val stamp: Boolean = true, val mark: Mark? = null, val voucher: Voucher? = null) {
+    fun text() = (listOf(title, sub.toString()) + voucher?.texts().orEmpty() + blocks.flatMap { it.texts() } + note + listOfNotNull(mark?.takeIf { it.tone == MarkTone.RED }?.s)).joinToString(" ")
 }
 
 val BANK_INFO = listOf(
@@ -160,7 +170,7 @@ fun invoicePaper(d: Doc, credit: Double, g: Lang): Paper {
     if (pd > 0 || credit > 0) b += Strip(listOfNotNull(if (pd > 0) g.l("المدفوع", "Paid", "Ödenen") to money(pd, cur) else null, if (credit > 0) g.l("إشعارات دائنة", "Credit notes", "Alacak dekontları") to money(credit, cur) else null, g.l("المتبقي", "Balance", "Kalan") to money(total - pd - credit, cur), if (rcs.isNotEmpty()) g.w("الوصولات", "Receipts", "Makbuzlar") to ltr(rcs.joinToString(", ")) else null))
     if (d.str("notes").isNotBlank()) b += Notes(g.t("ملاحظات", "Notes", "Notlar"), d.str("notes").trim())
     banks(d)?.let { b += it }
-    b += Signs(g.t("التوقيع", "Signature", "İmza"), "", null, "", qrOf(code, d.str("date"), total, cur))
+    b += Signs(g.t("التوقيع", "Signature", "İmza"), qrOf(code, d.str("date"), total, cur))
     val mark = when (st) { "paid" -> Mark(g.l("مدفوع", "PAID", "ÖDENDİ"), MarkTone.GREEN); "partial" -> Mark(g.l("مدفوع جزئياً", "PARTIAL", "KISMİ"), MarkTone.AMBER); "void" -> Mark(g.l("ملغاة", "CANCELED", "İPTAL"), MarkTone.RED); else -> null }
     val left = r2(total - pd - credit)
     return Paper("INVOICE", Tx("فاتورة شحن · Shipping Invoice"), g, b, g.l("شكراً لثقتكم بنا", "Thank you for your business", "Bizi tercih ettiğiniz için teşekkürler"), "$code - ${d.str("rcv")}",
@@ -173,24 +183,23 @@ private fun count(v: Double) = qty(v).let { if (parseNum(it.replace(",", "")) ==
 private fun banks(d: Doc): Banks? = (d["bk"] as? kotlinx.serialization.json.JsonArray)?.mapIndexedNotNull { i, e -> if (i < BANKS.size && (e.toString() == "true" || e.toString() == "1")) i else null }?.takeIf { d.bool("sb") && it.isNotEmpty() }?.let(::Banks)
 
 // ---------- وصل الاستلام ----------
+/** «حوالة بنكية — TR-998»: المرجع في الوصل بلغتين مع الترجمة، فيُقرآن معاً من اليسار */
+private fun payWay(m: String, ref: String, g: Lang): String { val w = PAY_WAYS[m]?.let { g.t(it.s) } ?: Tx(m); val r = if (ref.isBlank()) "" else " — "
+    return if (w.sub.isEmpty()) w.s + r + ltr(ref) else w.s + " / " + if (r.isEmpty()) w.sub else ltr(w.sub + r + ref) }
 fun receiptPaper(d: Doc, g: Lang): Paper {
-    val money = d.str("type") != "goods"; val goods = d.str("type").let { it == "goods" || it == "both" }; val amt = r2(d.num("amt")); val cur = d.str("cur"); val no = d.str("no").ifEmpty { d.str("code") }; val void = !validReceipt(d)
-    val b = ArrayList<Block>()
-    b += Facts(listOfNotNull(Fact(g.t("استلمنا من السيد/السادة", "Received from", "Teslim alınan"), orDash(d.str("from")), 2), fact(g.t("هاتف", "Phone", "Telefon"), ltr(d.str("phone")))))
-    if (money) b += Amount(g.t("المبلغ المستلم", "Amount received", "Alınan tutar"), money(amt, cur), if (g.rtl) amountWords(amt, cur) else "")
-    listOfNotNull(if (money) fact(g.t("طريقة الدفع", "Payment", "Ödeme şekli"), (PAY_WAYS[d.str("method")]?.let { g.l(it.s) } ?: d.str("method")) + (if (d.str("ref").isBlank()) "" else " — " + ltr(d.str("ref")))) else null,
-        fact(g.t("الفاتورة", "Invoice", "Fatura"), ltr(d.str("inv"))), fact(g.t("بوليصة / تتبع", "BL / Tracking", "Konşimento / Takip"), ltr(d.str("bl"))), fact(g.t("وذلك عن", "Being", "Açıklama"), d.str("for"), 3)).let { if (it.isNotEmpty()) b += Facts(it) }
-    if (goods) {
-        val items = d.docs("items").filter { it.str("d").isNotEmpty() || it.str("q").isNotEmpty() || it.str("w").isNotEmpty() }
-        b += Table(listOf(Tx("#"), g.t("الوصف", "Description", "Açıklama"), g.t("العدد", "Qty", "Adet"), g.t("الوزن (كغ)", "Weight (kg)", "Ağırlık (kg)"), g.t("الحالة", "Condition", "Durum")),
-            items.mapIndexed { i, x -> Row(listOf(Cell("${i + 1}"), Cell(x.str("d")), Cell(x.str("q")), Cell(x.str("w")), Cell(x.str("nt").ifEmpty { if (x.str("c") == "n") g.l("بها ملاحظة", "With remarks", "Notlu") else g.l("سليمة", "Good", "Sağlam") }))) }, listOf(.5f, 3f, 1f, 1.2f, 1.8f),
-            listOf("", g.l("المجموع", "Total", "Toplam"), items.sumOf { it.num("q") }.let { if (it % 1 != 0.0) amount(it) else plain(it) }, amount(items.sumOf { it.num("w") }), ""), lead = 1)
-    }
-    if (d.str("notes").isNotBlank()) b += Notes(g.t("ملاحظات", "Notes", "Notlar"), d.str("notes"))
-    if (void && d.str("why").isNotBlank()) b += Notes(Tx(g.w("سبب الإلغاء", "Cancellation reason", "İptal nedeni")), d.str("why"))
-    b += Signs(g.t("المُسلِّم", "Delivered by", "Teslim eden"), d.str("from"), g.t("المُستلِم", "Received by", "Teslim alan"), d.str("emp"), qrOf(no, d.str("date"), amt, cur))
-    return Paper("", g.t("وصل استلام", "Receipt voucher", "Makbuz"), g, b, "", "$no - ${d.str("from")}", g.w("وصل استلام", "Receipt voucher", "Makbuz") + " ${ltr(no)}" + (if (money) "\n" + g.w("المبلغ المستلم", "Amount received", "Alınan tutar") + ": " + money(amt, cur) else ""),
-        stamp = false, mark = if (void) Mark(g.l("ملغى", "VOID", "İPTAL"), MarkTone.RED) else null, badge = ltr(no) to "${g.l("التاريخ", "Date", "Tarih")}: ${ltr(d.str("date"))}")
+    val money = moneyReceipt(d); val goods = d.str("type").let { it == "goods" || it == "both" }; val amt = r2(d.num("amt")); val cur = d.str("cur"); val no = d.str("no").ifEmpty { d.str("code") }; val void = !validReceipt(d)
+    val items = d.docs("items").filter { it.str("d").isNotEmpty() || it.str("q").isNotEmpty() || it.str("w").isNotEmpty() }
+    val v = Voucher(ltr(no).ifEmpty { "—" }, g.t("التاريخ", "Date", "Tarih") to d.str("date"), Fact(g.t("استلمنا من السيد/السادة", "Received from", "Teslim alınan"), d.str("from")), fact(g.t("هاتف", "Phone", "Telefon"), ltr(d.str("phone"))),
+        if (money) Voucher.Sum(g.t("المبلغ المستلم", "Amount received", "Alınan tutar"), amount(amt), cur, if (g.rtl) amountWords(amt, cur) else "") else null,
+        listOfNotNull(if (money) fact(g.t("طريقة الدفع", "Payment", "Ödeme şekli"), payWay(d.str("method"), d.str("ref"), g)) else null,
+            fact(g.t("الفاتورة", "Invoice", "Fatura"), ltr(d.str("inv"))), fact(g.t("بوليصة / تتبع", "BL / Tracking", "Konşimento / Takip"), ltr(d.str("bl")))),
+        fact(g.t("وذلك عن", "Being", "Açıklama"), d.str("for")),
+        if (goods) Voucher.Goods(listOf(Tx("#"), g.t("الوصف", "Description", "Açıklama"), g.t("العدد", "Qty", "Adet"), g.t("الوزن (كغ)", "Weight (kg)", "Ağırlık (kg)"), g.t("الحالة", "Condition", "Durum")),
+            items.mapIndexed { i, x -> listOf("${i + 1}", x.str("d"), x.str("q"), x.str("w"), x.str("nt").ifEmpty { if (x.str("c") == "n") g.l("بها ملاحظة", "With remarks", "Notlu") else g.l("سليمة", "Good", "Sağlam") }) },
+            g.t("المجموع", "Total", "Toplam"), items.sumOf { it.num("q") }.let { if (it % 1 != 0.0) amount(it) else plain(it) }, amount(items.sumOf { it.num("w") })) else null,
+        listOfNotNull(fact(g.t("ملاحظات", "Notes", "Notlar"), d.str("notes")), if (void) fact(Tx(g.w("سبب الإلغاء", "Cancellation reason", "İptal nedeni")), d.str("why")) else null),
+        Fact(g.t("المُسلِّم", "Delivered by", "Teslim eden"), d.str("from")), Fact(g.t("المُستلِم", "Received by", "Teslim alan"), d.str("emp")), qrOf(no, d.str("date"), amt, cur), if (void) g.l("ملغى", "VOID", "İPTAL") else "")
+    return Paper("", g.t("وصل استلام", "Receipt voucher", "Makbuz"), g, emptyList(), "", "$no - ${d.str("from")}", g.w("وصل استلام", "Receipt voucher", "Makbuz") + " ${ltr(no)}" + (if (money) "\n" + g.w("المبلغ المستلم", "Amount received", "Alınan tutar") + ": " + money(amt, cur) else ""), stamp = false, voucher = v)
 }
 
 // ---------- عرض السعر ----------

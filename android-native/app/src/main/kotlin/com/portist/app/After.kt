@@ -33,7 +33,7 @@ fun paidBy(no: String, name: String, amount: String, note: String?) = After("ح�
     val ctx = LocalContext.current; val s = LocalSignals.current; val m = MaterialTheme.shapes.medium; val busy = remember(x) { mutableStateOf(false) }; var parcel by remember(x) { mutableStateOf<Parcel0?>(null) }; val close = { model.after = null }
     fun send(w: Way) = model.act(busy) {
         val (sheet, look) = coroutineScope { val l = async { model.look() }; model.sheet(w.kind, w.id, w.sub, model.data.value) to l.await() }
-        parcel = withContext(Dispatchers.IO) { val p = sheet.make(Lang(sheet.lang)); try { Parcel0(listOf(ctx.out(PaperDraw(ctx, p, look).pdf(papers(ctx)))), "application/pdf", p.say) } catch (_: java.io.IOException) { throw ApiException("لا مساحة كافية لتجهيز الملف") } }
+        parcel = withContext(Dispatchers.IO) { val p = sheet.make(Lang(sheet.lang)); try { Parcel0(listOf(ctx.out(drawn(ctx, p, look).pdf(papers(ctx)))), "application/pdf", p.say) } catch (_: java.io.IOException) { throw ApiException("لا مساحة كافية لتجهيز الملف") } }
     }
     fun print(w: Way) { close(); nav.go("paper", w.kind, w.id, w.sub) }
     ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(true)) { Tray { Column(Modifier.weight(1f, false).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp).navigationBarsPadding(), Arrangement.spacedBy(12.dp)) {

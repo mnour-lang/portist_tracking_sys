@@ -49,7 +49,11 @@ fun allocation(amount: Double, cur: String, shares: Map<String, Share>, rows: Li
     }
 }
 fun blankReceipt(cur: String): Doc = doc("no" to "", "date" to java.time.LocalDate.now().toString(), "from" to "", "phone" to "", "type" to "money", "amt" to "", "cur" to cur, "method" to "cash", "ref" to "", "for" to "", "inv" to "", "bl" to "", "emp" to "", "notes" to "", "why" to "", "void" to false, "items" to listOf(EMPTY), "lang" to Tongue.docLang)
-/** وصل جديد ببيانات وصل سابق: بلا رقم ولا توزيع، وبتاريخ اليوم. اسم المستلم يُترك لمن يحفظه */
+/** الرقم الذي يلي آخر وصل. لا يُحجز لأحد: من يحفظ أولاً يأخذه */
+suspend fun Portist.nextReceipt(): String = api.call("rnext").str("code")
+/** الفاتورة التي تُسدَّد أولاً: أول رقم مكتوب في «الفاتورة المرتبطة» */
+fun leadInvoice(inv: String): String = inv.trim().split(',', '،', '+', ' ').first()
+/** وصل جديد ببيانات وصل سابق: بلا رقم ولا توزيع، وبتاريخ اليوم. اسم المستلم من الشركة يكتبه من ينسخه */
 fun copyReceipt(r: Doc): Doc = JsonMerge(blankReceipt(curOf(r)), JsonPick(r, "from", "phone", "type", "amt", "method", "ref", "for", "bl", "notes", "items", "lang")).let { if (it.str("amt").isEmpty() && r.num("t") > 0) it.with("amt" to plain(r2(r.num("t")))) else it }
 private fun checkReceipt(d: Doc) {
     if (d.str("date").isBlank()) throw ApiException("اختر تاريخ الوصل")
@@ -67,14 +71,15 @@ private suspend fun <T> Portist.again(b: suspend () -> T): T { for (i in 1..2) t
  * later: عملية تُعاد من قائمة الإرسال: يُكتب التوزيع المطلوب في الوصل (alPlan)، وانقطاع الاتصال يوقفها لتكملها resumeCash من حيث توقفت.
  */
 private suspend fun Portist.writeReceipt(d0: Doc, parts: List<Doc>, old: Doc?, paid: Map<String, Doc>, later: Boolean = false, linked: suspend (String) -> Unit = {}): SavedReceipt {
-    val was = old?.let { o -> if (o["alApplied"] is kotlinx.serialization.json.JsonArray) o.docs("alApplied") else allocated(o).map { (k, v) -> doc("inv" to k, "amt" to v) } }.orEmpty()
+    val ask = d0.str("no").trim(); val was = old?.let { o -> if (o["alApplied"] is kotlinx.serialization.json.JsonArray) o.docs("alApplied") else allocated(o).map { (k, v) -> doc("inv" to k, "amt" to v) } }.orEmpty()
     val haveCv = old?.let(::allocatedValue).orEmpty(); val notes = ArrayList<String>()
     var d = d0.without("ver").with("rcv" to d0.str("from"), "t" to r2(d0.num("amt")), "st" to if (d0.bool("void")) "void" else "valid", "pd" to 0, "ts" to System.currentTimeMillis(), "alApplied" to was, "applied" to was.isNotEmpty()).let { if (later && parts.isNotEmpty()) it.with("alPlan" to parts) else it }
     if (old != null) api.call("rsave", "code" to d.str("no"), "d" to d, "isNew" to false, "bv" to old.long("ver"))
     else {
+        // الرقم المكتوب في الوصل أولاً، فإن سبق إليه وصل آخر أُعطي الرقم التالي كما في الموقع
         var ok = false
-        for (i in 0 until 3) {
-            val no = api.call("rnext").str("code"); d = d.with("no" to no, "code" to no)
+        for (i in 0..3) {
+            val no = if (i == 0 && ask.isNotEmpty()) ask else nextReceipt(); d = d.with("no" to no, "code" to no)
             try { api.call("rsave", "code" to no, "d" to d, "isNew" to true); ok = true } catch (_: ExistsException) {} catch (e: NetworkException) {
                 // انقطع الرد بعد الإرسال: قد يكون الوصل حُفظ، وإعادة المحاولة وقتها تسجّل المبلغ مرتين
                 val there = try { receipt(no) } catch (_: NetworkException) { throw NetworkException("انقطع الاتصال أثناء الحفظ، وربما حُفظ الوصل ${ltr(no)}. تحقق من قائمة الوصولات قبل إعادة المحاولة") } catch (_: ApiException) { throw e }
@@ -84,6 +89,7 @@ private suspend fun Portist.writeReceipt(d0: Doc, parts: List<Doc>, old: Doc?, p
             if (ok) break
         }
         if (!ok) throw ApiException("تعذر حجز رقم للوصل. أعد المحاولة")
+        if (ask.isNotEmpty() && ask != d.str("no")) notes += "الرقم ${ltr(ask)} مستخدم لوصل آخر، فأُعطي هذا الوصل الرقم ${ltr(d.str("no"))}"
     }
     val no = d.str("no"); try { again { linked(no) } } catch (e: ApiException) { if (later && e is NetworkException) throw e; notes += "لم يُربط الوصل بالتحصيل: ${e.message}" }
     return share(d, parts, was, haveCv, paid, notes, later)
@@ -115,10 +121,11 @@ private suspend fun Portist.adjust(code: String, delta: Double, no: String, keep
     }
 }
 
-/** old: النسخة التي فُتحت للتعديل، أو null لوصل جديد يحجز له الخادم رقماً */
+/** old: النسخة التي فُتحت للتعديل، أو null لوصل جديد: برقمه المكتوب إن لم يُستخدم، وإلا بالرقم التالي */
 suspend fun Portist.saveReceipt(d0: Doc, shares: Map<String, Share>, old: Doc?): SavedReceipt = writes.withLock {
     val void = d0.bool("void"); val cur = curOf(d0)
-    if (void) { if (!user().can("rc_void")) throw ApiException("لا تملك صلاحية إلغاء الوصولات") } else checkReceipt(d0)
+    // إعادة وصل ملغى إلى العمل تحتاج الصلاحية نفسها
+    if ((void || old?.let(::validReceipt) == false) && !user().can("rc_void")) throw ApiException("لا تملك صلاحية إلغاء الوصولات"); if (!void) checkReceipt(d0)
     val (k, inv) = coroutineScope { val a = async { kv("pst_cust", "pst_curr") }; val b = async { invoices() }; a.await() to b.await() }
     val customers = Customers(k.getValue("pst_cust")); val rates = Currencies(k.getValue("pst_curr")); val name = d0.str("from").trim()
     var parts = if (void || !moneyReceipt(d0)) emptyList() else allocation(d0.num("amt"), cur, shares, Ledger(inv, customers).owed(name, old, customers))
@@ -129,7 +136,7 @@ suspend fun Portist.saveReceipt(d0: Doc, shares: Map<String, Share>, old: Doc?):
             if (o != null && o.str("sv").isNotEmpty() && same(o, e, "amt") && same(o, e, "cv")) JsonMerge(e, JsonPick(o, "sv", "scu", "est")) else JsonMerge(e, shipWorth(inv[e.str("inv")], e.num("amt"), cur, ships, rates)) }
     }
     val items = d0.docs("items").filter { it.str("d").isNotBlank() || it.str("q").isNotBlank() || it.str("w").isNotBlank() }.map { x -> listOf("q", "w").filter { x.str(it).isNotBlank() }.fold(x) { a, f -> a.with(f to tidy(x.str(f))) } }
-    val r = writeReceipt(d0.with("from" to name, "amt" to tidy(d0.str("amt")), "items" to items.ifEmpty { listOf(EMPTY) }, "emp" to d0.str("emp").ifEmpty { user().name }), parts, old, inv)
+    val r = writeReceipt(d0.with("from" to name, "amt" to tidy(d0.str("amt")), "items" to items.ifEmpty { listOf(EMPTY) }, "emp" to d0.str("emp").trim()), parts, old, inv)
     val c = customers.find(name); val ph = d0.str("phone").trim()
     val n = if (void) null else if (c == null) doc("id" to newId("c"), "name" to name, "phone" to ph, "code" to customers.nextCode(), "addr" to "", "notes" to "", "ts" to System.currentTimeMillis()) else if (ph.isNotEmpty() && c.str("phone").isEmpty()) c.with("phone" to ph) else null
     if (n == null) r else try { put(doc("k" to "pst_cust", "id" to n.str("id"), "v" to n)); r } catch (_: ApiException) { r.copy(note = listOfNotNull(r.note, "تعذّر تحديث دليل العملاء").joinToString("\n")) }
@@ -144,7 +151,7 @@ suspend fun Portist.voidReceipt(no: String, why: String): SavedReceipt { val r =
 suspend fun Portist.payInvoice(inv: Doc, amount: Double, method: String, notes: String, phone: String = ""): SavedReceipt {
     val code = inv.str("code"); val amt = plain(r2(amount))
     if (amount <= 0) throw ApiException("اكتب مبلغاً أكبر من صفر")
-    return saveReceipt(blankReceipt(curOf(inv)).with("from" to inv.str("rcv"), "phone" to phone, "amt" to amt, "method" to method, "for" to Tongue.write("دفعة على الفاتورة $code"), "inv" to code, "notes" to notes.trim()), mapOf(code to Share(amt)), null)
+    return saveReceipt(blankReceipt(curOf(inv)).with("from" to inv.str("rcv"), "phone" to phone, "amt" to amt, "method" to method, "for" to Tongue.write("دفعة على الفاتورة $code"), "inv" to code, "emp" to user().name, "notes" to notes.trim()), mapOf(code to Share(amt)), null)
 }
 
 // ---------- تحصيلات التسليم ----------

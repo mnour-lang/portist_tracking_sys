@@ -30,8 +30,6 @@ class PaperDrawTest {
         draw(invoicePaper(invoice(2).with("st" to "void", "sb" to false, "pd" to 0), 0.0, Lang("ar")), "invoice-void")
     }
     @Test fun `other papers`() {
-        val rc = doc("code" to "RC-0009", "no" to "RC-0009", "date" to "2025-06-03", "from" to "مؤسسة الريان للتجارة", "phone" to "+905550000001", "type" to "both", "amt" to "1850.5", "cur" to "$", "method" to "transfer", "ref" to "TR-99812", "inv" to "PST-0042, PST-0043", "for" to "دفعة عن الشحنة SH-0002", "emp" to "سامر", "notes" to "", "items" to listOf(doc("d" to "كرتون قطع غيار", "q" to "12", "w" to "240", "c" to "g"), doc("d" to "باليت", "q" to "2", "w" to "310.5", "c" to "n")))
-        assertEquals(1, draw(receiptPaper(rc, Lang("ar")), "receipt").count); draw(receiptPaper(rc.with("void" to true, "why" to "أُدخل مرتين"), Lang("ae")), "receipt-void")
         val q = doc("code" to "QT-0007", "date" to "2025-06-01", "valid" to "2025-06-30", "cu" to "معرض السلام", "cc" to "SL-03", "ph" to "+905550000003", "ref" to "شحن أثاث مكتبي", "cur" to "$", "lines" to listOf(doc("n" to "شحن بحري من إسطنبول إلى بنغازي", "q" to "9.8", "u" to "م³", "p" to "145"), doc("n" to "تغليف", "q" to "1", "u" to "", "p" to "80")), "disc" to "30", "taxp" to "18", "notes" to "يشمل العرض التخليص في ميناء المغادرة.", "terms" to "نصف المبلغ عند التحميل.\nالباقي قبل التسليم.", "sb" to true, "bk" to listOf(true))
         draw(quotePaper(q, Lang("ar")), "quote"); draw(quotePaper(q, Lang("at")), "quote-at")
         val inv = mapOf("PST-0042" to doc("code" to "PST-0042", "t" to 1850, "cur" to "$", "st" to "sent"))
