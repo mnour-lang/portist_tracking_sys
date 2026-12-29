@@ -31,18 +31,26 @@ private fun Doc.toShares() = keys.associateWith { obj(it).let { x -> Share(x.str
 
 /**
  * وصل استلام كامل بحقول الموقع كلها: مبلغ أو بضاعة أو كلاهما، ويوزَّع المبلغ على فواتير العميل بأي عملة، وتحته الوصل كما سيُطبع.
- * k: «new»، أو «cust:رقم العميل»، أو «inv:رقم الفاتورة»، أو «edit:رقم الوصل»، أو «copy:رقم الوصل»
+ * k: «new»، أو «cust:رقم العميل»، أو «inv:رقم الفاتورة»، أو «cargo:شحنة:حمولة»، أو «edit:رقم الوصل»، أو «copy:رقم الوصل»
  */
 @Composable fun ReceiptEditScreen(model: AppModel, d: Data, u: User, k: String, nav: NavController) {
     val busy = remember { mutableStateOf(false) }; val no = if (k.startsWith("edit:")) k.substring(5) else ""; val like = if (k.startsWith("copy:")) k.substring(5) else ""
     var old by rememberSaveable(stateSaver = DocSaver) { mutableStateOf(EMPTY) }
+    // دفعة من عميل حمولة: تُسدَّد فواتير الحمولة قبل غيرها
+    val ship = if (k.startsWith("cargo:")) d.ships[k.split(':')[1]] else null; val cargo = ship?.let { h -> cargoOf(h).firstOrNull { it.str("id") == k.split(':')[2] } }
+    val prior = remember(ship, cargo, d.invoices) { if (ship == null || cargo == null) emptyList() else d.ledger.ofCargo(ship, cargo).filter(d.ledger::live) }
+    fun phoneOf(name: String) = d.customers.find(name)?.str("phone").orEmpty()
     // في وصل جديد «no» ما كتبه المستخدم وحده، وnext الرقم التالي الذي يظهر ما لم يكتب غيره
     var next by rememberSaveable { mutableStateOf("") }; var r by rememberSaveable(stateSaver = DocSaver) { mutableStateOf(if (no.isNotEmpty() || like.isNotEmpty()) EMPTY else {
         val src = if (k.startsWith("inv:")) d.invoices[k.substring(4)] else null; val c = d.customers.all[k.removePrefix("cust:")]
         when { src != null -> blankReceipt(curOf(src)).with("from" to src.str("rcv"), "for" to Tongue.write("دفعة على الفاتورة ${src.str("code")}"), "amt" to edit(d.ledger.remaining(src)), "inv" to src.str("code"), "bl" to d.ships[src.str("ship")]?.str("bl").orEmpty())
-            c != null -> blankReceipt(d.ledger.due(d.ledger.ofCustomer(c)).keys.firstOrNull() ?: d.currencies.first()).with("from" to c.str("name"), "phone" to c.str("phone"))
-            else -> blankReceipt(d.currencies.first()) }.with("emp" to u.name)
+            ship != null && cargo != null -> blankReceipt(prior.firstOrNull()?.let(::curOf) ?: curOf(ship)).with("from" to cargo.str("cust"), "for" to Tongue.write("دفعة عن الشحنة ${ship.str("code")}"), "bl" to ship.str("bl"))
+            c != null -> blankReceipt(d.ledger.due(d.ledger.ofCustomer(c)).maxByOrNull { it.value }?.key ?: d.currencies.first()).with("from" to c.str("name"))
+            else -> blankReceipt(d.currencies.first()) }.let { it.with("phone" to phoneOf(it.str("from")), "emp" to u.name) }
     }) }
+    // الهاتف الذي مُلئ من دليل العملاء يتبع الاسم، وما كتبه المستخدم يبقى
+    var ring by rememberSaveable { mutableStateOf(r.str("phone")) }
+    fun named(x: Doc, name: String): Doc { val y = x.with("from" to name); if (x.str("phone").isNotBlank() && x.str("phone") != ring) return y; ring = phoneOf(name); return y.with("phone" to ring) }
     // التوزيع التلقائي يتبع المبلغ والعميل والعملة ما لم يكتب المستخدم توزيعه بنفسه
     var kept by rememberSaveable(stateSaver = DocSaver) { mutableStateOf(EMPTY) }; var own by rememberSaveable { mutableStateOf(no.isNotEmpty()) }
     LaunchedEffect(like) { if (like.isNotEmpty() && r.isEmpty()) model.act(busy) { r = copyReceipt(model.api.receipt(like)).with("emp" to u.name) } }
@@ -53,13 +61,13 @@ private fun Doc.toShares() = keys.associateWith { obj(it).let { x -> Share(x.str
     if (r.isEmpty()) { Page(if (no.isEmpty()) "وصل استلام" else "تعديل الوصل ${ltr(no)}", { nav.popBackStack() }, busy = busy.value) {}; return }
 
     val cur = curOf(r); val type = r.str("type"); val money = type != "goods"; val void = r.bool("void"); val amt = r2(r.num("amt")); val lead = leadInvoice(r.str("inv"))
-    val rows = remember(d.invoices, d.customers, r.str("from"), old, lead) { if (r.str("from").isBlank()) emptyList() else d.ledger.owed(r.str("from"), old.takeIf { it.isNotEmpty() }, d.customers, lead) }
+    val rows = remember(d.invoices, d.customers, r.str("from"), old, lead, prior) { if (r.str("from").isBlank()) emptyList() else d.ledger.owed(r.str("from"), old.takeIf { it.isNotEmpty() }, d.customers, lead, prior.map { it.str("code") }) }
     val shares = if (!money || void) emptyMap() else if (!own) spread(amt, cur, rows).mapValues { Share(edit(it.value)) } else kept.toShares()
     fun rate(x: Owed) = shares[x.code]?.rate?.ifEmpty { null } ?: d.currency.rate(cur, x.cur).let { if (it > 0) plain(it) else "" }
     fun full() = shares.mapValues { (c, s) -> rows.firstOrNull { it.code == c }?.let { x -> if (x.cur != cur && s.eq.isBlank()) s.copy(rate = rate(x)) else s } ?: s }
     fun share(c: String, f: (Share) -> Share) { kept = (shares + (c to f(shares[c] ?: Share()))).toDoc(); own = true }
     fun auto() { kept = EMPTY; own = false }
-    fun set(f: String): (String) -> Unit = { v -> val other = f == "from" && d.customers.key(v) != d.customers.key(r.str("from")); r = r.with(f to v)
+    fun set(f: String): (String) -> Unit = { v -> val other = f == "from" && d.customers.key(v) != d.customers.key(r.str("from")); r = if (f == "from") named(r, v) else r.with(f to v)
         if (own && (other || f == "cur" && v != cur)) { auto(); if (other) r = r.with("inv" to "") } }
     val sum = r2(shares.values.sumOf { r2(parseNum(it.amt)) }); val free = r2(amt - sum); val issue = if (!money) null else runCatching { allocation(amt, cur, full(), rows) }.exceptionOrNull()?.message
     val items = r.docs("items").ifEmpty { listOf(EMPTY) }; fun item(i: Int, x: Doc?) { r = r.with("items" to items.mapIndexedNotNull { j, o -> if (i == j) x else o }.ifEmpty { listOf(EMPTY) }) }
@@ -68,7 +76,7 @@ private fun Doc.toShares() = keys.associateWith { obj(it).let { x -> Share(x.str
     val out = r.with("no" to no.ifEmpty { r.str("no").trim().ifEmpty { next } }, "inv" to codes)
     val ready = r.str("from").isNotBlank() && r.str("date").isNotEmpty() && (!money || amt > 0 && issue == null) && (type == "money" || items.any { it.str("d").isNotBlank() })
 
-    val draft = rememberDraft(model, if (no.isEmpty()) "الوصل لم يُحفظ بعد" else "تعديل الوصل لم يُحفظ بعد", doc("r" to r, "kept" to kept, "own" to own), if (no.isEmpty()) "receipt" else "", r.str("from")) { r = it.obj("r"); kept = it.obj("kept"); own = it.bool("own") }; val chain = rememberChain(); val view = rememberPreview(model, out)
+    val draft = rememberDraft(model, if (no.isEmpty()) "الوصل لم يُحفظ بعد" else "تعديل الوصل لم يُحفظ بعد", doc("r" to if (r.str("no") == next) r.with("no" to "") else r, "kept" to kept, "own" to own), if (no.isEmpty()) "receipt" else "", r.str("from")) { r = it.obj("r"); kept = it.obj("kept"); own = it.bool("own") }; val chain = rememberChain(); val view = rememberPreview(model, out)
     FormPage(if (no.isEmpty()) "وصل استلام" else "تعديل الوصل ${ltr(no)}", { nav.popBackStack() }, "حفظ الوصل", busy.value, { model.act(busy) {
         try { val s = model.api.saveReceipt(out, if (money && !void) full().filterValues { parseNum(it.amt) > 0 } else emptyMap(), old.takeIf { it.isNotEmpty() }); draft.done()
             nav.popBackStack(); if (no.isEmpty()) { model.after = paidBy(s.no, r.str("from").trim(), if (money) money(amt, cur) else "", s.note); nav.go("receipt", s.no) } else model.say(s.note ?: "حُفظ الوصل ${ltr(s.no)}")
@@ -84,7 +92,7 @@ private fun Doc.toShares() = keys.associateWith { obj(it).let { x -> Share(x.str
         }
         Field("وذلك عن", r.str("for"), set("for"))
         LinkedInvoice(d, r, codes, rows, set("inv")) { i, left -> val c = i.str("code"); auto()
-            r = r.with("inv" to c, "amt" to edit(left), "cur" to curOf(i), "for" to r.str("for").ifBlank { Tongue.write("دفعة عن الفاتورة $c") }, "from" to r.str("from").ifBlank { i.str("rcv") }) }
+            r = named(r.with("inv" to c, "amt" to edit(left), "cur" to curOf(i), "for" to r.str("for").ifBlank { Tongue.write("دفعة عن الفاتورة $c") }), r.str("from").ifBlank { i.str("rcv") }) }
         Field("رقم البوليصة أو التتبع", r.str("bl"), set("bl"))
         if (money && !void && r.str("from").isNotBlank()) {
             Head("توزيع المبلغ على الفواتير")

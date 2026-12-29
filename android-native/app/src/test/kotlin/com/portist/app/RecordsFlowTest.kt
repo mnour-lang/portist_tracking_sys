@@ -1,5 +1,7 @@
 package com.portist.app
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import com.portist.core.*
 import kotlinx.coroutines.runBlocking
@@ -24,6 +26,8 @@ abstract class RecordsFlow : Flow() {
     /** يختار من قائمة منسدلة حقلُها بهذا الاسم */
     protected fun pick(field: String, value: String) { val f = r.onAllNodes(hasText(field) and hasClickAction()).onLast(); try { f.performScrollTo() } catch (_: AssertionError) {}; f.performClick(); r.waitForIdle(); yes(value); r.waitForIdle() }
     protected fun absent(t: String) = r.onAllNodesWithText(t, true).assertCountEquals(0)
+    /** ينتظر حتى يصير في الحقل هذا النص بلا زيادة */
+    protected fun has(field: String, t: String) = r.waitUntil(15_000) { r.waitForIdle(); r.onAllNodes(hasText(field) and hasSetTextAction()).fetchSemanticsNodes().any { it.config.getOrNull(SemanticsProperties.EditableText)?.text == tr(t) } }
 }
 
 @RunWith(RobolectricTestRunner::class)

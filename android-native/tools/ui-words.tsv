@@ -523,6 +523,7 @@
 رقم الشيك	Cheque number	Çek numarası
 معاينة الوصل	Receipt preview	Makbuz önizlemesi
 دفعة عن الفاتورة {}	Payment for invoice {1}	{1} faturası için ödeme
+دفعة عن الشحنة {}	Payment for shipment {1}	{1} sevkiyatı için ödeme
 {}  الإجمالي {}	{1}  Total {2}	{1}  Toplam {2}
 وصل ملغى	Void receipt	İptal edilmiş makbuz
 يبقى مسجلاً بختم «ملغى»، ولا يُوزَّع مبلغه على الفواتير	Stays on record with a “VOID” stamp, and its amount is not allocated to invoices	“İPTAL” damgasıyla kayıtta kalır, tutarı faturalara dağıtılmaz
@@ -636,6 +637,7 @@
 خيارات الحمولة	Consignment options	Yük seçenekleri
 مشاركة المعلومات والصور	Share details and photos	Bilgileri ve fotoğrafları paylaş
 إنشاء فاتورة للحمولة	Create an invoice for the consignment	Yük için fatura oluştur
+وصل استلام من العميل	Receipt voucher from the customer	Müşteriden makbuz
 اتصال بالمستلم	Call the receiver	Alıcıyı ara
 حُفظت الشحنة	Shipment saved	Sevkiyat kaydedildi
 إلى	To	Nereye

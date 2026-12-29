@@ -23,12 +23,12 @@ class ReceiptMathTest {
     private fun Doc.rows(k: String) = obj(k).mapValues { (it.value as Doc).with("code" to it.key) }
 
     @Test fun `rows and automatic spreading`() {
-        val cases = List(400) { val inv = invoices(); doc("kind" to "alloc", "db" to doc("pst_inv" to inv, "pst_cust" to cust), "d" to doc("from" to pick("شركة النور", "النور", "مؤسسة الأمل", "مجهول"), "cur" to pick("$", "€"), "inv" to pick("", "PST-0003"), "amt" to plain(amt(6000))), "cv" to if (rnd.nextBoolean()) EMPTY else doc(inv.entries.first().let { it.key to if (it.value.str("rcv") == "مؤسسة الأمل") 0.0 else 5.5 })) }
+        val cases = List(400) { val inv = invoices(); doc("kind" to "alloc", "db" to doc("pst_inv" to inv, "pst_cust" to cust), "d" to doc("from" to pick("شركة النور", "النور", "مؤسسة الأمل", "مجهول"), "cur" to pick("$", "€"), "inv" to pick("", "PST-0003"), "amt" to plain(amt(6000))), "prio" to inv.keys.shuffled(rnd).take(rnd.nextInt(3)), "cv" to if (rnd.nextBoolean()) EMPTY else doc(inv.entries.first().let { it.key to if (it.value.str("rcv") == "مؤسسة الأمل") 0.0 else 5.5 })) }
         site(cases).forEachIndexed { i, s ->
             val c = cases[i]; val d = c.obj("d"); val inv = c.obj("db").rows("pst_inv"); val cs = Customers(cust); val had = c.obj("cv").filter { it.value.jsonPrimitive.double > 0 }
             // وصل قديم موزَّع على فاتورة عميل آخر: الموقع لا يعرضها، والتطبيق يعرضها كي يمكن تعديل الوصل
             if (had.keys.any { cs.key(inv.getValue(it).str("rcv")) != cs.key(d.str("from")) }) return@forEachIndexed
-            val old = if (had.isEmpty()) null else doc("alApplied" to had.map { (k, v) -> doc("inv" to k, "amt" to v, "cv" to v) }); val rows = Ledger(inv, cs).owed(d.str("from"), old, cs, d.str("inv"))
+            val old = if (had.isEmpty()) null else doc("alApplied" to had.map { (k, v) -> doc("inv" to k, "amt" to v, "cv" to v) }); val rows = Ledger(inv, cs).owed(d.str("from"), old, cs, d.str("inv"), c.strs("prio"))
             assertEquals(s.docs("rows").map { listOf(it.str("code"), it.num("rem"), it.str("icu")) }, rows.map { listOf(it.code, it.left, it.cur) }, "$c"); assertEquals(s.obj("al").mapValues { it.value.jsonPrimitive.double }, spread(d.num("amt"), d.str("cur"), rows), "$c")
         }
     }

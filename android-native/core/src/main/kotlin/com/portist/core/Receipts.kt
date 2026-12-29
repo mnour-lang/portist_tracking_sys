@@ -16,12 +16,12 @@ data class Share(val amt: String = "", val rate: String = "", val eq: String = "
 }
 data class SavedReceipt(val no: String, val note: String?)
 
-/** فواتير صاحب الوصل التي يبقى عليها مبلغ، الأقدم أولاً، والفاتورة first في المقدمة */
-fun Ledger.owed(name: String, old: Doc?, customers: Customers, first: String = ""): List<Owed> {
+/** فواتير صاحب الوصل التي يبقى عليها مبلغ، الأقدم أولاً، وقبلها الفاتورة first ثم فواتير الحمولة cargo التي فُتح الوصل منها */
+fun Ledger.owed(name: String, old: Doc?, customers: Customers, first: String = "", cargo: List<String> = emptyList()): List<Owed> {
     val mine = old?.let(::allocatedValue).orEmpty(); val k = customers.key(name)
     return invoices.values.filter { live(it) && (customers.key(it.str("rcv")) == k || it.str("code") in mine) }
         .map { Owed(it.str("code"), it.str("date"), it.num("t"), curOf(it), r2(it.num("t") - it.num("pd") - creditOf(it.str("code")) + (mine[it.str("code")] ?: 0.0))) }
-        .filter { it.left > .004 }.sortedWith(compareBy({ it.code != first }, { it.date }, { it.code }))
+        .filter { it.left > .004 }.sortedWith(compareBy({ it.code != first }, { cargo.indexOf(it.code).let { i -> if (i < 0) cargo.size else i } }, { it.date }, { it.code }))
 }
 /** توزيع تلقائي على الأقدم من فواتير عملة الوصل نفسها */
 fun spread(amount: Double, cur: String, rows: List<Owed>): Map<String, Double> {

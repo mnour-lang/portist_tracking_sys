@@ -57,7 +57,7 @@ const run = new Function('cases', `
     if (c.kind === 'receipt') { V = c.d; R.items = c.d.items || []; return rcCopy(0, 'one'); }
     if (c.kind === 'delivery') return shReceipt(c.h, c.i, c.j);
     if (c.kind === 'status') return shStatusSheet(c.h, c.i);
-    if (c.kind === 'alloc') { V = c.d; R.al = {}; R.alCv = c.cv; R.alApplied = {}; R.alx = {}; R.prio = []; const rows = rAllocRows(); rAuto(); return { rows, al: R.al }; }
+    if (c.kind === 'alloc') { V = c.d; R.al = {}; R.alCv = c.cv; R.alApplied = {}; R.alx = {}; R.prio = c.prio || []; const rows = rAllocRows(); rAuto(); return { rows, al: R.al }; }
     if (c.kind === 'fx') { R.alx = { X: c.x }; return { cv: rConv('X', c.amt), sv: rcFxSv(c.code, c.amt, c.cur) }; }
     if (c.kind === 'cash') { const inv = codInvs(c.h, c.h.cons[c.i]); return { inv, al: codAlloc(inv, c.amt, c.cur, c.eq) }; }
     if (c.kind === 'dash') { DS.cu = c.cur; DS.per = c.per; const D = dashData(); return { curs: D.curs, cu: D.cu, n: [D.rev, D.revP, D.col, D.colP, D.recv, D.credit, D.odAmt, D.odN, D.shActive, D.late, D.net, D.netRev, D.pay], debt: D.debt.map(x => [x.c.id, x.bal, x.od]), age: D.age.map(x => x[1]), top: D.top.map(x => [x.n, r2(x.v)]), T: D.T.map(t => [t.key, r2(t.rev), r2(t.col)]), sh: D.sh, P: D.P.map(p => [p.h.code, p.net, p.mg]) }; }

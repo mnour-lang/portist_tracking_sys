@@ -1546,6 +1546,7 @@
 دفعة {}: {}	Payment {1}: {2}	Ödeme {1}: {2}
 دفعة إلى {}	Payment to {1}	Ödeme yapılan: {1}
 دفعة على الفاتورة {}	Payment on invoice {1}	{1} faturası için ödeme
+دفعة عن الشحنة {}	Payment for shipment {1}	{1} sevkiyatı için ödeme
 دفعة عن الفاتورة {}	Payment for invoice {1}	{1} faturası için ödeme
 دفعة للمورد	Payment to the supplier	Tedarikçiye ödeme
 دفعة لمورد	Payment to a supplier	Tedarikçiye ödeme
@@ -2372,6 +2373,7 @@
 وصل {}	Receipt {1}	Makbuz {1}
 وصل استلام	Receipt voucher	Makbuz
 وصل استلام بعملة	Receipt in currency	Şu para biriminde makbuz:
+وصل استلام من العميل	Receipt voucher from the customer	Müşteriden makbuz
 وصل الاستلام ملغى	The receipt is cancelled	Makbuz iptal edildi
 وصل التطبيق إلى الخادم، لكنه لم يردّ رداً سليماً. أعد المحاولة بعد قليل، وإن تكرر فأرسل نتيجة الفحص إلى من يتابع النظام.	The app reached the server but got no valid answer. Try again in a while; if it keeps happening, send this result to whoever looks after the system.	Uygulama sunucuya ulaştı ama geçerli bir yanıt alamadı. Biraz sonra yeniden deneyin; sürerse sonucu sistemle ilgilenen kişiye gönderin.
 وصل التنبيه التجريبي	The test alert arrived	Deneme bildirimi geldi
