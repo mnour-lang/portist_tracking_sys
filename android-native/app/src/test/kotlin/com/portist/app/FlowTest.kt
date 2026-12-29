@@ -260,7 +260,7 @@ class ReceiptFlowTest : Flow() {
         icon("تعديل الوصل"); see("تعديل الوصل"); see("توزيع المبلغ على الفواتير"); type("المبلغ الموزَّع", "100"); see("يُسجَّل رصيداً دائناً للعميل"); type("المبلغ الموزَّع", "99999"); see("أكبر من المبلغ المستلم"); shot("83-over"); r.onNodeWithText("حفظ الوصل").assertIsNotEnabled()
         type("المبلغ الموزَّع", "100"); yes("حفظ الوصل"); see("حُفظ الوصل"); see("رصيد دائن للعميل"); shot("84-edited")
         // النسخة وصل جديد بتاريخ اليوم وبلا توزيع من الأصل
-        icon("خيارات الوصل"); tap("نسخ إلى وصل جديد"); see("نوع الوصل"); r.onNode(hasText("المبلغ") and hasSetTextAction()).assert(hasText("1500")); r.onNode(hasText("استلمنا من") and hasSetTextAction()).assert(hasText("شركة البيان")); shot("84-copy"); back(); see("موزّع على الفواتير")
+        icon("خيارات الوصل"); tap("نسخ إلى وصل جديد"); see("نوع الوصل"); r.onNode(hasText("المبلغ") and hasSetTextAction()).assert(hasText("1500")); r.onNode(hasText("استلمنا من") and hasSetTextAction()).assert(hasText("شركة البيان")); shot("84-copy"); see("+905550000002"); type("استلمنا من", "مؤسسة الريان للتجارة"); see("+905550000001"); back(); tap("تجاهل ما كُتب"); see("موزّع على الفواتير")
         icon("خيارات الوصل"); tap("إلغاء الوصل"); type("سبب الإلغاء", "سُجّل بالخطأ"); shot("85-void"); yes("إلغاء الوصل"); see("ملغى"); see("سُجّل بالخطأ"); idle(); shot("86-voided"); back(); gone("أُلغي الوصل")
         // عملة أخرى وبضاعة
         icon("وصل جديد"); see("نوع الوصل"); type("استلمنا من", "شركة البيان"); type("المبلغ", "500"); r.onNodeWithText("العملة").performScrollTo().performClick(); r.waitForIdle(); yes("€"); type("المبلغ من الوصل", "300"); see("قيمة 1 €"); type("قيمة 1 €", "1.1"); see("يُسدَّد من الفاتورة"); shot("87-foreign")

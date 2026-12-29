@@ -51,9 +51,11 @@ private fun Doc.toShares() = keys.associateWith { obj(it).let { x -> Share(x.str
     // الهاتف الذي مُلئ من دليل العملاء يتبع الاسم، وما كتبه المستخدم يبقى
     var ring by rememberSaveable { mutableStateOf(r.str("phone")) }
     fun named(x: Doc, name: String): Doc { val y = x.with("from" to name); if (x.str("phone").isNotBlank() && x.str("phone") != ring) return y; ring = phoneOf(name); return y.with("phone" to ring) }
+    /** يبدأ من مسودة أو من نسخة وصل سابق */
+    fun start(x: Doc) { r = x; ring = phoneOf(x.str("from")).takeIf { it == x.str("phone") }.orEmpty() }
     // التوزيع التلقائي يتبع المبلغ والعميل والعملة ما لم يكتب المستخدم توزيعه بنفسه
     var kept by rememberSaveable(stateSaver = DocSaver) { mutableStateOf(EMPTY) }; var own by rememberSaveable { mutableStateOf(no.isNotEmpty()) }
-    LaunchedEffect(like) { if (like.isNotEmpty() && r.isEmpty()) model.act(busy) { r = copyReceipt(model.api.receipt(like)).with("emp" to u.name) } }
+    LaunchedEffect(like) { if (like.isNotEmpty() && r.isEmpty()) model.act(busy) { start(copyReceipt(model.api.receipt(like)).with("emp" to u.name)) } }
     LaunchedEffect(no) { if (no.isNotEmpty() && old.isEmpty()) model.act(busy) {
         val x = model.api.receipt(no).with("no" to no, "code" to no); val a = allocated(x); val e = x.docs("alApplied").associateBy { it.str("inv") }
         kept = a.mapValues { (i, v) -> Share(edit(v), e[i]?.str("rate").orEmpty(), e[i]?.str("eq").orEmpty()) }.toDoc(); old = x; r = x.with("amt" to x.str("amt").ifEmpty { edit(x.num("t")) })
@@ -76,7 +78,7 @@ private fun Doc.toShares() = keys.associateWith { obj(it).let { x -> Share(x.str
     val out = r.with("no" to no.ifEmpty { r.str("no").trim().ifEmpty { next } }, "inv" to codes)
     val ready = r.str("from").isNotBlank() && r.str("date").isNotEmpty() && (!money || amt > 0 && issue == null) && (type == "money" || items.any { it.str("d").isNotBlank() })
 
-    val draft = rememberDraft(model, if (no.isEmpty()) "الوصل لم يُحفظ بعد" else "تعديل الوصل لم يُحفظ بعد", doc("r" to if (r.str("no") == next) r.with("no" to "") else r, "kept" to kept, "own" to own), if (no.isEmpty()) "receipt" else "", r.str("from")) { r = it.obj("r"); kept = it.obj("kept"); own = it.bool("own") }; val chain = rememberChain(); val view = rememberPreview(model, out)
+    val draft = rememberDraft(model, if (no.isEmpty()) "الوصل لم يُحفظ بعد" else "تعديل الوصل لم يُحفظ بعد", doc("r" to if (r.str("no") == next) r.with("no" to "") else r, "kept" to kept, "own" to own), if (no.isEmpty()) "receipt" else "", r.str("from")) { start(it.obj("r")); kept = it.obj("kept"); own = it.bool("own") }; val chain = rememberChain(); val view = rememberPreview(model, out)
     FormPage(if (no.isEmpty()) "وصل استلام" else "تعديل الوصل ${ltr(no)}", { nav.popBackStack() }, "حفظ الوصل", busy.value, { model.act(busy) {
         try { val s = model.api.saveReceipt(out, if (money && !void) full().filterValues { parseNum(it.amt) > 0 } else emptyMap(), old.takeIf { it.isNotEmpty() }); draft.done()
             nav.popBackStack(); if (no.isEmpty()) { model.after = paidBy(s.no, r.str("from").trim(), if (money) money(amt, cur) else "", s.note); nav.go("receipt", s.no) } else model.say(s.note ?: "حُفظ الوصل ${ltr(s.no)}")
@@ -113,7 +115,7 @@ private fun Doc.toShares() = keys.associateWith { obj(it).let { x -> Share(x.str
             items.forEachIndexed { i, x -> Panel {
                 Row(verticalAlignment = Alignment.CenterVertically) { Field("الصنف", x.str("d"), { item(i, x.with("d" to it)) }, Modifier.weight(1f), name = "item$i"); if (items.size > 1) IconButton({ item(i, null) }) { Icon(Icons.Outlined.Delete, "حذف الصنف ${i + 1}") } }
                 Spacer(Modifier.height(10.dp)); Pair2 { Field("العدد", x.str("q"), { item(i, x.with("q" to it)) }, Modifier.weight(1f), number = true); Field("الوزن", x.str("w"), { item(i, x.with("w" to it)) }, Modifier.weight(1f), number = true, suffix = "كغ") }
-                Spacer(Modifier.height(10.dp)); Pair2 { Pick("الحالة", if (x.str("c") == "n") "n" else "", STATES, { item(i, x.with("c" to it)) }, Modifier.weight(1f)); Field("ملاحظة الحالة", x.str("nt"), { item(i, x.with("nt" to it)) }, Modifier.weight(1f)) }
+                Spacer(Modifier.height(10.dp)); Pair2 { Pick("الحالة", if (x.str("c") == "n") "n" else "", STATES, { item(i, x.with("c" to it)) }, Modifier.weight(1.2f)); Field("ملاحظة الحالة", x.str("nt"), { item(i, x.with("nt" to it)) }, Modifier.weight(1f)) }
             } }
         }
         Field("المستلم من الشركة", r.str("emp"), set("emp"), pass = true); Field("ملاحظات", r.str("notes"), set("notes"), lines = 2)
