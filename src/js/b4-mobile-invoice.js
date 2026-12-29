@@ -24,7 +24,7 @@ $('rows').addEventListener('click',e=>{const b=e.target.closest('.mhb');if(!b)re
   const i=+b.dataset.mh,r=S.rows[i],tr=b.closest('tr'),o=tr.dataset.o!=='1';
   if(o){MC.delete(r);MO.add(r)}else{MO.delete(r);MC.add(r)}
   tr.dataset.o=o?'1':'0';b.setAttribute('aria-expanded',o);
-  if(o){const f=tr.querySelector('input');if(f&&mfM())f.focus({preventScroll:true});tr.scrollIntoView({block:'nearest',behavior:'smooth'})}});
+  if(o){const f=tr.querySelector('input');if(f&&mfM()&&!ILOCK)f.focus({preventScroll:true});tr.scrollIntoView({block:'nearest',behavior:'smooth'})}});
 $('bAdd').addEventListener('click',()=>{if(!mfM())return;const n=S.rows.length-1,tr=$('rows').rows[n];if(!tr)return;
   [...$('rows').rows].forEach((x,i)=>{if(i===n)return;const r=S.rows[i];MO.delete(r);MC.add(r);x.dataset.o='0';const b=x.querySelector('.mhb');b&&b.setAttribute('aria-expanded','false')});
   const f=tr.querySelector('input');tr.scrollIntoView({block:'center',behavior:'smooth'});f&&f.focus({preventScroll:true})});
@@ -34,7 +34,7 @@ mfPv.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7
 mfPv.querySelector('span').textContent=_t("معاينة الفاتورة");
 var mfBk=document.createElement('button');mfBk.type='button';mfBk.id='mfBack';mfBk.textContent=_t("رجوع للتعديل");
 $('sheet').querySelector('.grand').after(mfPv);document.body.appendChild(mfBk);
-function mfPrev(on){document.body.classList.toggle('mfPrev',on);fitZoom();window.scrollTo(0,0)}
+function mfPrev(on){document.body.classList.toggle('mfPrev',on);paper(on);fitZoom();window.scrollTo(0,0)}
 mfPv.addEventListener('click',()=>mfPrev(true));mfBk.addEventListener('click',()=>mfPrev(false));
-const _mfSet=setMode;setMode=function(){document.body.classList.remove('mfPrev');return _mfSet.apply(this,arguments)};
+const _mfSet=setMode;setMode=function(){document.body.classList.remove('mfPrev');paper(0);return _mfSet.apply(this,arguments)};
 const _mfFp=fitPrint;fitPrint=function(){const p=document.body.classList.contains('mfPrev');document.body.classList.add('mfPrev');try{return _mfFp.apply(this,arguments)}finally{if(!p)document.body.classList.remove('mfPrev')}};

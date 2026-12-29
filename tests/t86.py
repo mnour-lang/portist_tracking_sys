@@ -57,4 +57,49 @@ with sync_playwright() as p:
     C.click('[data-ptinv="PST-0042"]');C.wait_for_selector('#ptM2:not([hidden])');t=T(C,'#ptM2');ok('its details say why','إشعارات دائنة 62.00 $' in t and 'المتبقي 30.00 $' in t,t);shot(C,'a5-portal-inv','#ptM2');C.click('[data-ptx]')
     C.click('[data-ptinv="CN-0001"]');C.wait_for_selector('#ptM2:not([hidden])');t=T(C,'#ptM2');ok('details of a credit note: its invoice, and nothing to pay','PST-0042' in t and 'المتبقي' not in t and 'المدفوع' not in t,t);C.click('[data-ptx]')
 
+    # ---------- الختم والطباعة وملف المشاركة ----------
+    LONG='أجور شحن بحري لحاوية أربعين قدماً من ميناء مرسين إلى ميناء جدة الإسلامي مع التخليص والمناولة'
+    A.evaluate("""async L=>{const cols=DEF();cols.splice(2,0,{id:'dp',l:'نسبة الخدمة',e:'Service',tr:'Hizmet',t:'pct',s:1,v:1,a:'ship',custom:1});
+      const base={date:'2025-06-01',due:'2025-06-15',rcv:'مؤسسة الريان',cur:'$',st:'partial',pd:0,cols,rcs:[],notes:'الأسعار لا تشمل التأمين.\\nالدفع خلال 14 يوماً.',sb:true,bk:[true,false,false,true],lang:'ar',ts:Date.now()};
+      const R=n=>[...Array(n)].map((_,i)=>i?{name:'بند '+(i+1),ship:'120'}:{name:L,ship:'500',dp:'10',disc:'-5'}),t=async(code,n,o)=>{const r=R(n);await api('save',{code,isNew:true,d:Object.assign({},base,{code,rows:r,t:545+120*(n-1)},o||{})})};
+      await t('PST-0060',3);await t('PST-0061',60);await t('PST-0062',2,{lang:'en',st:'paid',rphone:'+90 555 000 00 01'})}""",LONG)
+    # بديلان عن مكتبتي الصور وPDF (لا إنترنت في الاختبار): يسجّلان ما يُرسم وعلى أي صفحة
+    LIB="""()=>{for(const u of['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'])if(!document.querySelector('script[src="'+u+'"]')){const s=document.createElement('script');s.type='text/plain';s.src=u;document.head.append(s)}
+      window.html2canvas=async(e,o)=>{const W=window.__pdf={text:e.innerText,pages:1,links:[],ctl:[...e.querySelectorAll('input,select,textarea')].filter(x=>x.offsetWidth&&x.id!=='foot').length};if(o.onclone)o.onclone(document,e);const r=e.getBoundingClientRect(),c=document.createElement('canvas');c.width=Math.ceil(r.width*2);c.height=Math.ceil(r.height*2);return c};
+      window.jspdf={jsPDF:function(){const p=n=>this[n]=()=>{};['addImage','setFontSize','text'].forEach(p);this.addPage=()=>{__pdf.pages++};this.link=(x,y,w,h)=>{__pdf.links.push([__pdf.pages,y+h])};this.output=()=>new Blob(['x'])}}}"""
+    HINT=('اختياري','اكتب ملاحظاتك','PST-0001','0.00\n0.00\n0.00','Aa','#','ƒ')
+    BOX="(q=>{const r=document.querySelector(q).getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})"
+    apart=lambda g,a,b:g.evaluate("([a,b])=>{const f=%s,x=f(a),y=f(b);return x[2]<=y[0]+1||y[2]<=x[0]+1||x[3]<=y[1]+1||y[3]<=x[1]+1}"%BOX,[a,b])
+    clear=lambda g:g.is_visible('#paidStamp') and all(apart(g,'#paidStamp',x) for x in('#billTo','#sheet header img','#sheet .title'))
+    def paper(g,t):return [x for x in HINT if x in t]+[x for x in(LONG,'2025-06-01','2025-06-15','الأسعار لا تشمل التأمين.\nالدفع خلال 14 يوماً.','10\n%') if x not in t]
+    PRINT="()=>window.dispatchEvent(new Event('beforeprint'))";AFTER="()=>window.dispatchEvent(new Event('afterprint'))"
+    pages=lambda g:g.pdf(prefer_css_page_size=True,print_background=True).count(b'/Type /Page\n')   # يطلق المتصفح beforeprint وafterprint بنفسه
+    A.evaluate(LIB);reopen(A,'PST-0060');v0=A.evaluate("JSON.stringify(Object.assign(snap(),{ts:0}))")
+    ok('stamp: between the logo and the title, over nothing',clear(A));shot(A,'b1-stamp','#sheet header')
+    A.evaluate(PRINT);A.emulate_media(media='print');t=A.inner_text('#sheet');ok('print: the values alone, whole, with plain dates',paper(A,t)==[],[paper(A,t),t[:600]])
+    ok('print: no boxes to type in',A.evaluate("[...document.querySelectorAll('#sheet input,#sheet select,#sheet textarea')].filter(x=>x.offsetWidth&&x.id!=='foot').length")==0)
+    ok('print: nothing is cut off',A.evaluate("[...document.querySelectorAll('#sheet .pv')].filter(x=>x.scrollWidth>x.clientWidth+1).length")==0 and clear(A));shot(A,'b2-print','#sheet')
+    ok('print: a minus stays in front of its number',A.evaluate("getComputedStyle(document.querySelector('#rows .t')).direction")=='ltr' and '-5' in t,t[:300])
+    A.emulate_media(media='screen');A.evaluate(AFTER);ok('after printing the form is as it was',A.evaluate("!document.querySelector('.pv')&&!document.body.classList.contains('paper')&&$('rcv').offsetWidth>0&&document.querySelector('#sheet .title h1').innerHTML==='INVOICE'") and A.evaluate("JSON.stringify(Object.assign(snap(),{ts:0}))")==v0)
+    A.evaluate("()=>makePdf().then(()=>1)");t=A.evaluate("__pdf.text");ok('shared file: the same, without the hints of empty fields',paper(A,t)==[] and A.evaluate("__pdf.ctl")==0,[paper(A,t),t[:600]])
+    ok('and the form is as it was',A.evaluate("!document.querySelector('.pv')&&document.body.className.indexOf('cap')<0&&$('rcv').offsetWidth>0"))
+    # فاتورة طويلة: حدود الصفحات لا تقطع سطراً ولا صفّاً ولا بيانات البنك
+    reopen(A,'PST-0061');A.evaluate("()=>makePdf().then(()=>1)");n=A.evaluate("__pdf.pages");L=A.evaluate("__pdf.links")
+    G=A.evaluate("""()=>{document.body.classList.add('cap');paper(1);document.documentElement.style.setProperty('--z',1);const sh=$('sheet'),T=sh.getBoundingClientRect().top,g=pdfGeo(sh,false),cut=g.pg.slice(0,-1).map(p=>p.b),bad=[],w=document.createTreeWalker(sh,4),rg=document.createRange();
+      while(w.nextNode()){if(!w.currentNode.data.trim())continue;rg.selectNodeContents(w.currentNode);for(const r of rg.getClientRects())cut.forEach(c=>{if(r.top-T<c-1&&r.bottom-T>c+1)bad.push(w.currentNode.data)})}
+      ['#rows tr','#bank','.grand','.sig','.field'].forEach(q=>sh.querySelectorAll(q).forEach(e=>{const r=e.getBoundingClientRect();cut.forEach(c=>{if(r.top-T<c-1&&r.bottom-T>c+1)bad.push(q)})}));
+      const end=Math.max(...[...sh.querySelectorAll('footer *')].map(e=>e.getBoundingClientRect().bottom-T)),r={bad,n:g.pg.length,hd:g.pg.map(p=>p.hd.length),join:g.pg.every((p,i)=>!i||p.a===g.pg[i-1].b),all:g.pg[g.pg.length-1].b>=end-1,cap:g.pg.every(p=>p.b-p.a+p.hd.reduce((s,h)=>s+h.h,0)<=297*96/25.4)};
+      document.body.classList.remove('cap');paper(0);fitZoom();return r}""")
+    ok('long invoice: pages end between lines, rows and boxes, and nothing is lost',not G['bad'] and G['join'] and G['all'] and G['cap'] and n==G['n']>2,[G,n])
+    ok('the heads of the columns are repeated while the table goes on',G['hd'][:3]==[0,1,1],G['hd']);ok('links are on the page they are drawn on',bool(L) and all(1<=p<=n and y<=297 for p,y in L),L)
+    ok('print: no more pages than the small print needed',pages(A)<=4,pages(A));reopen(A,'PST-0060');ok('print: two pages at most for a short one with bank details',pages(A)<=2)
+    ok('print: totals are not repeated on every page',(A.emulate_media(media='print'),A.evaluate("getComputedStyle(document.querySelector('#tbl tfoot')).display"),A.emulate_media(media='screen'))[1]=='table-row-group')
+    reopen(A,'PST-0062');A.evaluate(PRINT);A.emulate_media(media='print');t=A.inner_text('#sheet');ok('English: stamp in place, codes next to their labels',clear(A) and A.evaluate("Math.abs($('rphone').closest('.field').querySelector('.pv bdi').getBoundingClientRect().left-$('rphone').closest('.field').querySelector('label').getBoundingClientRect().left)<2") and 'Receipts' not in t and 'الوصولات' not in t,t[:300]);A.emulate_media(media='screen');A.evaluate(AFTER)
+    # على الجوال
+    M=page(390,844,is_mobile=True,has_touch=True);login(M);M.evaluate(LIB);reopen(M,'PST-0060');ok('phone: the stamp covers nothing either',clear(M) and M.evaluate("document.documentElement.scrollWidth<=innerWidth"));shot(M,'b3-phone')
+    M.click('#rows .mhb >> nth=0',timeout=5000);M.wait_for_timeout(200);ok('phone: an issued invoice opens its items too, without the keyboard',M.evaluate("document.querySelector('#rows tr.mc').dataset.o==='1'&&document.activeElement.tagName!=='INPUT'"));M.click('#mfPv',timeout=5000);M.wait_for_timeout(300);t=M.inner_text('#sheet');ok('phone: the preview is the paper that will be printed',paper(M,t)==[],[paper(M,t),t[:400]]);shot(M,'b4-preview');M.click('#mfBack');M.wait_for_timeout(200);ok('phone: back to the form',M.evaluate("!document.querySelector('.pv')&&$('rcv').offsetWidth>0"))
+    # ملف جهز ولم يُشارك لا يُرسل باسم فاتورة أخرى
+    M.evaluate("()=>{window.__sh=[];let k=0;navigator.canShare=()=>true;navigator.share=async o=>{if(!k++)throw new DOMException('x','NotAllowedError');__sh.push(o.files[0].name)}}")
+    M.evaluate("sharePdf()");M.wait_for_function("pendingPdf");reopen(M,'PST-0062');M.evaluate("sharePdf()");M.wait_for_function("__sh.length");ok('a file waiting for a second tap is not sent for another invoice',M.evaluate("__sh")[0].startswith('PST-0062') and M.evaluate("!pendingPdf"),M.evaluate("__sh"))
+
     ok('no page errors',not errs,errs[:3]);b.close()

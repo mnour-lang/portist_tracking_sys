@@ -24,12 +24,14 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
     else if(t.dataset.sr){if(!confirm(_t('ستُستبدل بيانات الخادم بمحتوى هذه النسخة (تؤخذ نسخة أمان قبلها). متابعة؟')))return;const j=await api('snaprestore',{id:t.dataset.sr});toast(_t('تمت الاستعادة')+' — '+_t('أعد تحميل الصفحة'));snDraw()}
   }catch(x){toast(x.message,'err')}});
 function dlFile(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}
-async function sharePdf(){const b=$('bShare');
+/* الملف الجاهز بانتظار ضغطة ثانية لا يُشارك إلا للورقة نفسها كما هي: إن فُتحت غيرها أو عُدّلت جُهّز ملف جديد */
+const pdfKey=()=>S.mode+'|'+docName()+'|'+(S.mode==='i'?JSON.stringify(Object.assign(snap(),{ts:0})):activeSheet().textContent);
+async function sharePdf(){const b=$('bShare'),key=pdfKey();if(pendingPdf&&pendingKey!==key){pendingPdf=null;b.querySelector('span').textContent=_t("مشاركة")}
   const go=async f=>{try{await navigator.share({files:[f],title:f.name});pendingPdf=null;b.querySelector('span').textContent=(_t("مشاركة"));msg((_t("تمت المشاركة")))}
-    catch(e){if(e.name==='AbortError'){msg((_t("أُلغيت المشاركة")))}else if(e.name==='NotAllowedError'&&pendingPdf!==f){pendingPdf=f;b.querySelector('span').textContent=(_t("جاهز")+" — "+_t("اضغط للمشاركة"));msg((_t("الملف جاهز، اضغط الزر مرة أخرى")))}else if(e.name==='NotAllowedError'){pendingPdf=null;b.querySelector('span').textContent=(_t("مشاركة"));dlFile(f);msg((_t("المشاركة المباشرة غير متاحة هنا")+" — "+_t("تم تنزيل الملف، أرفقه في واتساب")))}else throw e}};
+    catch(e){if(e.name==='AbortError'){msg((_t("أُلغيت المشاركة")))}else if(e.name==='NotAllowedError'&&pendingPdf!==f){pendingPdf=f;pendingKey=key;b.querySelector('span').textContent=(_t("جاهز")+" — "+_t("اضغط للمشاركة"));msg((_t("الملف جاهز، اضغط الزر مرة أخرى")))}else if(e.name==='NotAllowedError'){pendingPdf=null;b.querySelector('span').textContent=(_t("مشاركة"));dlFile(f);msg((_t("المشاركة المباشرة غير متاحة هنا")+" — "+_t("تم تنزيل الملف، أرفقه في واتساب")))}else throw e}};
   if(pendingPdf){await go(pendingPdf);return}
   msg((_t("جارٍ تجهيز ملف PDF")+"..."));
-  try{const doc=await makePdf(),name=(docName().trim()||'document').replace(/[\\/:*?"<>|]/g,'_'),file=new File([doc.output('blob')],name+'.pdf',{type:'application/pdf'});
+  try{const name=(docName().trim()||'document').replace(/[\\/:*?"<>|]/g,'_'),doc=await makePdf(),file=new File([doc.output('blob')],name+'.pdf',{type:'application/pdf'});
     if(navigator.canShare&&navigator.canShare({files:[file]}))await go(file);
     else{dlFile(file);msg((_t("تم تنزيل الملف")+" — "+_t("أرفقه في واتساب من التنزيلات")))}
   }catch(e){msg((_t("تعذر إنشاء الملف")+": ")+e.message)}}

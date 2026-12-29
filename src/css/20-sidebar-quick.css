@@ -95,6 +95,7 @@ body.qprev #rform,body.qprev #lockBar,body.qprev .sheet .x,body.qprev .sheet .ad
 #lockBar{max-width:210mm;margin:0 auto 10px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fff7e0;border:1px solid #e4c96a;color:#7a5d00;border-radius:10px;padding:10px 14px;font-size:10pt}
 body.land #lockBar{max-width:297mm}
 body.inv-locked #iwrap input,body.inv-locked #iwrap textarea,body.inv-locked #iwrap select,body.inv-locked #iwrap button{pointer-events:none}
+body.inv-locked #iwrap #mfPv,body.inv-locked #iwrap .mhb{pointer-events:auto}
 body.inv-locked #iwrap .addrow{visibility:hidden}
 body.inv-locked #lockBar,body.inv-locked #lockBar *{pointer-events:auto!important}
 .s-void{background:#fdeaed;color:#c0392b}
