@@ -42,8 +42,8 @@ let ACT='i';
 function accTab(t){ACT=t;$('aTI').classList.toggle('on',t==='i');$('aTR').classList.toggle('on',t==='r');$('aInvP').style.display=t==='i'?'':'none';$('aRcP').style.display=t==='r'?'':'none';$('aNewInv').style.display=t==='i'&&can('inv')?'':'none';$('aNewRc').style.display=t==='r'&&can('rc')?'':'none'}
 function accInit(){if(ACT==='i'&&!can('inv')&&can('rc'))ACT='r';if(ACT==='r'&&!can('rc')&&can('inv'))ACT='i';$('aTI').style.display=can('inv')?'':'none';$('aTR').style.display=can('rc')?'':'none';accTab(ACT);
   Promise.all([can('inv')?listInv():0,can('rc')?rlist():0]).then(()=>{if(S.mode==='a')accKpi()})}
-function accKpi(){const I=LISTD||{},Rc=RLISTD||{},un={};let n=0,dr=0,mo={},rm=0;const ym=todayStr().slice(0,7);
-  Object.keys(I).forEach(k=>{const d=I[k],st=d.st||'draft';if(st==='draft')dr++;else if(st!=='paid'&&st!=='void'){const r=num(d.t)-num(d.pd);if(r>.004){n++;un[d.cur||'']=(un[d.cur||'']||0)+r}}});
+function accKpi(){const I=LISTD||{},Rc=RLISTD||{},CM=crMap(I),un={};let n=0,dr=0,mo={},rm=0;const ym=todayStr().slice(0,7);
+  Object.keys(I).forEach(k=>{const d=I[k],st=d.st||'draft';if(st==='draft')dr++;else if(st!=='paid'&&st!=='void'){const r=r2(num(d.t)-num(d.pd)-(CM[k]||0));if(r>.004){n++;un[d.cur||'']=(un[d.cur||'']||0)+r}}});
   Object.keys(Rc).forEach(k=>{const d=Rc[k];if(d.st==='void'||!String(d.date||'').startsWith(ym))return;rm++;mo[d.cur||'']=(mo[d.cur||'']||0)+num(d.t)});
   const e=o=>Object.entries(o).map(([c,v])=>fm(v,esc(c))).join(' · ')||'0';
   $('aKpi').innerHTML=(can('inv')?`<div class="k bad"><span>${_t("غير محصّل")}</span><b>${e(un)}</b><small>${_t("من الفواتير الصادرة")}</small></div><div class="k"><span>${_t("فواتير غير مسدّدة")}</span><b>${n}</b><small>${_t("مرسلة أو مدفوعة جزئياً")}</small></div><div class="k"><span>${_t("مسودات")}</span><b>${dr}</b><small>${_t("لم تُصدر بعد")}</small></div>`:'')+(can('rc')?`<div class="k good"><span>${_t("مقبوضات هذا الشهر")}</span><b>${e(mo)}</b><small>${rm} ${_t("وصل")}</small></div>`:'')}
@@ -54,7 +54,7 @@ function landing(){LS.set('pst_quick',0);document.body.classList.remove('quick',
   shOpen()}
 /* ===== مسار العمل داخل الشحنة ===== */
 function shFlow(){const box=$('shFlow');if(!box)return;if(!SH||SH._new||!SH.code){box.innerHTML='';return}
-  const cons=SH.cons||[],hasC=cons.length>0,posted=!!SH.posted,inv=hasC&&cons.every(c=>consInvs(SH,c).length>0),dn=shStat(SH)==='dn';
+  const cons=SH.cons||[],hasC=cons.length>0,posted=!!SH.posted,inv=hasC&&cons.every(c=>consBal(SH,c).n>0),dn=shStat(SH)==='dn';
   const st=[['cm',(_t("١. أضف الحمولات")),hasC,(_t("إدارة الحمولات")),'can:ship'],['iv',(_t("٢. أصدر الفواتير")),inv,(_t("الحمولات بلا فاتورة")),'can:inv'],['dl',(_t("٣. سلّم الحمولات")),dn,(_t("تسجيل التسليم")),'can:deliver'],['po',(_t("٤. خلّص الذمم ورحّل")),posted&&dn,(_t("مراجعة القيم المالية")),'can:post']];
   const cur=st.findIndex(x=>!x[2]);
   box.innerHTML=st.map((x,i)=>`<div class="fl ${x[2]?'done':i===cur?'now':''}"><b>${x[2]?'✓ ':''}${x[1]}</b>${i===cur&&can(x[4].slice(4))?`<button class="b1" data-fl="${x[0]}" type="button">${x[3]}</button>`:`<small>${x[2]?(_t("تم")):i===cur?(_t("بانتظار من يملك الصلاحية")):(_t("لاحقاً"))}</small>`}</div>`).join('')}

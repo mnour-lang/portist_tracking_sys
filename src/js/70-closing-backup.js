@@ -10,7 +10,7 @@ function shTodo(all){const AI=shAI(),today=shToday(),G=[];
   const noInv=[],arr=[],cost=[],dr=[],od=[];
   const fsL=all.filter(h=>shStage(h)==='fs').map(h=>({k:'ship:'+h.code,t:h.code,s:h.cons.map(c=>c.cust).join('، ')}));
   all.forEach(h=>{const st=shStat(h);if(st==='dn')return;
-    h.cons.forEach(c=>{if((c.cust||'').trim()&&!consInvs(h,c).length)noInv.push({k:'ship:'+h.code,t:c.cust,s:(c.pk?c.pk+(" "+_t("طرد")+" · "):'')+iso(h.code)})});
+    h.cons.forEach(c=>{if((c.cust||'').trim()&&!consBal(h,c).n)noInv.push({k:'ship:'+h.code,t:c.cust,s:(c.pk?c.pk+(" "+_t("طرد")+" · "):'')+iso(h.code)})});
     if(st==='ar'||st==='cu'){const left=h.cons.filter(c=>dlKey(c)!=='full').length;if(left)arr.push({k:'ship:'+h.code,t:h.code,s:SHN[st]+' · '+left+(" "+_t("حمولة بانتظار التسليم"))})}});
   all.forEach(h=>{const u={};(h.costs||[]).forEach(x=>{if(!x.pd&&num(x.amt)){const cu=x.cur||h.cur||'$';u[cu]=(u[cu]||0)+num(x.amt)}});const e=Object.entries(u);if(e.length)cost.push({k:'ship:'+h.code,t:h.code,s:(_t("غير مدفوع للموردين")+": ")+e.map(([cu,v])=>fm(v,cu)).join(' · ')})});
   Object.keys(AI).forEach(k=>{const d=AI[k],st=d.st||'draft';
@@ -27,7 +27,7 @@ $('isYes').addEventListener('click',()=>{$('mIssue').classList.remove('on');$('s
 $('isNo').addEventListener('click',()=>{$('mIssue').classList.remove('on');S.issueOk=true;saveInv()});
 
 /* ===== إقفال الشحنة: المعلّقات ===== */
-function shBalDue(h){const R={},seen={};(h.cons||[]).forEach(c=>consInvs(h,c).forEach(d=>{if(seen[d.code])return;seen[d.code]=1;const v=r2(num(d.t)-num(d.pd));if(v>.004){const cu=d.cur||'$';R[cu]=r2((R[cu]||0)+v)}}));return Object.entries(R)}
+function shBalDue(h){const R={},seen={};(h.cons||[]).forEach(c=>consInvs(h,c).forEach(d=>{if(seen[d.code])return;seen[d.code]=1;const v=invRem(d.code,d);if(v>.004){const cu=d.cur||'$';R[cu]=r2((R[cu]||0)+v)}}));return Object.entries(R)}
 function shPending(h,skip){const P=[];const R={};shBalDue(h).forEach(([cu,v])=>R[cu]=(R[cu]||0)+v);const re=Object.entries(R);if(re.length&&can('bal'))P.push((_t("ذمم غير محصلة")+" ")+re.map(([cu,v])=>fm(v,cu)).join(' · '));
   const AI=shAI(),dr=[],noinv=[];h.cons.forEach(c=>{if(!(c.cust||'').trim())return;const b=consBal(h,c);if(!b.n)(b.dr?dr:noinv).push(c.cust)});
   if(noinv.length)P.push((_t("حمولات بلا فاتورة")+": ")+noinv.join((_t("،")+" ")));if(dr.length)P.push((_t("فواتير مسودة لم تُصدر")+": ")+dr.join((_t("،")+" ")));

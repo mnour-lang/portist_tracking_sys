@@ -36,7 +36,7 @@ function shLinks(h,AI){AI=AI||shAI();const cons=h.cons||[],out={},byC={},cx=shCx
   Object.keys(ix).forEach(k=>{const idx=byC[k];if(!idx)return;ix[k].forEach(code=>{if(out[code])return;const d=AI[code];if(!d||d.cons)return;const tcb=idx.reduce((a,i)=>a+num(cons[i].cbm),0);out[code]={d:d,how:'name',t:idx.map(i=>({i:i,w:tcb?num(cons[i].cbm)/tcb:1/idx.length}))}})});
   return out}
 function consBal(h,c){const L=shLinks(h),i=consIdx(h,c),M={};let n=0,dr=0;
-  Object.keys(L).forEach(code=>{if(!L[code].t.some(x=>x.i===i))return;const d=L[code].d,st0=d.st||'draft';if(st0==='draft'||st0==='void'){dr++;return}n++;const cu=d.cur||'$';M[cu]=(M[cu]||0)+num(d.t)-num(d.pd)});
+  Object.keys(L).forEach(code=>{if(!L[code].t.some(x=>x.i===i))return;const d=L[code].d,st0=d.st||'draft';if(d.note==='cr')return;if(st0==='draft'||st0==='void'){dr++;return}n++;const cu=d.cur||'$';M[cu]=r2((M[cu]||0)+invRem(code,d))}); // الإشعار الدائن ليس فاتورة: يُطرح من فاتورته
   return{n:n,dr:dr,M:M}}
 const balDue=b=>Object.entries(b.M).filter(([,v])=>v>.004);
 function balTxt(b){if(!b.n)return b.dr?("<span class=\"bd\">"+_t("مسودة فقط")+"</span>"):("<span class=\"bd\">"+_t("لم تُفوتَر")+"</span>");const d=balDue(b);return d.length?d.map(([cu,v])=>`<span class="bd s-partial">${fm(v,esc(cu))}</span>`).join(' '):("<span class=\"bd s-paid\">"+_t("مسدّدة")+"</span>")}

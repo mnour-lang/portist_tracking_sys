@@ -3,6 +3,10 @@ let UIL='ar';try{const v=JSON.parse(localStorage.getItem('pst_ui'));if(v==='en'|
 let CURL=UIL;
 const I18={// رقم الوصل المحفوظ
 'رقم الوصل المحفوظ لا يتغير. لإصداره برقم آخر ألغِه ثم انسخه من قائمة الوصولات':['The number of a saved receipt cannot change. To issue it under another number, void it and then copy it from the receipts list','Kayıtlı makbuzun numarası değişmez. Başka bir numarayla düzenlemek için iptal edin, sonra makbuz listesinden kopyalayın'],
+// الإشعارات الدائنة في الفاتورة وصفحة العميل
+'إشعارات دائنة':['Credit notes','Alacak dekontları'],
+'إشعار دائن على الفاتورة':['Credit note on invoice','Faturaya alacak dekontu'],
+'إشعار مدين على الفاتورة':['Debit note on invoice','Faturaya borç dekontu'],
 // مستندات الحمولات والشحنات
 'مستندات':['Documents','Belgeler'],
 'مستند':['document','belge'],
