@@ -1960,6 +1960,9 @@ function pdfGeo(sh,land){
   const W=land?297:210,H=land?210:297,mm=g.w/W;g.top=10*mm;
   if(H*mm/g.h>=.72||g.h<=(H+.5)*mm)return g;
   g.pg=pageCuts(sh,(H-8)*mm,(H-18)*mm);return g}
+/* أطول لوحة رسم يقدر عليها هذا الجهاز بهذا العرض. ما زاد عليها يخرج أبيض بلا أي خطأ: نحو 4 صفحات على آيفون ونحو 28 على غيره، فالورقة الأطول تُرسم على دفعات */
+function canvasMax(w,h){const lo=Math.floor(167e5/w),hi=Math.min(h,32e3);if(hi<=lo)return lo;const c=document.createElement('canvas');
+  try{c.width=w;c.height=hi;const x=c.getContext('2d');x.fillRect(w-1,hi-1,1,1);return x.getImageData(w-1,hi-1,1,1).data[3]?hi:lo}catch(e){return lo}finally{c.width=c.height=0}}
 async function makePdf(){
   await loadJS('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
   await loadJS('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
@@ -1967,19 +1970,27 @@ async function makePdf(){
   root.style.setProperty('--z',1);document.body.classList.add('cap');paper(1);window.scrollTo(0,0);
   try{
     if(document.fonts&&document.fonts.ready)await document.fonts.ready;
-    const sh=activeSheet(),wm=[...sh.children].find(e=>e.classList.contains('wm')),fit=rfit(),land=fit?false:curLand();let g=pdfGeo(sh,land);
-    /* القياس على النسخة التي ترسمها المكتبة بعرض شاشة كمبيوتر: على الجوال قد تختلف عن الظاهر. وفي الملف متعدد الصفحات تُرسم العلامة المائية وحدها وسط كل صفحة */
-    const cv=await html2canvas(sh,{scale:q,backgroundColor:null,useCORS:true,scrollX:0,scrollY:0,windowWidth:1400,onclone:(d,el)=>{g=pdfGeo(el,land);if(g.pg.length>1){el.style.background='none';const w=[...el.children].find(e=>e.classList.contains('wm'));if(w)w.style.display='none'}}});
+    const sh=activeSheet(),wm=[...sh.children].find(e=>e.classList.contains('wm')),fit=rfit(),land=fit?false:curLand();let g=pdfGeo(sh,land),k=0,n=1,y0=0,lim=0;
+    /* القياس على النسخة التي ترسمها المكتبة بعرض شاشة كمبيوتر: على الجوال قد تختلف عن الظاهر. وفي الملف متعدد الصفحات تُرسم العلامة المائية وحدها وسط كل صفحة.
+       الدفعة: الصفحات من k إلى n، تبدأ من ارتفاع y0 */
+    const o={scale:q,backgroundColor:null,useCORS:true,scrollX:0,scrollY:0,windowWidth:1400,onclone:(d,el)=>{if(!k)g=pdfGeo(el,land);if(g.pg.length<2)return;
+      el.style.background='none';const w=[...el.children].find(e=>e.classList.contains('wm'));if(w)w.style.display='none';
+      if(!k)lim=canvasMax(Math.ceil(g.w)*q,Math.ceil(g.h+1)*q)/q;y0=at(g.pg[k].a)/q;n=k+1;while(n<g.pg.length&&g.pg[n].b-y0<=lim-1)n++;o.y=y0;o.height=Math.ceil(g.pg[n-1].b-y0)}};
+    const at=v=>Math.floor(v*q+.01);let cv=await html2canvas(sh,o);
     const W=fit?g.w*25.4/96:land?297:210,H=fit?W*cv.height/cv.width:land?210:297,doc=new window.jspdf.jsPDF({unit:'mm',format:fit?[W,H]:'a4',orientation:W>H?'l':'p'/* 'p' لصفحة أعرض من ارتفاعها يقلب مقاسها، فيُقصّ الوصل */,compress:true}),hMM=W*cv.height/cv.width;
-    const page=(h,draw)=>{const c=document.createElement('canvas');c.width=cv.width;c.height=Math.round(h);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);draw(x,c);return c.toDataURL('image/jpeg',.93)};
+    const page=(h,draw)=>{const c=document.createElement('canvas');c.width=cv.width;c.height=Math.round(h);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);draw(x,c);const u=c.toDataURL('image/jpeg',.93);c.width=c.height=0;return u};
     const place=(L,u,ox,dy)=>L.forEach(o=>{const x=ox+o.l*u,y=(o.t+dy)*u,w=o.w*u,h=o.h*u;if(o.k==='link')doc.link(x,y,w,h,{url:o.url});else{doc.setFontSize(Math.max(4,h*2.835*.75));doc.text(o.txt,x,y+h*.78,{renderingMode:'invisible'})}});
     if(g.pg.length<2){const k=Math.min(1,H/hMM),w=k<1&&hMM>H+.5?W*k:W,h=w<W?H:hMM;doc.addImage(page(cv.height,x=>x.drawImage(cv,0,0)),'JPEG',(W-w)/2,0,w,h);place(g.ov,w/g.w,(W-w)/2,0)}
-    else g.pg.forEach((p,i)=>{let y=i?g.top:0;if(i)doc.addPage();
+    else for(;;){
+      /* رأس جدول يتكرر في صفحات لاحقة: تُحفظ صورته ما دامت دفعته بين أيدينا */
+      new Set(g.pg.flatMap(p=>p.hd)).forEach(h=>{if(h.im||h.t<y0-.5||h.b>g.pg[n-1].b+.5)return;const c=h.im=document.createElement('canvas');c.width=cv.width;c.height=at(h.b)-at(h.t);c.getContext('2d').drawImage(cv,0,at(h.t)-y0*q,c.width,c.height,0,0,c.width,c.height)});
+      for(;k<n;k++){const p=g.pg[k];let y=k?g.top:0;if(k)doc.addPage();
       doc.addImage(page(cv.width*H/W,(x,c)=>{
         if(wm&&wm.naturalWidth){const w=Math.min(105/W,.7)*c.width,h=w*wm.naturalHeight/wm.naturalWidth;x.globalAlpha=.07;x.drawImage(wm,(c.width-w)/2,(c.height-h)/2,w,h);x.globalAlpha=1}
-        const cut=(a,b)=>{const t=Math.floor(a*q+.01),h=Math.floor(b*q+.01)-t;x.drawImage(cv,0,t,cv.width,h,0,Math.round(y*q),cv.width,h);y+=b-a};
-        p.hd.forEach(h=>cut(h.t,h.b));p.dy=y-p.a;cut(p.a,p.b)}),'JPEG',0,0,W,H);
-      place(g.ov.filter(o=>o.t+o.h/2>=p.a&&o.t+o.h/2<p.b),W/g.w,0,p.dy)});
+        const cut=(a,b,im)=>{const t=at(a),h=at(b)-t;x.drawImage(im||cv,0,im?0:t-y0*q,cv.width,h,0,Math.round(y*q),cv.width,h);y+=b-a};
+        p.hd.forEach(h=>cut(h.t,h.b,h.im));p.dy=y-p.a;cut(p.a,p.b)}),'JPEG',0,0,W,H);
+      place(g.ov.filter(o=>o.t+o.h/2>=p.a&&o.t+o.h/2<p.b),W/g.w,0,p.dy)}
+      cv.width=cv.height=0;if(k>=g.pg.length)break;cv=await html2canvas(sh,o)}
     return doc;
   }finally{document.body.classList.remove('cap');paper(inPrev());root.style.setProperty('--z',oz||1)}
 }
