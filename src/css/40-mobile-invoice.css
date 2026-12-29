@@ -7,6 +7,7 @@ td.mfh,#mfPv,#mfBack{display:none}
  body:not(.cap):not(.mfPrev) #sheet header{flex-wrap:wrap;gap:8px;padding-bottom:8px;margin-bottom:6px}
  body:not(.cap):not(.mfPrev) #sheet header img{max-height:44px;width:auto}
  body:not(.cap):not(.mfPrev) #sheet .title h1{font-size:20px}
+ body:not(.cap):not(.mfPrev) #sheet .paidstamp{font-size:13px;padding:1px 10px;border-width:2px;transform:rotate(-8deg)}
  body:not(.cap):not(.mfPrev) #sheet .title p{font-size:12px}
  body:not(.cap):not(.mfPrev) #sheet .meta{grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
  body:not(.cap):not(.mfPrev) #sheet .meta .field{padding:6px 10px}

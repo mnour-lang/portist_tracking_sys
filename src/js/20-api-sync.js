@@ -24,22 +24,25 @@ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.c
     else if(t.dataset.sr){if(!confirm(_t('ستُستبدل بيانات الخادم بمحتوى هذه النسخة (تؤخذ نسخة أمان قبلها). متابعة؟')))return;const j=await api('snaprestore',{id:t.dataset.sr});toast(_t('تمت الاستعادة')+' — '+_t('أعد تحميل الصفحة'));snDraw()}
   }catch(x){toast(x.message,'err')}});
 function dlFile(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}
-async function sharePdf(){const b=$('bShare');
+/* الملف الجاهز بانتظار ضغطة ثانية لا يُشارك إلا للورقة نفسها كما هي: إن فُتحت غيرها أو عُدّلت جُهّز ملف جديد */
+const pdfKey=()=>S.mode+'|'+docName()+'|'+(S.mode==='i'?JSON.stringify(Object.assign(snap(),{ts:0})):activeSheet().textContent);
+async function sharePdf(){const b=$('bShare'),key=pdfKey();if(pendingPdf&&pendingKey!==key){pendingPdf=null;b.querySelector('span').textContent=_t("مشاركة")}
   const go=async f=>{try{await navigator.share({files:[f],title:f.name});pendingPdf=null;b.querySelector('span').textContent=(_t("مشاركة"));msg((_t("تمت المشاركة")))}
-    catch(e){if(e.name==='AbortError'){msg((_t("أُلغيت المشاركة")))}else if(e.name==='NotAllowedError'&&pendingPdf!==f){pendingPdf=f;b.querySelector('span').textContent=(_t("جاهز")+" — "+_t("اضغط للمشاركة"));msg((_t("الملف جاهز، اضغط الزر مرة أخرى")))}else if(e.name==='NotAllowedError'){pendingPdf=null;b.querySelector('span').textContent=(_t("مشاركة"));dlFile(f);msg((_t("المشاركة المباشرة غير متاحة هنا")+" — "+_t("تم تنزيل الملف، أرفقه في واتساب")))}else throw e}};
+    catch(e){if(e.name==='AbortError'){msg((_t("أُلغيت المشاركة")))}else if(e.name==='NotAllowedError'&&pendingPdf!==f){pendingPdf=f;pendingKey=key;b.querySelector('span').textContent=(_t("جاهز")+" — "+_t("اضغط للمشاركة"));msg((_t("الملف جاهز، اضغط الزر مرة أخرى")))}else if(e.name==='NotAllowedError'){pendingPdf=null;b.querySelector('span').textContent=(_t("مشاركة"));dlFile(f);msg((_t("المشاركة المباشرة غير متاحة هنا")+" — "+_t("تم تنزيل الملف، أرفقه في واتساب")))}else throw e}};
   if(pendingPdf){await go(pendingPdf);return}
   msg((_t("جارٍ تجهيز ملف PDF")+"..."));
-  try{const doc=await makePdf(),name=(docName().trim()||'document').replace(/[\\/:*?"<>|]/g,'_'),file=new File([doc.output('blob')],name+'.pdf',{type:'application/pdf'});
+  try{const name=(docName().trim()||'document').replace(/[\\/:*?"<>|]/g,'_'),doc=await makePdf(),file=new File([doc.output('blob')],name+'.pdf',{type:'application/pdf'});
     if(navigator.canShare&&navigator.canShare({files:[file]}))await go(file);
     else{dlFile(file);msg((_t("تم تنزيل الملف")+" — "+_t("أرفقه في واتساب من التنزيلات")))}
   }catch(e){msg((_t("تعذر إنشاء الملف")+": ")+e.message)}}
 function refreshProds(){const P=LS.get('pst_prod',{});$('prods').innerHTML=Object.keys(P).map(n=>`<option value="${esc(n)}">`).join('')}
 const CL={u:()=>LS.get('pst_url',''),p:()=>LS.get('pst_pw','')};
-let cloudList=false;S.opened='';
+let cloudList=false;
 /* طلبات القراءة تُعاد تلقائياً عند تعثّر الشبكة أو الخادم (الحفظ لا يُعاد هنا: له طابور المزامنة) */
 const API_RO={list:1,rlist:1,get:1,rget:1,shlist:1,kvget:1,dlvlist:1,dlvprep:1,dclist:1,dcmiss:1,dcget:1,dcall:1,dcadd:1,dcback:1};   // قراءة، أو ما لا يتكرر إن أُعيد إرساله (dcadd وdcback)
 async function api(a,d){let j,r;const usedTok=!!(ME&&ME.tok),wait=API_RO[a]?[1200,3500]:[];for(let i=0;;i++){try{r=await fetch(CL.u(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({pw:CL.p(),a:a,u:ME?ME.user:''},ME&&ME.tok?{tok:ME.tok}:{uh:ME?ME.hash:''},d||{}))});j=await r.json();break}catch(x){if(i<wait.length&&navigator.onLine){await new Promise(ok=>setTimeout(ok,wait[i]));continue}
     const e=new Error(r&&!r.ok?'HTTP '+r.status:(x.message||(_t("تعذر الاتصال"))));e.net=true;throw e}}
+  if(j.d&&j.cr!=null)Object.defineProperty(j.d,'cr',{value:+j.cr}); // إشعارات الفاتورة الدائنة كما يعرفها الخادم الآن: تُقرأ عند فتحها، ولا تُحفظ معها
   if(j.err){const e=new Error(j.err);e.j=j;if(usedTok&&ME&&ME.tok&&/مصرّح|Unauthorized|Yetkisiz/.test(j.err)&&a!=='errrep'){setTimeout(()=>{if(ME&&ME.tok)logout(_t('انتهت الجلسة')+' — '+_t('سجّل الدخول من جديد'))},0)}throw e}return j}
 /* طابور المزامنة: ما تعذّر إرساله بسبب انقطاع الاتصال يُحفظ ويُعاد إرساله تلقائياً */
 const QS={get:()=>LS.get('pst_q',{}),set:v=>LS.set('pst_q',v)};
@@ -47,25 +50,68 @@ function qAdd(a,code,pl){const Q=QS.get(),k=a+'|'+code,o=Q[k];Q[k]={a:a,code:cod
 function qBadge(){const b=$('qBadge');if(!b)return;const Q=Object.values(QS.get()),kq=Object.keys(LS.get('pst_kq',{})).length,n=Q.length+kq,bad=Q.filter(x=>x.err).length;b.style.display=n?'':'none';b.textContent=(bad?'! ':'')+n+(" "+_t("بانتظار المزامنة"));b.className='ss '+(bad?'dirty':'');b.title=bad?(_t("بعضها يحتاج تدخلك")+" — "+_t("اضغط للتفاصيل")):(_t("سيُعاد الإرسال تلقائياً عند توفر الاتصال")+" — "+_t("اضغط للمحاولة الآن"))}
 function qDrop(k){const Q=QS.get();if(Q[k]){delete Q[k];QS.set(Q);qBadge()}}
 let QBUSY=false;
-async function qFlush(manual){if(QBUSY||!CL.u()||!ME)return;QBUSY=true;let done=0,fail=[];
-  try{const Q=QS.get();for(const k of Object.keys(Q)){const x=Q[k];if(x.err&&!manual)continue;
+async function qFlush(manual){if(QBUSY||!CL.u()||!ME)return;QBUSY=true;let done=0,fail=[],moved=[];
+  try{const Q=QS.get();for(const k of Object.keys(Q)){const x=Q[k];if((x.err&&!manual)||(ISV&&x.a==='save'))continue; // فاتورة تُحفظ الآن: لا يسبقها ما كان ينتظر منها
     try{const pl=Object.assign({},x.pl,{code:x.code,isNew:x.isNew});if(x.a==='shsave'){const old=SHS.get()[x.code];if(old&&old.ver!=null)pl.d=Object.assign({},pl.d,{ver:pl.d.ver!=null?pl.d.ver:old.ver})}
-      const j=await api(x.a,pl);const Q2=QS.get();delete Q2[k];QS.set(Q2);done++;
+      const j=await api(x.a,pl).catch(e=>{if(e.message==='exists'&&x.a==='save')return iTaken(x,moved);throw e});const Q2=QS.get();delete Q2[k];QS.set(Q2);done++;
       if(x.a==='shsave'&&j.ver!=null){const D=SHS.get();if(D[x.code]){D[x.code].ver=j.ver;SHS.set(D)}if(SH&&SH.code===x.code)SH.ver=j.ver}
-      if(x.a==='rsave'&&x.code===R.opened){R.bv=j.ver;rOpen(x.code);rFresh()}}
+      if(x.a==='rsave')rVer(x.code,j.ver);if(x.a==='rsave'&&x.code===R.opened){R.bv=j.ver;rOpen(x.code);rFresh()}
+      if(x.a==='save')iSent(j.code||x.code,x.pl.d,j)}
     catch(e){if(e.net)break;const Q2=QS.get();if(Q2[k]){Q2[k].err=e.message==='conflict'?(_t("تعارض: عُدّل هذا السجل من جهاز آخر")):e.message==='exists'?(_t("الرقم مستخدم لسجل آخر على السيرفر")):e.message;QS.set(Q2)}fail.push(x.code+': '+(e.message==='conflict'?(_t("تعارض مع تعديل من جهاز آخر")):e.message))}}
   }finally{QBUSY=false;qBadge()}
   if(done)toast((_t("تمت مزامنة")+" ")+done+(" "+_t("عنصر مع الخادم")));
+  if(moved.length)alert(moved.map(([a,b])=>a+' '+_t(IGAVE)+' '+b).join('\n')+'\n\n'+_t(IMOV));
   if(fail.length&&manual)toast((_t("تعذّرت مزامنة")+": ")+fail.join(' | '),'err')}
 document.addEventListener('DOMContentLoaded',()=>{});
 window.addEventListener('online',()=>qFlush());setInterval(()=>qFlush(),60000);
-async function saveInv(){if(!need('inv'))return;if(ILOCK){toast((_t("الفاتورة مقفلة")+" — "+_t("فُكَّ القفل أولاً للتعديل")),'err');return}let code=$('code').value.trim();if(code&&!S.opened&&!CL.u()&&LS.get('pst_inv',{})[code]){const old=code;code=nextCode();$('code').value=code;toast(old+' '+_t('مستخدم لفاتورة أخرى — أُعطيت هذه الفاتورة الرقم')+' '+code)}if(!validInv(code))return;{const why=fcInvWhy(code,snap());if(why){toast(why,'err');return}}const ok0=S.issueOk;S.issueOk=false;if(!ok0&&($('st').value||'draft')==='draft'&&S.total>0&&(code!==S.opened||S.ship)){$('mIssue').classList.add('on');$('isYes').focus();return}ensureCust($('rcv').value,$('rphone').value.trim(),$('cref').value);
-  const d=JSON.parse(JSON.stringify(snap())),D=LS.get('pst_inv',{});custFromInv(d);const PR=LS.get('pst_prod',{});S.rows.forEach(r=>{if(r.name&&r.name.trim()){const o=Object.assign({},r);delete o.name;PR[r.name.trim()]=o}});LS.set('pst_prod',PR);refreshProds();D[code]=d;if(!LS.set('pst_inv',D)){msg((_t("لم تُحفظ الفاتورة: مساحة التخزين ممتلئة")));return}
-  const m=code.match(/^PST-(\d+)$/i);if(m&&+m[1]>LS.get('pst_seq',0))LS.set('pst_seq',+m[1]);
-  const lockAfter=()=>{if(($('st').value||'draft')!=='draft')setILock(true)};if(!CL.u()){S.opened=code;setClean('i',true);lockAfter();logAct('حفظ فاتورة',code+' · '+$('st').value);msg((_t("تم الحفظ على هذا الجهاز فقط")+": ")+code);return}
-  msg((_t("جارٍ الحفظ على الخادم")+"..."));
-  try{const sj=await api('save',Object.assign({code:code,d:d,isNew:code!==S.opened},code===S.opened?{bv:S.bv}:{}));S.opened=code;if(sj&&sj.ver!=null){S.bv=sj.ver;const D5=LS.get('pst_inv',{});if(D5[code]){D5[code].ver=sj.ver;if(sj.pd!=null){D5[code].pd=sj.pd;D5[code].st=sj.st}LS.set('pst_inv',D5);if(sj.pd!=null){$('paid').value=sj.pd;$('st').value=sj.st;calc()}}}setClean('i',true);lockAfter();logAct('حفظ فاتورة',code+' · '+$('st').value);msg((_t("تم الحفظ على الخادم")+": ")+code)}
-  catch(e){if(e.message==='conflict'&&e.j&&e.j.d){const sd=e.j.d,D6=LS.get('pst_inv',{});D6[code]=sd;LS.set('pst_inv',D6);if(confirm(_t('عُدّلت هذه الفاتورة من جهة أخرى بعد فتحها. موافق = تحميل النسخة الحالية (تُفقد تعديلاتك غير المحفوظة)، إلغاء = إبقاء تعديلاتك على الشاشة دون حفظ.'))){load(sd);S.opened=code;setClean('i',true);msg(_t('حُمّلت النسخة الحالية من الخادم'))}else msg(_t('لم تُحفظ — الفاتورة تغيّرت على الخادم وتعديلاتك ما زالت على الشاشة'));return}if(e.message==='exists'&&!S.opened&&!saveInv._r){saveInv._r=1;try{const old=code,n=(await api('next')).code;$('code').value=n;toast(old+' '+_t('مستخدم لفاتورة أخرى — أُعطيت هذه الفاتورة الرقم')+' '+n);S.issueOk=true;await saveInv()}catch(e2){msg(e2.message)}finally{saveInv._r=0}return}if(e.message==='exists')bad($('code'),(_t("الكود مستخدم لفاتورة أخرى")+" — "+_t("غيّره ثم احفظ")));else{if(e.net){qAdd('save',code,Object.assign({d:d,isNew:code!==S.opened},code===S.opened?{bv:S.bv}:{}));S.opened=code;setClean('i',true);lockAfter()}msg((_t("تعذر الاتصال بالخادم")+" (")+e.message+(") — "+_t("حُفظت نسخة على هذا الجهاز"))+(e.net?(" "+_t("وستُرسل تلقائياً عند عودة الاتصال")):''))}}}
+/* رقم الفاتورة المحفوظة ثابت: كان تغييره ينشئ فاتورة ثانية. يبقى مفتوحاً ما دامت على هذا الجهاز وحده (حُفظت دون اتصال)، والرقم الآخر يحل محل القديم */
+const IFIX='رقم الفاتورة المحفوظة لا يتغير. لإصدارها برقم آخر انسخها من قائمة الفواتير، ثم احذف هذه أو ألغِها';
+const IGAVE='مستخدم لفاتورة أخرى — أُعطيت هذه الفاتورة الرقم',IMOV='أُخذ الرقم على جهاز آخر قبل أن تصل فاتورتك إلى الخادم. إن أرسلتها إلى العميل فأرسل النسخة الجديدة';
+const iPend=k=>!!(QS.get()['save|'+k]||{}).isNew,iWait=K=>{const x=QS.get()['save|'+K.opened];return !!(x&&x.isNew&&!K.bv&&x.pl.d.ts===K.sv)},iFixed=()=>!!S.opened&&!iWait(S.key);
+function iOpen(k){S.opened=k;const e=$('code'),on=iFixed();e.readOnly=on;e.title=on?_t(IFIX):'';if(on)e.value=k}
+/* رقم جديد: التالي على هذا الجهاز، ثم التالي على الخادم ما لم تُفتح فاتورة أخرى أو يُكتب رقم باليد أو يبدأ الحفظ قبل وصوله. ما ينتظر الإرسال لا يعرفه الخادم بعد فيُتخطى */
+const iFree=c=>{while(iPend(c)&&/\d$/.test(c))c=c.replace(/\d+$/,n=>pad(+n+1));return c};
+function iNum(){const K=S.key,e=$('code'),n=e.value=iFree(nextCode());iOpen('');if(CL.u())api('next').then(j=>{if(S.key===K&&!S.opened&&!ISV&&e.value===n){e.value=iFree(j.code);calc()}}).catch(()=>{})}
+/* النسخ فاتورة جديدة بالبيانات نفسها، دون دفعات الأصل وإشعاراته ورقمه الرسمي */
+function icopy(){S.key={};S.rcs=[];S.ul='';['cref','paid','due','offno'].forEach(k=>$(k).value='');$('st').value='draft';$('date').value=todayStr();setILock(false);iNum();calc();setClean('i',false)}
+/* الفاتورة التي على الخادم بهذا الرقم هي نفسها التي كانت تنتظر الإرسال من هنا (w) وضاع الرد */
+async function iMine(k,w){const s=(await api('get',{code:k})).d;return !!s&&(s.ts===w.ts||['rcv','date','cur','t'].every(f=>String(s[f]||'')===String(w[f]||'')))}
+/* وصل إلى الخادم ما حُفظ دون اتصال (d): نسخته والمدفوع والحالة كما ردّها، لنسخة هذا الجهاز وللشاشة إن كانت مبنية عليه */
+function iSent(k,d,j){const D=LS.get('pst_inv',{}),x=D[k];if(x&&x.ts===d.ts&&j.ver!=null){x.ver=j.ver;if(j.pd!=null){x.pd=j.pd;x.st=j.st}LS.set('pst_inv',D)}
+  if(S.sv!==d.ts||!S.opened)return;S.bv=j.ver||S.bv;if(j.cr!=null)S.cr=j.cr;if(j.pd!=null){$('paid').value=j.pd||'';if(!DIRTY.i)$('st').value=j.st}iOpen(k);calc()}
+/* رقم فاتورة تنتظر الإرسال موجود على الخادم: هي نفسها إن ضاع الرد، وإلا أخذه جهاز آخر فتُعطى التالي (كما عند الحفظ مع الاتصال) */
+async function iTaken(x,moved){const old=x.code;if(await iMine(old,x.pl.d))return{ver:1};
+  for(let i=0;;i++){const n=iFree((await api('next')).code),d=Object.assign({},x.pl.d,{code:n});
+    try{const j=await api('save',{code:n,d:d,isNew:true}),D=LS.get('pst_inv',{});if((D[old]||{}).ts===d.ts)delete D[old];D[n]=d;LS.set('pst_inv',D);iMoved(old,n,d);moved.push([old,n]);logAct('تغيير رقم فاتورة',old+' → '+n);return Object.assign({code:n},j)}
+    catch(e){if(e.message!=='exists'||i>2)throw e}}}
+/* عرض السعر الذي حُوِّل إلى الفاتورة يتبع رقمها الجديد */
+function iMoved(old,n,d){const M=QTS();let c=0;for(const id in M){const q=M[id];if(q&&q.inv===old&&q.cu===d.rcv){q.inv=n;q.ts=Date.now();c=1}}if(c)LS.set(QT_K,M)}
+/* حفظ واحد في الوقت نفسه (كالوصل): نقرتان لا تعنيان فاتورتين، وما كُتب أثناء الحفظ ثم ضُغط «حفظ» يُحفظ بعده */
+let ISV=null,IAG=false;
+function saveInv(){if(!CL.u())return saveInv1();if(ISV)IAG=true;else ISV=(async()=>{let n,k;do{IAG=false;n=EDN;k=S.key;await saveInv1()}while(IAG&&(EDN!==n||S.key!==k))})().finally(()=>{ISV=null;S.issueOk=false});return ISV}
+/* يحفظ ما كان معروضاً لحظة الضغط: ما يُكتب بعدها، أو فاتورة تُفتح أو تبدأ قبل انتهاء الحفظ، لا يدخل فيه. here: ما زالت الفاتورة نفسها على الشاشة */
+async function saveInv1(){if(!need('inv'))return;if(ILOCK){toast((_t("الفاتورة مقفلة")+" — "+_t("فُكَّ القفل أولاً للتعديل")),'err');return}
+  const K=S.key,n0=EDN,here=()=>S.key===K,fixed=()=>{if(here()){iOpen(was);calc()}toast(_t(IFIX),'err')};let was=S.opened,code=$('code').value.trim(),isNew=true,bv=0,note='';
+  const give=n=>{const t=code+' '+_t(IGAVE)+' '+n;note=' — '+t;toast(t);code=n;if(here()){$('code').value=n;calc()}};
+  if(code!==was&&iFixed()){fixed();return}
+  if(code&&code!==was&&(CL.u()?iPend(code):LS.get('pst_inv',{})[code]))give(iFree(nextCode()));
+  if(!validInv(code))return;{const why=fcInvWhy(code,snap());if(why){toast(why,'err');return}}const ok0=S.issueOk;S.issueOk=false;if(!ok0&&($('st').value||'draft')==='draft'&&S.total>0&&(code!==was||S.ship)){$('mIssue').classList.add('on');$('isYes').focus();return}ensureCust($('rcv').value,$('rphone').value.trim(),$('cref').value);
+  const d=JSON.parse(JSON.stringify(snap()));custFromInv(d);const PR=LS.get('pst_prod',{});S.rows.forEach(r=>{if(r.name&&r.name.trim()){const o=Object.assign({},r);delete o.name;PR[r.name.trim()]=o}});LS.set('pst_prod',PR);refreshProds();
+  const keep=()=>{d.code=code;if(!isNew)d.ver=bv;const D=LS.get('pst_inv',{});if(was&&was!==code){qDrop('save|'+was);if((D[was]||{}).ts===K.sv)delete D[was];iMoved(was,code,d)}D[code]=d;return LS.set('pst_inv',D)};
+  const done=j=>{keep();K.opened=code;K.sv=d.ts;const m=code.match(/^PST-(\d+)$/i);if(m&&+m[1]>LS.get('pst_seq',0))LS.set('pst_seq',+m[1]);
+    if(here()&&EDN===n0)setClean('i',true);if(j)K.bv=j.ver||K.bv;iSent(code,d,j||{});if(here()&&EDN===n0&&($('st').value||'draft')!=='draft')setILock(true)};
+  if(!CL.u()){if(!keep()){msg((_t("لم تُحفظ الفاتورة: مساحة التخزين ممتلئة")));return}done();logAct('حفظ فاتورة',code+' · '+d.st);msg((_t("تم الحفظ على هذا الجهاز فقط")+": ")+code+note);return}
+  msg((_t("جارٍ الحفظ على الخادم")+"..."));if(QS.get()['save|'+was])while(QBUSY)await new Promise(r=>setTimeout(r,50)); // قد يكون الطابور يرسلها الآن: نعرف أين وصلت أولاً
+  if(K.opened!==was){if(code===was)code=K.opened;was=K.opened} // أخذ رقمها جهاز آخر، فأعطاها الطابور غيره
+  const w=QS.get()['save|'+was],wait=!!was&&iWait(K);if(was&&code!==was&&!wait){fixed();return}
+  isNew=code!==was||wait;bv=K.bv||0;
+  for(let i=0;;i++){try{const j=await api('save',Object.assign({code:code,d:Object.assign(d,{code:code}),isNew:isNew},isNew?{}:{bv:bv}));qDrop('save|'+code);done(j);logAct('حفظ فاتورة',code+' · '+(j.st||d.st));msg((_t("تم الحفظ على الخادم")+": ")+code+note);return}
+  catch(e){
+    if(e.message==='conflict'&&e.j&&e.j.d){const sd=e.j.d,D=LS.get('pst_inv',{});D[code]=sd;LS.set('pst_inv',D);if(!here())toast(code+' — '+_t("تعارض: عُدّل هذا السجل من جهاز آخر"),'err');else if(confirm(_t('عُدّلت هذه الفاتورة من جهة أخرى بعد فتحها. موافق = تحميل النسخة الحالية (تُفقد تعديلاتك غير المحفوظة)، إلغاء = إبقاء تعديلاتك على الشاشة دون حفظ.'))){qDrop('save|'+code);load(sd);iOpen(code);msg(_t('حُمّلت النسخة الحالية من الخادم'))}else msg(_t('لم تُحفظ — الفاتورة تغيّرت على الخادم وتعديلاتك ما زالت على الشاشة'));return}
+    if(e.message==='exists'&&isNew&&i<3){try{if(wait&&code===was&&await iMine(code,w.pl.d)){qDrop('save|'+code);isNew=false;bv=K.bv=1}else give(iFree((await api('next')).code));continue}catch(x){msg(x.message);return}}
+    if(e.message==='exists'){const t=_t("الكود مستخدم لفاتورة أخرى")+" — "+_t("غيّره ثم احفظ");if(here())bad($('code'),t);else toast(code+': '+t,'err');return}
+    if(!e.net){msg(_t("لم تُحفظ الفاتورة")+': '+e.message);return}
+    qAdd('save',code,Object.assign({d:d,isNew:isNew},isNew?{}:{bv:bv}));done();msg((_t("تعذر الاتصال بالخادم")+" (")+e.message+(") — "+_t("حُفظت نسخة على هذا الجهاز"))+" "+_t("وستُرسل تلقائياً عند عودة الاتصال"));return}}}
 let LISTD={};
 async function listInv(){let D=LS.get('pst_inv',{});cloudList=false;
   if(CL.u()){if(!LQUIET)$('invList').innerHTML=("<p>"+_t("جارٍ التحميل من الخادم")+"...</p>");
@@ -137,6 +183,8 @@ const rPend=k=>!!(QS.get()['rsave|'+k]||{}).isNew,rFixed=()=>!!R.opened&&!rPend(
 function rOpen(k){R.opened=k;const e=rid('no'),on=rFixed();e.readOnly=on;e.title=on?_t(RFIX):'';if(on)e.value=k}
 /* رقم جديد: التالي على هذا الجهاز، ثم التالي على الخادم ما لم يُفتح وصل آخر أو يُكتب رقم باليد قبل وصوله */
 function rNum(){rOpen('');const n=rid('no').value=rnextNo();if(CL.u())api('rnext').then(j=>{if(!R.opened&&rv('no')===n){rid('no').value=j.code;rdraw()}}).catch(()=>{})}
+/* نسخة هذا الجهاز تحمل رقم نسختها على الخادم: وصل يُفتح منها دون اتصال ويُعدّل كان يصل متعارضاً مع نفسه */
+function rVer(no,v){const D=RCL();if(D[no]&&v){D[no].ver=v;LS.set('pst_rc',D)}}
 function rClear(){R.key={};R.applied=false;R.al={};R.alApplied={};R.alCv={};R.alIcu={};R.alx={};R.alSv={};R.alTouched=false;R.sig='';R.autoAmt='';R.fromStmt=null;R.fromShip=null;R.prio=[]}
 /* النسخ وصل جديد بالبيانات نفسها دون توزيع الأصل وفاتورته: تلك الدفعة محسوبة للأصل، والنسخة تُوزَّع على غير المسدَّد الآن */
 function rcopy(){rClear();['inv','why'].forEach(k=>rid(k).value='');rid('void').checked=false;rid('date').value=todayStr();rNum();rdraw()}

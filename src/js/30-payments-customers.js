@@ -16,7 +16,7 @@ const invCr=code=>crMap()[code]||0,invRem=(code,d)=>r2(num(d.t)-num(d.pd)-invCr(
 async function adjInvoice(code,delta,no,keep){
   try{const D=LS.get('pst_inv',{});let d=D[code];
     if(CL.u()){let srv=null;try{srv=(await api('adj',{code:code,delta:delta,no:no,keep:!!keep})).d}catch(e){if(!/أمر غير معروف/.test(e.message)){msg((_t("تعذر تحديث الفاتورة")+" ")+code+': '+e.message);return false}}
-      if(srv){D[code]=srv;LS.set('pst_inv',D);if($('code').value===code)S.bv=+srv.ver||0;if(ALL&&ALL.I)ALL.I[code]=Object.assign({},ALL.I[code]||{},{pd:srv.pd,st:srv.st});if($('code').value===code){$('paid').value=srv.pd;$('st').value=srv.st;S.rcs=srv.rcs;calc()}return true}
+      if(srv){D[code]=srv;LS.set('pst_inv',D);if(S.opened===code&&S.bv===srv.ver-1)S.bv=srv.ver;if(ALL&&ALL.I)ALL.I[code]=Object.assign({},ALL.I[code]||{},{pd:srv.pd,st:srv.st});if(S.opened===code){$('paid').value=srv.pd;$('st').value=srv.st;S.rcs=srv.rcs;S.cr=srv.cr!=null?srv.cr:invCr(code);calc()}return true}
       try{d=(await api('get',{code:code})).d}catch(e){}}
     if(!d){msg((_t("الفاتورة")+" ")+code+(" "+_t("غير موجودة")+" — "+_t("لم يُحدَّث المدفوع فيها")));return false}
     d.pd=Math.max(0,r2(num(d.pd)+delta));const t=num(d.t)-invCr(code);
@@ -24,7 +24,7 @@ async function adjInvoice(code,delta,no,keep){
     d.rcs=(d.rcs||[]).filter(x=>x!==no).concat(keep?[no]:[]);d.ts=Date.now();
     D[code]=d;LS.set('pst_inv',D);if(ALL&&ALL.I)ALL.I[code]=Object.assign({},ALL.I[code]||{},{pd:d.pd,st:d.st});
     if(CL.u())await api('save',{code:code,d:d,isNew:false});
-    if($('code').value===code){$('paid').value=d.pd;$('st').value=d.st;S.rcs=d.rcs;calc()}
+    if(S.opened===code){$('paid').value=d.pd;$('st').value=d.st;S.rcs=d.rcs;S.cr=invCr(code);calc()}
     return true}catch(e){msg((_t("تعذر تحديث الفاتورة")+" ")+code+': '+e.message);return false}}
 /* المتبقي في فاتورة كما يراه الوصل المفتوح: بعد الإشعارات الدائنة، ومعه ما سدّده هذا الوصل نفسه من قبل */
 const rLeft=(c,d,A)=>r2(num(d.t)-num(d.pd)-(crMap(A)[c]||0)+(R.alCv[c]!=null?R.alCv[c]:(R.alApplied[c]||0)));
@@ -77,7 +77,7 @@ async function rsave1(){if(!need('rc'))return;if(rid('void').checked&&!need('rc_
   X.alApplied=fin;X.alCv=finCv;d=Object.assign({},d,rAls(X,rc0),{ts:Date.now()});if(here()){R.alApplied=fin;R.alCv=finCv}keep();
   if(CL.u()){if(rPend(no)){qAdd('rsave',no,{d:d,isNew:true});qFlush()} // لم يصل بعد: يُرسله الطابور وصلاً جديداً، فلا يُكتب فوق وصل أخذ رقمه في هذه الأثناء
     else{const p=Object.assign({d:d,isNew:false},sent===1?{}:{bv:bv});try{const rj2=await api('rsave',Object.assign({code:no},p));if(rj2&&rj2.ver!=null)bv=rj2.ver;qDrop('rsave|'+no)}catch(e){if(e.net)qAdd('rsave',no,p)}}}
-  const on=Object.keys(fin),rv2=Object.keys(have).filter(k=>!fin[k]);
+  rVer(no,bv);const on=Object.keys(fin),rv2=Object.keys(have).filter(k=>!fin[k]);
   if(on.length)note+=(" — "+_t("وُزّعت على")+": ")+on.map(k=>k+' ('+f(fin[k])+')').join((_t("،")+" "));
   const un=rcUn(d);if(un>.004)note+=(" — "+_t("رصيد دائن للعميل")+" ")+fm(un,rc0);
   if(vd&&rv2.length)note+=(" — "+_t("عُكس أثر الوصل على الفواتير"));
@@ -106,7 +106,6 @@ function validInv(code){
   if(!S.total&&!S.rows.some(r=>r.name&&r.name.trim())){toast((_t("أضف بنداً واحداً على الأقل")),'err');const i=document.querySelector('#rows input');i&&i.focus();return false}
   if(S.total<0){toast((_t("الإجمالي بالسالب")+" — "+_t("راجع قيمة الخصم")),'err');return false}
   if(num($('paid').value)>S.total+0.005){bad($('paid'),(_t("المدفوع أكبر من الإجمالي")));return false}
-  if(!CL.u()&&S.opened&&code!==S.opened&&LS.get('pst_inv',{})[code]){bad($('code'),(_t("الكود مستخدم لفاتورة محفوظة")+" — "+_t("غيّره")));return false}
   return true}
 function validRc(no){
   if(!no){bad(rid('no'),(_t("رقم الوصل مطلوب")));return false}

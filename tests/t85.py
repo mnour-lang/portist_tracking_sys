@@ -117,6 +117,11 @@ with sync_playwright() as p:
     ok('changed on two devices: nothing is overwritten in silence',rc(y)['notes']=='من الجهاز الثاني' and A.evaluate("k=>!!(QS.get()['rsave|'+k]||{}).err",y),[rc(y)['notes'],A.evaluate("JSON.stringify(QS.get())")[:300]])
     A.click('#bRSave');A.wait_for_function("!RSV");A.wait_for_timeout(300);ok('the current copy is loaded, and nothing is left waiting',A.input_value('#r_notes')=='من الجهاز الثاني' and A.evaluate("!Object.keys(QS.get()).length"),[A.input_value('#r_notes'),A.evaluate("JSON.stringify(QS.get())")[:200]])
 
+    # أُغلق ثم فُتح دون اتصال من نسخة هذا الجهاز، وعُدّل مرتين: يصل بلا تعارض كاذب
+    A.evaluate("rnew()");A.wait_for_timeout(500);A.context.set_offline(True)
+    for t in('الأولى','الثانية'):reopen(A,x);A.fill('#r_notes',t);save(A);A.evaluate("rnew()")
+    A.context.set_offline(False);A.wait_for_timeout(200);A.evaluate("qFlush(true)");A.wait_for_function("!QBUSY");A.wait_for_timeout(200);ok('closed, opened again offline and edited twice: it arrives',rc(x)['notes']=='الثانية' and A.evaluate("!Object.keys(QS.get()).length"),[rc(x)['notes'],A.evaluate("JSON.stringify(QS.get())")[:300]])
+
     # ---------- ملف المشاركة: وصل بلا بضاعة أعرض من ارتفاعه، وكان يُقصّ نصفه ----------
     size=A.evaluate('''async()=>{let o;const cdn=[...document.querySelectorAll('script[src*="cdnjs"]')];for(const u of['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'])if(!cdn.some(s=>s.src===u)){const s=document.createElement('script');s.type='text/plain';s.src=u;document.head.append(s)}
       window.html2canvas=async e=>{const r=e.getBoundingClientRect(),c=document.createElement('canvas');c.width=r.width*2;c.height=r.height*2;return c};window.jspdf={jsPDF:function(x){o=x;['addImage','link','setFontSize','text','addPage'].forEach(k=>this[k]=()=>{})}};

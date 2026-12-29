@@ -20,14 +20,14 @@ class CargoDue(val goods: Boolean, val due: Map<String, Double>)
 /** المتبقي من سعر بيع حمولة المستودع، أو null إن لم يُحدَّد سعرها */
 fun goodsLeft(load: Doc): Double? { val p = load.num("pr"); val d = load.num("pd"); return if (p <= 0) null else if (d <= 0) p else if (d >= p - .005) 0.0 else r3(p - d) }
 fun duesOf(sh: Doc, i: Int, ledger: Ledger, loads: Map<String, Doc>): List<CargoDue> {
-    val c = cargoOf(sh)[i]; val inv = ledger.links(sh).values.filter { l -> l.to.any { it.first == i } && ledger.live(l.invoice) }.map { it.invoice }; val m = LinkedHashMap<String, Double>()
-    inv.forEach { m.merge(curOf(it), it.num("t") - it.num("pd"), Double::plus) }
+    val c = cargoOf(sh)[i]; val inv = ledger.links(sh).values.filter { l -> l.to.any { it.first == i } && ledger.billed(l.invoice) }.map { it.invoice }; val m = LinkedHashMap<String, Double>()
+    inv.forEach { m.merge(curOf(it), ledger.left(it)) { a, b -> r2(a + b) } }
     return listOfNotNull(if (inv.isEmpty()) null else CargoDue(false, m.filterValues { it > .004 }), loads[c.str("wid")]?.let { r -> goodsLeft(r)?.let { left -> CargoDue(true, if (left > 0) mapOf(r.str("pcu").ifEmpty { "$" } to left) else emptyMap()) } })
 }
 /** ما بقي على الشحنة كلها، أو null إن لم يكن لها فواتير ولا أسعار بيع */
 private fun owedOnShip(sh: Doc, cargo: List<Int>, ledger: Ledger, loads: Map<String, Doc>): Map<String, Double>? {
-    val m = LinkedHashMap<String, Double>(); val links = ledger.links(sh).values.filter { ledger.live(it.invoice) }
-    cargoOf(sh).indices.flatMap { i -> links.filter { l -> l.to.any { it.first == i } } }.distinct().forEach { l -> val v = r2(l.invoice.num("t") - l.invoice.num("pd")); if (v > .004) m.merge(curOf(l.invoice), v) { a, b -> r2(a + b) } }
+    val m = LinkedHashMap<String, Double>(); val links = ledger.links(sh).values.filter { ledger.billed(it.invoice) }
+    cargoOf(sh).indices.flatMap { i -> links.filter { l -> l.to.any { it.first == i } } }.distinct().forEach { l -> val v = ledger.left(l.invoice); if (v > .004) m.merge(curOf(l.invoice), v) { a, b -> r2(a + b) } }
     val goods = cargo.flatMap { duesOf(sh, it, ledger, loads) }; goods.filter { it.goods }.forEach { g -> g.due.forEach { (cu, v) -> m.merge(cu, v, Double::plus) } }
     return if (goods.isEmpty()) null else m
 }

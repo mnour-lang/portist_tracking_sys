@@ -22,7 +22,8 @@ class Portal(raw: Doc) {
         /** حصة العميل من الشحنة سُلّمت كلها، ولو بقيت فيها بضاعة لغيره */
         fun received(sh: Doc) = cargoOf(sh).let { l -> l.isNotEmpty() && l.all { it.num("pk") > 0 && it.num("done") >= it.num("pk") } }
         fun stage(sh: Doc) = if (received(sh)) Stage.DELIVERED else Stage.of(sh.str("st"))
-        fun remaining(i: Doc) = r2(i.num("t") - i.num("pd"))
+        /** cr: مجموع الإشعارات الدائنة على الفاتورة كما يرسله الخادم */
+        fun remaining(i: Doc) = r2(i.num("t") - i.num("pd") - i.num("cr"))
         fun hit(q: String, sh: Doc) = norm(q).let { k -> k.isEmpty() || norm((listOf("code", "bl", "cont", "from", "to").map(sh::str) + cargoOf(sh).flatMap { c -> listOf("goods", "cust", "wcode", "rcN").map(c::str) }).joinToString(" ")).contains(k) }
         fun hitLoad(q: String, w: Doc) = norm(q).let { k -> k.isEmpty() || norm(listOf("code", "goods", "cust", "rcN", "rcC").joinToString(" ", transform = w::str)).contains(k) }
         /** تغيّر حالة الشحنات منذ آخر مرة رآها العميل: شحنة جديدة أو مرحلة جديدة */

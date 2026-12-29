@@ -3,6 +3,15 @@ let UIL='ar';try{const v=JSON.parse(localStorage.getItem('pst_ui'));if(v==='en'|
 let CURL=UIL;
 const I18={// رقم الوصل المحفوظ
 'رقم الوصل المحفوظ لا يتغير. لإصداره برقم آخر ألغِه ثم انسخه من قائمة الوصولات':['The number of a saved receipt cannot change. To issue it under another number, void it and then copy it from the receipts list','Kayıtlı makbuzun numarası değişmez. Başka bir numarayla düzenlemek için iptal edin, sonra makbuz listesinden kopyalayın'],
+// رقم الفاتورة المحفوظة
+'رقم الفاتورة المحفوظة لا يتغير. لإصدارها برقم آخر انسخها من قائمة الفواتير، ثم احذف هذه أو ألغِها':['The number of a saved invoice cannot change. To issue it under another number, copy it from the invoices list, then delete or cancel this one','Kayıtlı faturanın numarası değişmez. Başka bir numarayla düzenlemek için fatura listesinden kopyalayın, sonra bunu silin veya iptal edin'],
+'أُخذ الرقم على جهاز آخر قبل أن تصل فاتورتك إلى الخادم. إن أرسلتها إلى العميل فأرسل النسخة الجديدة':['The number was taken on another device before your invoice reached the server. If you already sent it to the customer, send the new copy','Numara, faturanız sunucuya ulaşmadan önce başka bir cihazda alındı. Müşteriye gönderdiyseniz yeni nüshayı gönderin'],
+'لم تُحفظ الفاتورة':['The invoice was not saved','Fatura kaydedilmedi'],
+'تغيير رقم فاتورة':['Change an invoice number','Fatura numarasını değiştir'],
+// الإشعارات الدائنة في الفاتورة وصفحة العميل
+'إشعارات دائنة':['Credit notes','Alacak dekontları'],
+'إشعار دائن على الفاتورة':['Credit note on invoice','Faturaya alacak dekontu'],
+'إشعار مدين على الفاتورة':['Debit note on invoice','Faturaya borç dekontu'],
 // مستندات الحمولات والشحنات
 'مستندات':['Documents','Belgeler'],
 'مستند':['document','belge'],
