@@ -55,7 +55,7 @@ async function qFlush(manual){if(QBUSY||!CL.u()||!ME)return;QBUSY=true;let done=
     try{const pl=Object.assign({},x.pl,{code:x.code,isNew:x.isNew});if(x.a==='shsave'){const old=SHS.get()[x.code];if(old&&old.ver!=null)pl.d=Object.assign({},pl.d,{ver:pl.d.ver!=null?pl.d.ver:old.ver})}
       const j=await api(x.a,pl).catch(e=>{if(e.message==='exists'&&x.a==='save')return iTaken(x,moved);throw e});const Q2=QS.get();delete Q2[k];QS.set(Q2);done++;
       if(x.a==='shsave'&&j.ver!=null){const D=SHS.get();if(D[x.code]){D[x.code].ver=j.ver;SHS.set(D)}if(SH&&SH.code===x.code)SH.ver=j.ver}
-      if(x.a==='rsave'&&x.code===R.opened){R.bv=j.ver;rOpen(x.code);rFresh()}
+      if(x.a==='rsave')rVer(x.code,j.ver);if(x.a==='rsave'&&x.code===R.opened){R.bv=j.ver;rOpen(x.code);rFresh()}
       if(x.a==='save')iSent(j.code||x.code,x.pl.d,j)}
     catch(e){if(e.net)break;const Q2=QS.get();if(Q2[k]){Q2[k].err=e.message==='conflict'?(_t("تعارض: عُدّل هذا السجل من جهاز آخر")):e.message==='exists'?(_t("الرقم مستخدم لسجل آخر على السيرفر")):e.message;QS.set(Q2)}fail.push(x.code+': '+(e.message==='conflict'?(_t("تعارض مع تعديل من جهاز آخر")):e.message))}}
   }finally{QBUSY=false;qBadge()}
@@ -183,6 +183,8 @@ const rPend=k=>!!(QS.get()['rsave|'+k]||{}).isNew,rFixed=()=>!!R.opened&&!rPend(
 function rOpen(k){R.opened=k;const e=rid('no'),on=rFixed();e.readOnly=on;e.title=on?_t(RFIX):'';if(on)e.value=k}
 /* رقم جديد: التالي على هذا الجهاز، ثم التالي على الخادم ما لم يُفتح وصل آخر أو يُكتب رقم باليد قبل وصوله */
 function rNum(){rOpen('');const n=rid('no').value=rnextNo();if(CL.u())api('rnext').then(j=>{if(!R.opened&&rv('no')===n){rid('no').value=j.code;rdraw()}}).catch(()=>{})}
+/* نسخة هذا الجهاز تحمل رقم نسختها على الخادم: وصل يُفتح منها دون اتصال ويُعدّل كان يصل متعارضاً مع نفسه */
+function rVer(no,v){const D=RCL();if(D[no]&&v){D[no].ver=v;LS.set('pst_rc',D)}}
 function rClear(){R.key={};R.applied=false;R.al={};R.alApplied={};R.alCv={};R.alIcu={};R.alx={};R.alSv={};R.alTouched=false;R.sig='';R.autoAmt='';R.fromStmt=null;R.fromShip=null;R.prio=[]}
 /* النسخ وصل جديد بالبيانات نفسها دون توزيع الأصل وفاتورته: تلك الدفعة محسوبة للأصل، والنسخة تُوزَّع على غير المسدَّد الآن */
 function rcopy(){rClear();['inv','why'].forEach(k=>rid(k).value='');rid('void').checked=false;rid('date').value=todayStr();rNum();rdraw()}

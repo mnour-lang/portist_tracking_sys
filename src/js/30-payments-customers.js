@@ -77,7 +77,7 @@ async function rsave1(){if(!need('rc'))return;if(rid('void').checked&&!need('rc_
   X.alApplied=fin;X.alCv=finCv;d=Object.assign({},d,rAls(X,rc0),{ts:Date.now()});if(here()){R.alApplied=fin;R.alCv=finCv}keep();
   if(CL.u()){if(rPend(no)){qAdd('rsave',no,{d:d,isNew:true});qFlush()} // لم يصل بعد: يُرسله الطابور وصلاً جديداً، فلا يُكتب فوق وصل أخذ رقمه في هذه الأثناء
     else{const p=Object.assign({d:d,isNew:false},sent===1?{}:{bv:bv});try{const rj2=await api('rsave',Object.assign({code:no},p));if(rj2&&rj2.ver!=null)bv=rj2.ver;qDrop('rsave|'+no)}catch(e){if(e.net)qAdd('rsave',no,p)}}}
-  const on=Object.keys(fin),rv2=Object.keys(have).filter(k=>!fin[k]);
+  rVer(no,bv);const on=Object.keys(fin),rv2=Object.keys(have).filter(k=>!fin[k]);
   if(on.length)note+=(" — "+_t("وُزّعت على")+": ")+on.map(k=>k+' ('+f(fin[k])+')').join((_t("،")+" "));
   const un=rcUn(d);if(un>.004)note+=(" — "+_t("رصيد دائن للعميل")+" ")+fm(un,rc0);
   if(vd&&rv2.length)note+=(" — "+_t("عُكس أثر الوصل على الفواتير"));
