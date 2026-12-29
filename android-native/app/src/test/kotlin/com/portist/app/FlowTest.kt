@@ -284,7 +284,9 @@ class ReceiptOptionsTest : RecordsFlow() {
         type("رقم الوصل", ""); type("الهاتف", "+90 555"); has("رقم الوصل", next); type("رقم الوصل", "RC-0900"); type("المستلم من الشركة", ""); type("ملاحظات", "الباقي عند التسليم"); type("رقم الشيك / الحوالة / البنك", "TR-1")
         // ورقة A4 في النموذج هي نفسها في صفحة الطباعة
         r.onNodeWithText("معاينة الوصل").performScrollTo(); tap("ورقة A4 كاملة"); shot("91-options"); icon("معاينة الوصل"); await(hasContentDescription("الصفحة 1")); shot("92-preview"); icon("إغلاق")
-        yes("حفظ الوصل"); see("حُفظ الوصل"); yes("طباعة"); see("حجم الملف عند الحفظ والمشاركة"); tall(1.40..1.43); assertTrue(Ui.fullSheet); shot("93-print"); find("بحجم الوصل نفسه"); assertFalse(Ui.fullSheet); tall(.6..1.0); shot("94-fit"); back()
+        yes("حفظ الوصل"); see("حُفظ الوصل"); yes("طباعة"); see("حجم الملف عند الحفظ والمشاركة"); tall(1.40..1.43); assertTrue(Ui.fullSheet); shot("93-print"); find("بحجم الوصل نفسه"); assertFalse(Ui.fullSheet); tall(.6..1.0); shot("94-fit")
+        // نظام الطباعة يرفض السياق المغلَّف بلغة التطبيق، فيؤخذ من السياق الأصلي: هو الشاشة على الجوال، والتطبيق في Robolectric
+        val printer = r.activity.getSystemService(android.print.PrintManager::class.java); assertSame(r.activity.application, printer.javaClass.getDeclaredField("mContext").apply { isAccessible = true }.get(printer)); back()
         val d = ask { receipt("RC-0900") }; assertEquals(listOf("RC-0900", "PST-0005", "", "TR-1", "الباقي عند التسليم", "+90 555"), listOf("no", "inv", "emp", "ref", "notes", "phone").map(d::str)); assertEquals(d.num("t"), allocated(d).getValue("PST-0005"), 0.0)
         // الإلغاء من النموذج، ثم العودة منه بتوزيع جديد
         icon("تعديل الوصل"); see("تعديل الوصل"); see("توزيع المبلغ على الفواتير"); r.onNode(hasText("رقم الوصل") and hasText("RC-0900")).assertIsNotEnabled(); find("وصل ملغى"); type("سبب الإلغاء", "سُجّل بالخطأ"); absent("توزيع المبلغ على الفواتير"); shot("95-void"); yes("حفظ الوصل"); see("حُفظ الوصل"); see("ملغى"); see("سُجّل بالخطأ"); clear(); assertTrue(allocated(ask { receipt("RC-0900") }).isEmpty())

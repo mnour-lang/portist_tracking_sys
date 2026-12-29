@@ -56,7 +56,10 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     private val model by viewModels<AppModel>()
     private val ask = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
-    override fun attachBaseContext(c: Context) = super.attachBaseContext(Ui.wrap(c))
+    /** سياق الشاشة قبل تغليفه بلغة التطبيق: نظام الطباعة يرفض غيره («Can print only from an activity») */
+    private var origin: Context? = null
+    override fun attachBaseContext(c: Context) { origin = c; super.attachBaseContext(Ui.wrap(c)) }
+    override fun getSystemService(name: String): Any? = (if (name == PRINT_SERVICE) origin else null)?.getSystemService(name) ?: super.getSystemService(name)
     override fun onCreate(s: Bundle?) {
         super.onCreate(s); enableEdgeToEdge(); if (s == null) take(intent)
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { model.poll() } }
