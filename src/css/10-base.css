@@ -103,6 +103,9 @@ body.land .sheet{width:297mm;min-height:210mm}
 .paidstamp{position:absolute;top:60mm;inset-inline-start:22mm;transform:rotate(-14deg);border:3px solid #1a9a5b;color:#1a9a5b;font-size:24pt;font-weight:800;padding:1mm 6mm;border-radius:8px;opacity:.55;pointer-events:none;display:none}
 .paidstamp.part{border-color:#d98a00;color:#d98a00;font-size:16pt}
 footer input{width:100%;border:0;background:transparent;text-align:center;font:inherit;font-size:8.5pt;color:var(--muted)}
+/* الحقل للكتابة، والنص المنسَّق فوقه ما لم يكن قيد الكتابة، وفي الطباعة والملف دائماً */
+.ftl{display:inline-block;position:relative;width:100%}#footV{position:absolute;inset:0;padding:1px 2px;overflow:hidden;white-space:nowrap;pointer-events:none}
+#foot:not(:placeholder-shown):not(:focus),.cap #foot{color:transparent}#foot:focus+#footV{display:none}.cap #foot+#footV{display:block}@media print{#foot{color:transparent!important}#foot+#footV{display:block!important}}
 .x{width:auto;white-space:nowrap}.mv{background:none;color:var(--teal-d);padding:0 3px;font-size:11pt}
 .bd{font-size:8.5pt;padding:1px 8px;border-radius:10px;background:var(--tint);color:var(--teal-d)}.s-paid{background:#e0f5ea;color:#157a48}.s-partial{background:#fff1d6;color:#a86a00}.s-sent{background:#e4ecfb;color:#244fa8}
 .lb{cursor:pointer;display:inline-block}
@@ -130,7 +133,7 @@ button.ib.dl:hover,button.ib.dl:focus-visible{background:#fdeaed;color:#c0392b}
 .rform h3{margin:0 0 8px;color:var(--teal-d);font-size:12pt}
 .rg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .rg label{display:flex;flex-direction:column;font-size:9pt;color:var(--muted);gap:2px}
-.rg input,.rg select{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:10pt;color:var(--ink);background:#fff;width:100%}
+.rg input,.rg select{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:10pt;color:var(--ink);background:#fff;width:100%}#r_no[readonly]{background:var(--tint);color:var(--muted);cursor:default}
 .rg .w2{grid-column:span 2}.rg .w4{grid-column:1/-1}
 .rform .chk{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:10pt;color:var(--ink);margin-top:6px}
 .rform .chk input{width:auto}

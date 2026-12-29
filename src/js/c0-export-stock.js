@@ -204,7 +204,7 @@ async function routeTo(h,boot){
       case 'invoice':{if(!need('inv'))break;if(p[1]==='new'||!p[1]){setMode('i');newInv();break}
         const d=CL.u()?(await api('get',{code:p[1]})).d:LS.get('pst_inv',{})[p[1]];if(!d){nf();break}load(d);S.opened=p[1];setClean('i',true);setMode('i');break}
       case 'receipt':{if(!need('rc'))break;if(p[1]==='new'||!p[1]){setMode('r');rnew();break}
-        const d=CL.u()?(await api('rget',{code:p[1]})).d:RCL()[p[1]];if(!d){nf();break}rload(d);R.opened=p[1];setMode('r');break}
+        const d=CL.u()?(await api('rget',{code:p[1]})).d:RCL()[p[1]];if(!d){nf();break}rload(d);rOpen(p[1]);setMode('r');break}
       default:nf()}
   }catch(e){toast(_t('تعذر فتح الرابط')+': '+(e.message||''),'err')}
   finally{RT.go=false;RT.cur=stateHash()||h;if(location.hash!==RT.cur)history.replaceState(null,'',RT.cur)}}

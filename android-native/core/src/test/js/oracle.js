@@ -5,11 +5,11 @@ const files = Object.fromEntries(fs.readdirSync(src).map(f => [f, fs.readFileSyn
 const grab = start => { for (const f in files) { const L = files[f], i = L.findIndex(x => x.startsWith(start)); if (i < 0) continue; let j = i + 1; while (j < L.length && (/^\s+\S/.test(L[j]) || /^\{id:/.test(L[j]))) j++; return L.slice(i, j).join('\n'); } throw new Error('لم يُعثر على ' + start); };
 const starts = ['function normNum(', 'const num=', 'const r2=', 'const DEF=', 'function val(', 'const quickCols', 'const nk=', 'const isNote=', 'function custMap(', 'const cKey=', 'const rcAlMap', 'function rcSvMap(', 'const finKey=', 'function shShares(', 'let SHIXC', 'function shIx(', 'let SHCXC', 'function shCx(', 'function shLinks(', 'const COSTT=', 'const cstPaid=', 'const cstRem=', 'function dist(', 'const revPol=', 'function shFin(', 'const finOf=', 'const qtLineT=', 'function qtCalc(',
   // الأوراق المطبوعة وكشف الحساب ورسائل واتساب
-  'const U0=', 'function w3(', 'function wordsAr(', 'const CN=', 'function hash(', 'const f=', 'const fm=', 'const esc=', 'const sub=', 'function L(', 'function Lt(', 'const RTX=', 'const RM=', 'function wl(', 'function rcCopy(', 'const rcEnt=', 'const rcCvMap=', 'const rcFor=', 'const rcIsMoney=', 'const rcUn=',
+  'const U0=', 'function w3(', 'function wordsAr(', 'const CN=', 'function hash(', 'const f=', 'const fm=', 'const esc=', 'const footT=', 'const sub=', 'function L(', 'function Lt(', 'const RTX=', 'const RM=', 'function wl(', 'function rcCopy(', 'const rcEnt=', 'const rcCvMap=', 'const rcFor=', 'const rcIsMoney=', 'const rcUn=',
   'let CRC=', 'function crMap(', 'const invCr=', 'function docsOf(', 'function sumOf(', 'function ledgerOf(', 'const SX=', 'function sDraw(', 'function consInvs(', 'const consIdx=', 'const pkDone=', 'const dlKey=', 'function shStat(', 'function shStage(', 'function routeH(', 'const shHdr=', 'const shKV=', 'const shFt=',
   'function noteSheet(', 'function shReceipt(', 'function shStatusSheet(', 'function qtBankHtml(', 'const qtNl=', 'function qtDoc(', 'const r3=', 'function whCalc(', 'function whState(', 'function whPay(', 'const whPayTxt=', 'const whStLabel=', 'const whDlLine=', 'function whStLine(', 'function whMsg(', 'function whMsgCons(', 'const byCode=', 'function findCust(',
   // توزيع الوصولات وتحصيلات التسليم
-  'function rcFxSv(', 'function rConv(', 'function rAllocRows(', 'function rAuto(', 'const curGet=', 'function curRate(', 'function codInvs(', 'function codAlloc(',
+  'function rcFxSv(', 'function rConv(', 'const rLeft=', 'function rAllocRows(', 'function rAuto(', 'const curGet=', 'function curRate(', 'function codInvs(', 'function codAlloc(',
   // لوحة المؤشرات
   'const DS=', 'function dRange(', 'const dIn=', 'function dashData(',
   // التكاليف والتدقيق
