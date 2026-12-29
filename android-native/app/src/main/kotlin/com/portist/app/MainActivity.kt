@@ -56,7 +56,10 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     private val model by viewModels<AppModel>()
     private val ask = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
-    override fun attachBaseContext(c: Context) = super.attachBaseContext(Ui.wrap(c))
+    /** سياق الشاشة قبل تغليفه بلغة التطبيق: نظام الطباعة يرفض غيره («Can print only from an activity») */
+    private var origin: Context? = null
+    override fun attachBaseContext(c: Context) { origin = c; super.attachBaseContext(Ui.wrap(c)) }
+    override fun getSystemService(name: String): Any? = (if (name == PRINT_SERVICE) origin else null)?.getSystemService(name) ?: super.getSystemService(name)
     override fun onCreate(s: Bundle?) {
         super.onCreate(s); enableEdgeToEdge(); if (s == null) take(intent)
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { model.poll() } }
@@ -162,7 +165,7 @@ fun NavController.tab(route: String) = navigate(route) { popUpTo(graph.findStart
             composable("reset") { ResetScreen(model, d, back) }
             composable("syslog") { SystemLogScreen(model, back) }
             composable("receipt/{c}") { ReceiptScreen(model, d, u, it.arg("c"), nav) }
-            composable("receiptedit/{k}") { ReceiptEditScreen(model, d, it.arg("k"), nav) }
+            composable("receiptedit/{k}") { ReceiptEditScreen(model, d, u, it.arg("k"), nav) }
             composable("dash") { DashScreen(model, d, u, nav) }
             composable("audit") { AuditScreen(model, d, nav) }
             composable("export") { ExportScreen(model, d, u, back) }

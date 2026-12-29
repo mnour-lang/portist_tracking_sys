@@ -113,18 +113,18 @@ private class PdfPrint(private val f: File, private val pages: Int) : PrintDocum
 // ---------- المعاينة ----------
 @Composable fun PaperScreen(model: AppModel, d: Data, kind: String, id: String, sub: String, back: () -> Unit) {
     val ctx = LocalContext.current; val busy = remember { mutableStateOf(false) }; var src by remember { mutableStateOf<Sheet0?>(null) }; var look by remember { mutableStateOf(Look()) }; var lang by rememberSaveable { mutableStateOf("") }; var failed by remember { mutableStateOf(false) }
-    var art by remember { mutableStateOf<Pair<Paper, PaperDraw>?>(null) }; var zoom by remember { mutableStateOf<Int?>(null) }; var parcel by remember { mutableStateOf<Parcel0?>(null) }
+    var art by remember { mutableStateOf<Drawn?>(null) }; var zoom by remember { mutableStateOf<Int?>(null) }; var parcel by remember { mutableStateOf<Parcel0?>(null) }
     fun load() = model.act(busy) { failed = true; coroutineScope { val l = async { model.look() }; val s = model.sheet(kind, id, sub, d); look = l.await(); if (lang.isEmpty()) lang = s.lang; src = s }; failed = false }
     LaunchedEffect(Unit) { if (src == null) load() }
-    LaunchedEffect(src, lang) { src?.let { s -> art = withContext(Dispatchers.Default) { val p = s.make(Lang(lang)); p to PaperDraw(ctx, p, look) } } }
-    fun file(then: suspend (File) -> Unit) { val a = art ?: return; model.act(busy) { val f = try { withContext(Dispatchers.IO) { a.second.pdf(papers(ctx)) } } catch (_: java.io.IOException) { throw ApiException("لا مساحة كافية لتجهيز الملف") }; then(f) } }
+    LaunchedEffect(src, lang, Ui.fullSheet) { src?.let { s -> art = withContext(Dispatchers.Default) { drawn(ctx, s.make(Lang(lang)), look) } } }
+    fun file(then: suspend (File) -> Unit) { val a = art ?: return; model.act(busy) { val f = try { withContext(Dispatchers.IO) { a.pdf(papers(ctx)) } } catch (_: java.io.IOException) { throw ApiException("لا مساحة كافية لتجهيز الملف") }; then(f) } }
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { u -> if (u != null) file { f -> val ok = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openOutputStream(u, "wt")!!.use { o -> f.inputStream().use { it.copyTo(o) } } }.isSuccess }; model.say(if (ok) "حُفظ الملف" else "تعذر حفظ الملف في هذا المكان") } }
     val ready = art != null && !busy.value
     Page(when (kind) { "invoice" -> if (d.invoices[id]?.str("note").isNullOrEmpty()) "طباعة الفاتورة" else "طباعة الإشعار"; "receipt" -> "طباعة الوصل"; "quote" -> "طباعة عرض السعر"; "statement" -> "كشف حساب"; "delivery" -> "وصل تسليم"; "ops" -> "تقرير التسليم"; "profit" -> "تقرير الربحية"; "profits" -> "ملخص الأرباح"; "ledger" -> "سجل التكاليف"; "notice" -> "إشعار تسليم"; else -> "حالة الشحنة" }, back, busy = busy.value, actions = { src?.let { s -> LangMenu(lang, s.langs) { lang = it } } }, bottom = {
         Dock { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Button({ file { parcel = Parcel0(listOf(ctx.out(it)), "application/pdf", art!!.first.say) } }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = ready, shape = MaterialTheme.shapes.medium) { Text("إرسال عبر واتساب", maxLines = 1) }
-            Tool(Icons.Outlined.Share, "مشاركة", 52.dp, ready) { file { if (!send(ctx, listOf(ctx.out(it)), "application/pdf", art!!.first.say, "")) model.say("لا يوجد تطبيق للمشاركة") } }
-            Tool(Icons.Outlined.Print, "طباعة", 52.dp, ready) { file { f -> val a = art!!; try { (ctx.getSystemService(Context.PRINT_SERVICE) as PrintManager).print(f.name, PdfPrint(f, a.second.count), PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4.let { if (a.first.land) it.asLandscape() else it.asPortrait() }).build()) } catch (e: Exception) { model.say("الطباعة غير متاحة على هذا الجهاز") } } }
+            Button({ file { parcel = Parcel0(listOf(ctx.out(it)), "application/pdf", art!!.paper.say) } }, Modifier.weight(1f).heightIn(min = 52.dp), enabled = ready, shape = MaterialTheme.shapes.medium) { Text("إرسال عبر واتساب", maxLines = 1) }
+            Tool(Icons.Outlined.Share, "مشاركة", 52.dp, ready) { file { if (!send(ctx, listOf(ctx.out(it)), "application/pdf", art!!.paper.say, "")) model.say("لا يوجد تطبيق للمشاركة") } }
+            Tool(Icons.Outlined.Print, "طباعة", 52.dp, ready) { model.act(busy) { val a = art!!.paper.let { p -> withContext(Dispatchers.Default) { drawn(ctx, p, look, true) } }; try { val f = withContext(Dispatchers.IO) { a.pdf(File(papers(ctx), "print")) }; (ctx.getSystemService(Context.PRINT_SERVICE) as PrintManager).print(f.name, PdfPrint(f, a.count), PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4.let { if (a.paper.land) it.asLandscape() else it.asPortrait() }).build()) } catch (_: java.io.IOException) { throw ApiException("لا مساحة كافية لتجهيز الملف") } catch (_: RuntimeException) { model.say("الطباعة غير متاحة على هذا الجهاز") } } }
             Tool(Icons.Outlined.Download, "حفظ الملف", 52.dp, ready) { file { try { saver.launch(it.name) } catch (_: ActivityNotFoundException) { model.say("لا يوجد تطبيق ملفات على هذا الجهاز") } } }
         } }
     }) { p ->
@@ -132,23 +132,29 @@ private class PdfPrint(private val f: File, private val pages: Int) : PrintDocum
         if (a == null) { if (failed && !busy.value) Column(Modifier.padding(p).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { Empty("تعذر تجهيز المستند", "تحقق من الاتصال ثم أعد المحاولة"); OutlinedButton({ load() }, Modifier.heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) { Text("إعادة المحاولة") } } else Box(Modifier.padding(p).fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }; return@Page }
         LazyColumn(Modifier.fillMaxSize().padding(p), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             src?.gaps?.let { if (it.isNotEmpty()) item { Notice("بيانات توزيع ناقصة، استكملها قبل التسليم", it) } }
-            items((0 until a.second.count).toList()) { i -> val b by picture(a.second, i, 1240)
-                Box(Modifier.fillMaxWidth().aspectRatio(a.second.w / a.second.h.toFloat()).shadow(3.dp, MaterialTheme.shapes.extraSmall).background(Color.White).clickable(onClickLabel = tr("تكبير الصفحة")) { zoom = i }) { b?.let { Image(it.asImageBitmap(), tr("الصفحة ${i + 1} من ${a.second.count}"), Modifier.fillMaxSize()) } } }
+            if (kind == "receipt") item { SheetSize() }
+            items((0 until a.count).toList()) { i -> PageView(a, i) { zoom = i } }
         }
     }
     parcel?.let { ToWhatsApp(model, it) { parcel = null } }
-    zoom?.let { i -> art?.let { a -> if (i < a.second.count) Zoom(a.second, i) { zoom = null } } }
+    zoom?.let { i -> art?.let { a -> if (i < a.count) Zoom(a, i) { zoom = null } } }
 }
-@Composable private fun picture(a: PaperDraw, i: Int, px: Int) = produceState<Bitmap?>(null, a, i) { value = withContext(Dispatchers.Default) { try { a.bitmap(i, px) } catch (_: OutOfMemoryError) { null } } }
+/** صفحة من المستند كما ستُطبع، وتُكبَّر بالضغط */
+@Composable fun PageView(a: Drawn, i: Int, zoom: () -> Unit) { val b by picture(a, i, 1240)
+    Box(Modifier.fillMaxWidth().aspectRatio(a.w / a.h.toFloat()).shadow(3.dp, MaterialTheme.shapes.extraSmall).background(Color.White).clickable(onClickLabel = tr("تكبير الصفحة"), onClick = zoom)) { b?.let { Image(it.asImageBitmap(), tr("الصفحة ${i + 1} من ${a.count}"), Modifier.fillMaxSize()) } } }
+/** حجم ملف الوصل، كما في نموذج الوصل على الموقع */
+@Composable fun SheetSize() { val ctx = LocalContext.current; Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { Muted("حجم الملف عند الحفظ والمشاركة")
+    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { listOf(false to "بحجم الوصل نفسه", true to "ورقة A4 كاملة").forEach { (v, n) -> Choice(v == Ui.fullSheet, n) { Ui.sheet(ctx, v) } } } } }
+@Composable private fun picture(a: Drawn, i: Int, px: Int) = produceState<Bitmap?>(null, a, i) { value = withContext(Dispatchers.Default) { try { a.bitmap(i, px) } catch (_: OutOfMemoryError) { null } } }
 @Composable private fun LangMenu(now: String, langs: List<Pair<String, String>>, set: (String) -> Unit) { var open by remember { mutableStateOf(false) }
     Box { TextButton({ open = true }) { Icon(Icons.Outlined.Translate, "لغة المستند", Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)); Text(langs.firstOrNull { it.first == now }?.second ?: now) }; DropdownMenu(open, { open = false }) { langs.forEach { (k, n) -> DropdownMenuItem({ Text(n) }, { open = false; set(k) }, trailingIcon = { if (k == now) Icon(Icons.Outlined.Check, "المختارة") }) } } } }
 
-@Composable private fun Zoom(a: PaperDraw, i: Int, close: () -> Unit) = Dialog(close, DialogProperties(usePlatformDefaultWidth = false)) {
+@Composable internal fun Zoom(a: Drawn, i: Int, close: () -> Unit) = Dialog(close, DialogProperties(usePlatformDefaultWidth = false)) {
     val b by picture(a, i, 2000); var z by remember { mutableFloatStateOf(1f) }; var off by remember { mutableStateOf(Offset.Zero) }; var area by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     fun move(o: Offset) { val mx = area.width * (z - 1) / 2; val my = area.height * (z - 1) / 2; off = Offset(o.x.coerceIn(-mx, mx), o.y.coerceIn(-my, my)) }
     val ts = rememberTransformableState { k, pan, _ -> z = (z * k).coerceIn(1f, 6f); move(off + pan) }
     Box(Modifier.fillMaxSize().background(Color(0xFF20282A)).systemBarsPadding().clip(androidx.compose.ui.graphics.RectangleShape).pointerInput(Unit) { detectTapGestures(onDoubleTap = { z = if (z > 1f) 1f else 2.5f; move(Offset.Zero) }) }.transformable(ts), Alignment.Center) {
-        val x = b; if (x == null) CircularProgressIndicator() else Image(x.asImageBitmap(), tr("الصفحة ${i + 1}"), Modifier.fillMaxWidth().aspectRatio(a.w / a.h.toFloat()).onSizeChanged { area = it }.graphicsLayer { scaleX = z; scaleY = z; translationX = off.x; translationY = off.y })
+        val x = b; if (x == null) CircularProgressIndicator() else Image(x.asImageBitmap(), tr("الصفحة ${i + 1}"), Modifier.aspectRatio(a.w / a.h.toFloat()).onSizeChanged { area = it }.graphicsLayer { scaleX = z; scaleY = z; translationX = off.x; translationY = off.y })
         IconButton(close, Modifier.align(Alignment.TopStart).padding(8.dp).background(Color(0x99000000), androidx.compose.foundation.shape.CircleShape)) { Icon(Icons.Outlined.Close, "إغلاق", tint = Color.White) }
     }
 }

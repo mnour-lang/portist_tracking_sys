@@ -1,7 +1,9 @@
 /* ===== i18n: لغة الواجهة والتقارير والمخرجات (ar / en / tr) ===== */
 let UIL='ar';try{const v=JSON.parse(localStorage.getItem('pst_ui'));if(v==='en'||v==='tr')UIL=v}catch(e){}
 let CURL=UIL;
-const I18={// مستندات الحمولات والشحنات
+const I18={// رقم الوصل المحفوظ
+'رقم الوصل المحفوظ لا يتغير. لإصداره برقم آخر ألغِه ثم انسخه من قائمة الوصولات':['The number of a saved receipt cannot change. To issue it under another number, void it and then copy it from the receipts list','Kayıtlı makbuzun numarası değişmez. Başka bir numarayla düzenlemek için iptal edin, sonra makbuz listesinden kopyalayın'],
+// مستندات الحمولات والشحنات
 'مستندات':['Documents','Belgeler'],
 'مستند':['document','belge'],
 'مستند واحد':['1 document','1 belge'],

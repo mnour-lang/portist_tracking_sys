@@ -145,6 +145,7 @@ private fun code1(s: String) = if (s.isEmpty()) "" else ltr(s)
                     DropdownMenuItem({ Text("مشاركة المعلومات والصور") }, { more = false; share() }); DropdownMenuItem({ Text("ورقة حالة الشحنة") }, { more = false; nav.go("paper", "status", code, id) })
                     if (u.can("ship") && noticeable(c)) DropdownMenuItem({ Text(if (note == null) "إصدار إشعار تسليم" else "تعديل إشعار التسليم") }, { more = false; nav.go("noticeedit", code, id) })
                     if (u.can("inv") && !closed(sh) && c.str("cust").isNotBlank()) DropdownMenuItem({ Text("إنشاء فاتورة للحمولة") }, { more = false; nav.go("invoiceedit", "cargo:$code:$id") })
+                    if (u.can("rc") && c.str("cust").isNotBlank()) DropdownMenuItem({ Text("وصل استلام من العميل") }, { more = false; nav.go("receiptedit", "cargo:$code:$id") })
                     if (u.can("ship") && !posted(sh)) { DropdownMenuItem({ Text("تعديل الحمولة") }, { more = false; nav.go("cargo", code, id) }); if (c.docs("dl").isEmpty()) DropdownMenuItem({ Text("حذف الحمولة", color = MaterialTheme.colorScheme.error) }, { more = false; remove() }) }
                 } } }
         Muted(listOf(own(c.str("goods")), c.str("wcode").let { if (it.isEmpty()) "" else ltr(it) }).filter { it.isNotEmpty() }.joinToString(" · "))

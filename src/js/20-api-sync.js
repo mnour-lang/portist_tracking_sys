@@ -45,12 +45,14 @@ async function api(a,d){let j,r;const usedTok=!!(ME&&ME.tok),wait=API_RO[a]?[120
 const QS={get:()=>LS.get('pst_q',{}),set:v=>LS.set('pst_q',v)};
 function qAdd(a,code,pl){const Q=QS.get(),k=a+'|'+code,o=Q[k];Q[k]={a:a,code:code,pl:pl,t:Date.now(),isNew:o?o.isNew:!!pl.isNew};QS.set(Q);qBadge()}
 function qBadge(){const b=$('qBadge');if(!b)return;const Q=Object.values(QS.get()),kq=Object.keys(LS.get('pst_kq',{})).length,n=Q.length+kq,bad=Q.filter(x=>x.err).length;b.style.display=n?'':'none';b.textContent=(bad?'! ':'')+n+(" "+_t("بانتظار المزامنة"));b.className='ss '+(bad?'dirty':'');b.title=bad?(_t("بعضها يحتاج تدخلك")+" — "+_t("اضغط للتفاصيل")):(_t("سيُعاد الإرسال تلقائياً عند توفر الاتصال")+" — "+_t("اضغط للمحاولة الآن"))}
+function qDrop(k){const Q=QS.get();if(Q[k]){delete Q[k];QS.set(Q);qBadge()}}
 let QBUSY=false;
 async function qFlush(manual){if(QBUSY||!CL.u()||!ME)return;QBUSY=true;let done=0,fail=[];
   try{const Q=QS.get();for(const k of Object.keys(Q)){const x=Q[k];if(x.err&&!manual)continue;
     try{const pl=Object.assign({},x.pl,{code:x.code,isNew:x.isNew});if(x.a==='shsave'){const old=SHS.get()[x.code];if(old&&old.ver!=null)pl.d=Object.assign({},pl.d,{ver:pl.d.ver!=null?pl.d.ver:old.ver})}
       const j=await api(x.a,pl);const Q2=QS.get();delete Q2[k];QS.set(Q2);done++;
-      if(x.a==='shsave'&&j.ver!=null){const D=SHS.get();if(D[x.code]){D[x.code].ver=j.ver;SHS.set(D)}if(SH&&SH.code===x.code)SH.ver=j.ver}}
+      if(x.a==='shsave'&&j.ver!=null){const D=SHS.get();if(D[x.code]){D[x.code].ver=j.ver;SHS.set(D)}if(SH&&SH.code===x.code)SH.ver=j.ver}
+      if(x.a==='rsave'&&x.code===R.opened){R.bv=j.ver;rOpen(x.code);rFresh()}}
     catch(e){if(e.net)break;const Q2=QS.get();if(Q2[k]){Q2[k].err=e.message==='conflict'?(_t("تعارض: عُدّل هذا السجل من جهاز آخر")):e.message==='exists'?(_t("الرقم مستخدم لسجل آخر على السيرفر")):e.message;QS.set(Q2)}fail.push(x.code+': '+(e.message==='conflict'?(_t("تعارض مع تعديل من جهاز آخر")):e.message))}}
   }finally{QBUSY=false;qBadge()}
   if(done)toast((_t("تمت مزامنة")+" ")+done+(" "+_t("عنصر مع الخادم")));
@@ -102,27 +104,42 @@ function rcCopy(i,lay){
   h+=row('notes',esc(rv('notes')));
   if(vd&&rv('why'))h+=`<div class="rc-row"><span>${_t("سبب الإلغاء")}</span><b>${esc(rv('why'))}</b></div>`;
   h+=`<div class="rc-sig"><div><span>${L(...RTX.giver)}</span><i></i><span>${esc(rv('from'))}</span></div><div class="rc-st"><img src="${$('stampImg').getAttribute('src')||''}" alt=""></div><div><span>${L(...RTX.taker)}</span><i></i><span>${esc(rv('emp'))}</span></div></div>`;
-  h+=`<div class="rc-ft"><div class="rqr"></div><div>${esc($('foot').value)}${$('foot').value?'<br>':''}<b>Portist Lojistik</b> · Import &amp; Export</div></div>`;
+  h+=`<div class="rc-ft"><div class="rqr"></div><div>${footH()}<b>Portist Lojistik</b> · Import &amp; Export</div></div>`;
   if(vd)h+=`<div class="rc-void">${esc(Lt(RTX.void))}</div>`;
   return h+'</div>'}
 rcCopy=withDoc(rcCopy);
-function invData(c){return LS.get('pst_inv',{})[c]||LISTD[c]||null}
-function rInvInfo(){const c=rv('inv').trim(),el=$('r_invinfo');if(!c||/[,+]/.test(c)){el.innerHTML='';return}const d=invData(c);
-  if(!d){el.innerHTML=(_t("الفاتورة")+" ")+esc(c)+(" "+_t("غير موجودة في الفواتير المحفوظة")+".");return}
-  const rm=Math.max(0,num(d.t)-num(d.pd));
-  el.innerHTML=(_t("الفاتورة")+" ")+esc(c)+' — '+esc(d.rcv||'')+(" — "+_t("الإجمالي")+" <b>")+f(num(d.t))+' '+esc(d.cur||'')+("</b> — "+_t("المتبقي")+" <b>")+f(rm)+'</b> <button class="b2" type="button" id="r_fill" data-rm="'+rm+'" data-cur="'+esc(d.cur||'')+("\">"+_t("تعبئة المبلغ بالمتبقي")+"</button>")}
+function invData(c){return (ALL&&ALL.I[c])||LS.get('pst_inv',{})[c]||LISTD[c]||null}
+/* سطر الفاتورة المرتبطة: مصدره ومتبقيه كما في جدول التوزيع تحته. لا يُعاد رسمه إن لم يتغير، وإلا ضاعت النقرة الأولى على زره */
+function rInvInfo(){const c=rv('inv').trim(),el=$('r_invinfo'),put=h=>{if(el._h!==h)el.innerHTML=el._h=h};if(!c||/[,+]/.test(c)){put('');return}const d=invData(c);
+  if(!d){put((_t("الفاتورة")+" ")+esc(c)+(" "+_t("غير موجودة في الفواتير المحفوظة")+"."));return}
+  const rm=Math.max(0,rLeft(c,d));
+  put((_t("الفاتورة")+" ")+esc(c)+' — '+esc(d.rcv||'')+(" — "+_t("الإجمالي")+" <b>")+f(num(d.t))+' '+esc(d.cur||'')+("</b> — "+_t("المتبقي")+" <b>")+f(rm)+'</b> <button class="b2" type="button" id="r_fill" data-rm="'+rm+'" data-cur="'+esc(d.cur||'')+("\">"+_t("تعبئة المبلغ بالمتبقي")+"</button>"))}
 function refInv(){const ks=Object.keys(Object.assign({},LISTD,LS.get('pst_inv',{})));$('rinv').innerHTML=ks.map(k=>`<option value="${esc(k)}">`).join('')}
 function rdraw(){
   const t=rv('type');{const x=rfit();document.body.classList.toggle('rfit',x);document.documentElement.classList.toggle('rfit',x)}LS.set('pst_rpage',rv('page'));
   document.querySelectorAll('#rform [data-k="m"]').forEach(e=>e.style.display=t==='goods'?'none':'');
   $('r_goods').style.display=t==='money'?'none':'';
+  rAllocTick(); // قبل الورقة: التوزيع يكتب رقم الفاتورة المرتبطة، والورقة تذكره
   $('rpaper').innerHTML=rcCopy(0,'one');
   document.querySelectorAll('#rpaper .rqr').forEach(el=>{try{const a=r2(rv('amt')),c=rv('cur'),q=qrcode(0,'M');q.addData('PORTIST|'+rv('no')+'|'+rv('date')+'|'+a.toFixed(2)+c+'|'+hash({code:rv('no'),date:rv('date'),t:a,cur:c}));q.make();el.innerHTML=q.createSvgTag(2,0)}catch(e){el.innerHTML='';qrRetry(()=>{try{rdraw()}catch(_){}})}});
-  rInvInfo();rAllocTick();
+  rInvInfo();
 }
+/* وصلت بيانات الخادم: التوزيع والمتبقي والورقة من جديد */
+function rFresh(){if(S.mode==='r'){R.sig='';rdraw()}}
 function ritems(){$('r_itb').innerHTML=R.items.map((x,i)=>`<div class="cr" data-i="${i}"><input data-f="d" placeholder="${_t("وصف الصنف")}" value="${esc(x.d)}" style="flex:2;max-width:none"><input data-f="q" type="number" step="any" placeholder="${_t("العدد")}" value="${esc(x.q)}" style="width:70px"><input data-f="w" type="number" step="any" placeholder="${_t("الوزن كغ")}" value="${esc(x.w)}" style="width:85px"><select data-f="c"><option value="">${_t("سليمة")}</option><option value="n"${x.c==='n'?' selected':''}>${_t("بها ملاحظة")}</option></select><input data-f="nt" placeholder="${_t("ملاحظة الحالة")}" value="${esc(x.nt)}" style="width:130px"><button type="button" class="ib dl" data-rm="${i}" title="${_t("حذف الصنف")}">${IC.del}</button></div>`).join('')}
-function rsnap(){const o={};RK.forEach(k=>o[k]=rv(k));o.void=rid('void').checked;o.items=JSON.parse(JSON.stringify(R.items));o.alApplied=Object.entries(R.alApplied||{}).map(([inv,amt])=>{const e={inv:inv,amt:amt},ic=R.alIcu[inv];if(ic&&ic!==(rv('cur')||'$')){e.icu=ic;e.cv=R.alCv[inv];const x=R.alx[inv]||{};if(num(x.eq)>0)e.eq=x.eq;else if(num(x.rate)>0)e.rate=x.rate}const cv0=e.cv!=null?num(e.cv):num(amt),old=R.alSv&&R.alSv[inv];let f=null;if(old&&Math.abs(num(old.amt)-num(amt))<.005&&Math.abs(num(old.cv)-cv0)<.005)f=old;else{f=rcFxSv(inv,num(amt),rv('cur')||'$');R.alSv=R.alSv||{};if(f)R.alSv[inv]={amt:amt,cv:cv0,sv:f.sv,scu:f.scu,est:f.est};else delete R.alSv[inv]}if(f&&f.sv!=null){e.sv=f.sv;e.scu=f.scu;if(f.est)e.est=1}return e});o.applied=o.alApplied.length>0;o.lang=S.lang;o.ts=Date.now();o.code=o.no;o.rcv=o.from;o.t=r2(o.amt);o.st=o.void?'void':'valid';o.pd=0;return o}
-function rload(d){R.bv=+d.ver||0;RK.forEach(k=>rid(k).value=d[k]==null?'':d[k]);rid('void').checked=!!d.void;rid('apply').checked=false;R.items=JSON.parse(JSON.stringify(d.items&&d.items.length?d.items:[{}]));R.applied=!!d.applied;R.alApplied=rcAlMap(d);R.alCv=rcCvMap(d);R.alIcu={};R.alx={};R.alSv={};rcEnt(d).forEach(e=>{if(e.sv!=null)R.alSv[e.inv]={amt:e.amt,cv:e.cv!=null?e.cv:e.amt,sv:e.sv,scu:e.scu,est:e.est};if(e.icu){R.alIcu[e.inv]=e.icu;R.alx[e.inv]={rate:e.rate||'',eq:e.eq||''}}});R.al=Object.assign({},R.alApplied);R.alTouched=true;R.sig='';if(d.lang&&d.lang!==S.lang)setLang(d.lang);ritems();rdraw();loadAll().then(()=>{if(S.mode==='r'){R.sig='';rAllocTick()}})}
-function rnew(){['from','phone','amt','ref','for','inv','bl','notes','why'].forEach(k=>rid(k).value='');rid('type').value='money';rid('method').value='cash';rid('void').checked=false;rid('apply').checked=false;R.items=[{}];R.applied=false;R.opened='';R.al={};R.alApplied={};R.alCv={};R.alIcu={};R.alx={};R.alSv={};R.alTouched=false;R.sig='';R.autoAmt='';R.fromStmt=null;R.fromShip=null;R.prio=[];
-  rid('date').value=todayStr();rid('no').value=rnextNo();rid('cur').value=$('cur').value||'$';rid('page').value=LS.get('pst_rpage','fit');
-  if(CL.u())api('rnext').then(j=>{rid('no').value=j.code;rdraw()}).catch(()=>{});ritems();rdraw()}
+/* التوزيع كما يُكتب في الوصل: عملة الفاتورة وقيمتها إن اختلفت عن عملته، والقيمة المثبتة بعملة الشحنة. X: حالة الوصل المعروض (R) أو لقطة منها وقت الحفظ */
+function rAls(X,cur){const L=Object.entries(X.alApplied||{}).map(([inv,amt])=>{const e={inv:inv,amt:amt},ic=X.alIcu[inv];if(ic&&ic!==cur){e.icu=ic;e.cv=X.alCv[inv];const x=X.alx[inv]||{};if(num(x.eq)>0)e.eq=x.eq;else if(num(x.rate)>0)e.rate=x.rate}const cv0=e.cv!=null?num(e.cv):num(amt),old=X.alSv&&X.alSv[inv];let f=null;if(old&&Math.abs(num(old.amt)-num(amt))<.005&&Math.abs(num(old.cv)-cv0)<.005)f=old;else{f=rcFxSv(inv,num(amt),cur);X.alSv=X.alSv||{};if(f)X.alSv[inv]={amt:amt,cv:cv0,sv:f.sv,scu:f.scu,est:f.est};else delete X.alSv[inv]}if(f&&f.sv!=null){e.sv=f.sv;e.scu=f.scu;if(f.est)e.est=1}return e});return{alApplied:L,applied:L.length>0}}
+function rsnap(){const o={};RK.forEach(k=>o[k]=rv(k));o.void=rid('void').checked;o.items=JSON.parse(JSON.stringify(R.items));Object.assign(o,rAls(R,o.cur||'$'));o.lang=S.lang;o.ts=Date.now();o.code=o.no;o.rcv=o.from;o.t=r2(o.amt);o.st=o.void?'void':'valid';o.pd=0;return o}
+function rload(d){R.key={};R.bv=+d.ver||0;RK.forEach(k=>rid(k).value=d[k]==null?'':d[k]);rid('void').checked=!!d.void;rid('apply').checked=false;R.items=JSON.parse(JSON.stringify(d.items&&d.items.length?d.items:[{}]));R.applied=!!d.applied;R.alApplied=rcAlMap(d);R.alCv=rcCvMap(d);R.alIcu={};R.alx={};R.alSv={};rcEnt(d).forEach(e=>{if(e.sv!=null)R.alSv[e.inv]={amt:e.amt,cv:e.cv!=null?e.cv:e.amt,sv:e.sv,scu:e.scu,est:e.est};if(e.icu){R.alIcu[e.inv]=e.icu;R.alx[e.inv]={rate:e.rate||'',eq:e.eq||''}}});R.al=Object.assign({},R.alApplied);R.alTouched=true;R.sig='';if(d.lang&&d.lang!==S.lang)setLang(d.lang);ritems();rdraw();loadAll().then(rFresh)}
+/* رقم الوصل المحفوظ ثابت: كان تغييره ينشئ وصلاً ثانياً يدّعي الدفعة نفسها. يبقى مفتوحاً ما دام الوصل على هذا الجهاز وحده (حُفظ دون اتصال)، فقد يكون رقمه أُخذ على جهاز آخر */
+const RFIX='رقم الوصل المحفوظ لا يتغير. لإصداره برقم آخر ألغِه ثم انسخه من قائمة الوصولات';
+const rPend=k=>!!(QS.get()['rsave|'+k]||{}).isNew,rFixed=()=>!!R.opened&&!rPend(R.opened);
+function rOpen(k){R.opened=k;const e=rid('no'),on=rFixed();e.readOnly=on;e.title=on?_t(RFIX):'';if(on)e.value=k}
+/* رقم جديد: التالي على هذا الجهاز، ثم التالي على الخادم ما لم يُفتح وصل آخر أو يُكتب رقم باليد قبل وصوله */
+function rNum(){rOpen('');const n=rid('no').value=rnextNo();if(CL.u())api('rnext').then(j=>{if(!R.opened&&rv('no')===n){rid('no').value=j.code;rdraw()}}).catch(()=>{})}
+function rClear(){R.key={};R.applied=false;R.al={};R.alApplied={};R.alCv={};R.alIcu={};R.alx={};R.alSv={};R.alTouched=false;R.sig='';R.autoAmt='';R.fromStmt=null;R.fromShip=null;R.prio=[]}
+/* النسخ وصل جديد بالبيانات نفسها دون توزيع الأصل وفاتورته: تلك الدفعة محسوبة للأصل، والنسخة تُوزَّع على غير المسدَّد الآن */
+function rcopy(){rClear();['inv','why'].forEach(k=>rid(k).value='');rid('void').checked=false;rid('date').value=todayStr();rNum();rdraw()}
+function rnew(){['from','phone','amt','ref','for','inv','bl','notes','why'].forEach(k=>rid(k).value='');rid('type').value='money';rid('method').value='cash';rid('void').checked=false;rid('apply').checked=false;R.items=[{}];rClear();
+  rid('date').value=todayStr();rNum();rid('cur').value=$('cur').value||'$';rid('page').value=LS.get('pst_rpage','fit');
+  ritems();rdraw()}

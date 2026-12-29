@@ -109,14 +109,14 @@ async function qSaveRc(){if(!need('rc'))return;const c=$('qr_c').value.trim(),a=
   rid('from').value=c;rid('amt').value=a;rid('cur').value=$('qr_cur').value||'$';rid('method').value=$('qr_m').value;rid('for').value=$('qr_f').value;rid('type').value='money';rdraw();
   const no=rv('no');await rsave();if(R.opened!==no)return;
   setMode('r');window.scrollTo(0,0);toast((_t("تم إصدار الوصل")+" ")+no)}finally{b.disabled=false}}
-async function qOpen(t,k){try{if(t==='i'){const d=await fetchInv(k);if(!d)throw new Error((_t("غير موجودة")));load(d);S.opened=k;setClean('i',true);setMode('i')}else{const d=rCloud?(await api('rget',{code:k})).d:RCL()[k];if(!d)throw new Error((_t("غير موجود")));rload(d);R.opened=k;setMode('r')}window.scrollTo(0,0)}catch(e){toast((_t("تعذر الفتح")+": ")+e.message,'err')}}
+async function qOpen(t,k){try{if(t==='i'){const d=await fetchInv(k);if(!d)throw new Error((_t("غير موجودة")));load(d);S.opened=k;setClean('i',true);setMode('i')}else{const d=rCloud?(await api('rget',{code:k})).d:RCL()[k];if(!d)throw new Error((_t("غير موجود")));rload(d);rOpen(k);setMode('r')}window.scrollTo(0,0)}catch(e){toast((_t("تعذر الفتح")+": ")+e.message,'err')}}
 function qRecent(){const t=Q.t,src=t==='i'?Object.assign({},lsInv(),LISTD||{}):Object.assign({},RCL(),RLISTD||{}),K=Object.keys(src).sort((a,b)=>(src[b].ts||0)-(src[a].ts||0)).slice(0,6);
   $('qRecent').innerHTML=K.length?K.map(k=>`<button type="button" class="qrc" data-qt="${t}" data-qo="${esc(k)}"><span><b dir="auto">${esc(src[k].rcv||'')}</b><small dir="ltr">${esc(k)} · ${esc(src[k].date||'')}</small></span><em>${fm(num(src[k].t),esc(src[k].cur||''))}</em></button>`).join(''):("<p class=\"hint\">"+_t("لا يوجد شيء بعد")+".</p>")}
 /* ===== بحث عام ===== */
 function gsGo(t,id){$('gsBox').hidden=true;$('gs').value='';
   if(t==='sh'){setMode('h');shEdit(id)}
   else if(t==='iv'){(async()=>{try{const d=CL.u()?(await api('get',{code:id})).d:lsInv()[id];if(!d)throw new Error((_t("غير موجودة")));setMode('i');load(d);S.opened=id}catch(e){toast((_t("تعذر فتح الفاتورة")+": ")+e.message,'err')}})()}
-  else if(t==='rc'){(async()=>{try{const d=CL.u()?(await api('rget',{code:id})).d:RCL()[id];if(!d)throw new Error((_t("غير موجود")));setMode('r');rload(d);R.opened=id}catch(e){toast((_t("تعذر فتح الوصل")+": ")+e.message,'err')}})()}
+  else if(t==='rc'){(async()=>{try{const d=CL.u()?(await api('rget',{code:id})).d:RCL()[id];if(!d)throw new Error((_t("غير موجود")));setMode('r');rload(d);rOpen(id)}catch(e){toast((_t("تعذر فتح الوصل")+": ")+e.message,'err')}})()}
   else if(t==='cu')sOpen(id)}
 function gsDo(){const q=nk($('gs').value),box=$('gsBox');if(q.length<2){box.hidden=true;return}
   const G=[],lim=6,hit=s=>nk(s).includes(q);

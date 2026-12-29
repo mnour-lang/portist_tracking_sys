@@ -27,7 +27,7 @@ function kvUI(ks){try{
   if(ks.includes('pst_wh')){try{if(S.mode==='w'&&typeof whDraw==='function'&&!WH.ed)whDraw()}catch(e){}}
   if(ks.includes('pst_icost')){try{if(S.mode==='p'&&can('cost')&&$('cc'))ccDraw()}catch(e){}}
   if(ks.includes('pst_curr'))try{curRefresh();curSet()}catch(e){}
-  if(ks.includes('pst_foot')){const f=$('foot');if(document.activeElement!==f)f.value=LS.get('pst_foot','')}
+  if(ks.includes('pst_foot')){const f=$('foot');if(document.activeElement!==f){f.value=LS.get('pst_foot','');footShow()}}
   if(ks.includes('pst_stamp'))showStamp();
   if(ks.includes('pst_tpl'))presets();
   if(ks.includes('pst_log')&&$('logq')&&$('logq').offsetParent)logDraw()}catch(e){}}

@@ -23,12 +23,12 @@ class ReceiptMathTest {
     private fun Doc.rows(k: String) = obj(k).mapValues { (it.value as Doc).with("code" to it.key) }
 
     @Test fun `rows and automatic spreading`() {
-        val cases = List(400) { val inv = invoices(); doc("kind" to "alloc", "db" to doc("pst_inv" to inv, "pst_cust" to cust), "d" to doc("from" to pick("شركة النور", "النور", "مؤسسة الأمل", "مجهول"), "cur" to pick("$", "€"), "inv" to pick("", "PST-0003"), "amt" to plain(amt(6000))), "cv" to if (rnd.nextBoolean()) EMPTY else doc(inv.entries.first().let { it.key to if (it.value.str("rcv") == "مؤسسة الأمل") 0.0 else 5.5 })) }
+        val cases = List(400) { val inv = invoices(); doc("kind" to "alloc", "db" to doc("pst_inv" to inv, "pst_cust" to cust), "d" to doc("from" to pick("شركة النور", "النور", "مؤسسة الأمل", "مجهول"), "cur" to pick("$", "€"), "inv" to pick("", "PST-0003"), "amt" to plain(amt(6000))), "prio" to inv.keys.shuffled(rnd).take(rnd.nextInt(3)), "cv" to if (rnd.nextBoolean()) EMPTY else doc(inv.entries.first().let { it.key to if (it.value.str("rcv") == "مؤسسة الأمل") 0.0 else 5.5 })) }
         site(cases).forEachIndexed { i, s ->
             val c = cases[i]; val d = c.obj("d"); val inv = c.obj("db").rows("pst_inv"); val cs = Customers(cust); val had = c.obj("cv").filter { it.value.jsonPrimitive.double > 0 }
             // وصل قديم موزَّع على فاتورة عميل آخر: الموقع لا يعرضها، والتطبيق يعرضها كي يمكن تعديل الوصل
             if (had.keys.any { cs.key(inv.getValue(it).str("rcv")) != cs.key(d.str("from")) }) return@forEachIndexed
-            val old = if (had.isEmpty()) null else doc("alApplied" to had.map { (k, v) -> doc("inv" to k, "amt" to v, "cv" to v) }); val rows = Ledger(inv, cs).owed(d.str("from"), old, cs, d.str("inv"))
+            val old = if (had.isEmpty()) null else doc("alApplied" to had.map { (k, v) -> doc("inv" to k, "amt" to v, "cv" to v) }); val rows = Ledger(inv, cs).owed(d.str("from"), old, cs, d.str("inv"), c.strs("prio"))
             assertEquals(s.docs("rows").map { listOf(it.str("code"), it.num("rem"), it.str("icu")) }, rows.map { listOf(it.code, it.left, it.cur) }, "$c"); assertEquals(s.obj("al").mapValues { it.value.jsonPrimitive.double }, spread(d.num("amt"), d.str("cur"), rows), "$c")
         }
     }
@@ -61,13 +61,13 @@ class ReceiptServerTest : WithServer() {
 
     @Test fun `receipt over several invoices, edited and voided`() = boss {
         val a = sent("زبون الوصل", "300"); val b = sent("زبون الوصل", "200"); val e = sent("زبون الوصل", "120", "€")
-        val base = blankReceipt("$").with("from" to "زبون الوصل", "amt" to "500", "method" to "transfer", "ref" to "TR-1")
+        val base = blankReceipt("$").with("from" to "زبون الوصل", "amt" to "500", "method" to "transfer", "ref" to "TR-1", "emp" to " سامر ")
         fails("أكبر من المبلغ") { p.saveReceipt(base, mapOf(a to Share("300"), b to Share("201")), null) }; fails("أكبر من المتبقي") { p.saveReceipt(base, mapOf(a to Share("301")), null) }; fails("سعر الصرف") { p.saveReceipt(base, mapOf(e to Share("50")), null) }
         fails("اسم من استلمت") { p.saveReceipt(base.with("from" to " "), emptyMap(), null) }; fails("أكبر من صفر") { p.saveReceipt(base.with("amt" to "0"), emptyMap(), null) }; fails("صنفاً") { p.saveReceipt(base.with("type" to "goods"), emptyMap(), null) }
         assertEquals(0, p.receipts().values.count { it.str("rcv") == "زبون الوصل" }, "لا يُكتب وصل قبل اكتمال التحقق")
 
         val s = p.saveReceipt(base, mapOf(a to Share("300"), b to Share("50"), e to Share("120", rate = "0.8")), null); assertNull(s.note)
-        var r = p.receipt(s.no); assertEquals(listOf(300.0, 50.0, 96.0), listOf(pd(a), pd(b), pd(e))); assertEquals("paid", p.invoice(a).str("st")); assertEquals("partial", p.invoice(b).str("st")); assertEquals(30.0, unallocated(r)); assertEquals("$a, $b, $e", r.str("inv")); assertEquals("0.8", r.docs("alApplied")[2].str("rate")); assertTrue(s.no in p.invoice(e).strs("rcs")); assertEquals("boss", r.str("emp"))
+        var r = p.receipt(s.no); assertEquals(listOf(300.0, 50.0, 96.0), listOf(pd(a), pd(b), pd(e))); assertEquals("paid", p.invoice(a).str("st")); assertEquals("partial", p.invoice(b).str("st")); assertEquals(30.0, unallocated(r)); assertEquals("$a, $b, $e", r.str("inv")); assertEquals("0.8", r.docs("alApplied")[2].str("rate")); assertTrue(s.no in p.invoice(e).strs("rcs")); assertEquals("سامر", r.str("emp"))
 
         // تعديل: تُرفع حصة الأولى، وتخرج الثانية، وتتغير الثالثة بالمعادل
         val old = r; p.saveReceipt(old, mapOf(a to Share("100"), e to Share("150", eq = "120")), old); r = p.receipt(s.no)
@@ -76,6 +76,16 @@ class ReceiptServerTest : WithServer() {
 
         p.voidReceipt(s.no, "سُجّل بالخطأ"); r = p.receipt(s.no)
         assertEquals(listOf(0.0, 0.0, 0.0), listOf(pd(a), pd(b), pd(e))); assertEquals("void", p.receipts()[s.no]!!.str("st")); assertEquals("سُجّل بالخطأ", r.str("why")); assertTrue(allocated(r).isEmpty()); assertEquals("sent", p.invoice(a).str("st")); assertEquals("500", r.str("amt"))
+    }
+    @Test fun `a written number is kept, and a used one gives way to the next`() = boss {
+        val d = blankReceipt("$").with("from" to "زبون الرقم", "amt" to "10", "no" to " 2026/7 "); val s = p.saveReceipt(d, emptyMap(), null); assertEquals("2026/7", s.no); assertNull(s.note); assertEquals("", p.receipt(s.no).str("emp"), "اسم المستلم يبقى فارغاً إن تُرك كذلك")
+        val next = p.nextReceipt(); val t = p.saveReceipt(d.with("amt" to "20"), emptyMap(), null); assertEquals(next, t.no); assertTrue("2026/7" in t.note!! && next in t.note!!, t.note); assertEquals(listOf(10.0, 20.0), listOf(p.receipt(s.no).num("t"), p.receipt(t.no).num("t")))
+        assertEquals(listOf("PST-0002", "PST-1", "", "PST-0003"), listOf("PST-0002, PST-0001", " PST-1+PST-2", "  ", "PST-0003").map(::leadInvoice))
+    }
+    @Test fun `a voided receipt comes back with a new allocation`() = boss {
+        val a = sent("زبون العودة", "100"); val s = p.saveReceipt(blankReceipt("$").with("from" to "زبون العودة", "amt" to "100"), mapOf(a to Share("100")), null); p.voidReceipt(s.no, "خطأ"); assertEquals(0.0, pd(a))
+        api.call("usave", "user" to userDoc("u7", "cashier", "cash11", false, listOf("rc", "inv"))); ses = null; ses = p.login("cashier", "cash11"); val r = p.receipt(s.no); fails("صلاحية إلغاء") { p.saveReceipt(r.with("void" to false), emptyMap(), r) }
+        ses = null; ses = p.login("boss", "secret"); assertNull(p.saveReceipt(r.with("void" to false, "why" to ""), mapOf(a to Share("60")), r).note); assertEquals(60.0, pd(a)); assertEquals("valid", p.receipts()[s.no]!!.str("st")); assertEquals(40.0, unallocated(p.receipt(s.no)))
     }
     @Test fun `goods receipt and customer directory`() = boss {
         val s = p.saveReceipt(blankReceipt("$").with("from" to "زبون البضاعة", "phone" to "0555", "type" to "goods", "items" to listOf(doc("d" to "كرتون", "q" to "٣", "w" to "12,5"), EMPTY)), mapOf("x" to Share("5")), null)

@@ -12,6 +12,8 @@ function normNum(v){if(typeof v==='number')return isFinite(v)?String(v):'';let s
 const num=v=>typeof v==='number'?(isFinite(v)?v:0):(parseFloat(normNum(v))||0);
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.tagName==='INPUT'&&t.type!=='number'&&/^(decimal|numeric)$/.test(t.inputMode||'')){const n=normNum(t.value);if(n!==t.value&&n!==''&&/^-?\d*\.?\d+$/.test(n)){t.value=n;t.dispatchEvent(new Event('input',{bubbles:true}))}}},true);
 const esc=v=>String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* سطر أسفل الأوراق: رقم الهاتف داخل سطر عربي تنعكس مجموعاته، فيُعزل من اليسار. الرقم الملتصق بحروف لاتينية (رابط أو IBAN) سليم فيُترك */
+const footT=()=>esc($('foot').value).replace(/\+?\d[\d ()-]{6,}\d/g,(m,o,s)=>/[A-Za-z]\S*$/.test(s.slice(0,o))?m:'<bdi dir="ltr">'+m+'</bdi>'),footH=()=>{const t=footT();return t&&t+'<br>'},footShow=()=>{$('footV').innerHTML=footT()};
 var KPULL=false,KSINCE=0,KBUSY=false,LSIG='',LPB=false,LQUIET=false;
 var KV_MAP={pst_cust:1,pst_prod:1,pst_tpl:1,pst_curr:1,pst_icost:1,pst_wh:1,pst_qt:1,pst_cod:1},KV_SC={pst_foot:1,pst_stamp:1,pst_dseq:1,pst_revpol:1};
 function KVA(){try{return SRV.on&&!!ME&&!KPULL}catch(e){return false}}
@@ -152,7 +154,7 @@ async function makePdf(){
     sh.querySelectorAll('a[href]').forEach(a=>{const r=rc(a);if(r.h>0)ov.push(Object.assign({k:'link',url:a.href},r))});
     sh.querySelectorAll('#bank h4,#bank .acc,#bank .bcard b,#bank .bcard span').forEach(e=>{const t=asc(e.textContent),r=rc(e);if(t&&r.h>0&&/^[\x20-\x7E]+$/.test(t))ov.push(Object.assign({k:'txt',txt:t},r))});
     const cv=await html2canvas(activeSheet(),{scale:2,backgroundColor:'#ffffff',useCORS:true,scrollX:0,scrollY:0,windowWidth:1400});
-    const fit=rfit(),land=fit?false:curLand(),W=fit?sr.width*25.4/96:land?297:210,H=fit?W*cv.height/cv.width:land?210:297,doc=new window.jspdf.jsPDF({unit:'mm',format:fit?[W,H]:'a4',orientation:land?'l':'p',compress:true}),hMM=W*cv.height/cv.width,img=c=>c.toDataURL('image/jpeg',.93);
+    const fit=rfit(),land=fit?false:curLand(),W=fit?sr.width*25.4/96:land?297:210,H=fit?W*cv.height/cv.width:land?210:297,doc=new window.jspdf.jsPDF({unit:'mm',format:fit?[W,H]:'a4',orientation:W>H?'l':'p'/* 'p' لصفحة أعرض من ارتفاعها يقلب مقاسها، فيُقصّ الوصل */,compress:true}),hMM=W*cv.height/cv.width,img=c=>c.toDataURL('image/jpeg',.93);
     const place=(u,ox)=>ov.forEach(o=>{const x=ox+o.l*u,y=o.t*u,w=o.w*u,h=o.h*u;if(o.k==='link')doc.link(x,y,w,h,{url:o.url});else{doc.setFontSize(Math.max(4,h*2.835*.75));doc.text(o.txt,x,y+h*.78,{renderingMode:'invisible'})}});
     if(hMM<=H+.5){doc.addImage(img(cv),'JPEG',0,0,W,hMM);place(W/sr.width,0)}
     else if(H/hMM>=.72){const k=H/hMM,w=W*k;doc.addImage(img(cv),'JPEG',(W-w)/2,0,w,H);place(w/sr.width,(W-w)/2)}

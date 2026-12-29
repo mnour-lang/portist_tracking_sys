@@ -19,33 +19,76 @@ import com.portist.core.*
 import java.io.File
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sqrt
 
 /*
  * يرسم الورقة على صفحات A4 بألوان مستندات الموقع. الرسم نفسه يُستعمل لملف PDF وللمعاينة على الشاشة.
- * الوحدة نقطة (1/72 بوصة)، والصفحة 595×842 أو معكوسة.
+ * الوحدة نقطة (1/72 بوصة)، والصفحة 595×842 أو معكوسة. وصل الاستلام وحده له رسمه في ReceiptDraw.kt.
  */
 
 /** ما يُضبط من الموقع: سطر أسفل المستندات والختم */
-class Look(val foot: String = "", val stamp: Bitmap? = null)
+class Look(val foot: String = "", val stamp: Bitmap? = null) {
+    /** أرقام الهاتف في سطر عربي تبقى مقروءة من اليسار */
+    val line get() = PHONE.replace(foot.trim()) { ltr(it.value) }
+}
 
-private const val TEAL = 0xFF2BB5A6.toInt(); private const val TEAL_D = 0xFF0E7A6F.toInt(); private const val CORAL = 0xFFE5485F.toInt(); private const val CORAL_D = 0xFFC93650.toInt()
-private const val INK = 0xFF23363A.toInt(); private const val MUTED = 0xFF566A6E.toInt(); private const val LINE = 0xFFDBE6E6.toInt(); private const val TINT = 0xFFEEF8F7.toInt(); private const val WHITE = Color.WHITE
+internal const val TEAL = 0xFF2BB5A6.toInt(); internal const val TEAL_D = 0xFF0E7A6F.toInt(); internal const val CORAL = 0xFFE5485F.toInt(); private const val CORAL_D = 0xFFC93650.toInt()
+internal const val INK = 0xFF23363A.toInt(); internal const val MUTED = 0xFF566A6E.toInt(); internal const val LINE = 0xFFDBE6E6.toInt(); internal const val TINT = 0xFFEEF8F7.toInt(); internal const val WHITE = Color.WHITE
 private const val GREEN = 0xFF157A48.toInt(); private const val AMBER = 0xFFA86A00.toInt(); private const val RED = 0xFFB02A2A.toInt(); private const val TRACK = 0xFFE3ECED.toInt()
 private fun mm(v: Float) = v * 72f / 25.4f
 private fun mm(v: Int) = mm(v.toFloat())
-/** أرقام الهاتف في سطر عربي تبقى مقروءة من اليسار */
 private val PHONE = Regex("\\+?\\d[\\d ()-]{6,}\\d")
 fun fileName(p: Paper) = p.name.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}\u2066-\u2069]"), "-").trim().take(90) + ".pdf"
 
-class PaperDraw(ctx: Context, private val p: Paper, private val look: Look) {
-    val w = if (p.land) 842 else 595; val h = if (p.land) 595 else 842
+/** مستند مرسوم على صفحات، للمعاينة ولملف PDF معاً. w وh بالنقاط */
+abstract class Drawn(val paper: Paper) {
+    abstract val w: Int; abstract val h: Int; abstract val count: Int
+    abstract fun draw(c: Canvas, i: Int)
+    /** صورة الصفحة بعرض px، وأقل منه لورقة طويلة جداً كي لا تفيض ذاكرة الجوال */
+    fun bitmap(i: Int, px: Int): Bitmap { val k = min(px / w.toFloat(), sqrt(16_000_000f / (w.toFloat() * h))); return Bitmap.createBitmap((w * k).toInt(), (h * k).toInt(), Bitmap.Config.ARGB_8888).also { b -> Canvas(b).apply { drawColor(WHITE); scale(k, k); draw(this, i) } } }
+    /** ملف في مجلد مؤقت يُتاح للمشاركة؛ وتُحذف ملفات الأيام السابقة */
+    fun pdf(dir: File): File {
+        dir.mkdirs(); dir.listFiles()?.forEach { if (System.currentTimeMillis() - it.lastModified() > 86_400_000) it.delete() }
+        val f = File(dir, fileName(paper)); val d = PdfDocument()
+        try { for (i in 0 until count) { val pg = d.startPage(PdfDocument.PageInfo.Builder(w, h, i + 1).create()); draw(pg.canvas, i); d.finishPage(pg) }; f.outputStream().use(d::writeTo) } finally { d.close() }
+        return f
+    }
+}
+
+internal enum class At { START, CENTER, END }
+/** free: اتجاه الفقرة من نصها نفسه (ملاحظات كتبها المستخدم)، وإلا اتجاه المستند (rtl)؛ space: تباعد السطور */
+internal fun paragraph(s: CharSequence, t: TextPaint, width: Float, rtl: Boolean, at: At = At.START, free: Boolean = false, ltr: Boolean = false, space: Float = 1f): StaticLayout {
+    // في ورقة تُقرأ من اليسار: بيان عربي فيه أرقام فقرته من اليمين ومكانه كما هو، وغيره علامات اتجاه محل العزل (انظر fromLeft)
+    val left = ltr || !rtl && !free; val turn = left && !ltr && s.any { it in 'ء'..'ي' } && s.none { it in 'A'..'Z' || it in 'a'..'z' || it in '\u2066'..'\u2069' }
+    val x = same(s) { v -> glue(v).let { if (left) fromLeft(it) else it } }
+    return StaticLayout.Builder.obtain(x, 0, x.length, t, max(1, width.toInt())).setIncludePad(false).setLineSpacing(0f, space)
+        .setAlignment(when (at) { At.CENTER -> Layout.Alignment.ALIGN_CENTER; if (turn) At.END else At.START -> Layout.Alignment.ALIGN_NORMAL; else -> Layout.Alignment.ALIGN_OPPOSITE })
+        .setTextDirection(if (turn) TextDirectionHeuristics.RTL else if (left) TextDirectionHeuristics.LTR else if (rtl && !free) TextDirectionHeuristics.RTL else if (rtl) TextDirectionHeuristics.FIRSTSTRONG_RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR).build()
+}
+/** يبدّل حروفاً بحروف مكانها، وتبقى ألوان النص */
+private fun same(s: CharSequence, f: (String) -> String): CharSequence { val v = f(s.toString()); return if (s is String || v == s.toString()) (if (s is String) v else s) else SpannableStringBuilder(s).also { b -> v.forEachIndexed { i, c -> if (c != s[i]) b.replace(i, i + 1, c.toString()) } } }
+internal fun Canvas.text(l: Layout, x: Float, y: Float) { save(); translate(x, y); l.draw(this); restore() }
+internal fun flat(c: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = c }
+internal fun edge(c: Int, width: Float = .7f) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = c; style = Paint.Style.STROKE; strokeWidth = width }
+internal fun fade(x: Float, w: Float, a: Int, b: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = LinearGradient(x, 0f, x + w, 0f, a, b, Shader.TileMode.CLAMP) }
+internal fun Canvas.image(b: Bitmap, x: Float, y: Float, w: Float, h: Float, at: At = At.CENTER, alpha: Int = 255) {
+    val k = min(w / b.width, h / b.height); val iw = b.width * k; val ih = b.height * k; val left = when (at) { At.START -> x; At.END -> x + w - iw; else -> x + (w - iw) / 2 }
+    drawBitmap(b, null, RectF(left, y + (h - ih) / 2, left + iw, y + (h + ih) / 2), Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply { this.alpha = alpha })
+}
+internal fun drawable(ctx: Context, id: Int): Bitmap = BitmapFactory.decodeResource(ctx.resources, id, BitmapFactory.Options().apply { inScaled = false })
+internal fun Canvas.qr(s: String, x: Float, y: Float, size: Float, color: Int = INK) {
+    val m = QRCodeWriter().encode(s, BarcodeFormat.QR_CODE, 0, 0, mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M, EncodeHintType.MARGIN to 0, EncodeHintType.CHARACTER_SET to "UTF-8")); val k = size / m.width; val f = Paint().apply { this.color = color }
+    for (r in 0 until m.height) { var a = 0; while (a < m.width) { if (!m[a, r]) { a++; continue }; var z = a; while (z < m.width && m[z, r]) z++; drawRect(x + a * k, y + r * k, x + z * k, y + (r + 1) * k + .05f, f); a = z } }
+}
+
+class PaperDraw(private val ctx: Context, private val p: Paper, private val look: Look) : Drawn(p) {
+    override val w = if (p.land) 842 else 595; override val h = if (p.land) 595 else 842
     private val rtl = p.lang.rtl; private val mx = mm(12); private val cw = w - mx * 2; private val top = mm(9); private val end = h - mm(9)
     private val reg = ResourcesCompat.getFont(ctx, R.font.plex_arabic_regular)!!; private val semi = ResourcesCompat.getFont(ctx, R.font.plex_arabic_semibold)!!
-    private val res = ctx.resources; private fun pic(id: Int) = BitmapFactory.decodeResource(res, id, BitmapFactory.Options().apply { inScaled = false })
-    private val logo = pic(R.drawable.paper_logo); private val seal = look.stamp ?: pic(R.drawable.stamp)
+    private val logo = drawable(ctx, R.drawable.paper_logo); private val seal = look.stamp ?: drawable(ctx, R.drawable.stamp)
     private val pages = ArrayList<ArrayList<(Canvas) -> Unit>>(); private var y = top
     private val marks = ArrayList<(Canvas) -> Unit>(); private var next: Block? = null
-    val count get() = pages.size
+    override val count get() = pages.size
 
     init {
         page(); header(); p.blocks.forEachIndexed { i, b -> next = p.blocks.getOrNull(i + 1); block(b) }; footer()
@@ -53,30 +96,11 @@ class PaperDraw(ctx: Context, private val p: Paper, private val look: Look) {
 
     // ---------- النص ----------
     private fun paint(size: Float, color: Int = INK, bold: Boolean = false) = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply { textSize = size; this.color = color; typeface = if (bold) semi else reg; hinting = Paint.HINTING_OFF }
-    private enum class At { START, CENTER, END }
-    /** free: اتجاه الفقرة من نصها نفسه (ملاحظات كتبها المستخدم)، وإلا اتجاه المستند */
-    private fun lay(s: CharSequence, t: TextPaint, width: Float, at: At = At.START, free: Boolean = false, ltr: Boolean = false): StaticLayout {
-        // في ورقة تُقرأ من اليسار: بيان عربي فيه أرقام فقرته من اليمين ومكانه كما هو، وغيره علامات اتجاه محل العزل (انظر fromLeft)
-        val left = ltr || !rtl && !free; val turn = left && !ltr && s.any { it in 'ء'..'ي' } && s.none { it in 'A'..'Z' || it in 'a'..'z' || it in '\u2066'..'\u2069' }
-        val x = same(s) { v -> glue(v).let { if (left) fromLeft(it) else it } }
-        return StaticLayout.Builder.obtain(x, 0, x.length, t, max(1, width.toInt())).setIncludePad(false).setLineSpacing(0f, .96f)
-            .setAlignment(when (at) { At.CENTER -> Layout.Alignment.ALIGN_CENTER; if (turn) At.END else At.START -> Layout.Alignment.ALIGN_NORMAL; else -> Layout.Alignment.ALIGN_OPPOSITE })
-            .setTextDirection(if (turn) TextDirectionHeuristics.RTL else if (left) TextDirectionHeuristics.LTR else if (rtl && !free) TextDirectionHeuristics.RTL else if (rtl) TextDirectionHeuristics.FIRSTSTRONG_RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR).build()
-    }
-    /** يبدّل حروفاً بحروف مكانها، وتبقى ألوان النص */
-    private fun same(s: CharSequence, f: (String) -> String): CharSequence { val v = f(s.toString()); return if (s is String || v == s.toString()) (if (s is String) v else s) else SpannableStringBuilder(s).also { b -> v.forEachIndexed { i, c -> if (c != s[i]) b.replace(i, i + 1, c.toString()) } } }
+    private fun lay(s: CharSequence, t: TextPaint, width: Float, at: At = At.START, free: Boolean = false, ltr: Boolean = false) = paragraph(s, t, width, rtl, at, free, ltr, .96f)
     /** لا يُكسر رقم أو رقم حساب على سطرين: يُصغَّر حتى يتسع */
     private fun fit(s: CharSequence, t: TextPaint, width: Float): TextPaint { val n = Layout.getDesiredWidth(s, t) + 1; if (n > width) t.textSize = max(t.textSize * .55f, t.textSize * width / n); return t }
     private fun one(s: String) = s.none { it == ' ' || it == '\n' } || s.length <= 26 && s.startsWith('\u2066') && s.indexOf('\u2069') == s.length - 1
-    private fun Canvas.text(l: Layout, x: Float, y: Float) { save(); translate(x, y); l.draw(this); restore() }
     private fun Canvas.box(x: Float, y: Float, w: Float, h: Float, r: Float, fill: Paint) = drawRoundRect(x, y, x + w, y + h, r, r, fill)
-    private fun flat(c: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = c }
-    private fun edge(c: Int, width: Float = .7f) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = c; style = Paint.Style.STROKE; strokeWidth = width }
-    private fun fade(x: Float, w: Float, a: Int, b: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = LinearGradient(x, 0f, x + w, 0f, a, b, Shader.TileMode.CLAMP) }
-    private fun Canvas.image(b: Bitmap, x: Float, y: Float, w: Float, h: Float, at: At = At.CENTER, alpha: Int = 255) {
-        val k = min(w / b.width, h / b.height); val iw = b.width * k; val ih = b.height * k; val left = when (at) { At.START -> x; At.END -> x + w - iw; else -> x + (w - iw) / 2 }
-        drawBitmap(b, null, RectF(left, y + (h - ih) / 2, left + iw, y + (h + ih) / 2), Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply { this.alpha = alpha })
-    }
     /** موضع عنصر عرضه ew يبدأ من بداية السطر بمسافة at */
     private fun from(at: Float, ew: Float) = if (rtl) mx + cw - at - ew else mx + at
 
@@ -94,16 +118,12 @@ class PaperDraw(ctx: Context, private val p: Paper, private val look: Look) {
     }
 
     private fun header() {
-        val ih = if (p.badge != null) mm(24) else mm(26); val main = p.title.ifEmpty { p.sub.s }; val small = if (p.title.isEmpty()) p.sub.sub else p.sub.toString()
+        val ih = mm(26); val main = p.title.ifEmpty { p.sub.s }; val small = if (p.title.isEmpty()) p.sub.sub else p.sub.toString()
         val tw = cw - mm(40); val tp = fit(main, paint(25f, TEAL, true), tw); val t = lay(main, tp, tw, if (rtl) At.END else At.END); val s = if (small.isEmpty()) null else lay(small, paint(9f, MUTED), tw, At.END)
         put(ih, mm(3)) { c, y0 ->
             c.image(logo, from(0f, mm(36)), y0, mm(36), ih, if (rtl) At.END else At.START); val x = from(mm(40), tw)
-            val b = p.badge; var ty = y0 + (ih - t.height - (s?.height ?: 0) - (if (b == null) 0f else 32f)) / 2; val mw = Layout.getDesiredWidth(main, tp); val tx = if (rtl) x else x + tw - mw
-            tp.shader = LinearGradient(tx - x, 0f, tx - x + mw, 0f, TEAL, CORAL, Shader.TileMode.CLAMP); c.text(t, x, ty); ty += t.height; s?.let { c.text(it, x, ty); ty += it.height }
-            if (b != null) {
-                val bp = paint(10f, WHITE, true); val bw = Layout.getDesiredWidth(b.first, bp) + 22; val bx = if (rtl) x else x + tw - bw; c.box(bx, ty + 2, bw, 16f, 8f, fade(bx, bw, TEAL, TEAL_D)); lay(b.first, bp, bw, At.CENTER).let { c.text(it, bx, ty + 2 + (16 - it.height) / 2f) }
-                lay(b.second, paint(8.5f, MUTED), tw, At.END).let { c.text(it, x, ty + 20) }
-            }
+            var ty = y0 + (ih - t.height - (s?.height ?: 0)) / 2; val mw = Layout.getDesiredWidth(main, tp); val tx = if (rtl) x else x + tw - mw
+            tp.shader = LinearGradient(tx - x, 0f, tx - x + mw, 0f, TEAL, CORAL, Shader.TileMode.CLAMP); c.text(t, x, ty); ty += t.height; s?.let { c.text(it, x, ty) }
         }
         put(1.5f, mm(3)) { c, y0 -> c.drawRect(mx, y0, mx + cw, y0 + 1.5f, flat(TINT)) }
         p.mark?.let { m ->
@@ -114,7 +134,7 @@ class PaperDraw(ctx: Context, private val p: Paper, private val look: Look) {
     }
 
     private fun footer() {
-        val body = SpannableStringBuilder(); if (look.foot.isNotBlank()) body.append(PHONE.replace(look.foot.trim()) { ltr(it.value) }).append('\n')
+        val body = SpannableStringBuilder(); if (look.foot.isNotBlank()) body.append(look.line).append('\n')
         val s = body.length; body.append("Portist Lojistik"); body.setSpan(ForegroundColorSpan(TEAL_D), s, body.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); body.append(" · Import & Export"); if (p.note.isNotEmpty()) body.append(if (p.stamp) "\n" else " · ").append(p.note)
         val sw = if (p.stamp) mm(48) else 0f; val l = lay(body, paint(8.5f, MUTED), cw - sw - (if (p.stamp) mm(4) else 0f), if (p.stamp) At.START else At.CENTER); val fh = max(l.height.toFloat(), if (p.stamp) mm(17) else 0f) + mm(3)
         if (y + mm(4) + fh > end) page()
@@ -127,7 +147,7 @@ class PaperDraw(ctx: Context, private val p: Paper, private val look: Look) {
         is Steps -> steps(b); is Bars -> bars(b); is Band -> { band(b); afterBand = true; return }
         is Progress -> put(mm(2.4f), mm(2)) { c, y0 -> c.track(0f, y0, cw, mm(2.4f), b.share, TRACK, TEAL) }
         is Points -> b.items.forEach { s -> val l = lay(s, paint(9f), cw - mm(4)); put(l.height.toFloat(), mm(1.4f)) { c, y0 -> c.drawCircle(from(mm(1.4f), 0f), y0 + l.getLineBottom(0) / 2f, 1.6f, flat(TEAL)); c.text(l, from(mm(4), l.width.toFloat()), y0) } }
-        is Facts -> facts(b); is Cards -> cards(b); is Table -> table(b); is Amount -> money(b); is Banks -> banks(b); is Signs -> signs(b)
+        is Facts -> facts(b); is Cards -> cards(b); is Table -> table(b); is Banks -> banks(b); is Signs -> signs(b)
         is Heading -> { val l = lay("${b.t} ${b.tail}".trim(), paint(11f, TEAL_D, true), cw); put(l.height.toFloat(), mm(4), mm(if (next is Band) 44 else 18)) { c, y0 -> c.text(l, mx, y0) }; y += mm(1); afterHead = true; return }
         is Para -> para(b)
         is Grand -> { val v = lay(b.value, paint(18f, WHITE, true), cw * .5f, At.END); val l = lay(b.label.toString(), paint(11f, WHITE, true), cw * .5f - mm(12)); val bh = max(v.height, l.height) + mm(5)
@@ -172,10 +192,6 @@ class PaperDraw(ctx: Context, private val p: Paper, private val look: Look) {
         put(bh, mm(3)) { c, y0 -> b.items.forEachIndexed { i, k -> val x = from((bw + gap) * i, bw)
             when (k.shade) { Shade.PLAIN -> { c.box(x, y0, bw, bh, 6f, flat(WHITE)); c.box(x, y0, bw, bh, 6f, edge(LINE)) }; Shade.DUE -> c.box(x, y0, bw, bh, 6f, fade(x, bw, CORAL, CORAL_D)); Shade.TEAL -> c.box(x, y0, bw, bh, 6f, fade(x, bw, TEAL, TEAL_D)) }
             c.text(ls[i].first, x + mm(3.5f), y0 + mm(2)); c.text(ls[i].second, x + mm(3.5f), y0 + mm(2) + ls[i].first.height); ls[i].third?.let { c.text(it, x + mm(3.5f), y0 + mm(2) + ls[i].first.height + ls[i].second.height) } } }
-    }
-    private fun money(b: Amount) {
-        val l = lay(b.label.toString(), paint(8.5f, MUTED), cw, At.CENTER); val v = lay(b.value, paint(23f, TEAL_D, true), cw, At.CENTER); val t = if (b.words.isEmpty()) null else lay(b.words, paint(9.5f), cw - mm(10), At.CENTER); val bh = l.height + v.height + (t?.height ?: 0) + mm(5)
-        put(bh, mm(3.5f)) { c, y0 -> c.box(mx, y0, cw, bh, 8f, flat(TINT)); c.box(mx, y0, cw, bh, 8f, edge(TEAL, 1.2f)); var yy = y0 + mm(2); c.text(l, mx, yy); yy += l.height; c.text(v, mx, yy); yy += v.height; t?.let { c.text(it, mx + mm(5), yy) } }
     }
 
     /** شريط يمتلئ من بداية السطر */
@@ -251,7 +267,7 @@ class PaperDraw(ctx: Context, private val p: Paper, private val look: Look) {
         val real = b.list.filter { it < BANK_INFO.size }; val sham = BANK_INFO.size in b.list; val n = real.size + if (sham) 1 else 0; val bw = cw / n; val pad = mm(3); val iw = bw - pad * 2
         val title = lay(if (real.isEmpty()) "معلومات الدفع · Payment Details" else "Hesap Bilgileri · Bank Details", paint(8.5f, WHITE, true), cw - pad * 2, ltr = true); val acc = if (real.isEmpty()) null else lay("Account Name: $ACCOUNT_NAME", paint(8f, INK, true), cw - pad * 2, ltr = true)
         val col = real.map { i -> val k = BANK_INFO[i]; listOf(lay(k.name, paint(8.5f, TEAL_D, true), iw, ltr = true)) + (listOf("Swift: " to k.swift) + k.ibans.map { "IBAN ${it.first}: " to it.second }).map { (a, v) -> val s = duo(a, v); lay(s, fit(s, paint(8f), iw), iw, ltr = true) } }
-        val qr = pic(R.drawable.sham_qr); val shamName = lay(BANKS.last(), paint(8.5f, TEAL_D, true), iw, At.CENTER); val who = lay(SHAM_NAME, paint(8.5f, INK, true), iw, At.CENTER); val code = lay(SHAM_CODE, fit(SHAM_CODE, paint(6.5f), iw), iw, At.CENTER, ltr = true)
+        val qr = drawable(ctx, R.drawable.sham_qr); val shamName = lay(BANKS.last(), paint(8.5f, TEAL_D, true), iw, At.CENTER); val who = lay(SHAM_NAME, paint(8.5f, INK, true), iw, At.CENTER); val code = lay(SHAM_CODE, fit(SHAM_CODE, paint(6.5f), iw), iw, At.CENTER, ltr = true)
         val hh = title.height + mm(2); val ah = acc?.let { it.height + mm(2) } ?: 0f; val bh = hh + ah + max(col.maxOfOrNull { l -> l.sumOf { it.height }.toFloat() + mm(3) } ?: 0f, if (sham) shamName.height + mm(27) + who.height + code.height + mm(3) else 0f)
         put(bh, mm(3.5f)) { c, y0 ->
             c.drawPath(Path().apply { addRoundRect(RectF(mx, y0, mx + cw, y0 + hh), floatArrayOf(5f, 5f, 5f, 5f, 0f, 0f, 0f, 0f), Path.Direction.CW) }, fade(mx, cw, TEAL, TEAL_D)); c.text(title, mx + pad, y0 + mm(1)); acc?.let { c.text(it, mx + pad, y0 + hh + mm(1)); c.drawRect(mx, y0 + hh + ah - .6f, mx + cw, y0 + hh + ah, flat(LINE)) }
@@ -261,23 +277,9 @@ class PaperDraw(ctx: Context, private val p: Paper, private val look: Look) {
         }
     }
     private fun signs(b: Signs) {
-        val bh = mm(24); val qw = mm(21); val sw = mm(54); val gap = mm(4); val two = b.to != null; val lw = if (two) (cw - sw - qw - gap * 3) / 2 else mm(58)
-        fun Canvas.sign(at: Float, t: Tx, name: String, y0: Float) { val x = from(at, lw); text(lay(t.toString(), paint(8.5f, MUTED), lw, if (two) At.CENTER else At.START), x, y0 + mm(1)); drawRect(x, y0 + mm(18), x + lw, y0 + mm(18) + .7f, flat(MUTED)); if (name.isNotEmpty()) text(lay(name, paint(8.5f), lw, At.CENTER), x, y0 + mm(19)) }
-        put(bh, mm(5)) { c, y0 -> c.sign(0f, b.from, b.fromName, y0); val sx = if (two) lw + gap else (cw - sw) / 2 + mm(6); c.image(seal, from(sx, sw), y0, sw, mm(23)); if (two) c.sign(sx + sw + gap, b.to!!, b.toName, y0); c.qr(b.qr, from(cw - qw, qw), y0 + mm(1), qw) }
-    }
-    private fun Canvas.qr(s: String, x: Float, y: Float, size: Float) {
-        val m = QRCodeWriter().encode(s, BarcodeFormat.QR_CODE, 0, 0, mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M, EncodeHintType.MARGIN to 0, EncodeHintType.CHARACTER_SET to "UTF-8")); val k = size / m.width; val f = Paint().apply { color = INK }
-        for (r in 0 until m.height) { var a = 0; while (a < m.width) { if (!m[a, r]) { a++; continue }; var z = a; while (z < m.width && m[z, r]) z++; drawRect(x + a * k, y + r * k, x + z * k, y + (r + 1) * k + .05f, f); a = z } }
+        val bh = mm(24); val qw = mm(21); val sw = mm(54); val lw = mm(58)
+        put(bh, mm(5)) { c, y0 -> val x = from(0f, lw); c.text(lay(b.label.toString(), paint(8.5f, MUTED), lw), x, y0 + mm(1)); c.drawRect(x, y0 + mm(18), x + lw, y0 + mm(18) + .7f, flat(MUTED)); c.image(seal, from((cw - sw) / 2 + mm(6), sw), y0, sw, mm(23)); c.qr(b.qr, from(cw - qw, qw), y0 + mm(1), qw) }
     }
 
-    // ---------- الإخراج ----------
-    fun draw(c: Canvas, i: Int) { pages[i].forEach { it(c) }; if (i == 0) marks.forEach { it(c) } }
-    fun bitmap(i: Int, px: Int): Bitmap { val k = px / w.toFloat(); return Bitmap.createBitmap(px, (h * k).toInt(), Bitmap.Config.ARGB_8888).also { b -> Canvas(b).apply { drawColor(WHITE); scale(k, k); draw(this, i) } } }
-    /** ملف في مجلد مؤقت يُتاح للمشاركة؛ وتُحذف ملفات الأيام السابقة */
-    fun pdf(dir: File): File {
-        dir.mkdirs(); dir.listFiles()?.forEach { if (System.currentTimeMillis() - it.lastModified() > 86_400_000) it.delete() }
-        val f = File(dir, fileName(p)); val d = PdfDocument()
-        try { for (i in pages.indices) { val pg = d.startPage(PdfDocument.PageInfo.Builder(w, h, i + 1).create()); draw(pg.canvas, i); d.finishPage(pg) }; f.outputStream().use(d::writeTo) } finally { d.close() }
-        return f
-    }
+    override fun draw(c: Canvas, i: Int) { pages[i].forEach { it(c) }; if (i == 0) marks.forEach { it(c) } }
 }

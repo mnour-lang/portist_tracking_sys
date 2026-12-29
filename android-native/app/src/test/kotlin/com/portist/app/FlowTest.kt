@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.portist.core.*
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -259,13 +260,55 @@ class ReceiptFlowTest : Flow() {
         icon("تعديل الوصل"); see("تعديل الوصل"); see("توزيع المبلغ على الفواتير"); type("المبلغ الموزَّع", "100"); see("يُسجَّل رصيداً دائناً للعميل"); type("المبلغ الموزَّع", "99999"); see("أكبر من المبلغ المستلم"); shot("83-over"); r.onNodeWithText("حفظ الوصل").assertIsNotEnabled()
         type("المبلغ الموزَّع", "100"); yes("حفظ الوصل"); see("حُفظ الوصل"); see("رصيد دائن للعميل"); shot("84-edited")
         // النسخة وصل جديد بتاريخ اليوم وبلا توزيع من الأصل
-        icon("خيارات الوصل"); tap("نسخ إلى وصل جديد"); see("نوع الوصل"); r.onNode(hasText("المبلغ") and hasSetTextAction()).assert(hasText("1500")); r.onNode(hasText("استلمنا من") and hasSetTextAction()).assert(hasText("شركة البيان")); shot("84-copy"); back(); see("موزّع على الفواتير")
+        icon("خيارات الوصل"); tap("نسخ إلى وصل جديد"); see("نوع الوصل"); r.onNode(hasText("المبلغ") and hasSetTextAction()).assert(hasText("1500")); r.onNode(hasText("استلمنا من") and hasSetTextAction()).assert(hasText("شركة البيان")); shot("84-copy"); see("+905550000002"); type("استلمنا من", "مؤسسة الريان للتجارة"); see("+905550000001"); back(); tap("تجاهل ما كُتب"); see("موزّع على الفواتير")
         icon("خيارات الوصل"); tap("إلغاء الوصل"); type("سبب الإلغاء", "سُجّل بالخطأ"); shot("85-void"); yes("إلغاء الوصل"); see("ملغى"); see("سُجّل بالخطأ"); idle(); shot("86-voided"); back(); gone("أُلغي الوصل")
         // عملة أخرى وبضاعة
         icon("وصل جديد"); see("نوع الوصل"); type("استلمنا من", "شركة البيان"); type("المبلغ", "500"); r.onNodeWithText("العملة").performScrollTo().performClick(); r.waitForIdle(); yes("€"); type("المبلغ من الوصل", "300"); see("قيمة 1 €"); type("قيمة 1 €", "1.1"); see("يُسدَّد من الفاتورة"); shot("87-foreign")
         r.onNodeWithText("نوع الوصل").performScrollTo().performClick(); r.waitForIdle(); yes("بضاعة ومبلغ"); type("الصنف", "كرتون عينات"); type("العدد", "4"); shot("88-goods"); yes("حفظ الوصل"); see("حُفظ الوصل"); yes("تم"); see("الأصناف المستلمة"); shot("89-both")
     }
     private fun scrollField(t: String) { r.onAllNodes(hasText(t, true)).onFirst().performScrollTo(); r.waitForIdle() }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ReceiptOptionsTest : RecordsFlow() {
+    /** خيارات الوصل في الموقع كلها: الرقم، والفاتورة المرتبطة، ومسح التوزيع، والإلغاء والعودة منه، والمعاينة، وحجم الملف */
+    @Test fun everyOptionOfTheSite() {
+        /** طول الصفحة إلى عرضها كما تظهر: 1.41 لورقة A4 */
+        fun tall(v: ClosedRange<Double>) = r.waitUntil(15_000) { r.waitForIdle(); r.onAllNodes(hasContentDescription("الصفحة 1 من 1")).fetchSemanticsNodes().any { it.size.height / it.size.width.toDouble() in v } }
+        login(); tap("المالية"); tap("الوصولات"); icon("وصل جديد"); val next = ask { nextReceipt() }; has("رقم الوصل", next)
+        // فاتورة بلا عميل ولا مبلغ: تملأ ما بقي فارغاً
+        type("الفاتورة المرتبطة", "5"); tap("PST-0005", true); see("شركة البيان"); find("تعبئة المبلغ بالمتبقي"); has("استلمنا من", "شركة البيان"); has("وذلك عن", "دفعة عن الفاتورة PST-0005"); has("الهاتف", "+905550000002"); absent("تعبئة المبلغ بالمتبقي"); shot("90-linked")
+        find("مسح التوزيع"); see("غير موزَّع، يُسجَّل رصيداً دائناً"); r.onNodeWithText("مسح التوزيع").assertIsNotEnabled(); find("توزيع تلقائي"); r.waitUntil(15_000) { r.waitForIdle(); r.onAllNodesWithText("غير موزَّع", true).fetchSemanticsNodes().isEmpty() }
+        // الرقم: يُكتب غيره، ومن يمسحه يعود إليه الرقم التالي
+        type("رقم الوصل", ""); type("الهاتف", "+90 555"); has("رقم الوصل", next); type("رقم الوصل", "RC-0900"); type("المستلم من الشركة", ""); type("ملاحظات", "الباقي عند التسليم"); type("رقم الشيك / الحوالة / البنك", "TR-1")
+        // ورقة A4 في النموذج هي نفسها في صفحة الطباعة
+        r.onNodeWithText("معاينة الوصل").performScrollTo(); tap("ورقة A4 كاملة"); shot("91-options"); icon("معاينة الوصل"); await(hasContentDescription("الصفحة 1")); shot("92-preview"); icon("إغلاق")
+        yes("حفظ الوصل"); see("حُفظ الوصل"); yes("طباعة"); see("حجم الملف عند الحفظ والمشاركة"); tall(1.40..1.43); assertTrue(Ui.fullSheet); shot("93-print"); find("بحجم الوصل نفسه"); assertFalse(Ui.fullSheet); tall(.6..1.0); shot("94-fit")
+        // نظام الطباعة يرفض السياق المغلَّف بلغة التطبيق، فيؤخذ من السياق الأصلي: هو الشاشة على الجوال، والتطبيق في Robolectric
+        val printer = r.activity.getSystemService(android.print.PrintManager::class.java); assertSame(r.activity.application, printer.javaClass.getDeclaredField("mContext").apply { isAccessible = true }.get(printer)); back()
+        val d = ask { receipt("RC-0900") }; assertEquals(listOf("RC-0900", "PST-0005", "", "TR-1", "الباقي عند التسليم", "+90 555"), listOf("no", "inv", "emp", "ref", "notes", "phone").map(d::str)); assertEquals(d.num("t"), allocated(d).getValue("PST-0005"), 0.0)
+        // الإلغاء من النموذج، ثم العودة منه بتوزيع جديد
+        icon("تعديل الوصل"); see("تعديل الوصل"); see("توزيع المبلغ على الفواتير"); r.onNode(hasText("رقم الوصل") and hasText("RC-0900")).assertIsNotEnabled(); find("وصل ملغى"); type("سبب الإلغاء", "سُجّل بالخطأ"); absent("توزيع المبلغ على الفواتير"); shot("95-void"); yes("حفظ الوصل"); see("حُفظ الوصل"); see("ملغى"); see("سُجّل بالخطأ"); clear(); assertTrue(allocated(ask { receipt("RC-0900") }).isEmpty())
+        icon("تعديل الوصل"); see("سبب الإلغاء"); find("وصل ملغى"); see("غير موزَّع، يُسجَّل رصيداً دائناً"); find("توزيع تلقائي"); yes("حفظ الوصل"); see("حُفظ الوصل"); see("موزّع على الفواتير"); clear(); assertEquals(d.num("t"), allocated(ask { receipt("RC-0900") }).getValue("PST-0005"), 0.0)
+        // بضاعة: الحالة وملاحظتها حقلان معاً، والفاتورة تبقى مكتوبة وإن لم يوزَّع عليها شيء
+        icon("رجوع"); icon("وصل جديد"); see("نوع الوصل"); r.onNodeWithText("نوع الوصل").performClick(); r.waitForIdle(); yes("استلام بضاعة"); type("استلمنا من", "شركة البيان"); type("الفاتورة المرتبطة", "PST-7777"); type("الصنف", "كرتون"); see("غير موجودة في الفواتير المحفوظة"); type("ملاحظة الحالة", "زاوية مبللة"); r.onNodeWithText("الحالة").performScrollTo().performClick(); r.waitForIdle(); yes("بها ملاحظة"); shot("96-goods"); yes("حفظ الوصل"); see("حُفظ الوصل"); yes("تم"); see("زاوية مبللة")
+        ask { receipts() }.values.maxBy { it.long("ts") }.let { x -> val g = ask { receipt(x.str("code")) }; assertEquals("PST-7777", g.str("inv")); assertEquals("n", g.docs("items")[0].str("c")) }
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class CargoReceiptTest : RecordsFlow() {
+    /** دفعة من عميل حمولة: وصل باسمه وهاتفه عن الشحنة، ويُوزَّع على فواتير الحمولة قبل الأقدم منها */
+    @Test fun fromTheConsignment() {
+        login(); tap("الشحنات"); scrollTo("SH-0004"); open("SH-0004"); see("الحمولات ("); scrollTo("مصابيح"); r.onAllNodesWithContentDescription("خيارات الحمولة").onLast().performClick(); r.waitForIdle(); tap("وصل استلام من العميل")
+        has("استلمنا من", "شركة البيان"); has("الهاتف", "+905550000002"); has("وذلك عن", "دفعة عن الشحنة SH-0004"); type("المبلغ", "1000"); see("1,000.00"); has("الفاتورة المرتبطة", "PST-0005"); shot("97-cargo")
+        // اسم آخر يتبعه هاتفه، وما كُتب باليد يبقى
+        type("استلمنا من", "مؤسسة الريان للتجارة"); has("الهاتف", "+905550000001"); type("استلمنا من", "شركة"); has("الهاتف", ""); type("الهاتف", "+90 555"); type("استلمنا من", "شركة البيان"); has("الهاتف", "+90 555"); has("الفاتورة المرتبطة", "PST-0005")
+        yes("حفظ الوصل"); see("حُفظ الوصل"); val d = ask { receipts() }.values.maxBy { it.long("ts") }.let { x -> ask { receipt(x.str("code")) } }
+        assertEquals(mapOf("PST-0005" to 1000.0), allocated(d)); assertEquals(Tongue.write("دفعة عن الشحنة SH-0004"), d.str("for"))
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)

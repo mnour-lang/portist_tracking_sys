@@ -92,6 +92,7 @@
 {#} وصلاً	{1} receipts	{1} makbuz
 {#} وصولات	{1} receipts	{1} makbuz
 {#} يوماً	{1} days	{1} gün
+{}  الإجمالي {}	{1}  Total {2}	{1}  Toplam {2}
 {}  المتبقي {}	{1}  Remaining {2}	{1}  Kalan {2}
 {} (أنت)	{1} (you)	{1} (siz)
 {} {} عن الفترة السابقة	{1} {2} from the previous period	Önceki döneme göre {1} {2}
@@ -137,6 +138,7 @@
 {}، استلمت {} من {} طرد	{1}, you received {2} of {3}	{1}, {3} içinden {2} teslim aldınız
 {}، استلمها {}	{1}, received by {2}	{1}, teslim alan: {2}
 {}، الإجمالي {}	{1}, total {2}	{1}, toplam {2}
+{}، الإجمالي {}، المتبقي {}	{1}, total {2}, balance {3}	{1}, toplam {2}, kalan {3}
 {}، دُفع منها {}	{1}, of which {2} is paid	{1}, ödenen {2}
 {}، رحّلها {}	{1}, posted by {2}	{1}, kesinleştiren: {2}
 {}، سعر ثابت	{1}, fixed rate	{1}, sabit kur
@@ -648,6 +650,7 @@
 الرصيد الحالي، ولا يتأثر بالفترة	Current balance; not affected by the period	Güncel bakiye; dönemden etkilenmez
 الرصيد المستحق	Balance due	Kalan bakiye
 الرقم	No.	No
+الرقم {} مستخدم لوصل آخر، فأُعطي هذا الوصل الرقم {}	Number {1} is already used by another receipt, so this receipt was given number {2}	{1} numarası başka bir makbuzda kullanılıyor, bu makbuza {2} numarası verildi
 الرقم أو العميل	Number or customer	Numara veya müşteri
 الرقم الضريبي	Tax number	Vergi numarası
 الرقم المحفوظ {} بلا رمز الدولة، وواتساب يطلبه. تختاره مرة واحدة فقط.	The saved number {1} has no country code, and WhatsApp needs it. You choose it only once.	Kayıtlı {1} numarasında ülke kodu yok, WhatsApp bunu istiyor. Yalnızca bir kez seçersiniz.
@@ -743,10 +746,12 @@
 الفاتورة	Invoice	Fatura
 الفاتورة {}	Invoice {1}	Fatura {1}
 الفاتورة {} غير موجودة	Invoice {1} not found	{1} faturası bulunamadı
+الفاتورة {} غير موجودة في الفواتير المحفوظة	Invoice {1} is not among the saved invoices	{1} faturası kayıtlı faturalar arasında yok
 الفاتورة {} لم يبق عليها مبلغ	Invoice {1} has nothing left to pay	{1} faturasında ödenecek tutar kalmadı
 الفاتورة {}: {}	Invoice {1}: {2}	Fatura {1}: {2}
 الفاتورة الأصلية {}	Original invoice {1}	Asıl fatura {1}
 الفاتورة المربوطة بحمولتها تبقى ضمن ربح الشحنة ولو تغيّر الاسم التجاري للعميل.	An invoice linked to its consignment stays in the shipment's profit even if the customer's trade name changes.	Yüküne bağlı fatura, müşterinin ticari adı değişse bile sevkiyatın kârında kalır.
+الفاتورة المرتبطة	Linked invoice	Bağlı fatura
 الفاتورة صادرة من قبل	The invoice is already issued	Fatura zaten kesilmiş
 الفاتورة صادرة. يُسجَّل فك القفل باسمك وتاريخه.	The invoice is issued. Unlocking is recorded with your name and the date.	Fatura kesilmiş. Kilidin açılması adınız ve tarihle kaydedilir.
 الفاتورة غير موجودة	Invoice not found	Fatura bulunamadı
@@ -910,7 +915,6 @@
 الهاتف غير متصل بالإنترنت	The phone is not connected to the internet	Telefon internete bağlı değil
 الهاتف غير مسجَّل	No phone recorded	Telefon kayıtlı değil
 الهاتف متصل بها، لكنها لا تصل إلى الإنترنت. جرّب شبكة أخرى أو بيانات الهاتف.	The phone is connected to it, but it does not reach the internet. Try another network or mobile data.	Telefon bu ağa bağlı ama ağ internete ulaşmıyor. Başka bir ağ veya mobil veri deneyin.
-الهاتف والبوليصة والمستلم والملاحظات	Phone, bill of lading, receiver and notes	Telefon, konşimento, teslim alan ve notlar
 الهاتف يقول إن فيها إنترنت، فقد يكون هو من يمنع التطبيق: افتح إعدادات الهاتف، ثم التطبيقات، ثم Portist، ثم استخدام البيانات، وتأكد أن الواي فاي وبيانات الهاتف مسموحان له.	The phone says it has internet, so the phone itself may be blocking the app: open Settings, Apps, Portist, Data usage, and make sure Wi-Fi and mobile data are allowed.	Telefon internet olduğunu söylüyor; uygulamayı telefon engelliyor olabilir: Ayarlar, Uygulamalar, Portist, Veri kullanımı bölümünü açıp Wi-Fi ve mobil veriye izin verildiğinden emin olun.
 الهاتف يمنع التطبيق من هذه الشبكة	The phone blocks the app on this network	Telefon, uygulamayı bu ağda engelliyor
 الهامش	Margin	Marj
@@ -956,6 +960,7 @@
 بتاريخ {}، {}	On {1}, {2}	Tarih: {1}, {2}
 بتصوير رمز QR	By photographing the QR code	QR kodunu çekerek
 بحث في كل السجلات	Search all records	Tüm kayıtlarda ara
+بحجم الوصل نفسه	At the receipt's own size	Makbuzun kendi boyutunda
 بحري	Sea	Deniz
 بدون مورد	No supplier	Tedarikçisiz
 بدون وصل	No receipt	Makbuz yok
@@ -1138,6 +1143,7 @@
 تظهر هنا الفواتير المتأخرة والحمولات بلا فاتورة والتحصيلات ومهامك	Overdue invoices, consignments without an invoice, collections and your tasks appear here	Vadesi geçen faturalar, faturasız yükler, tahsilatlar ve görevleriniz burada görünür
 تظهر هنا فاتورة البضاعة والبيان الجمركي وغيرهما بعد إضافتها	The commercial invoice, customs declaration and other documents appear here once added	Mal faturası, gümrük beyannamesi ve diğer belgeler eklendikten sonra burada görünür
 تعادل {}	Equals {1}	Karşılığı {1}
+تعبئة المبلغ بالمتبقي	Fill the amount with the remaining	Tutarı kalanla doldur
 تعديل	Edit	Düzenle
 تعديل {}	Edit {1}	Düzenle: {1}
 تعديل أو تغيير الموظف	Edit or reassign	Düzenle veya görevli değiştir
@@ -1219,7 +1225,6 @@
 تغيّر المتبقي في الفاتورة {} فلم يُوزَّع عليها الوصل	What remains on invoice {1} changed, so the receipt was not allocated to it	{1} faturasında kalan değişti, bu yüzden makbuz ona dağıtılmadı
 تغيّرت السياسة المحاسبية	Accounting policy changed	Muhasebe politikası değişti
 تغيّرت كلمة السر	Password changed	Şifre değiştirildi
-تفاصيل أخرى	More details	Diğer ayrıntılar
 تفاصيل إضافية للطباعة	More details for printing	Yazdırma için ek ayrıntılar
 تفاصيل التكاليف	Cost details	Maliyet ayrıntıları
 تفاصيل التوزيع	Allocation details	Dağıtım ayrıntıları
@@ -1336,6 +1341,7 @@
 حالة الشحنة	Shipment status	Sevkiyat durumu
 حتى {}	Until {1}	{1} tarihine kadar
 حجم الملف	File size	Dosya boyutu
+حجم الملف عند الحفظ والمشاركة	File size when saving and sharing	Kaydetme ve paylaşımdaki dosya boyutu
 حدث خطأ غير متوقع أثناء الإرسال	An unexpected error occurred while sending	Gönderirken beklenmeyen bir hata oluştu
 حدث خطأ غير متوقع. أعد المحاولة	An unexpected error occurred. Try again	Beklenmeyen bir hata oluştu. Yeniden deneyin
 حدد مهلة التصدير	Set the export deadline	İhracat süresini belirleyin
@@ -1540,6 +1546,8 @@
 دفعة {}: {}	Payment {1}: {2}	Ödeme {1}: {2}
 دفعة إلى {}	Payment to {1}	Ödeme yapılan: {1}
 دفعة على الفاتورة {}	Payment on invoice {1}	{1} faturası için ödeme
+دفعة عن الشحنة {}	Payment for shipment {1}	{1} sevkiyatı için ödeme
+دفعة عن الفاتورة {}	Payment for invoice {1}	{1} faturası için ödeme
 دفعة للمورد	Payment to the supplier	Tedarikçiye ödeme
 دفعة لمورد	Payment to a supplier	Tedarikçiye ödeme
 دفعة مسجلة على الفاتورة	Payment recorded on the invoice	Faturaya kaydedilen ödeme
@@ -1588,10 +1596,10 @@
 رقم البوليصة	Bill of lading number	Konşimento numarası
 رقم البوليصة أو التتبع	Bill of lading or tracking number	Konşimento veya takip numarası
 رقم الحاوية	Container number	Konteyner numarası
-رقم الحوالة أو المرجع	Transfer number or reference	Havale no veya referans
 رقم الشحنة	Shipment number	Sevkiyat numarası
 رقم الشحنة أو البضاعة	Shipment number or goods	Sevkiyat no veya mal
 رقم الشيك	Cheque number	Çek numarası
+رقم الشيك / الحوالة / البنك	Cheque / transfer / bank number	Çek / havale / banka numarası
 رقم العرض	Quotation no.	Teklif no
 رقم العرض أو العميل أو المرجع	Number, customer or reference	No, müşteri veya referans
 رقم العرض مستخدم لعرض آخر	Quotation number is used by another quotation	Teklif numarası başka bir teklifte kullanılıyor
@@ -2177,6 +2185,7 @@
 مسح	Erase	Sil
 مسح البحث	Clear search	Aramayı temizle
 مسح التاريخ	Clear the date	Tarihi temizle
+مسح التوزيع	Clear allocation	Dağıtımı temizle
 مسح السجل	Clear log	Günlüğü temizle
 مسح سجل الأخطاء؟	Clear the error log?	Hata günlüğü temizlensin mi?
 مسح كل البيانات الآن؟	Erase all data now?	Tüm veriler şimdi silinsin mi?
@@ -2207,6 +2216,7 @@
 مع الإعدادات	With settings	Ayarlarla birlikte
 مع زميل	With a colleague	Bir meslektaşla
 معادلة بين عمودين	Formula between two columns	İki sütun arasında formül
+معاينة الوصل	Receipt preview	Makbuz önizlemesi
 معدّل	Edited	Düzenlendi
 معلومات الدفع · Payment Details	Payment details · Payment Details	Ödeme bilgileri · Payment Details
 مفتاح Firebase في إعدادات الخادم غير كامل. انسخ محتوى ملف firebase-adminsdk كله من جديد	The Firebase key in the server's settings is incomplete. Copy the whole firebase-adminsdk file again	Sunucu ayarlarındaki Firebase anahtarı eksik. firebase-adminsdk dosyasının tamamını yeniden kopyalayın
@@ -2354,6 +2364,7 @@
 وثيقة داخلية لموظف التسليم	Internal document for the delivery agent	Teslimat görevlisi için dahili belge
 وحدة	unit	birim
 وذلك عن	Being	Açıklama
+ورقة A4 كاملة	Full A4 page	Tam A4 sayfa
 ورقة حالة الشحنة	Shipment status sheet	Sevkiyat durum sayfası
 وزن حمولتك (كغ)	Your consignment weight (kg)	Yükünüzün ağırlığı (kg)
 وصف البضاعة	Goods description	Mal açıklaması
@@ -2362,6 +2373,7 @@
 وصل {}	Receipt {1}	Makbuz {1}
 وصل استلام	Receipt voucher	Makbuz
 وصل استلام بعملة	Receipt in currency	Şu para biriminde makbuz:
+وصل استلام من العميل	Receipt voucher from the customer	Müşteriden makbuz
 وصل الاستلام ملغى	The receipt is cancelled	Makbuz iptal edildi
 وصل التطبيق إلى الخادم، لكنه لم يردّ رداً سليماً. أعد المحاولة بعد قليل، وإن تكرر فأرسل نتيجة الفحص إلى من يتابع النظام.	The app reached the server but got no valid answer. Try again in a while; if it keeps happening, send this result to whoever looks after the system.	Uygulama sunucuya ulaştı ama geçerli bir yanıt alamadı. Biraz sonra yeniden deneyin; sürerse sonucu sistemle ilgilenen kişiye gönderin.
 وصل التنبيه التجريبي	The test alert arrived	Deneme bildirimi geldi
@@ -2370,6 +2382,7 @@
 وصل جديد	New receipt	Yeni makbuz
 وصل سريع	Quick receipt	Hızlı makbuz
 وصل كل شيء إلى الخادم	Everything has reached the server	Her şey sunucuya ulaştı
+وصل ملغى	Void receipt	İptal edilmiş makbuz
 وصل واحد	1 receipt	1 makbuz
 وصلان	2 receipts	2 makbuz
 وصلت	Arrived	Ulaştı
@@ -2386,6 +2399,7 @@
 وُرِّد	Handed over	Teslim edildi
 يبقى بذمته {}	{1} stays with them	Üzerinde {1} kalır
 يبقى على العميل {}.	The customer still owes {1}.	Müşterinin kalan borcu {1}.
+يبقى مسجلاً بختم «ملغى»، ولا يُوزَّع مبلغه على الفواتير	Stays on record with a “VOID” stamp, and its amount is not allocated to invoices	“İPTAL” damgasıyla kayıtta kalır, tutarı faturalara dağıtılmaz
 يتابع شحناته فقط، من الموقع أو من التطبيق	Follows only their own shipments, from the website or the app	Yalnızca kendi sevkiyatlarını izler; web sitesinden veya uygulamadan
 يجب معالجته قبل الترحيل	Fix before posting	Kesinleştirmeden önce düzeltilmeli
 يحدده المدير الأعلى فقط	Only the super admin can set this	Bunu yalnızca süper yönetici belirler
@@ -2440,7 +2454,7 @@
 يُضاف {} من {}	{1} of {2} will be added	{2} içinden {1} eklenecek
 يُطبع على فواتير ووصولات كل المستخدمين في الموقع والتطبيق. الأفضل صورة PNG بخلفية شفافة.	Printed on the invoices and receipts of all users, on the website and the app. A PNG picture with a transparent background works best.	Web sitesinde ve uygulamada tüm kullanıcıların fatura ve makbuzlarına basılır. En iyisi saydam arka planlı PNG resimdir.
 يُطرح	Subtracted	Çıkarılır
-يُطرح مبلغه من الفواتير الموزَّع عليها ويبقى مسجلاً بختم «ملغى». لا يمكن التراجع من التطبيق.	Its amount is taken off the invoices it was allocated to, and it stays on record with a “VOID” stamp. This cannot be undone from the app.	Tutarı dağıtıldığı faturalardan düşülür ve “İPTAL” damgasıyla kayıtlı kalır. Uygulamadan geri alınamaz.
+يُطرح مبلغه من الفواتير الموزَّع عليها ويبقى مسجلاً بختم «ملغى». لإعادته افتح «تعديل الوصل» ووزّع مبلغه من جديد.	Its amount is taken off the invoices it was allocated to, and it stays on record with a “VOID” stamp. To restore it, open “Edit receipt” and allocate its amount again.	Tutarı dağıtıldığı faturalardan düşülür ve makbuz “İPTAL” damgasıyla kayıtta kalır. Geri almak için “Makbuzu düzenle” ekranını açıp tutarını yeniden dağıtın.
 يُغلق التحصيل بالكامل	This closes the collection	Tahsilat tamamen kapanır
 يُفصل إيرادها عن إيراد الخدمات عند حساب الهامش	Its revenue is kept apart from service revenue when the margin is calculated	Marj hesaplanırken geliri hizmet gelirinden ayrılır
 يُلغى الإشعار السابق ويحل محله إشعار جديد: {}	The earlier notice is cancelled and a new one replaces it: {1}	Önceki bildirim iptal edilir, yerine yenisi geçer: {1}
