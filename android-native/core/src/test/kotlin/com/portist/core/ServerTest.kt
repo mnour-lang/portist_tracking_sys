@@ -139,7 +139,9 @@ class ServerTest : WithServer() {
         val cs = Customers(mapOf("a" to doc("id" to "a", "name" to "س", "code" to "NR-09", "ts" to 5)))
         assertEquals("NR-10", cs.nextCode())
         val inv = mapOf("P1" to doc("code" to "P1", "t" to 100, "pd" to 10, "cur" to "$", "st" to "partial", "rcv" to "س", "ship" to "SH-1"), "C1" to doc("code" to "C1", "t" to -20, "st" to "sent", "note" to "cr", "ref" to "P1", "cur" to "$"))
-        val l = Ledger(inv, cs); assertEquals(70.0, l.remaining(inv["P1"]!!))
-        val cargo = doc("id" to "k", "cust" to "س"); assertEquals(listOf("P1"), l.ofCargo(doc("code" to "SH-1", "cons" to listOf(cargo)), cargo).map { it.str("code") })
+        val l = Ledger(inv, cs); assertEquals(70.0, l.remaining(inv["P1"]!!)); assertEquals(70.0, Portal.remaining(doc("t" to 100, "pd" to 10, "cr" to 20)))
+        val cargo = doc("id" to "k", "cust" to "س"); val sh = doc("code" to "SH-1", "cons" to listOf(cargo)); assertEquals(listOf("P1"), l.ofCargo(sh, cargo).map { it.str("code") }); assertEquals(mapOf("$" to 70.0), duesOf(sh, 0, l, emptyMap()).single().due)
+        // إشعار دائن وحده على حمولة لا يجعلها مفوترة
+        val only = Ledger(mapOf("C1" to inv.getValue("C1").with("rcv" to "س", "ship" to "SH-1")), cs); assertEquals(1, only.ofCargo(sh, cargo).size); assertTrue(duesOf(sh, 0, only, emptyMap()).isEmpty())
     }
 }

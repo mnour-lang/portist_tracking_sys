@@ -46,7 +46,6 @@ fun dashboard(invoices: Collection<Doc>, receipts: Collection<Doc>, ships: Colle
     fun before(d: String) = range != null && d >= range.second && d < range.first
     val inv = invoices.filter { issued(it) && curOf(it) == cur }; val rc = receipts.filter { counts(it) && curOf(it) == cur }
     fun total(l: List<Doc>, w: (String) -> Boolean) = r2(l.filter { w(day(it)) }.sumOf { it.num("t") })
-    fun left(i: Doc) = r2(i.num("t") - i.num("pd") - ledger.creditOf(i.str("code")))
 
     // الذمم على مستوى العميل كما في كشف الحساب: فواتيره بالاسم أو بالكود، ووصولاته بالاسم أو بتوزيعها على فواتيره
     val byCode = customers.all.entries.filter { it.value.str("code").isNotEmpty() }.groupBy({ norm(it.value.str("code")) }, { it.key })
@@ -59,12 +58,12 @@ fun dashboard(invoices: Collection<Doc>, receipts: Collection<Doc>, ships: Colle
         val mine = invOf[id].orEmpty(); val got = rcOf[id].orEmpty(); if (mine.isEmpty() && got.isEmpty()) continue
         val bal = r2(mine.sumOf { it.num("t") } - mine.sumOf { it.num("pd") } - got.sumOf(::unallocated))
         if (bal > .004) {
-            val od = mine.filter { it.str("st").let { s -> s == "sent" || s == "partial" } && it.str("due").let { d -> d.isNotEmpty() && d < now } && left(it) > .004 }
-            due += bal; late += minOf(bal, od.sumOf(::left)); lateCount += od.size; debt += Debtor(c, bal, od.size)
+            val od = mine.filter { it.str("st").let { s -> s == "sent" || s == "partial" } && it.str("due").let { d -> d.isNotEmpty() && d < now } && ledger.left(it) > .004 }
+            due += bal; late += minOf(bal, od.sumOf(ledger::left)); lateCount += od.size; debt += Debtor(c, bal, od.size)
         } else if (bal < -.004) credit -= bal
     }
     val ages = DoubleArray(5)
-    for (i in inv) { val v = left(i); if (v <= .004) continue; val days = i.str("due").ifEmpty { i.str("date") }.let { if (it.isEmpty()) 0L else runCatching { ChronoUnit.DAYS.between(LocalDate.parse(it.take(10)), today) }.getOrDefault(999L) }
+    for (i in inv) { val v = ledger.left(i); if (v <= .004) continue; val days = i.str("due").ifEmpty { i.str("date") }.let { if (it.isEmpty()) 0L else runCatching { ChronoUnit.DAYS.between(LocalDate.parse(it.take(10)), today) }.getOrDefault(999L) }
         val k = if (days <= 0) 0 else if (days <= 30) 1 else if (days <= 60) 2 else if (days <= 90) 3 else 4; ages[k] = r2(ages[k] + v) }
     val top = inv.filter { current(day(it)) }.groupBy { customers.key(it.str("rcv")) }.map { (k, l) -> val c = customers.all[k]; Ranked(c?.str("id").orEmpty(), c?.str("name") ?: l[0].str("rcv").ifEmpty { "—" }, r2(l.sumOf { it.num("t") })) }.sortedByDescending { it.value }.take(6)
     val months = (5 downTo 0).map { k -> val m = YearMonth.from(today).minusMonths(k.toLong()); MonthSum(m, total(inv) { it.take(7) == "$m" }, total(rc) { it.take(7) == "$m" }) }

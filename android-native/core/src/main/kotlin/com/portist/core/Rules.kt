@@ -76,8 +76,12 @@ class Ledger(val invoices: Map<String, Doc>, private val customers: Customers) {
 
     fun status(i: Doc) = InvStatus.of(i.str("st"))
     fun live(i: Doc) = InvStatus.of(i.str("st")).let { it != InvStatus.DRAFT && it != InvStatus.VOID }
+    /** فاتورة صادرة. الإشعار الدائن ليس فاتورة: يُطرح من فاتورته */
+    fun billed(i: Doc) = live(i) && i.str("note") != "cr"
     fun creditOf(code: String) = credit[code] ?: 0.0
-    fun remaining(i: Doc): Double = if (!live(i) || i.str("note") == "cr") 0.0 else maxOf(0.0, r2(i.num("t") - i.num("pd") - creditOf(i.str("code"))))
+    /** المتبقي بإشارته: سالب إن زاد المدفوع على ما بقي بعد الإشعارات الدائنة */
+    fun left(i: Doc) = r2(i.num("t") - i.num("pd") - creditOf(i.str("code")))
+    fun remaining(i: Doc): Double = if (billed(i)) maxOf(0.0, left(i)) else 0.0
 
     private val byShip by lazy { invoices.values.filter { it.str("ship").isNotEmpty() }.groupBy { it.str("ship") } }
     private val byCargo by lazy { invoices.values.filter { it.str("cons").isNotEmpty() }.groupBy { it.str("cons") } }
