@@ -1524,6 +1524,11 @@ let UIL='ar';try{const v=JSON.parse(localStorage.getItem('pst_ui'));if(v==='en'|
 let CURL=UIL;
 const I18={// رقم الوصل المحفوظ
 'رقم الوصل المحفوظ لا يتغير. لإصداره برقم آخر ألغِه ثم انسخه من قائمة الوصولات':['The number of a saved receipt cannot change. To issue it under another number, void it and then copy it from the receipts list','Kayıtlı makbuzun numarası değişmez. Başka bir numarayla düzenlemek için iptal edin, sonra makbuz listesinden kopyalayın'],
+// رقم الفاتورة المحفوظة
+'رقم الفاتورة المحفوظة لا يتغير. لإصدارها برقم آخر انسخها من قائمة الفواتير، ثم احذف هذه أو ألغِها':['The number of a saved invoice cannot change. To issue it under another number, copy it from the invoices list, then delete or cancel this one','Kayıtlı faturanın numarası değişmez. Başka bir numarayla düzenlemek için fatura listesinden kopyalayın, sonra bunu silin veya iptal edin'],
+'أُخذ الرقم على جهاز آخر قبل أن تصل فاتورتك إلى الخادم. إن أرسلتها إلى العميل فأرسل النسخة الجديدة':['The number was taken on another device before your invoice reached the server. If you already sent it to the customer, send the new copy','Numara, faturanız sunucuya ulaşmadan önce başka bir cihazda alındı. Müşteriye gönderdiyseniz yeni nüshayı gönderin'],
+'لم تُحفظ الفاتورة':['The invoice was not saved','Fatura kaydedilmedi'],
+'تغيير رقم فاتورة':['Change an invoice number','Fatura numarasını değiştir'],
 // الإشعارات الدائنة في الفاتورة وصفحة العميل
 'إشعارات دائنة':['Credit notes','Alacak dekontları'],
 'إشعار دائن على الفاتورة':['Credit note on invoice','Faturaya alacak dekontu'],
@@ -1809,7 +1814,10 @@ function Lt(x){const m=S.lang;return m==='ar'?x[0]:m==='ae'?x[0]+' / '+x[1]:m===
 const TX={offno:['رقم الفاتورة الرسمية','Official invoice no.','Resmi fatura no'],rcv:['المستلم','Consignee','Alıcı'],tlink:['مرتبطة بشحنة','Linked shipment','Bağlı sevkiyat'],tlinkc:['الحمولة','Consignment','Yük'],tbill:['بيانات الجهة المستلمة','Bill to','Alıcı bilgileri'],tname:['الاسم التجاري','Trade name','Ticari unvan'],raddr:['العنوان','Address','Adres'],rphone:['الهاتف','Phone','Telefon'],rmail:['البريد الإلكتروني','Email','E-posta'],rtax:['الرقم الضريبي','Tax no.','Vergi no'],code:['رقم الفاتورة','Invoice No','Fatura No'],cref:['كود العميل','Customer code','Müşteri kodu'],date:['التاريخ','Date','Tarih'],pk:['عدد الطرود','Packages','Koli adedi'],cbm:['CBM','CBM','CBM'],due:['تاريخ الاستحقاق','Due date','Vade tarihi'],st:['الحالة','Status','Durum'],paid:['المدفوع','Paid','Ödenen'],grand:['المبلغ الإجمالي المستحق','Total due','Ödenecek toplam'],notes:['ملاحظات','Notes','Notlar'],sig:['التوقيع','Signature','İmza'],stamp:['الختم','Stamp','Kaşe'],thx:['شكراً لثقتكم بنا','Thank you for your business','Bizi tercih ettiğiniz için teşekkürler']};
 const STN={draft:['مسودة','Draft','Taslak'],sent:['مرسلة','Sent','Gönderildi'],partial:['مدفوعة جزئياً','Partially paid','Kısmen ödendi'],paid:['مدفوعة','Paid','Ödendi'],void:['ملغاة','Canceled','İptal']};
 const PS={paid:['مدفوع','PAID','ÖDENDİ'],partial:['مدفوع جزئياً','PARTIAL','KISMİ']};
-const S={mode:'i',lang:'ar',cols:DEF(),rows:[{},{}],land:false,total:0};
+const S={mode:'i',lang:'ar',cols:DEF(),rows:[{},{}],land:false,total:0,key:{}};
+/* S.key هوية الفاتورة المعروضة: الرقم الذي حُفظت به (opened)، ونسختها على الخادم (bv)، ووقت النسخة التي بُني عليها ما على الشاشة (sv)، وإشعاراتها الدائنة (cr).
+   حفظ ينتهي بعد فتح غيرها يكتب في هويتها هي، والتراجع يعيدها معها */
+[['opened',''],['bv',0],['sv',0],['cr',0]].forEach(([k,v])=>Object.defineProperty(S,k,{get:()=>S.key[k]||v,set:x=>{S.key[k]=x}}));
 function val(r,id,seen){seen=seen||{};const c=S.cols.find(x=>x.id===id);if(!c)return 0;
   if(c.t==='pct'){if(seen[id])return 0;return val(r,c.a,Object.assign({},seen,{[id]:1}))*num(r[id])/100}if(c.t!=='calc')return num(r[id]);if(seen[id])return 0;const n=Object.assign({},seen,{[id]:1});
   const A=val(r,c.a,n),B=c.b==='#'?num(c.bc):val(r,c.b,n);
@@ -1861,7 +1869,7 @@ function activeSheet(){return S.mode==='r'?$('rsheet'):S.mode==='s'?$('ssheet'):
 function docName(){return S.mode==='s'?(S.sheetFn?S.docT:(_t("كشف حساب")+" - ")+(S.stmt?S.stmt.c.name:'')):S.mode==='r'?rv('no')+' - '+rv('from'):$('code').value+' - '+$('rcv').value}
 docName=withDoc(docName);
 function setLand(b){S.land=!!b;fitZoom();document.body.classList.toggle('land',curLand());$('orient').value=S.land?'l':'p';$('pg').textContent='@page{size:A4 '+(curLand()?'landscape':'portrait')+';margin:8mm 0}'}
-function load(d){S.bv=+d.ver||0;S.cr=d.cr!=null?d.cr:invCr(d.code);S.ship=d.ship||'';S.cons=d.cons||'';S.ul=d.ul||'';try{lkDraw()}catch(e){}setILock((d.st||'draft')!=='draft');S.cols=JSON.parse(JSON.stringify(d.cols));S.rows=JSON.parse(JSON.stringify(d.rows));
+function load(d){S.key={bv:+d.ver||0,sv:d.ts||0,cr:d.cr!=null?d.cr:invCr(d.code)};UNDO.length=0;iOpen('');S.ship=d.ship||'';S.cons=d.cons||'';S.ul=d.ul||'';try{lkDraw()}catch(e){}setILock((d.st||'draft')!=='draft');S.cols=JSON.parse(JSON.stringify(d.cols));S.rows=JSON.parse(JSON.stringify(d.rows));
   ['code','cref','rcv','raddr','rphone','rmail','rtax','date','notes','cur','pk','cbm','due','cur2','rate','offno'].forEach(k=>$(k).value=d[k]||'');S.auto=null;$('rate').value=fxOut(d.rate||'');$('paid').value=d.pd||'';setLang(d.lang||S.lang);$('st').value=d.st||'draft';S.rcs=d.rcs||[];setLand(d.land);
   $('showBank').checked=!!d.sb;document.querySelectorAll('.bk').forEach((c,i)=>c.checked=!!(d.bk||[])[i]);renderBank();render();grow();}
 const BT=[['raddr','addr'],['rphone','phone'],['rmail','email'],['rtax','tax']];
@@ -1873,7 +1881,7 @@ function fillBill(c){const A=S.auto||{id:'',v:{}},nv={};let ch=false;
 function fillCref(){const v=$('rcv').value.trim();let c=findCust(v);if(!c){const bc=byCode(v);if(bc){$('rcv').value=bc.name;$('cref').value=bc.code;DIRTY.i=true;fillBill(bc);if(typeof calc==='function')calc();return}}if(c&&c.code&&!$('cref').value.trim()){$('cref').value=c.code;DIRTY.i=true}fillBill(c||null)}
 $('rcv').addEventListener('change',fillCref);$('rcv').addEventListener('blur',fillCref);
 $('r_from').addEventListener('change',()=>{const v=$('r_from').value.trim();if(v&&!findCust(v)){const bc=byCode(v);if(bc)$('r_from').value=bc.name}});
-function newInv(){S.rows=[{},{}];S.cons='';S.auto=null;['rcv','cref','raddr','rphone','rmail','rtax','notes','pk','cbm','due','paid','offno'].forEach(k=>$(k).value='');$('st').value='draft';$('code').value=nextCode();S.opened='';S.rcs=[];S.cr=0;S.ship='';S.ul='';setILock(false);try{lkDraw()}catch(e){}if(CL.u())api('next').then(j=>{$('code').value=j.code}).catch(()=>{});$('date').value=todayStr();$('showBank').checked=false;if(!bkPrefApply())document.querySelectorAll('.bk').forEach((c,k)=>c.checked=k===0);renderBank();render();grow();}
+function newInv(){S.key={};UNDO.length=0;S.rows=[{},{}];S.cons='';S.auto=null;['rcv','cref','raddr','rphone','rmail','rtax','notes','pk','cbm','due','paid','offno'].forEach(k=>$(k).value='');$('st').value='draft';S.rcs=[];S.ship='';S.ul='';setILock(false);try{lkDraw()}catch(e){}iNum();$('date').value=todayStr();$('showBank').checked=false;if(!bkPrefApply())document.querySelectorAll('.bk').forEach((c,k)=>c.checked=k===0);renderBank();render();grow();}
 
 const U0=['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'],T0=['','','عشرون','ثلاثون','أربعون','خمسون','ستون','سبعون','ثمانون','تسعون'],H0=['','مئة','مئتان','ثلاثمئة','أربعمئة','خمسمئة','ستمئة','سبعمئة','ثمانمئة','تسعمئة'];
 function w3(n){const h=Math.floor(n/100),r=n%100,p=[];if(h)p.push(H0[h]);if(r){if(r<20)p.push(U0[r]);else{const o=r%10,t=Math.floor(r/10);p.push(o?U0[o]+(" "+_t("و"))+T0[t]:T0[t])}}return p.join((" "+_t("و")))}
@@ -1893,7 +1901,11 @@ function extras(T){
 function applyLang(){document.querySelectorAll('[data-t]').forEach(e=>{const t=TX[e.dataset.t];if(t)e.innerHTML=L(t[0],t[1],t[2])});
   const v=$('st').value||'draft';$('st').innerHTML=Object.keys(STN).filter(k=>k!=='void').map(k=>`<option value="${k}">${esc(Lt(STN[k]))}</option>`).join('');$('st').value=v;render();if(S.mode==='r')rdraw();if(S.mode==='s')sDraw()}
 function setLang(m){S.lang=m;LS.set('pst_lang',m);$('lang').value=m;const dd=(m==='en'||m==='tr')?'ltr':'rtl';['sheet','rsheet','ssheet'].forEach(i=>{const e=$(i);if(e)e.dir=dd});applyLang()}
-const UNDO=[];function pushUndo(){UNDO.push(JSON.stringify(snap()));if(UNDO.length>20)UNDO.shift()}
+const UNDO=[];function pushUndo(){UNDO.push({d:JSON.stringify(snap()),k:S.key,lk:ILOCK,dy:DIRTY.i});if(UNDO.length>20)UNDO.shift()}
+/* التراجع يعيد المحتوى وحده: رقم الفاتورة وحالتها ودفعاتها تبقى كما هي الآن. وبعد «فاتورة جديدة» يعيد التي كانت معروضة بهويتها، وإلا حُفظت فاتورة ثانية */
+function undo(){const x=UNDO.pop();if(!x){msg(_t("لا يوجد ما يُتراجع عنه"));return}
+  const d=JSON.parse(x.d),same=x.k===S.key,rest=UNDO.splice(0);if(same&&ILOCK){UNDO.push(...rest,x);toast(_t("الفاتورة مقفلة")+" — "+_t("فُكَّ القفل أولاً للتعديل"),'err');return}
+  if(same)Object.assign(d,{code:$('code').value,st:$('st').value,pd:num($('paid').value),rcs:S.rcs});load(d);S.key=x.k;UNDO.push(...rest);iOpen(S.opened);setILock(!same&&x.lk);calc();if(same||x.dy)markDirty();else setClean('i',!!S.opened);msg(_t("تم التراجع"))}
 function fitZoom(){document.documentElement.style.setProperty('--z',Math.min(1,innerWidth/((curLand()?1122.5:793.7)+32)))}
 function fitPrint(){
   const sh=activeSheet(),root=document.documentElement,oz=root.style.getPropertyValue('--z'),mm=96/25.4;
@@ -2011,7 +2023,7 @@ async function sharePdf(){const b=$('bShare'),key=pdfKey();if(pendingPdf&&pendin
   }catch(e){msg((_t("تعذر إنشاء الملف")+": ")+e.message)}}
 function refreshProds(){const P=LS.get('pst_prod',{});$('prods').innerHTML=Object.keys(P).map(n=>`<option value="${esc(n)}">`).join('')}
 const CL={u:()=>LS.get('pst_url',''),p:()=>LS.get('pst_pw','')};
-let cloudList=false;S.opened='';
+let cloudList=false;
 /* طلبات القراءة تُعاد تلقائياً عند تعثّر الشبكة أو الخادم (الحفظ لا يُعاد هنا: له طابور المزامنة) */
 const API_RO={list:1,rlist:1,get:1,rget:1,shlist:1,kvget:1,dlvlist:1,dlvprep:1,dclist:1,dcmiss:1,dcget:1,dcall:1,dcadd:1,dcback:1};   // قراءة، أو ما لا يتكرر إن أُعيد إرساله (dcadd وdcback)
 async function api(a,d){let j,r;const usedTok=!!(ME&&ME.tok),wait=API_RO[a]?[1200,3500]:[];for(let i=0;;i++){try{r=await fetch(CL.u(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({pw:CL.p(),a:a,u:ME?ME.user:''},ME&&ME.tok?{tok:ME.tok}:{uh:ME?ME.hash:''},d||{}))});j=await r.json();break}catch(x){if(i<wait.length&&navigator.onLine){await new Promise(ok=>setTimeout(ok,wait[i]));continue}
@@ -2024,25 +2036,68 @@ function qAdd(a,code,pl){const Q=QS.get(),k=a+'|'+code,o=Q[k];Q[k]={a:a,code:cod
 function qBadge(){const b=$('qBadge');if(!b)return;const Q=Object.values(QS.get()),kq=Object.keys(LS.get('pst_kq',{})).length,n=Q.length+kq,bad=Q.filter(x=>x.err).length;b.style.display=n?'':'none';b.textContent=(bad?'! ':'')+n+(" "+_t("بانتظار المزامنة"));b.className='ss '+(bad?'dirty':'');b.title=bad?(_t("بعضها يحتاج تدخلك")+" — "+_t("اضغط للتفاصيل")):(_t("سيُعاد الإرسال تلقائياً عند توفر الاتصال")+" — "+_t("اضغط للمحاولة الآن"))}
 function qDrop(k){const Q=QS.get();if(Q[k]){delete Q[k];QS.set(Q);qBadge()}}
 let QBUSY=false;
-async function qFlush(manual){if(QBUSY||!CL.u()||!ME)return;QBUSY=true;let done=0,fail=[];
-  try{const Q=QS.get();for(const k of Object.keys(Q)){const x=Q[k];if(x.err&&!manual)continue;
+async function qFlush(manual){if(QBUSY||!CL.u()||!ME)return;QBUSY=true;let done=0,fail=[],moved=[];
+  try{const Q=QS.get();for(const k of Object.keys(Q)){const x=Q[k];if((x.err&&!manual)||(ISV&&x.a==='save'))continue; // فاتورة تُحفظ الآن: لا يسبقها ما كان ينتظر منها
     try{const pl=Object.assign({},x.pl,{code:x.code,isNew:x.isNew});if(x.a==='shsave'){const old=SHS.get()[x.code];if(old&&old.ver!=null)pl.d=Object.assign({},pl.d,{ver:pl.d.ver!=null?pl.d.ver:old.ver})}
-      const j=await api(x.a,pl);const Q2=QS.get();delete Q2[k];QS.set(Q2);done++;
+      const j=await api(x.a,pl).catch(e=>{if(e.message==='exists'&&x.a==='save')return iTaken(x,moved);throw e});const Q2=QS.get();delete Q2[k];QS.set(Q2);done++;
       if(x.a==='shsave'&&j.ver!=null){const D=SHS.get();if(D[x.code]){D[x.code].ver=j.ver;SHS.set(D)}if(SH&&SH.code===x.code)SH.ver=j.ver}
-      if(x.a==='rsave'&&x.code===R.opened){R.bv=j.ver;rOpen(x.code);rFresh()}}
+      if(x.a==='rsave'&&x.code===R.opened){R.bv=j.ver;rOpen(x.code);rFresh()}
+      if(x.a==='save')iSent(j.code||x.code,x.pl.d,j)}
     catch(e){if(e.net)break;const Q2=QS.get();if(Q2[k]){Q2[k].err=e.message==='conflict'?(_t("تعارض: عُدّل هذا السجل من جهاز آخر")):e.message==='exists'?(_t("الرقم مستخدم لسجل آخر على السيرفر")):e.message;QS.set(Q2)}fail.push(x.code+': '+(e.message==='conflict'?(_t("تعارض مع تعديل من جهاز آخر")):e.message))}}
   }finally{QBUSY=false;qBadge()}
   if(done)toast((_t("تمت مزامنة")+" ")+done+(" "+_t("عنصر مع الخادم")));
+  if(moved.length)alert(moved.map(([a,b])=>a+' '+_t(IGAVE)+' '+b).join('\n')+'\n\n'+_t(IMOV));
   if(fail.length&&manual)toast((_t("تعذّرت مزامنة")+": ")+fail.join(' | '),'err')}
 document.addEventListener('DOMContentLoaded',()=>{});
 window.addEventListener('online',()=>qFlush());setInterval(()=>qFlush(),60000);
-async function saveInv(){if(!need('inv'))return;if(ILOCK){toast((_t("الفاتورة مقفلة")+" — "+_t("فُكَّ القفل أولاً للتعديل")),'err');return}let code=$('code').value.trim();if(code&&!S.opened&&!CL.u()&&LS.get('pst_inv',{})[code]){const old=code;code=nextCode();$('code').value=code;toast(old+' '+_t('مستخدم لفاتورة أخرى — أُعطيت هذه الفاتورة الرقم')+' '+code)}if(!validInv(code))return;{const why=fcInvWhy(code,snap());if(why){toast(why,'err');return}}const ok0=S.issueOk;S.issueOk=false;if(!ok0&&($('st').value||'draft')==='draft'&&S.total>0&&(code!==S.opened||S.ship)){$('mIssue').classList.add('on');$('isYes').focus();return}ensureCust($('rcv').value,$('rphone').value.trim(),$('cref').value);
-  const d=JSON.parse(JSON.stringify(snap())),D=LS.get('pst_inv',{});custFromInv(d);const PR=LS.get('pst_prod',{});S.rows.forEach(r=>{if(r.name&&r.name.trim()){const o=Object.assign({},r);delete o.name;PR[r.name.trim()]=o}});LS.set('pst_prod',PR);refreshProds();D[code]=d;if(!LS.set('pst_inv',D)){msg((_t("لم تُحفظ الفاتورة: مساحة التخزين ممتلئة")));return}
-  const m=code.match(/^PST-(\d+)$/i);if(m&&+m[1]>LS.get('pst_seq',0))LS.set('pst_seq',+m[1]);
-  const lockAfter=()=>{if(($('st').value||'draft')!=='draft')setILock(true)};if(!CL.u()){S.opened=code;setClean('i',true);lockAfter();logAct('حفظ فاتورة',code+' · '+$('st').value);msg((_t("تم الحفظ على هذا الجهاز فقط")+": ")+code);return}
-  msg((_t("جارٍ الحفظ على الخادم")+"..."));
-  try{const sj=await api('save',Object.assign({code:code,d:d,isNew:code!==S.opened},code===S.opened?{bv:S.bv}:{}));S.opened=code;if(sj&&sj.ver!=null){S.bv=sj.ver;const D5=LS.get('pst_inv',{});if(D5[code]){D5[code].ver=sj.ver;if(sj.pd!=null){D5[code].pd=sj.pd;D5[code].st=sj.st}LS.set('pst_inv',D5);if(sj.pd!=null){$('paid').value=sj.pd;$('st').value=sj.st;calc()}}}setClean('i',true);lockAfter();logAct('حفظ فاتورة',code+' · '+$('st').value);msg((_t("تم الحفظ على الخادم")+": ")+code)}
-  catch(e){if(e.message==='conflict'&&e.j&&e.j.d){const sd=e.j.d,D6=LS.get('pst_inv',{});D6[code]=sd;LS.set('pst_inv',D6);if(confirm(_t('عُدّلت هذه الفاتورة من جهة أخرى بعد فتحها. موافق = تحميل النسخة الحالية (تُفقد تعديلاتك غير المحفوظة)، إلغاء = إبقاء تعديلاتك على الشاشة دون حفظ.'))){load(sd);S.opened=code;setClean('i',true);msg(_t('حُمّلت النسخة الحالية من الخادم'))}else msg(_t('لم تُحفظ — الفاتورة تغيّرت على الخادم وتعديلاتك ما زالت على الشاشة'));return}if(e.message==='exists'&&!S.opened&&!saveInv._r){saveInv._r=1;try{const old=code,n=(await api('next')).code;$('code').value=n;toast(old+' '+_t('مستخدم لفاتورة أخرى — أُعطيت هذه الفاتورة الرقم')+' '+n);S.issueOk=true;await saveInv()}catch(e2){msg(e2.message)}finally{saveInv._r=0}return}if(e.message==='exists')bad($('code'),(_t("الكود مستخدم لفاتورة أخرى")+" — "+_t("غيّره ثم احفظ")));else{if(e.net){qAdd('save',code,Object.assign({d:d,isNew:code!==S.opened},code===S.opened?{bv:S.bv}:{}));S.opened=code;setClean('i',true);lockAfter()}msg((_t("تعذر الاتصال بالخادم")+" (")+e.message+(") — "+_t("حُفظت نسخة على هذا الجهاز"))+(e.net?(" "+_t("وستُرسل تلقائياً عند عودة الاتصال")):''))}}}
+/* رقم الفاتورة المحفوظة ثابت: كان تغييره ينشئ فاتورة ثانية. يبقى مفتوحاً ما دامت على هذا الجهاز وحده (حُفظت دون اتصال)، والرقم الآخر يحل محل القديم */
+const IFIX='رقم الفاتورة المحفوظة لا يتغير. لإصدارها برقم آخر انسخها من قائمة الفواتير، ثم احذف هذه أو ألغِها';
+const IGAVE='مستخدم لفاتورة أخرى — أُعطيت هذه الفاتورة الرقم',IMOV='أُخذ الرقم على جهاز آخر قبل أن تصل فاتورتك إلى الخادم. إن أرسلتها إلى العميل فأرسل النسخة الجديدة';
+const iPend=k=>!!(QS.get()['save|'+k]||{}).isNew,iWait=K=>{const x=QS.get()['save|'+K.opened];return !!(x&&x.isNew&&!K.bv&&x.pl.d.ts===K.sv)},iFixed=()=>!!S.opened&&!iWait(S.key);
+function iOpen(k){S.opened=k;const e=$('code'),on=iFixed();e.readOnly=on;e.title=on?_t(IFIX):'';if(on)e.value=k}
+/* رقم جديد: التالي على هذا الجهاز، ثم التالي على الخادم ما لم تُفتح فاتورة أخرى أو يُكتب رقم باليد أو يبدأ الحفظ قبل وصوله. ما ينتظر الإرسال لا يعرفه الخادم بعد فيُتخطى */
+const iFree=c=>{while(iPend(c)&&/\d$/.test(c))c=c.replace(/\d+$/,n=>pad(+n+1));return c};
+function iNum(){const K=S.key,e=$('code'),n=e.value=iFree(nextCode());iOpen('');if(CL.u())api('next').then(j=>{if(S.key===K&&!S.opened&&!ISV&&e.value===n){e.value=iFree(j.code);calc()}}).catch(()=>{})}
+/* النسخ فاتورة جديدة بالبيانات نفسها، دون دفعات الأصل وإشعاراته ورقمه الرسمي */
+function icopy(){S.key={};S.rcs=[];S.ul='';['cref','paid','due','offno'].forEach(k=>$(k).value='');$('st').value='draft';$('date').value=todayStr();setILock(false);iNum();calc();setClean('i',false)}
+/* الفاتورة التي على الخادم بهذا الرقم هي نفسها التي كانت تنتظر الإرسال من هنا (w) وضاع الرد */
+async function iMine(k,w){const s=(await api('get',{code:k})).d;return !!s&&(s.ts===w.ts||['rcv','date','cur','t'].every(f=>String(s[f]||'')===String(w[f]||'')))}
+/* وصل إلى الخادم ما حُفظ دون اتصال (d): نسخته والمدفوع والحالة كما ردّها، لنسخة هذا الجهاز وللشاشة إن كانت مبنية عليه */
+function iSent(k,d,j){const D=LS.get('pst_inv',{}),x=D[k];if(x&&x.ts===d.ts&&j.ver!=null){x.ver=j.ver;if(j.pd!=null){x.pd=j.pd;x.st=j.st}LS.set('pst_inv',D)}
+  if(S.sv!==d.ts||!S.opened)return;S.bv=j.ver||S.bv;if(j.cr!=null)S.cr=j.cr;if(j.pd!=null){$('paid').value=j.pd||'';if(!DIRTY.i)$('st').value=j.st}iOpen(k);calc()}
+/* رقم فاتورة تنتظر الإرسال موجود على الخادم: هي نفسها إن ضاع الرد، وإلا أخذه جهاز آخر فتُعطى التالي (كما عند الحفظ مع الاتصال) */
+async function iTaken(x,moved){const old=x.code;if(await iMine(old,x.pl.d))return{ver:1};
+  for(let i=0;;i++){const n=iFree((await api('next')).code),d=Object.assign({},x.pl.d,{code:n});
+    try{const j=await api('save',{code:n,d:d,isNew:true}),D=LS.get('pst_inv',{});if((D[old]||{}).ts===d.ts)delete D[old];D[n]=d;LS.set('pst_inv',D);iMoved(old,n,d);moved.push([old,n]);logAct('تغيير رقم فاتورة',old+' → '+n);return Object.assign({code:n},j)}
+    catch(e){if(e.message!=='exists'||i>2)throw e}}}
+/* عرض السعر الذي حُوِّل إلى الفاتورة يتبع رقمها الجديد */
+function iMoved(old,n,d){const M=QTS();let c=0;for(const id in M){const q=M[id];if(q&&q.inv===old&&q.cu===d.rcv){q.inv=n;q.ts=Date.now();c=1}}if(c)LS.set(QT_K,M)}
+/* حفظ واحد في الوقت نفسه (كالوصل): نقرتان لا تعنيان فاتورتين، وما كُتب أثناء الحفظ ثم ضُغط «حفظ» يُحفظ بعده */
+let ISV=null,IAG=false;
+function saveInv(){if(!CL.u())return saveInv1();if(ISV)IAG=true;else ISV=(async()=>{let n,k;do{IAG=false;n=EDN;k=S.key;await saveInv1()}while(IAG&&(EDN!==n||S.key!==k))})().finally(()=>{ISV=null;S.issueOk=false});return ISV}
+/* يحفظ ما كان معروضاً لحظة الضغط: ما يُكتب بعدها، أو فاتورة تُفتح أو تبدأ قبل انتهاء الحفظ، لا يدخل فيه. here: ما زالت الفاتورة نفسها على الشاشة */
+async function saveInv1(){if(!need('inv'))return;if(ILOCK){toast((_t("الفاتورة مقفلة")+" — "+_t("فُكَّ القفل أولاً للتعديل")),'err');return}
+  const K=S.key,n0=EDN,here=()=>S.key===K,fixed=()=>{if(here()){iOpen(was);calc()}toast(_t(IFIX),'err')};let was=S.opened,code=$('code').value.trim(),isNew=true,bv=0,note='';
+  const give=n=>{const t=code+' '+_t(IGAVE)+' '+n;note=' — '+t;toast(t);code=n;if(here()){$('code').value=n;calc()}};
+  if(code!==was&&iFixed()){fixed();return}
+  if(code&&code!==was&&(CL.u()?iPend(code):LS.get('pst_inv',{})[code]))give(iFree(nextCode()));
+  if(!validInv(code))return;{const why=fcInvWhy(code,snap());if(why){toast(why,'err');return}}const ok0=S.issueOk;S.issueOk=false;if(!ok0&&($('st').value||'draft')==='draft'&&S.total>0&&(code!==was||S.ship)){$('mIssue').classList.add('on');$('isYes').focus();return}ensureCust($('rcv').value,$('rphone').value.trim(),$('cref').value);
+  const d=JSON.parse(JSON.stringify(snap()));custFromInv(d);const PR=LS.get('pst_prod',{});S.rows.forEach(r=>{if(r.name&&r.name.trim()){const o=Object.assign({},r);delete o.name;PR[r.name.trim()]=o}});LS.set('pst_prod',PR);refreshProds();
+  const keep=()=>{d.code=code;if(!isNew)d.ver=bv;const D=LS.get('pst_inv',{});if(was&&was!==code){qDrop('save|'+was);if((D[was]||{}).ts===K.sv)delete D[was];iMoved(was,code,d)}D[code]=d;return LS.set('pst_inv',D)};
+  const done=j=>{keep();K.opened=code;K.sv=d.ts;const m=code.match(/^PST-(\d+)$/i);if(m&&+m[1]>LS.get('pst_seq',0))LS.set('pst_seq',+m[1]);
+    if(here()&&EDN===n0)setClean('i',true);if(j)K.bv=j.ver||K.bv;iSent(code,d,j||{});if(here()&&EDN===n0&&($('st').value||'draft')!=='draft')setILock(true)};
+  if(!CL.u()){if(!keep()){msg((_t("لم تُحفظ الفاتورة: مساحة التخزين ممتلئة")));return}done();logAct('حفظ فاتورة',code+' · '+d.st);msg((_t("تم الحفظ على هذا الجهاز فقط")+": ")+code+note);return}
+  msg((_t("جارٍ الحفظ على الخادم")+"..."));if(QS.get()['save|'+was])while(QBUSY)await new Promise(r=>setTimeout(r,50)); // قد يكون الطابور يرسلها الآن: نعرف أين وصلت أولاً
+  if(K.opened!==was){if(code===was)code=K.opened;was=K.opened} // أخذ رقمها جهاز آخر، فأعطاها الطابور غيره
+  const w=QS.get()['save|'+was],wait=!!was&&iWait(K);if(was&&code!==was&&!wait){fixed();return}
+  isNew=code!==was||wait;bv=K.bv||0;
+  for(let i=0;;i++){try{const j=await api('save',Object.assign({code:code,d:Object.assign(d,{code:code}),isNew:isNew},isNew?{}:{bv:bv}));qDrop('save|'+code);done(j);logAct('حفظ فاتورة',code+' · '+(j.st||d.st));msg((_t("تم الحفظ على الخادم")+": ")+code+note);return}
+  catch(e){
+    if(e.message==='conflict'&&e.j&&e.j.d){const sd=e.j.d,D=LS.get('pst_inv',{});D[code]=sd;LS.set('pst_inv',D);if(!here())toast(code+' — '+_t("تعارض: عُدّل هذا السجل من جهاز آخر"),'err');else if(confirm(_t('عُدّلت هذه الفاتورة من جهة أخرى بعد فتحها. موافق = تحميل النسخة الحالية (تُفقد تعديلاتك غير المحفوظة)، إلغاء = إبقاء تعديلاتك على الشاشة دون حفظ.'))){qDrop('save|'+code);load(sd);iOpen(code);msg(_t('حُمّلت النسخة الحالية من الخادم'))}else msg(_t('لم تُحفظ — الفاتورة تغيّرت على الخادم وتعديلاتك ما زالت على الشاشة'));return}
+    if(e.message==='exists'&&isNew&&i<3){try{if(wait&&code===was&&await iMine(code,w.pl.d)){qDrop('save|'+code);isNew=false;bv=K.bv=1}else give(iFree((await api('next')).code));continue}catch(x){msg(x.message);return}}
+    if(e.message==='exists'){const t=_t("الكود مستخدم لفاتورة أخرى")+" — "+_t("غيّره ثم احفظ");if(here())bad($('code'),t);else toast(code+': '+t,'err');return}
+    if(!e.net){msg(_t("لم تُحفظ الفاتورة")+': '+e.message);return}
+    qAdd('save',code,Object.assign({d:d,isNew:isNew},isNew?{}:{bv:bv}));done();msg((_t("تعذر الاتصال بالخادم")+" (")+e.message+(") — "+_t("حُفظت نسخة على هذا الجهاز"))+" "+_t("وستُرسل تلقائياً عند عودة الاتصال"));return}}}
 let LISTD={};
 async function listInv(){let D=LS.get('pst_inv',{});cloudList=false;
   if(CL.u()){if(!LQUIET)$('invList').innerHTML=("<p>"+_t("جارٍ التحميل من الخادم")+"...</p>");
@@ -2138,7 +2193,7 @@ const invCr=code=>crMap()[code]||0,invRem=(code,d)=>r2(num(d.t)-num(d.pd)-invCr(
 async function adjInvoice(code,delta,no,keep){
   try{const D=LS.get('pst_inv',{});let d=D[code];
     if(CL.u()){let srv=null;try{srv=(await api('adj',{code:code,delta:delta,no:no,keep:!!keep})).d}catch(e){if(!/أمر غير معروف/.test(e.message)){msg((_t("تعذر تحديث الفاتورة")+" ")+code+': '+e.message);return false}}
-      if(srv){D[code]=srv;LS.set('pst_inv',D);if($('code').value===code)S.bv=+srv.ver||0;if(ALL&&ALL.I)ALL.I[code]=Object.assign({},ALL.I[code]||{},{pd:srv.pd,st:srv.st});if($('code').value===code){$('paid').value=srv.pd;$('st').value=srv.st;S.rcs=srv.rcs;S.cr=srv.cr!=null?srv.cr:invCr(code);calc()}return true}
+      if(srv){D[code]=srv;LS.set('pst_inv',D);if(S.opened===code&&S.bv===srv.ver-1)S.bv=srv.ver;if(ALL&&ALL.I)ALL.I[code]=Object.assign({},ALL.I[code]||{},{pd:srv.pd,st:srv.st});if(S.opened===code){$('paid').value=srv.pd;$('st').value=srv.st;S.rcs=srv.rcs;S.cr=srv.cr!=null?srv.cr:invCr(code);calc()}return true}
       try{d=(await api('get',{code:code})).d}catch(e){}}
     if(!d){msg((_t("الفاتورة")+" ")+code+(" "+_t("غير موجودة")+" — "+_t("لم يُحدَّث المدفوع فيها")));return false}
     d.pd=Math.max(0,r2(num(d.pd)+delta));const t=num(d.t)-invCr(code);
@@ -2146,7 +2201,7 @@ async function adjInvoice(code,delta,no,keep){
     d.rcs=(d.rcs||[]).filter(x=>x!==no).concat(keep?[no]:[]);d.ts=Date.now();
     D[code]=d;LS.set('pst_inv',D);if(ALL&&ALL.I)ALL.I[code]=Object.assign({},ALL.I[code]||{},{pd:d.pd,st:d.st});
     if(CL.u())await api('save',{code:code,d:d,isNew:false});
-    if($('code').value===code){$('paid').value=d.pd;$('st').value=d.st;S.rcs=d.rcs;S.cr=invCr(code);calc()}
+    if(S.opened===code){$('paid').value=d.pd;$('st').value=d.st;S.rcs=d.rcs;S.cr=invCr(code);calc()}
     return true}catch(e){msg((_t("تعذر تحديث الفاتورة")+" ")+code+': '+e.message);return false}}
 /* المتبقي في فاتورة كما يراه الوصل المفتوح: بعد الإشعارات الدائنة، ومعه ما سدّده هذا الوصل نفسه من قبل */
 const rLeft=(c,d,A)=>r2(num(d.t)-num(d.pd)-(crMap(A)[c]||0)+(R.alCv[c]!=null?R.alCv[c]:(R.alApplied[c]||0)));
@@ -2228,7 +2283,6 @@ function validInv(code){
   if(!S.total&&!S.rows.some(r=>r.name&&r.name.trim())){toast((_t("أضف بنداً واحداً على الأقل")),'err');const i=document.querySelector('#rows input');i&&i.focus();return false}
   if(S.total<0){toast((_t("الإجمالي بالسالب")+" — "+_t("راجع قيمة الخصم")),'err');return false}
   if(num($('paid').value)>S.total+0.005){bad($('paid'),(_t("المدفوع أكبر من الإجمالي")));return false}
-  if(!CL.u()&&S.opened&&code!==S.opened&&LS.get('pst_inv',{})[code]){bad($('code'),(_t("الكود مستخدم لفاتورة محفوظة")+" — "+_t("غيّره")));return false}
   return true}
 function validRc(no){
   if(!no){bad(rid('no'),(_t("رقم الوصل مطلوب")));return false}
@@ -2880,7 +2934,7 @@ curRefresh();
 async function openInvCode(k){if(!need('inv'))return;let d=LS.get('pst_inv',{})[k];if(CL.u()){try{d=(await api('get',{code:k})).d}catch(e){}}if(!d){toast((_t("الفاتورة")+" ")+k+(" "+_t("غير موجودة")),'err');return}
   if(isNote(d)){noteView(k,d);return}
   if(DIRTY.i&&S.opened!==k){toast((_t("في الفاتورة المفتوحة تعديلات غير محفوظة")+" — "+_t("احفظها أولاً")),'err');setMode('i');return}
-  setMode('i');load(d);S.opened=k;setClean('i',true);window.scrollTo(0,0)}
+  setMode('i');load(d);iOpen(k);window.scrollTo(0,0)}
 var TODO={sh:false,d:false},SHTODO_N=0,SHTODO_G=[];
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.todo)TODO[d.dataset.todo]=d.open},true);
 {const _s=setMode;setMode=function(m){if(m!==S.mode){TODO.sh=false;TODO.d=false}return _s.apply(this,arguments)}}
@@ -3153,14 +3207,14 @@ const sc=LS.get('pst_cols',null);if(Array.isArray(sc)&&sc.length)S.cols=sc;
 const open_=id=>$(id).classList.add('on');
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m||e.target.dataset.close!==undefined)m.classList.remove('on')}));
 $('bPrint').addEventListener('click',()=>{grow();const old=document.title;document.title=docName().trim()||old;window.addEventListener('afterprint',()=>{document.title=old},{once:true});window.print()});
-$('bUndo').addEventListener('click',()=>{const x=UNDO.pop();if(x){load(JSON.parse(x));markDirty();msg((_t("تم التراجع")))}else msg((_t("لا يوجد ما يُتراجع عنه")))});
+$('bUndo').addEventListener('click',undo);
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('bUndo').click()}});
 $('bAdd').addEventListener('click',()=>{S.rows.push({});render()});
 const openCols=()=>{colPanel();presets();open_('mCols')};$('bCols').addEventListener('click',openCols);$('bColsInl').addEventListener('click',openCols);
-$('bSave').addEventListener('click',saveInv);
+$('bSave').addEventListener('click',saveInv);$('code').addEventListener('click',()=>{if($('code').readOnly)toast(_t(IFIX))});
 $('bList').addEventListener('click',()=>{ACT='i';setMode('a')});
 $('orient').addEventListener('change',e=>setLand(e.target.value==='l'));
-$('bReset').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.arm){b.dataset.arm='';b.textContent=(_t("فاتورة جديدة"));pushUndo();newInv()}else{b.dataset.arm='1';b.textContent=(_t("اضغط للتأكيد"));setTimeout(()=>{b.dataset.arm='';b.textContent=(_t("فاتورة جديدة"))},3000)}});
+$('bReset').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.arm){b.dataset.arm='';b.textContent=(_t("فاتورة جديدة"));pushUndo();const u=UNDO.splice(0);newInv();UNDO.push(...u)}else{b.dataset.arm='1';b.textContent=(_t("اضغط للتأكيد"));setTimeout(()=>{b.dataset.arm='';b.textContent=(_t("فاتورة جديدة"))},3000)}});
 $('rows').addEventListener('input',e=>{const t=e.target;if(t.dataset.k){S.rows[t.dataset.i][t.dataset.k]=t.value;calc()}});
 $('rows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,R=S.rows;
   if(d.del!==undefined){pushUndo();R.splice(+d.del,1);if(!R.length)R.push({})}
@@ -3188,12 +3242,12 @@ $('preset').addEventListener('click',e=>{const d=(e.target.closest('button')||{}
   else return;render();colPanel();presets();});
 $('invList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.n){noteOpen(b.dataset.n);return}
-  if(b.dataset.o||b.dataset.c){const k=b.dataset.o||b.dataset.c;try{const d=await fetchInv(k);if(isNote(d)){if(b.dataset.o)noteView(k,d);return}load(d);
-    if(b.dataset.c){S.opened='';$('cref').value='';$('code').value=nextCode();if(CL.u())api('next').then(j=>{$('code').value=j.code}).catch(()=>{});$('date').value=todayStr();$('st').value='draft';$('paid').value='';$('due').value='';S.ul='';setILock(false);calc();msg((_t("تم نسخ الفاتورة")+" — "+_t("عدّلها ثم احفظها")))}else S.opened=k;
+  if(b.dataset.o||b.dataset.c){const k=b.dataset.o||b.dataset.c;try{const d=await fetchInv(k);if(isNote(d)){if(b.dataset.o)noteView(k,d);return}load(d);iOpen(k);
+    if(b.dataset.c){icopy();msg((_t("تم نسخ الفاتورة")+" — "+_t("عدّلها ثم احفظها")))}
     setMode('i')}catch(er){msg((_t("تعذر فتح الفاتورة")+": ")+er.message)}}
   else if(b.dataset.x){if(!need('inv_cancel'))return;const k=b.dataset.x,dd=LISTD[k]||LS.get('pst_inv',{})[k]||{};
     if((dd.st||'draft')!=='draft'){msg((_t("لا تُحذف فاتورة صادرة")+" — "+_t("استخدم الإلغاء")));return}
-    if(b.dataset.arm){try{if(cloudList)await api('del',{code:k});const D=LS.get('pst_inv',{});delete D[k];LS.set('pst_inv',D)}catch(er){msg(er.message)}listInv()}else{b.dataset.arm=1;b.textContent=(_t("تأكيد حذف المسودة؟"))}}
+    if(b.dataset.arm){try{if(cloudList)await api('del',{code:k});qDrop('save|'+k);const D=LS.get('pst_inv',{});delete D[k];LS.set('pst_inv',D);if(S.opened===k)newInv()}catch(er){msg(er.message)}listInv()}else{b.dataset.arm=1;b.textContent=(_t("تأكيد حذف المسودة؟"))}}
   else if(b.dataset.v){if(!need('inv_cancel'))return;const k=b.dataset.v;
     if(!b.dataset.arm){b.dataset.arm=1;b.textContent=(_t("تأكيد الإلغاء؟"));setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent=(_t("إلغاء"))}},3500);return}
     b.dataset.arm='';try{const d=await fetchInv(k);
@@ -3202,7 +3256,7 @@ $('invList').addEventListener('click',async e=>{const b=e.target.closest('button
       d.st='void';d.ts=Date.now();const D=LS.get('pst_inv',{});D[k]=d;LS.set('pst_inv',D);if(ALL&&ALL.I&&ALL.I[k])ALL.I[k].st='void';
       if(CL.u())await api('save',{code:k,d:d,isNew:false});
       IXV++;if(isNote(d))await adjInvoice(d.ref,0,'',false);
-      if(S.opened===k){newInv();S.opened=''}
+      if(S.opened===k)newInv();
       logAct('إلغاء فاتورة',k);msg((_t("أُلغيت الفاتورة")+" ")+k+(" "+_t("وبقيت مسجلة بحالة «ملغاة»")))}catch(er){msg((_t("تعذر الإلغاء")+": ")+er.message)}listInv()}});
 $('cUrl').value=CL.u();$('cPw').value=CL.p();
 $('cSave').addEventListener('click',async()=>{LS.set('pst_url',$('cUrl').value.trim());LS.set('pst_pw',$('cPw').value);
@@ -3347,11 +3401,10 @@ async function qSaveInv(){if(!need('inv'))return;const c=$('qi_c').value.trim(),
   if(!c){toast((_t("اكتب اسم العميل")),'err');$('qi_c').focus();return}
   if(!rows.length||!rows.every(r=>(r.n||'').trim()&&num(r.p)>0)){toast((_t("أكمل الأصناف: الاسم والسعر لكل صنف")),'err');return}
   const b=$('qi_go');b.disabled=true;try{
-  newInv();if(CL.u()){try{$('code').value=(await api('next')).code}catch(e){}}
-  S.cols=quickCols();S.rows=rows.map(r=>({name:r.n.trim(),qty:String(r.q||1),unit:String(r.p)}));
+  let n='';if(CL.u()){try{n=(await api('next')).code}catch(e){}}
+  newInv();if(n)$('code').value=iFree(n);S.cols=quickCols();S.rows=rows.map(r=>({name:r.n.trim(),qty:String(r.q||1),unit:String(r.p)}));
   $('rcv').value=c;$('cur').value=$('qi_cur').value||'$';$('notes').value=$('qi_n').value;$('st').value='sent';render();
-  const code=$('code').value;await saveInv();
-  if(S.opened!==code){return}
+  const K=S.key;await saveInv();const code=K.opened;if(!code||S.key!==K)return; // قد يعطيها الخادم رقماً آخر
   setMode('i');window.scrollTo(0,0);toast((_t("تم إصدار الفاتورة")+" ")+code)}finally{b.disabled=false}}
 async function qSaveRc(){if(!need('rc'))return;const c=$('qr_c').value.trim(),a=num($('qr_a').value);
   if(!c){toast((_t("اكتب اسم العميل")),'err');$('qr_c').focus();return}if(!(a>0)){toast((_t("اكتب المبلغ")),'err');$('qr_a').focus();return}
@@ -3360,13 +3413,13 @@ async function qSaveRc(){if(!need('rc'))return;const c=$('qr_c').value.trim(),a=
   rid('from').value=c;rid('amt').value=a;rid('cur').value=$('qr_cur').value||'$';rid('method').value=$('qr_m').value;rid('for').value=$('qr_f').value;rid('type').value='money';rdraw();
   const no=rv('no');await rsave();if(R.opened!==no)return;
   setMode('r');window.scrollTo(0,0);toast((_t("تم إصدار الوصل")+" ")+no)}finally{b.disabled=false}}
-async function qOpen(t,k){try{if(t==='i'){const d=await fetchInv(k);if(!d)throw new Error((_t("غير موجودة")));load(d);S.opened=k;setClean('i',true);setMode('i')}else{const d=rCloud?(await api('rget',{code:k})).d:RCL()[k];if(!d)throw new Error((_t("غير موجود")));rload(d);rOpen(k);setMode('r')}window.scrollTo(0,0)}catch(e){toast((_t("تعذر الفتح")+": ")+e.message,'err')}}
+async function qOpen(t,k){try{if(t==='i'){const d=await fetchInv(k);if(!d)throw new Error((_t("غير موجودة")));load(d);iOpen(k);setMode('i')}else{const d=rCloud?(await api('rget',{code:k})).d:RCL()[k];if(!d)throw new Error((_t("غير موجود")));rload(d);rOpen(k);setMode('r')}window.scrollTo(0,0)}catch(e){toast((_t("تعذر الفتح")+": ")+e.message,'err')}}
 function qRecent(){const t=Q.t,src=t==='i'?Object.assign({},lsInv(),LISTD||{}):Object.assign({},RCL(),RLISTD||{}),K=Object.keys(src).sort((a,b)=>(src[b].ts||0)-(src[a].ts||0)).slice(0,6);
   $('qRecent').innerHTML=K.length?K.map(k=>`<button type="button" class="qrc" data-qt="${t}" data-qo="${esc(k)}"><span><b dir="auto">${esc(src[k].rcv||'')}</b><small dir="ltr">${esc(k)} · ${esc(src[k].date||'')}</small></span><em>${fm(num(src[k].t),esc(src[k].cur||''))}</em></button>`).join(''):("<p class=\"hint\">"+_t("لا يوجد شيء بعد")+".</p>")}
 /* ===== بحث عام ===== */
 function gsGo(t,id){$('gsBox').hidden=true;$('gs').value='';
   if(t==='sh'){setMode('h');shEdit(id)}
-  else if(t==='iv'){(async()=>{try{const d=CL.u()?(await api('get',{code:id})).d:lsInv()[id];if(!d)throw new Error((_t("غير موجودة")));setMode('i');load(d);S.opened=id}catch(e){toast((_t("تعذر فتح الفاتورة")+": ")+e.message,'err')}})()}
+  else if(t==='iv'){(async()=>{try{const d=CL.u()?(await api('get',{code:id})).d:lsInv()[id];if(!d)throw new Error((_t("غير موجودة")));setMode('i');load(d);iOpen(id)}catch(e){toast((_t("تعذر فتح الفاتورة")+": ")+e.message,'err')}})()}
   else if(t==='rc'){(async()=>{try{const d=CL.u()?(await api('rget',{code:id})).d:RCL()[id];if(!d)throw new Error((_t("غير موجود")));setMode('r');rload(d);rOpen(id)}catch(e){toast((_t("تعذر فتح الوصل")+": ")+e.message,'err')}})()}
   else if(t==='cu')sOpen(id)}
 function gsDo(){const q=nk($('gs').value),box=$('gsBox');if(q.length<2){box.hidden=true;return}
@@ -4097,7 +4150,7 @@ async function routeTo(h,boot){
       case 'settings':setMode('g');break;
       case 'quick':enterQuick();break;
       case 'invoice':{if(!need('inv'))break;if(p[1]==='new'||!p[1]){setMode('i');newInv();break}
-        const d=CL.u()?(await api('get',{code:p[1]})).d:LS.get('pst_inv',{})[p[1]];if(!d){nf();break}load(d);S.opened=p[1];setClean('i',true);setMode('i');break}
+        const d=CL.u()?(await api('get',{code:p[1]})).d:LS.get('pst_inv',{})[p[1]];if(!d){nf();break}load(d);iOpen(p[1]);setMode('i');break}
       case 'receipt':{if(!need('rc'))break;if(p[1]==='new'||!p[1]){setMode('r');rnew();break}
         const d=CL.u()?(await api('rget',{code:p[1]})).d:RCL()[p[1]];if(!d){nf();break}rload(d);rOpen(p[1]);setMode('r');break}
       default:nf()}
@@ -4547,7 +4600,8 @@ async function qtToInv(id,fromEd){if(!need('inv'))return;let q;
   if(!confirm(_t("سيُنشأ من هذا العرض فاتورة جديدة (مسودة) بنفس البنود. متابعة؟")))return;
   const B=document.querySelector('#qt [data-qf=conv]');if(B)B.disabled=true;
   try{
-  newInv();if(CL.u()){try{$('code').value=(await api('next')).code}catch(e){}}
+  let n='';if(CL.u()){try{n=(await api('next')).code}catch(e){}}
+  newInv();if(n)$('code').value=iFree(n);
   const T=qtCalc(q),rows=q.lines.filter(l=>String(l.n||'').trim()).map(l=>({name:String(l.n).trim()+(l.u&&String(l.u).trim()?' ('+String(l.u).trim()+')':''),qty:String(num(l.q)||1),unit:String(num(l.p))}));
   if(T.disc)rows.push({name:qtPick(q,'خصم','Discount','İndirim'),qty:'1',unit:String(-T.disc)});
   if(T.tax)rows.push({name:qtPick(q,'ضريبة','Tax','Vergi')+' '+num(q.taxp)+'%',qty:'1',unit:String(T.tax)});
@@ -4556,8 +4610,8 @@ async function qtToInv(id,fromEd){if(!need('inv'))return;let q;
   $('cur').value=q.cur||'$';$('notes').value=[q.ref,q.notes].filter(x=>String(x||'').trim()).join('\n');$('st').value='draft';
   $('showBank').checked=!!q.sb;document.querySelectorAll('.bk').forEach((c,i)=>c.checked=!!(q.bk||[])[i]);try{setLang(q.lang||S.lang)}catch(e){}
   renderBank();render();
-  const code=$('code').value;S.issueOk=true;await saveInv();S.issueOk=false;
-  if(S.opened!==code){toast(_t("لم تُحفظ الفاتورة — العرض لم يتغير"),'err');return}
+  const K=S.key;S.issueOk=true;await saveInv();S.issueOk=false;const code=K.opened; // قد يعطيها الخادم رقماً آخر
+  if(!code){toast(_t("لم تُحفظ الفاتورة — العرض لم يتغير"),'err');return}
   const M=QTS(),rec=M[q.id];if(rec){rec.inv=code;rec.st='accepted';rec.ts=Date.now();M[q.id]=rec;LS.set(QT_K,M)}
   logAct('تحويل عرض سعر إلى فاتورة',q.code+' → '+code);QT.ed=null;setMode('i');window.scrollTo(0,0);toast(_t("أُنشئت الفاتورة")+' '+code+' '+_t("من العرض")+' '+q.code)
   }finally{if(B)B.disabled=false}}

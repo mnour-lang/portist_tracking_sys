@@ -111,7 +111,8 @@ async function qtToInv(id,fromEd){if(!need('inv'))return;let q;
   if(!confirm(_t("سيُنشأ من هذا العرض فاتورة جديدة (مسودة) بنفس البنود. متابعة؟")))return;
   const B=document.querySelector('#qt [data-qf=conv]');if(B)B.disabled=true;
   try{
-  newInv();if(CL.u()){try{$('code').value=(await api('next')).code}catch(e){}}
+  let n='';if(CL.u()){try{n=(await api('next')).code}catch(e){}}
+  newInv();if(n)$('code').value=iFree(n);
   const T=qtCalc(q),rows=q.lines.filter(l=>String(l.n||'').trim()).map(l=>({name:String(l.n).trim()+(l.u&&String(l.u).trim()?' ('+String(l.u).trim()+')':''),qty:String(num(l.q)||1),unit:String(num(l.p))}));
   if(T.disc)rows.push({name:qtPick(q,'خصم','Discount','İndirim'),qty:'1',unit:String(-T.disc)});
   if(T.tax)rows.push({name:qtPick(q,'ضريبة','Tax','Vergi')+' '+num(q.taxp)+'%',qty:'1',unit:String(T.tax)});
@@ -120,8 +121,8 @@ async function qtToInv(id,fromEd){if(!need('inv'))return;let q;
   $('cur').value=q.cur||'$';$('notes').value=[q.ref,q.notes].filter(x=>String(x||'').trim()).join('\n');$('st').value='draft';
   $('showBank').checked=!!q.sb;document.querySelectorAll('.bk').forEach((c,i)=>c.checked=!!(q.bk||[])[i]);try{setLang(q.lang||S.lang)}catch(e){}
   renderBank();render();
-  const code=$('code').value;S.issueOk=true;await saveInv();S.issueOk=false;
-  if(S.opened!==code){toast(_t("لم تُحفظ الفاتورة — العرض لم يتغير"),'err');return}
+  const K=S.key;S.issueOk=true;await saveInv();S.issueOk=false;const code=K.opened; // قد يعطيها الخادم رقماً آخر
+  if(!code){toast(_t("لم تُحفظ الفاتورة — العرض لم يتغير"),'err');return}
   const M=QTS(),rec=M[q.id];if(rec){rec.inv=code;rec.st='accepted';rec.ts=Date.now();M[q.id]=rec;LS.set(QT_K,M)}
   logAct('تحويل عرض سعر إلى فاتورة',q.code+' → '+code);QT.ed=null;setMode('i');window.scrollTo(0,0);toast(_t("أُنشئت الفاتورة")+' '+code+' '+_t("من العرض")+' '+q.code)
   }finally{if(B)B.disabled=false}}

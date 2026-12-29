@@ -2,7 +2,7 @@
 async function openInvCode(k){if(!need('inv'))return;let d=LS.get('pst_inv',{})[k];if(CL.u()){try{d=(await api('get',{code:k})).d}catch(e){}}if(!d){toast((_t("الفاتورة")+" ")+k+(" "+_t("غير موجودة")),'err');return}
   if(isNote(d)){noteView(k,d);return}
   if(DIRTY.i&&S.opened!==k){toast((_t("في الفاتورة المفتوحة تعديلات غير محفوظة")+" — "+_t("احفظها أولاً")),'err');setMode('i');return}
-  setMode('i');load(d);S.opened=k;setClean('i',true);window.scrollTo(0,0)}
+  setMode('i');load(d);iOpen(k);window.scrollTo(0,0)}
 var TODO={sh:false,d:false},SHTODO_N=0,SHTODO_G=[];
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.todo)TODO[d.dataset.todo]=d.open},true);
 {const _s=setMode;setMode=function(m){if(m!==S.mode){TODO.sh=false;TODO.d=false}return _s.apply(this,arguments)}}

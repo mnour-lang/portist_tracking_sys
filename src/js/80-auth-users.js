@@ -165,14 +165,14 @@ const sc=LS.get('pst_cols',null);if(Array.isArray(sc)&&sc.length)S.cols=sc;
 const open_=id=>$(id).classList.add('on');
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m||e.target.dataset.close!==undefined)m.classList.remove('on')}));
 $('bPrint').addEventListener('click',()=>{grow();const old=document.title;document.title=docName().trim()||old;window.addEventListener('afterprint',()=>{document.title=old},{once:true});window.print()});
-$('bUndo').addEventListener('click',()=>{const x=UNDO.pop();if(x){load(JSON.parse(x));markDirty();msg((_t("تم التراجع")))}else msg((_t("لا يوجد ما يُتراجع عنه")))});
+$('bUndo').addEventListener('click',undo);
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('bUndo').click()}});
 $('bAdd').addEventListener('click',()=>{S.rows.push({});render()});
 const openCols=()=>{colPanel();presets();open_('mCols')};$('bCols').addEventListener('click',openCols);$('bColsInl').addEventListener('click',openCols);
-$('bSave').addEventListener('click',saveInv);
+$('bSave').addEventListener('click',saveInv);$('code').addEventListener('click',()=>{if($('code').readOnly)toast(_t(IFIX))});
 $('bList').addEventListener('click',()=>{ACT='i';setMode('a')});
 $('orient').addEventListener('change',e=>setLand(e.target.value==='l'));
-$('bReset').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.arm){b.dataset.arm='';b.textContent=(_t("فاتورة جديدة"));pushUndo();newInv()}else{b.dataset.arm='1';b.textContent=(_t("اضغط للتأكيد"));setTimeout(()=>{b.dataset.arm='';b.textContent=(_t("فاتورة جديدة"))},3000)}});
+$('bReset').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.arm){b.dataset.arm='';b.textContent=(_t("فاتورة جديدة"));pushUndo();const u=UNDO.splice(0);newInv();UNDO.push(...u)}else{b.dataset.arm='1';b.textContent=(_t("اضغط للتأكيد"));setTimeout(()=>{b.dataset.arm='';b.textContent=(_t("فاتورة جديدة"))},3000)}});
 $('rows').addEventListener('input',e=>{const t=e.target;if(t.dataset.k){S.rows[t.dataset.i][t.dataset.k]=t.value;calc()}});
 $('rows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,R=S.rows;
   if(d.del!==undefined){pushUndo();R.splice(+d.del,1);if(!R.length)R.push({})}
@@ -200,12 +200,12 @@ $('preset').addEventListener('click',e=>{const d=(e.target.closest('button')||{}
   else return;render();colPanel();presets();});
 $('invList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.n){noteOpen(b.dataset.n);return}
-  if(b.dataset.o||b.dataset.c){const k=b.dataset.o||b.dataset.c;try{const d=await fetchInv(k);if(isNote(d)){if(b.dataset.o)noteView(k,d);return}load(d);
-    if(b.dataset.c){S.opened='';$('cref').value='';$('code').value=nextCode();if(CL.u())api('next').then(j=>{$('code').value=j.code}).catch(()=>{});$('date').value=todayStr();$('st').value='draft';$('paid').value='';$('due').value='';S.ul='';setILock(false);calc();msg((_t("تم نسخ الفاتورة")+" — "+_t("عدّلها ثم احفظها")))}else S.opened=k;
+  if(b.dataset.o||b.dataset.c){const k=b.dataset.o||b.dataset.c;try{const d=await fetchInv(k);if(isNote(d)){if(b.dataset.o)noteView(k,d);return}load(d);iOpen(k);
+    if(b.dataset.c){icopy();msg((_t("تم نسخ الفاتورة")+" — "+_t("عدّلها ثم احفظها")))}
     setMode('i')}catch(er){msg((_t("تعذر فتح الفاتورة")+": ")+er.message)}}
   else if(b.dataset.x){if(!need('inv_cancel'))return;const k=b.dataset.x,dd=LISTD[k]||LS.get('pst_inv',{})[k]||{};
     if((dd.st||'draft')!=='draft'){msg((_t("لا تُحذف فاتورة صادرة")+" — "+_t("استخدم الإلغاء")));return}
-    if(b.dataset.arm){try{if(cloudList)await api('del',{code:k});const D=LS.get('pst_inv',{});delete D[k];LS.set('pst_inv',D)}catch(er){msg(er.message)}listInv()}else{b.dataset.arm=1;b.textContent=(_t("تأكيد حذف المسودة؟"))}}
+    if(b.dataset.arm){try{if(cloudList)await api('del',{code:k});qDrop('save|'+k);const D=LS.get('pst_inv',{});delete D[k];LS.set('pst_inv',D);if(S.opened===k)newInv()}catch(er){msg(er.message)}listInv()}else{b.dataset.arm=1;b.textContent=(_t("تأكيد حذف المسودة؟"))}}
   else if(b.dataset.v){if(!need('inv_cancel'))return;const k=b.dataset.v;
     if(!b.dataset.arm){b.dataset.arm=1;b.textContent=(_t("تأكيد الإلغاء؟"));setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent=(_t("إلغاء"))}},3500);return}
     b.dataset.arm='';try{const d=await fetchInv(k);
@@ -214,7 +214,7 @@ $('invList').addEventListener('click',async e=>{const b=e.target.closest('button
       d.st='void';d.ts=Date.now();const D=LS.get('pst_inv',{});D[k]=d;LS.set('pst_inv',D);if(ALL&&ALL.I&&ALL.I[k])ALL.I[k].st='void';
       if(CL.u())await api('save',{code:k,d:d,isNew:false});
       IXV++;if(isNote(d))await adjInvoice(d.ref,0,'',false);
-      if(S.opened===k){newInv();S.opened=''}
+      if(S.opened===k)newInv();
       logAct('إلغاء فاتورة',k);msg((_t("أُلغيت الفاتورة")+" ")+k+(" "+_t("وبقيت مسجلة بحالة «ملغاة»")))}catch(er){msg((_t("تعذر الإلغاء")+": ")+er.message)}listInv()}});
 $('cUrl').value=CL.u();$('cPw').value=CL.p();
 $('cSave').addEventListener('click',async()=>{LS.set('pst_url',$('cUrl').value.trim());LS.set('pst_pw',$('cPw').value);

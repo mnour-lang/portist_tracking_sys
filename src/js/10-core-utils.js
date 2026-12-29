@@ -38,7 +38,10 @@ function Lt(x){const m=S.lang;return m==='ar'?x[0]:m==='ae'?x[0]+' / '+x[1]:m===
 const TX={offno:['رقم الفاتورة الرسمية','Official invoice no.','Resmi fatura no'],rcv:['المستلم','Consignee','Alıcı'],tlink:['مرتبطة بشحنة','Linked shipment','Bağlı sevkiyat'],tlinkc:['الحمولة','Consignment','Yük'],tbill:['بيانات الجهة المستلمة','Bill to','Alıcı bilgileri'],tname:['الاسم التجاري','Trade name','Ticari unvan'],raddr:['العنوان','Address','Adres'],rphone:['الهاتف','Phone','Telefon'],rmail:['البريد الإلكتروني','Email','E-posta'],rtax:['الرقم الضريبي','Tax no.','Vergi no'],code:['رقم الفاتورة','Invoice No','Fatura No'],cref:['كود العميل','Customer code','Müşteri kodu'],date:['التاريخ','Date','Tarih'],pk:['عدد الطرود','Packages','Koli adedi'],cbm:['CBM','CBM','CBM'],due:['تاريخ الاستحقاق','Due date','Vade tarihi'],st:['الحالة','Status','Durum'],paid:['المدفوع','Paid','Ödenen'],grand:['المبلغ الإجمالي المستحق','Total due','Ödenecek toplam'],notes:['ملاحظات','Notes','Notlar'],sig:['التوقيع','Signature','İmza'],stamp:['الختم','Stamp','Kaşe'],thx:['شكراً لثقتكم بنا','Thank you for your business','Bizi tercih ettiğiniz için teşekkürler']};
 const STN={draft:['مسودة','Draft','Taslak'],sent:['مرسلة','Sent','Gönderildi'],partial:['مدفوعة جزئياً','Partially paid','Kısmen ödendi'],paid:['مدفوعة','Paid','Ödendi'],void:['ملغاة','Canceled','İptal']};
 const PS={paid:['مدفوع','PAID','ÖDENDİ'],partial:['مدفوع جزئياً','PARTIAL','KISMİ']};
-const S={mode:'i',lang:'ar',cols:DEF(),rows:[{},{}],land:false,total:0};
+const S={mode:'i',lang:'ar',cols:DEF(),rows:[{},{}],land:false,total:0,key:{}};
+/* S.key هوية الفاتورة المعروضة: الرقم الذي حُفظت به (opened)، ونسختها على الخادم (bv)، ووقت النسخة التي بُني عليها ما على الشاشة (sv)، وإشعاراتها الدائنة (cr).
+   حفظ ينتهي بعد فتح غيرها يكتب في هويتها هي، والتراجع يعيدها معها */
+[['opened',''],['bv',0],['sv',0],['cr',0]].forEach(([k,v])=>Object.defineProperty(S,k,{get:()=>S.key[k]||v,set:x=>{S.key[k]=x}}));
 function val(r,id,seen){seen=seen||{};const c=S.cols.find(x=>x.id===id);if(!c)return 0;
   if(c.t==='pct'){if(seen[id])return 0;return val(r,c.a,Object.assign({},seen,{[id]:1}))*num(r[id])/100}if(c.t!=='calc')return num(r[id]);if(seen[id])return 0;const n=Object.assign({},seen,{[id]:1});
   const A=val(r,c.a,n),B=c.b==='#'?num(c.bc):val(r,c.b,n);
@@ -90,7 +93,7 @@ function activeSheet(){return S.mode==='r'?$('rsheet'):S.mode==='s'?$('ssheet'):
 function docName(){return S.mode==='s'?(S.sheetFn?S.docT:(_t("كشف حساب")+" - ")+(S.stmt?S.stmt.c.name:'')):S.mode==='r'?rv('no')+' - '+rv('from'):$('code').value+' - '+$('rcv').value}
 docName=withDoc(docName);
 function setLand(b){S.land=!!b;fitZoom();document.body.classList.toggle('land',curLand());$('orient').value=S.land?'l':'p';$('pg').textContent='@page{size:A4 '+(curLand()?'landscape':'portrait')+';margin:8mm 0}'}
-function load(d){S.bv=+d.ver||0;S.cr=d.cr!=null?d.cr:invCr(d.code);S.ship=d.ship||'';S.cons=d.cons||'';S.ul=d.ul||'';try{lkDraw()}catch(e){}setILock((d.st||'draft')!=='draft');S.cols=JSON.parse(JSON.stringify(d.cols));S.rows=JSON.parse(JSON.stringify(d.rows));
+function load(d){S.key={bv:+d.ver||0,sv:d.ts||0,cr:d.cr!=null?d.cr:invCr(d.code)};UNDO.length=0;iOpen('');S.ship=d.ship||'';S.cons=d.cons||'';S.ul=d.ul||'';try{lkDraw()}catch(e){}setILock((d.st||'draft')!=='draft');S.cols=JSON.parse(JSON.stringify(d.cols));S.rows=JSON.parse(JSON.stringify(d.rows));
   ['code','cref','rcv','raddr','rphone','rmail','rtax','date','notes','cur','pk','cbm','due','cur2','rate','offno'].forEach(k=>$(k).value=d[k]||'');S.auto=null;$('rate').value=fxOut(d.rate||'');$('paid').value=d.pd||'';setLang(d.lang||S.lang);$('st').value=d.st||'draft';S.rcs=d.rcs||[];setLand(d.land);
   $('showBank').checked=!!d.sb;document.querySelectorAll('.bk').forEach((c,i)=>c.checked=!!(d.bk||[])[i]);renderBank();render();grow();}
 const BT=[['raddr','addr'],['rphone','phone'],['rmail','email'],['rtax','tax']];
@@ -102,7 +105,7 @@ function fillBill(c){const A=S.auto||{id:'',v:{}},nv={};let ch=false;
 function fillCref(){const v=$('rcv').value.trim();let c=findCust(v);if(!c){const bc=byCode(v);if(bc){$('rcv').value=bc.name;$('cref').value=bc.code;DIRTY.i=true;fillBill(bc);if(typeof calc==='function')calc();return}}if(c&&c.code&&!$('cref').value.trim()){$('cref').value=c.code;DIRTY.i=true}fillBill(c||null)}
 $('rcv').addEventListener('change',fillCref);$('rcv').addEventListener('blur',fillCref);
 $('r_from').addEventListener('change',()=>{const v=$('r_from').value.trim();if(v&&!findCust(v)){const bc=byCode(v);if(bc)$('r_from').value=bc.name}});
-function newInv(){S.rows=[{},{}];S.cons='';S.auto=null;['rcv','cref','raddr','rphone','rmail','rtax','notes','pk','cbm','due','paid','offno'].forEach(k=>$(k).value='');$('st').value='draft';$('code').value=nextCode();S.opened='';S.rcs=[];S.cr=0;S.ship='';S.ul='';setILock(false);try{lkDraw()}catch(e){}if(CL.u())api('next').then(j=>{$('code').value=j.code}).catch(()=>{});$('date').value=todayStr();$('showBank').checked=false;if(!bkPrefApply())document.querySelectorAll('.bk').forEach((c,k)=>c.checked=k===0);renderBank();render();grow();}
+function newInv(){S.key={};UNDO.length=0;S.rows=[{},{}];S.cons='';S.auto=null;['rcv','cref','raddr','rphone','rmail','rtax','notes','pk','cbm','due','paid','offno'].forEach(k=>$(k).value='');$('st').value='draft';S.rcs=[];S.ship='';S.ul='';setILock(false);try{lkDraw()}catch(e){}iNum();$('date').value=todayStr();$('showBank').checked=false;if(!bkPrefApply())document.querySelectorAll('.bk').forEach((c,k)=>c.checked=k===0);renderBank();render();grow();}
 
 const U0=['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'],T0=['','','عشرون','ثلاثون','أربعون','خمسون','ستون','سبعون','ثمانون','تسعون'],H0=['','مئة','مئتان','ثلاثمئة','أربعمئة','خمسمئة','ستمئة','سبعمئة','ثمانمئة','تسعمئة'];
 function w3(n){const h=Math.floor(n/100),r=n%100,p=[];if(h)p.push(H0[h]);if(r){if(r<20)p.push(U0[r]);else{const o=r%10,t=Math.floor(r/10);p.push(o?U0[o]+(" "+_t("و"))+T0[t]:T0[t])}}return p.join((" "+_t("و")))}
@@ -122,7 +125,11 @@ function extras(T){
 function applyLang(){document.querySelectorAll('[data-t]').forEach(e=>{const t=TX[e.dataset.t];if(t)e.innerHTML=L(t[0],t[1],t[2])});
   const v=$('st').value||'draft';$('st').innerHTML=Object.keys(STN).filter(k=>k!=='void').map(k=>`<option value="${k}">${esc(Lt(STN[k]))}</option>`).join('');$('st').value=v;render();if(S.mode==='r')rdraw();if(S.mode==='s')sDraw()}
 function setLang(m){S.lang=m;LS.set('pst_lang',m);$('lang').value=m;const dd=(m==='en'||m==='tr')?'ltr':'rtl';['sheet','rsheet','ssheet'].forEach(i=>{const e=$(i);if(e)e.dir=dd});applyLang()}
-const UNDO=[];function pushUndo(){UNDO.push(JSON.stringify(snap()));if(UNDO.length>20)UNDO.shift()}
+const UNDO=[];function pushUndo(){UNDO.push({d:JSON.stringify(snap()),k:S.key,lk:ILOCK,dy:DIRTY.i});if(UNDO.length>20)UNDO.shift()}
+/* التراجع يعيد المحتوى وحده: رقم الفاتورة وحالتها ودفعاتها تبقى كما هي الآن. وبعد «فاتورة جديدة» يعيد التي كانت معروضة بهويتها، وإلا حُفظت فاتورة ثانية */
+function undo(){const x=UNDO.pop();if(!x){msg(_t("لا يوجد ما يُتراجع عنه"));return}
+  const d=JSON.parse(x.d),same=x.k===S.key,rest=UNDO.splice(0);if(same&&ILOCK){UNDO.push(...rest,x);toast(_t("الفاتورة مقفلة")+" — "+_t("فُكَّ القفل أولاً للتعديل"),'err');return}
+  if(same)Object.assign(d,{code:$('code').value,st:$('st').value,pd:num($('paid').value),rcs:S.rcs});load(d);S.key=x.k;UNDO.push(...rest);iOpen(S.opened);setILock(!same&&x.lk);calc();if(same||x.dy)markDirty();else setClean('i',!!S.opened);msg(_t("تم التراجع"))}
 function fitZoom(){document.documentElement.style.setProperty('--z',Math.min(1,innerWidth/((curLand()?1122.5:793.7)+32)))}
 function fitPrint(){
   const sh=activeSheet(),root=document.documentElement,oz=root.style.getPropertyValue('--z'),mm=96/25.4;

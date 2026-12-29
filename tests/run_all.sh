@@ -57,7 +57,8 @@ dtest "t81 (financial settlement stage)" t81.py
 dtest "t83 (delivery notices)" t83.py
 dtest "t84 (documents)" t84.py
 dtest "t85 (receipt: number, credit notes, phone in the footer)" t85.py
-dtest "t86 (invoice: balance, print, shared file, number)" t86.py
+dtest "t86 (invoice: balance, print, shared file)" t86.py
+dtest "t87 (invoice: fixed number, one save, offline)" t87.py
 dtest "t71 (customer portal)" t71.py
 dtest "t70 (reset wipes server + device)" t70.py
 echo "== t82 (comma decimals)"; python3 t82.py 2>&1 | tee /tmp/_t.log | grep -E "FAIL|Traceback|Error" && fail=1

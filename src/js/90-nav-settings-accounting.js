@@ -96,11 +96,10 @@ async function qSaveInv(){if(!need('inv'))return;const c=$('qi_c').value.trim(),
   if(!c){toast((_t("اكتب اسم العميل")),'err');$('qi_c').focus();return}
   if(!rows.length||!rows.every(r=>(r.n||'').trim()&&num(r.p)>0)){toast((_t("أكمل الأصناف: الاسم والسعر لكل صنف")),'err');return}
   const b=$('qi_go');b.disabled=true;try{
-  newInv();if(CL.u()){try{$('code').value=(await api('next')).code}catch(e){}}
-  S.cols=quickCols();S.rows=rows.map(r=>({name:r.n.trim(),qty:String(r.q||1),unit:String(r.p)}));
+  let n='';if(CL.u()){try{n=(await api('next')).code}catch(e){}}
+  newInv();if(n)$('code').value=iFree(n);S.cols=quickCols();S.rows=rows.map(r=>({name:r.n.trim(),qty:String(r.q||1),unit:String(r.p)}));
   $('rcv').value=c;$('cur').value=$('qi_cur').value||'$';$('notes').value=$('qi_n').value;$('st').value='sent';render();
-  const code=$('code').value;await saveInv();
-  if(S.opened!==code){return}
+  const K=S.key;await saveInv();const code=K.opened;if(!code||S.key!==K)return; // قد يعطيها الخادم رقماً آخر
   setMode('i');window.scrollTo(0,0);toast((_t("تم إصدار الفاتورة")+" ")+code)}finally{b.disabled=false}}
 async function qSaveRc(){if(!need('rc'))return;const c=$('qr_c').value.trim(),a=num($('qr_a').value);
   if(!c){toast((_t("اكتب اسم العميل")),'err');$('qr_c').focus();return}if(!(a>0)){toast((_t("اكتب المبلغ")),'err');$('qr_a').focus();return}
@@ -109,13 +108,13 @@ async function qSaveRc(){if(!need('rc'))return;const c=$('qr_c').value.trim(),a=
   rid('from').value=c;rid('amt').value=a;rid('cur').value=$('qr_cur').value||'$';rid('method').value=$('qr_m').value;rid('for').value=$('qr_f').value;rid('type').value='money';rdraw();
   const no=rv('no');await rsave();if(R.opened!==no)return;
   setMode('r');window.scrollTo(0,0);toast((_t("تم إصدار الوصل")+" ")+no)}finally{b.disabled=false}}
-async function qOpen(t,k){try{if(t==='i'){const d=await fetchInv(k);if(!d)throw new Error((_t("غير موجودة")));load(d);S.opened=k;setClean('i',true);setMode('i')}else{const d=rCloud?(await api('rget',{code:k})).d:RCL()[k];if(!d)throw new Error((_t("غير موجود")));rload(d);rOpen(k);setMode('r')}window.scrollTo(0,0)}catch(e){toast((_t("تعذر الفتح")+": ")+e.message,'err')}}
+async function qOpen(t,k){try{if(t==='i'){const d=await fetchInv(k);if(!d)throw new Error((_t("غير موجودة")));load(d);iOpen(k);setMode('i')}else{const d=rCloud?(await api('rget',{code:k})).d:RCL()[k];if(!d)throw new Error((_t("غير موجود")));rload(d);rOpen(k);setMode('r')}window.scrollTo(0,0)}catch(e){toast((_t("تعذر الفتح")+": ")+e.message,'err')}}
 function qRecent(){const t=Q.t,src=t==='i'?Object.assign({},lsInv(),LISTD||{}):Object.assign({},RCL(),RLISTD||{}),K=Object.keys(src).sort((a,b)=>(src[b].ts||0)-(src[a].ts||0)).slice(0,6);
   $('qRecent').innerHTML=K.length?K.map(k=>`<button type="button" class="qrc" data-qt="${t}" data-qo="${esc(k)}"><span><b dir="auto">${esc(src[k].rcv||'')}</b><small dir="ltr">${esc(k)} · ${esc(src[k].date||'')}</small></span><em>${fm(num(src[k].t),esc(src[k].cur||''))}</em></button>`).join(''):("<p class=\"hint\">"+_t("لا يوجد شيء بعد")+".</p>")}
 /* ===== بحث عام ===== */
 function gsGo(t,id){$('gsBox').hidden=true;$('gs').value='';
   if(t==='sh'){setMode('h');shEdit(id)}
-  else if(t==='iv'){(async()=>{try{const d=CL.u()?(await api('get',{code:id})).d:lsInv()[id];if(!d)throw new Error((_t("غير موجودة")));setMode('i');load(d);S.opened=id}catch(e){toast((_t("تعذر فتح الفاتورة")+": ")+e.message,'err')}})()}
+  else if(t==='iv'){(async()=>{try{const d=CL.u()?(await api('get',{code:id})).d:lsInv()[id];if(!d)throw new Error((_t("غير موجودة")));setMode('i');load(d);iOpen(id)}catch(e){toast((_t("تعذر فتح الفاتورة")+": ")+e.message,'err')}})()}
   else if(t==='rc'){(async()=>{try{const d=CL.u()?(await api('rget',{code:id})).d:RCL()[id];if(!d)throw new Error((_t("غير موجود")));setMode('r');rload(d);rOpen(id)}catch(e){toast((_t("تعذر فتح الوصل")+": ")+e.message,'err')}})()}
   else if(t==='cu')sOpen(id)}
 function gsDo(){const q=nk($('gs').value),box=$('gsBox');if(q.length<2){box.hidden=true;return}
